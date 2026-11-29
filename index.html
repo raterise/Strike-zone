@@ -1900,7 +1900,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;gl.bindFramebuffer(gl.
   /* viewmodel */
   if(state==='play'&&me&&!me.dead&&!sv){gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.uFireOn,0);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uDetail,0);const pv=persp(60*Math.PI/180,W2/H2,.02,10);gl.uniformMatrix4fv(U.uVP,false,pv);gl.uniform3fv(U.uCam,[0,0,0]);gl.uniform1f(U.uFogD,0);
     const c=curW(me),sp=Math.hypot(me.vx,me.vz),sprint=(me.sprintK=lerp(me.sprintK||0,me.sprint&&!(T-(me.shotT||-9)<.45)&&!mouse.l?1:0,.25)),bx=Math.sin(bob)*.012*Math.min(1,sp/4)*(1-adsK),by=Math.abs(Math.cos(bob))*.012*Math.min(1,sp/4)*(1-adsK),rl=c.rl>0?Math.sin(Math.min(1,(WS(c).rl-c.rl)/WS(c).rl)*Math.PI):0;
-    const ml=meleeT>0?Math.sin(meleeT/.35*Math.PI):0,gx=lerp(.2,0,adsK)+bx-ml*.12,gy=lerp(-.2,-.75*sightW(c).y,adsK)-by-rl*.1-sprint*.05,gz=lerp(-.62,-.6,adsK)+recoil*.5-ml*.25,rx=recoil*1.4+rl*.6-sprint*.35,ry=sprint*.5;
+    const ml=meleeT>0?Math.sin(meleeT/.35*Math.PI):0,gx=lerp(.2,0,adsK)+bx-ml*.12,gy=lerp(-.2,-.75*sightW(c).y,adsK)-by-rl*.1-sprint*.05,gz=lerp(-.62,sightW(c).ez||-.6,adsK)+recoil*.5-ml*.25,rx=recoil*1.4+rl*.6-sprint*.35,ry=sprint*.5;
     const kn=!!WEP[c.id].melee,gm=kn?modelM(.24+bx-ml*.1,-.24-by,-.5-ml*.32,.25-ml*.5,.15+ml*.4-sprint*.3,.95):modelM(gx,gy,gz,ry,rx,.75);const scoped=sightW(c).scope&&adsK>.82;gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,gm);if(!scoped){draw(gunMeshFor(c));drawAtts(c,gm);gl.uniformMatrix4fv(U.uM,false,gm)}const rp=c.rl>0?1-c.rl/WS(c).rl:0,mo=rp<=0||BASE(c.id)==='sg'&&c.id!=='sg2'?0:rp<.3?-((rp/.3)**2)*.5:rp<.55?-.5:rp<.8?-.5*(1-(rp-.55)/.25):0,hasMag=magMeshFor(c)&&!(rp>.3&&rp<.55);
     if(hasMag&&!scoped){gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(0,mo*.9,mo*.05,0,mo*-.15)));draw(magMeshFor(c))}
     const lh=rp>.05&&rp<.85&&(BASE(c.id)!=='sg'||c.id==='sg2')?Math.sin((rp-.05)/.8*Math.PI):0;if(!scoped)for(const[hx,hy,hz]of(kn?[[.0,-.03,.18]]:[[.0,-.12,.18],[-.02-lh*.02,-.05-lh*.22,-.28+lh*.2]])){gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(hx,hy,hz,0,.3)));{const om=opMesh(opOf(me));draw(om&&om.hand||M.hand)}}
@@ -2095,14 +2095,14 @@ GUNB.lmg=function(a,o){const v=o.v,F=v==='lmg2'?GTAN:GOD,K2=[.19,.19,.2];
   cbox(a,0,-.03,-.42,.1,.1,.42,F,.024);for(let k=0;k<5;k++)for(const sx of[-1,1])box(a,sx*.051,.0,-.27-k*.065,.004,.045,.035,F.map(c=>c*.45));
   railTop(a,.11,-.6,-.12);gcyl(a,[0,.03,-.62],[0,.03,-1.05],.022,GG1);for(let k=0;k<6;k++)gcyl(a,[0,.03,-.66-k*.06],[0,.03,-.68-k*.06],.03,GK);cbox(a,0,.004,-1.08,.05,.05,.07,GK,.012);
   for(const sx of[-1,1]){beam(a,[sx*.03,-.04,-.66],[sx*.04,-.06,-.92],.016,GK);box(a,sx*.04,-.075,-.93,.02,.02,.03,GK)}
-  beam(a,[0,.1,-.08],[0,.17,-.1],.02,GG1);beam(a,[0,.17,-.1],[0,.17,-.3],.02,GG1);beam(a,[0,.17,-.3],[0,.12,-.32],.02,GG1);
+  beam(a,[-.044,.07,-.1],[-.07,.075,-.12],.018,GG1);beam(a,[-.07,.075,-.12],[-.07,.075,-.32],.018,GG1);beam(a,[-.07,.075,-.32],[-.044,.07,-.34],.018,GG1);
   if(!o.noStock){cbox(a,0,-.07,.32,.07,.15,.24,F,.02);cbox(a,0,.05,.3,.05,.035,.16,F,.01);cbox(a,0,-.085,.445,.075,.18,.02,GK,.006)}
   beam(a,[0,-.07,.13],[0,-.22,.17],.056,F,.05);tguard(a,-.05,-.0,.1);if(!o.noSight){box(a,0,.118,.12,.03,.03,.012,GK);box(a,0,.118,-.55,.012,.03,.012,GK)}
   return{muzzle:[0,.03,-1.11],rail:[.11,-.36],railF:-.55,under:[0,-.03,-.5],side:[.052,0,-.5],stock:[0,0,.2],mag:[-.0,-.06,-.04],drum:v==='lmg2',mg:[.16,0,.075,.12],mgx:[.22,0,.085,.13],sightY:.142}};
 function akParts(a,o){const W=GWOOD,M=[.2,.2,.21];
   cbox(a,0,-.03,.02,.07,.09,.32,M,.012);box(a,.036,.02,-.02,.002,.03,.12,GK);beam(a,[.036,.035,.08],[.05,.035,.09],.012,GG2);box(a,0,.062,.0,.06,.01,.28,M);
   cbox(a,0,-.025,-.27,.08,.075,.26,W,.02);cbox(a,0,.055,-.27,.05,.035,.22,W,.012);gcyl(a,[0,.075,-.38],[0,.075,-.6],.014,M);gcyl(a,[0,.03,-.4],[0,.03,-.86],.016,GG1);
-  box(a,0,.05,-.6,.03,.035,.03,M);cbox(a,0,.02,-.88,.034,.03,.06,GK,.006);box(a,0,.07,-.84,.006,.035,.006,GK);box(a,0,.075,-.15,.03,.016,.06,GK);
+  box(a,0,.05,-.6,.03,.035,.03,M);cbox(a,0,.02,-.88,.034,.03,.06,GK,.006);if(!o.noSight){box(a,0,.07,-.84,.006,.035,.006,GK);box(a,0,.075,-.15,.03,.016,.06,GK)}
   if(!o.noStock){cbox(a,0,-.07,.31,.06,.12,.28,W,.016);cbox(a,0,-.09,.455,.064,.15,.02,GK,.006)}
   beam(a,[0,-.03,.12],[0,-.18,.16],.05,W,.046);tguard(a,-.03,-.03,.08,M)}
 const _ar=GUNB.ar;GUNB.ar=function(a,o){if(o.v==='ar4'){akParts(a,o);return{muzzle:[0,.02,-.91],rail:[.068,-.12],railF:-.38,under:[0,-.025,-.42],side:[.042,.02,-.4],stock:[0,0,.17],mag:[0,-.03,-.08],mg:[.24,.09,.05,.08],mgx:[.38,.17,.05,.08],sightY:.088}}return _ar(a,o)};
@@ -2934,6 +2934,36 @@ function mantleTick(p,dt){const m=p.mantle;m.t+=dt;const k=Math.min(1,m.t/m.dur)
 /* double-tap forward to sprint (stays on until you let go of forward) */
 let fwdTapT=0;
 addEventListener('keydown',e=>{if(e.repeat||state!=='play'||!me||typeof isK!=='function'||!isK(e,'fwd'))return;const now=performance.now();if(now-fwdTapT<280)me.dsprint=true;fwdTapT=now},true);
+/* d20: built-in iron sights for every non-sniper rifle, SMG and LMG.
+   Open designs (thin aperture ring + slim front post with guard wings) so the target stays visible. */
+const IRON_H=.034,IRON_K=[.1,.1,.105],IRON_DOT=[.5,2.6,.7];
+function ironRing(a,cx,cy,z,r,w,n){for(let i=0;i<n;i++){const t0=i/n*6.2832,t1=(i+1)/n*6.2832;beam(a,[cx+Math.cos(t0)*r,cy+Math.sin(t0)*r,z],[cx+Math.cos(t1)*r,cy+Math.sin(t1)*r,z],w,IRON_K)}}
+/* rear aperture: 'peep' = round ring, 'dia' = diamond; both sit between two protective wings */
+function ironRear(a,R,z,st){const H=IRON_H,K=IRON_K,cy=R+H;
+  cbox(a,0,R,z,.05,.009,.03,K,.003);
+  for(const s of[-1,1])beam(a,[s*.021,R+.006,z],[s*.025,cy+.016,z],.0032,K,.003);
+  if(st==='dia'){const d=.016,P=[[0,cy+d],[d,cy],[0,cy-d],[-d,cy]];for(let i=0;i<4;i++){const p=P[i],q=P[(i+1)%4];beam(a,[p[0],p[1],z],[q[0],q[1],z],.0019,K)}
+    box(a,0,R+.006,z,.003,H-d-.006+.001,.003,K);for(const s of[-1,1])beam(a,[s*d,cy,z],[s*.0225,cy,z],.0016,K)}
+  else{const r=.0125;ironRing(a,0,cy,z,r,.0019,20);box(a,0,R+.006,z,.003,H-r-.006+.001,.003,K);for(const s of[-1,1])beam(a,[s*r,cy,z],[s*.0225,cy,z],.0016,K)}}
+/* front post with guard wings; the post tip sits exactly on the aiming line */
+function ironFront(a,R,z,drop){const H=IRON_H,K=IRON_K;drop=drop==null?.022:drop;
+  box(a,0,R-drop,z,.014,drop+.006,.018,K);
+  box(a,0,R+.004,z,.0064,H-.004,.005,K);box(a,0,R+H-.0045,z+.0028,.0048,.0045,.0008,IRON_DOT);
+  for(const s of[-1,1])beam(a,[s*.009,R+.004,z],[s*.0135,R+H+.006,z],.0035,K,.003)}
+/* irons replace the old built-in red dots; an optic still removes them (the 's' mesh) */
+for(const B of['ar','smg','lmg']){const f=GUNB[B];if(!f)continue;
+  GUNB[B]=function(a,o){if(o.noSight)return f(a,o);const m=f(a,Object.assign({},o,{noSight:true}));
+    if(m&&m.rail){m.ironZ=m.rail[1]+.2;ironRear(a,m.rail[0],m.ironZ,B==='smg'?'dia':'peep');ironFront(a,m.rail[0],m.railF);m.sightY=m.rail[0]+IRON_H}return m}}
+/* sniper iron-sight option uses the same open style */
+ATT2.ironR=a=>ironRear(a,0,0,'peep');ATT2.ironF=a=>ironFront(a,0,0,.03);OPTIC_SIGHT.iron=[IRON_H,0,0];
+/* irons are built in now: only snipers can pick them as an optic */
+if(typeof COMPAT!=='undefined'&&COMPAT.optic)COMPAT.optic.iron='dmr';
+/* no floating red dot when aiming down the built-in irons */
+/* irons pull the gun in close so the rear aperture frames the target (ez = gun z offset when aiming) */
+const IRON_EYE=.19;
+{const _s=sightOfW;sightOfW=function(c){const s=_s(c);if(!c)return s;const op=attOn(c,'optic'),m=GUNM[c.id];
+  if(!op&&m&&m.ironZ!=null)return Object.assign({},s,{ret:0,ez:-(IRON_EYE+.75*m.ironZ)});
+  if(op==='iron'&&m&&m.rail)return Object.assign({},s,{ez:-(IRON_EYE+.75*(m.rail[1]+.2))});return s}}
 /* ================= Audio ================= */
 let ac=null,master,nbuf;
 function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=(S.vol==null?80:S.vol)/100;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
