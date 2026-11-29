@@ -470,7 +470,7 @@ function sandbags(a,x,z,len,ry){const co=Math.cos(ry),si=Math.sin(ry);for(let r=
 function barrel(a,g,x,z,fire){solid(a,x,0,z,.7,1,.7,PAL.rust,PAL.rust2);if(fire){box(g,x,1,z,.5,.5,.5,[1.8,.9,.3]);box(g,x,1.3,z,.3,.5,.3,[1.9,1.4,.4]);FIRES.push([x,1.4,z])}}
 const MAPS={ashfall:{n:'ASHFALL',d:'Ruined city block. Long streets, rooftops, mixed ranges.'},yard:{n:'STACKYARD',d:'Tiny container yard. Non-stop close-range chaos.',tags:['56 × 56 M','CLOSE RANGE','CONTAINERS']},
   neon:{n:'NEON BLOCK',d:'Cyberpunk street at night. Two buildings face off across a neon plaza.',tags:['84 × 44 M','CLOSE RANGE','2 FLOORS']}};
-function genMap(id){id=MAPS[id]?id:'ashfall';MAPID=id;MAPOL=null;NAVX=[];if(typeof clearDecals==='function')clearDecals();for(const m of[staticMesh,glowMesh,siteMesh,...hillMesh])if(m&&m.b)gl.deleteBuffer(m.b);staticMesh=glowMesh=siteMesh=null;hillMesh=[];applyEnv(id);if(id==='yard')genYard();else if(id==='neon')genNeon();else genAshfall()}
+function genMap(id){id=MAPS[id]?id:'ashfall';MAPID=id;MAPOL=null;NAVX=[];ROAMS=[];if(typeof clearDecals==='function')clearDecals();for(const m of[staticMesh,glowMesh,siteMesh,...hillMesh])if(m&&m.b)gl.deleteBuffer(m.b);staticMesh=glowMesh=siteMesh=null;hillMesh=[];applyEnv(id);if(id==='yard')genYard();else if(id==='neon')genNeon();else genAshfall()}
 function genAshfall(){MAP=75;seed=4021;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];const a=[],g=[];
   /* ground: dirt base, cracked asphalt avenues, sidewalks */
   flat(a,-140,-140,140,140,-.01,[.3,.26,.2]);flat(a,-MAP,-MAP,MAP,MAP,0,PAL.dirt);
@@ -598,6 +598,7 @@ function rayBox(o,d,b,maxT){let t0=0,t1=maxT;for(let i=0;i<3;i++){const mn=i===0
 function rayWorld(o,d,maxT){let best=maxT,hb=null;for(const b of COLL){const t=rayBox(o,d,b,best);if(t>=0&&t<best){best=t;hb=b}}if(o[1]+d[1]*best<0&&d[1]<0){const tg=-o[1]/d[1];if(tg<best){best=tg;hb='ground'}}return{t:best,b:hb}}
 function los(a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d);if(L<.01)return true;const n=d.map(v=>v/L);return rayWorld(a,n,L).t>=L-.05}
 /* ---------- nav grid for bots: every cell can hold several walkable floors stacked above each other ---------- */
+let ROAMS=[];/* extra places bots like to visit (upstairs rooms, balconies) */
 const NC=1,NL=4;let NN=Math.ceil(2*MAP/NC),NAV=null,NAVH=null,NAVS=null,MAPOL=null,NAVX=[];
 const inNavX=(x,z)=>NAVX.some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1);
 /* optional irregular outline: cells outside it are never walkable */
@@ -724,7 +725,10 @@ function neonHouse(a,g,cx,cz,f,skin){const W=(x)=>cx+f*x,Zw=(z)=>cz+f*z,c=skin.w
   /* back wall: door to spawn */
   {const[z0,z1]=zr(-8,8);nWall(a,'z',W(-6),z0,z1,0,TOP,.3,c2,holesZ([[-1.3,1.3,0,2.4],[-5,-2.5,4.4,5.6],[2.5,5,4.4,5.6]]))}
   /* front wall: ground door + shop window, upstairs balcony door + two wide windows */
-  {const[z0,z1]=zr(-8,8);nWall(a,'z',W(6),z0,z1,0,TOP,.3,c,holesZ([[-6.5,-1.5,1.05,2.3],[1.2,3.8,0,2.5],[-6.5,-1.8,FL+1,FL+2.1],[-1.3,1.3,FL,FL+2.5],[1.8,6.5,FL+1,FL+2.1]]))}
+  {const[z0,z1]=zr(-8,8);nWall(a,'z',W(6),z0,z1,0,TOP,.3,c,holesZ([[-6.2,-1.4,0,2.6],[1.4,4.2,0,2.6],[-6.5,-1.8,FL+1,FL+2.1],[-1.3,1.3,FL,FL+2.5],[1.8,6.5,FL+1,FL+2.1]]))}
+  /* glowing frames round the ground-floor openings so they read from the plaza */
+  for(const[z0,z1]of[[-6.2,-1.4],[1.4,4.2]]){box(g,W(6.2),2.6,Zw((z0+z1)/2),.08,.08,z1-z0,skin.neon);for(const z of[z0,z1])box(g,W(6.2),0,Zw(z),.08,2.6,.08,skin.neon)}
+  box(g,W(7.4),FL-.36,Zw(0),2,.05,14,[1.2,1.1,1.3]);
   /* side walls with small windows */
   for(const s of[-1,1]){const[x0,x1]=xr(-6,6);nWall(a,'x',Zw(s*8),x0,x1,0,TOP,.3,c2,holesX([[-3,-1,1.2,2.2],[2,4.5,FL+1,FL+2]]))}
   /* upstairs floor with a stairwell hole (stairs run along local z 5..7.4, from x -4.6 up to x 2.4) */
@@ -786,6 +790,7 @@ function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MA
   /* spawn points: open spots inside the outline */
   const cand=[];for(let x=-MAP+2;x<=MAP-2;x+=2.5)for(let z=-MAP+2;z<=MAP-2;z+=2.5)if(inOL(x,z)&&!inNavX(x,z)&&Math.abs(z)<20&&!blockedAt(x,z,.9,0,2))cand.push([x,z]);
   for(const c of cand.sort(()=>rnd()-.5)){if(SPAWNS.every(s=>Math.hypot(s[0]-c[0],s[1]-c[1])>6))SPAWNS.push(c);if(SPAWNS.length>=24)break}
+  ROAMS=[...[[-26,-2],[26,2]].flatMap(([x,z])=>[{x,z,w:8,d:9,y:3.5},{x,z,w:8,d:9,y:3.5}]),{x:-18.7,z:-2,w:1.4,d:10,y:3.5},{x:18.7,z:2,w:1.4,d:10,y:3.5}];
   bombSites(a,[{n:'A',x:-4,z:-12.5,y:0,r:3.2},{n:'B',x:4,z:13,y:0,r:3.2}]);
   MAT=0;buildHills([{n:'PLAZA',x:0,z:0,w:9,d:7,y:0},{n:'CAPSULE FLOOR',x:-26,z:-2,w:9,d:9,y:3.5},{n:'NIGHT MARKET',x:0,z:-14,w:10,d:4,y:0},{n:'CLINIC FLOOR',x:26,z:2,w:9,d:9,y:3.5},{n:'CANAL WALK',x:0,z:13.5,w:10,d:3,y:0}]);
   staticMesh=mkVBO(a);glowMesh=mkVBO(g);buildNav()}
@@ -825,7 +830,7 @@ let MODE=MODES.ffa,tScore=[0,0],hill={i:0,t:60,own:-1,state:'neutral',contest:fa
 const isTeam=()=>MODE.team,foe=(a,b)=>a!==b&&(!MODE.team||a.team!==b.team);
 /* ================= State ================= */
 let state='menu',keys={},mouse={l:false,r:false},paused=false,T=0,matchT=0,players=[],me=null,parts=[],tracers=[],feed=[],flashT=0,hitT=0,hitK=false,dmgT=0,dmgDir=[],bob=0,adsK=0,recoil=0,MATCH_LEN=480,SCORE_LIM=25;
-function mkPlayer(name,isBot,col,prim){return{name,bot:isBot,col,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:100,dead:true,respT:0,crouch:false,ground:true,
+function mkPlayer(name,isBot,col,prim){return{name,bot:isBot,perch:isBot&&Math.random()<.4,col,x:0,y:0,z:0,vx:0,vy:0,vz:0,yaw:0,pitch:0,hp:100,dead:true,respT:0,crouch:false,ground:true,
   w:[mkWep(prim),mkWep('pis'),mkWep('kn')],wi:0,k:0,d:0,lastHit:-9,regenT:0,
   ai:{t:0,path:null,pi:0,tgt:null,seeT:0,react:0,burst:0,strafe:1,strT:0,goal:null,aimE:[0,0],stuck:0,lx:0,lz:0}}}
 function mkWep(id){const W=WEP[id];return{id,mag:W.mag,res:W.res,cd:0,rl:0}}
@@ -882,7 +887,7 @@ function swapW(p,i){if(i===p.wi||p.dead||!p.w[i])return;curW(p).rl=0;p.wi=i;curW
 /* ================= Bots ================= */
 function botThink(b,dt){const A=b.ai,D=DIFF[S.diff];A.t-=dt;A.strT-=dt;
   if(A.t<=0){A.t=.18;let best=null,bd=1e9;const e=eyeOf(b);
-    for(const o of players){if(o===b||o.dead||!foe(b,o)||o.prot>T||b.blindT>T)continue;const dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz);if(d>70)continue;const ang=Math.abs(wrapA(Math.atan2(-dx,-dz)-b.yaw));
+    for(const o of players){if(o===b||o.dead||!foe(b,o)||o.prot>T||b.blindT>T)continue;const dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz);if(d>70||A.perchGo&&d>12)continue;const ang=Math.abs(wrapA(Math.atan2(-dx,-dz)-b.yaw));
       if(ang>1.1&&d>8&&o!==A.alert)continue;if(!seeLos(e,[o.x,o.y+1.4,o.z]))continue;const sc=d+(o===A.tgt?-8:0);if(sc<bd){bd=sc;best=o}}
     if(best!==A.tgt){A.tgt=best;A.seeT=0;A.react=D.react*R(.8,1.25);A.aimE=[R(-.12,.12),R(-.06,.06)]}A.alert=null;
     if(A.tgt){b.wantAct=false;const t=A.tgt,dd=Math.hypot(t.x-b.x,t.z-b.z);if(dd>10&&dd<24&&A.seeT>1&&Math.hypot(t.vx,t.vz)<1.2&&Math.random()<DIFF[S.diff].nade*(MODE===MODES.hp&&inHill(t,HILLS[hill.i])?.12:.04))botNade(b,t)}
@@ -890,8 +895,9 @@ function botThink(b,dt){const A=b.ai,D=DIFF[S.diff];A.t-=dt;A.strT-=dt;
     else if(!A.tgt&&MODE===MODES.hp&&b.obj){const h=HILLS[hill.i];if(A.hillI!==hill.i){A.hillI=hill.i;A.path=null}
       if(inHill(b,h)){if(!A.path||A.pi>=A.path.length){A.holdT=(A.holdT||0)-.18;if(A.holdT<=0){A.holdT=R(1.5,4);A.path=navToZone(b.x,b.z,h,b.y);A.pi=1;A.look=R(-3.14,3.14)}}}
       else if(!A.path||A.pi>=A.path.length){A.path=navToZone(b.x,b.z,h,b.y);A.pi=1}}
-    if(!A.tgt&&!MODE.snd&&!(MODE===MODES.hp&&b.obj&&inHill(b,HILLS[hill.i]))&&(!A.path||A.pi>=A.path.length)&&HILLS.length&&Math.random()<.35){A.path=navToZone(b.x,b.z,HILLS[Math.floor(Math.random()*HILLS.length)],b.y);A.pi=1}
-    if(!A.tgt&&!MODE.snd&&!(MODE===MODES.hp&&b.obj&&inHill(b,HILLS[hill.i]))&&(!A.path||A.pi>=A.path.length)){const g=SPAWNS[Math.floor(Math.random()*SPAWNS.length)];A.path=navPath(b.x,b.z,g[0]+R(-3,3),g[1]+R(-3,3),b.y)||navPath(b.x,b.z,g[0],g[1],b.y);A.pi=1}}
+    if(!A.tgt&&!MODE.snd&&!(MODE===MODES.hp&&b.obj&&inHill(b,HILLS[hill.i]))&&(!A.path||A.pi>=A.path.length)&&b.y>2.5&&!A.upSet){A.upSet=1;A.upHold=T+R(3,7);A.look=Math.atan2(b.x,b.z)}if(b.y<1)A.upSet=0;if(b.y>2.5||!A.path||A.pi>=A.path.length)A.perchGo=0;
+    if(!A.tgt&&!MODE.snd&&!(MODE===MODES.hp&&b.obj&&inHill(b,HILLS[hill.i]))&&(!A.path||A.pi>=A.path.length)&&T>=(A.upHold||0)&&(ROAMS.length||HILLS.length)&&Math.random()<(ROAMS.length?(b.perch?.9:.5):.35)){const L=ROAMS.length&&(b.perch||Math.random()<.6)?ROAMS:HILLS,z=L[Math.floor(Math.random()*L.length)];A.path=navToZone(b.x,b.z,z,b.y);A.pi=1;if(A.path&&L===ROAMS&&(z.y||0)>2.5&&b.perch){A.perchGo=1;A.tgt=null}}
+    if(!A.tgt&&!MODE.snd&&!(MODE===MODES.hp&&b.obj&&inHill(b,HILLS[hill.i]))&&(!A.path||A.pi>=A.path.length)&&T>=(A.upHold||0)){const g=SPAWNS[Math.floor(Math.random()*SPAWNS.length)];A.path=navPath(b.x,b.z,g[0]+R(-3,3),g[1]+R(-3,3),b.y)||navPath(b.x,b.z,g[0],g[1],b.y);A.pi=1}}
   let mx=0,mz=0,sp=4.6;const t=A.tgt;
   if(t&&!t.dead){A.seeT+=dt;const dx=t.x-b.x,dz=t.z-b.z,d=Math.hypot(dx,dz),wantYaw=Math.atan2(-dx,-dz),e=eyeOf(b),wantP=Math.atan2(t.y+(t.crouch?.9:1.3)-e[1],d);
     b.yaw+=wrapA(wantYaw-b.yaw)*Math.min(1,dt*9);b.pitch+=(wantP-b.pitch)*Math.min(1,dt*9);A.aimE[0]*=Math.exp(-dt*2.2*D.acc);A.aimE[1]*=Math.exp(-dt*2.2*D.acc);
