@@ -921,7 +921,11 @@ const WEP={
   pis:{n:'SIDEARM P9',dmg:34,dr:[[10,34],[20,25],[1e9,20]],hs:1.5,rps:6,mag:12,res:60,rl:1.4,hip:.03,ads:.01,rec:.03,auto:0,range:10,pel:1,zoom:1.15,spd:1.08}};
 const BASE=id=>(WEP[id]&&WEP[id].base)||id,CLS={ar:'ar',smg:'smg',sg:'sg',dmr:'snp'},clsOf=id=>CLS[BASE(id)];
 const PRIMS=['ar','ar2','ar3','smg','smg2','smg3','sg','sg2','sg3','dmr','dmr2','snp2'];
-const DIFF={easy:{react:.75,aim:.09,burst:.35,acc:.6,nade:.2},normal:{react:.45,aim:.05,burst:.55,acc:.85,nade:.4},hard:{react:.25,aim:.025,burst:.8,acc:1,nade:.6}};
+const DIFF0={easy:{react:.75,aim:.09,burst:.35,acc:.6,nade:.2},normal:{react:.45,aim:.05,burst:.55,acc:.85,nade:.4},hard:{react:.25,aim:.025,burst:.8,acc:1,nade:.6}};
+/* each level made harder: easy +10%, normal +15%, hard +20% (faster reactions, tighter aim, longer bursts, quicker tracking, more grenades) */
+const DIFF=Object.fromEntries(Object.entries(DIFF0).map(([k,d])=>{const p={easy:.1,normal:.15,hard:.2}[k];return[k,{react:d.react/(1+p),aim:d.aim/(1+p),burst:Math.min(1,d.burst*(1+p)),acc:d.acc*(1+p),nade:Math.min(1,d.nade*(1+p))}]}));
+/* mixed: every bot rolls its own level */
+const BOT_LV=['easy','normal','hard'];const diffOf=p=>DIFF[S.diff==='mixed'?(p&&(p.bdiff||(p.bdiff=BOT_LV[Math.floor(Math.random()*3)]))||'normal'):S.diff]||DIFF.normal;
 const NAMES=['Rook','Vex','Havoc','Kestrel','Grim','Nova','Ash','Brick','Talon','Viper','Ghost','Sable'];
 const COLS=[[.85,.25,.2],[.2,.5,.85],[.25,.7,.35],[.9,.7,.15],[.65,.3,.8],[.15,.75,.8],[.95,.5,.15],[.85,.85,.85],[.5,.35,.2],[.9,.4,.6],[.4,.45,.95]];
 /* ================= Modes & teams ================= */
@@ -962,7 +966,7 @@ function hitPlayer(o,d,q,maxT){const rh=.38;let best=null;/* body box and head b
   const ch=q.crouch?.32:0,parts2=[{x0:q.x-rh,x1:q.x+rh,y0:q.y,y1:q.y+1.42-ch,z0:q.z-rh,z1:q.z+rh,h:false},{x0:q.x-.2,x1:q.x+.2,y0:q.y+1.42-ch,y1:q.y+1.8-ch,z0:q.z-.2,z1:q.z+.2,h:true}];
   for(const b of parts2){const t=rayBox(o,d,b,maxT);if(t>=0&&(!best||t<best.t)){const hl=Math.hypot(d[0],d[2])||1,lat=Math.abs((d[0]*(q.z-o[2])-d[2]*(q.x-o[0]))/hl),hy=o[1]+d[1]*t;best={t,h:b.h,leg:!b.h&&(hy<q.y+(q.crouch?.42:.78)||lat>.24)}}}return best}
 function fire(p){const c=curW(p),W=WS(c);if(W.melee){if(c.cd>0||p.dead)return false;c.cd=1/W.rps;melee(p,true);return true}if(c.cd>0||c.rl>0||p.dead||(p===me&&(T<(p.sprintOut||0)||meleeT>0)))return false;if(c.mag<=0){reload(p);if(p===me)sfx('dry');return false}
-  c.mag--;c.cd=1/W.rps;p.prot=0;const ads=p===me?adsK:(p.ai.tgt?1:0),moving=Math.hypot(p.vx,p.vz)>1,spr=lerp(W.hip,W.ads,ads)*(moving?1.5:1)*(p.ground?1:2)*(p.crouch?.8:1)+(p.bot?DIFF[S.diff].aim*(1-p.ai.react*0):0)+(p===me?recoil*.4:0);
+  c.mag--;c.cd=1/W.rps;p.prot=0;const ads=p===me?adsK:(p.ai.tgt?1:0),moving=Math.hypot(p.vx,p.vz)>1,spr=lerp(W.hip,W.ads,ads)*(moving?1.5:1)*(p.ground?1:2)*(p.crouch?.8:1)+(p.bot?diffOf(p).aim*(1-p.ai.react*0):0)+(p===me?recoil*.4:0);
   if(W.akimbo&&p===me)akimboSide^=1;const o=eyeOf(p);let any=false,kill=false;if(W.proj)fireProj(p,W,o,spr);
   for(let k=0;k<(W.proj?0:W.pel);k++){const yaw=p.yaw+(p.bot?p.ai.aimE[0]:0)+R(-spr,spr),pitch=p.pitch+(p.bot?p.ai.aimE[1]:0)+R(-spr,spr),d=dirOf(yaw,pitch),w=rayWorld(o,d,200);let tB=w.t,who=null,hs=false,leg=false;
     for(const q of players){if(q===p||q.dead||!foe(p,q))continue;const h=hitPlayer(o,d,q,tB);if(h&&h.t<tB){tB=h.t;who=q;hs=h.h;leg=h.leg}}
@@ -988,12 +992,12 @@ function reload(p){const c=curW(p),W=WS(c);if(W.melee||c.rl>0||c.mag>=W.mag||c.r
 function tickWeapon(p,dt){const c=curW(p),W=WS(c);c.cd=Math.max(0,c.cd-dt);if(c.rl>0){c.rl-=dt;if(c.rl<=0){const n=Math.min(W.mag-c.mag,c.res);c.mag+=n;c.res-=n;c.rl=0}}}
 function swapW(p,i){if(i===p.wi||p.dead||!p.w[i])return;curW(p).rl=0;p.wi=i;curW(p).cd=hasPerk(p,'fasthands')?.15:.35;if(p===me)sfx('swap')}
 /* ================= Bots ================= */
-function botThink(b,dt){const A=b.ai,D=DIFF[S.diff];A.t-=dt;A.strT-=dt;
+function botThink(b,dt){const A=b.ai,D=diffOf(b);A.t-=dt;A.strT-=dt;
   if(A.t<=0){A.t=.18;let best=null,bd=1e9;const e=eyeOf(b);
     for(const o of players){if(o===b||o.dead||!foe(b,o)||o.prot>T||b.blindT>T)continue;const dx=o.x-b.x,dz=o.z-b.z,d=Math.hypot(dx,dz);if(d>70||A.perchGo&&d>12)continue;const ang=Math.abs(wrapA(Math.atan2(-dx,-dz)-b.yaw));
       if(ang>1.1&&d>8&&o!==A.alert)continue;if(!seeLos(e,[o.x,o.y+1.4,o.z]))continue;const sc=d+(o===A.tgt?-8:0);if(sc<bd){bd=sc;best=o}}
     if(best!==A.tgt){A.tgt=best;A.seeT=0;A.react=D.react*R(.8,1.25);A.aimE=[R(-.12,.12),R(-.06,.06)]}A.alert=null;
-    if(A.tgt){b.wantAct=false;const t=A.tgt,dd=Math.hypot(t.x-b.x,t.z-b.z);if(dd>10&&dd<24&&A.seeT>1&&Math.hypot(t.vx,t.vz)<1.2&&Math.random()<DIFF[S.diff].nade*(MODE===MODES.hp&&inHill(t,HILLS[hill.i])?.12:.04))botNade(b,t)}
+    if(A.tgt){b.wantAct=false;const t=A.tgt,dd=Math.hypot(t.x-b.x,t.z-b.z);if(dd>10&&dd<24&&A.seeT>1&&Math.hypot(t.vx,t.vz)<1.2&&Math.random()<diffOf(b).nade*(MODE===MODES.hp&&inHill(t,HILLS[hill.i])?.12:.04))botNade(b,t)}
     if(!A.tgt&&MODE.snd)sndBot(b,A);
     else if(!A.tgt&&MODE===MODES.hp&&b.obj){const h=HILLS[hill.i];if(A.hillI!==hill.i){A.hillI=hill.i;A.path=null}
       if(inHill(b,h)){if(!A.path||A.pi>=A.path.length){A.holdT=(A.holdT||0)-.18;if(A.holdT<=0){A.holdT=R(1.5,4);A.path=navToZone(b.x,b.z,h,b.y);A.pi=1;A.look=R(-3.14,3.14)}}}
@@ -1046,7 +1050,7 @@ function melee(p,knife){if(p.dead||(!knife&&p.meleeCd>T))return;const MW=knife?W
   for(const q of players){if(q===p||q.dead||!foe(p,q))continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<reach&&(dx*f[0]+dz*f[2])/Math.max(d,.01)>.55&&Math.abs(q.y-p.y)<1.2){KILL_MELEE=true;damage(q,mdmg,p,false);KILL_MELEE=false;if(p===me){hitT=.2;hitK=q.dead;sfx('hit')}break}}}
 const SPAWN_PROT=2;
 /* bot grenades: lob one at an enemy who just ducked behind cover, if no team-mate is near them */
-function botNade(b,t){const A=b.ai,D=DIFF[S.diff];if(!b.nades||(A.nadeT||0)>T||Math.random()>D.nade)return;A.nadeT=T+R(3,6);
+function botNade(b,t){const A=b.ai,D=diffOf(b);if(!b.nades||(A.nadeT||0)>T||Math.random()>D.nade)return;A.nadeT=T+R(3,6);
   const dx=t.x-b.x,dz=t.z-b.z,d=Math.hypot(dx,dz);if(d<8||d>26)return;
   if(players.some(o=>o!==b&&!o.dead&&!foe(b,o)&&Math.hypot(o.x-t.x,o.z-t.z)<5))return;
   const yaw=Math.atan2(-dx,-dz),e=eyeOf(b);let bp=0,be=1e9;
@@ -1179,7 +1183,7 @@ function renderLobby(){if($('lobby').hidden)return;const L=NET.lobby,host=NET.ho
   opt('lbMode',[['ffa','Free for All'],['tdm','Team Deathmatch'],['hp','Hardpoint'],['snd','Search & Destroy'],['gun','Gun Game']],'mode');
   opt('lbMap',Object.entries(MAPS).map(([k,m])=>[k,m.n.charAt(0)+m.n.slice(1).toLowerCase()]),'map');
   opt('lbFill',[[0,'No bots'],[6,'Fill to 6'],[8,'Fill to 8'],[10,'Fill to 10'],[12,'Fill to 12']],'fill');
-  opt('lbDiff',[['easy','Easy'],['normal','Normal'],['hard','Hard']],'diff');
+  opt('lbDiff',[['easy','Easy'],['normal','Normal'],['hard','Hard'],['mixed','Mixed']],'diff');
   $('lbStart').hidden=!host;$('lbWait').hidden=host||!NET.on;$('lbWait').textContent=NET.inMatch?'Match in progress…':'Waiting for the host to start…'}
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 /* ---------- match setup ---------- */
@@ -2831,7 +2835,7 @@ const CARD_TXT={ffa:c=>[`Everyone for themselves. First to ${c.lim} eliminations
     bx.onclick=e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='cfg')openCfg(m);else{S.mode=m;save();startMatch()}};card.appendChild(bx)});
   renderCfg();roomBar();
   if(inRoom()){chips('bcount',[[0,'None'],[6,'Fill to 6'],[8,'Fill to 8'],[10,'Fill to 10'],[12,'Fill to 12']],'fill',roomSync);const h=$('bcount').previousElementSibling;if(h)h.textContent='FILL WITH BOTS';
-    chips('diff',[['easy','Easy'],['normal','Normal'],['hard','Hard']],'diff',roomSync);$('play').textContent='START MATCH ›';$('mHint').textContent=menuStep===1?'Pick a mode, then START MATCH · everyone picks a class once the match loads':'Pick a map for the room, then press NEXT'}
+    chips('diff',[['easy','Easy'],['normal','Normal'],['hard','Hard'],['mixed','Mixed']],'diff',roomSync);$('play').textContent='START MATCH ›';$('mHint').textContent=menuStep===1?'Pick a mode, then START MATCH · everyone picks a class once the match loads':'Pick a map for the room, then press NEXT'}
   else{const h=$('bcount').previousElementSibling;if(h)h.textContent='BOTS';$('play').textContent='DEPLOY ›'}
   roomSync()}}
 /* back / escape close the settings page first */
@@ -3144,7 +3148,7 @@ function renderMenu(){
   {classesInit();const cls=S.loCls==='ks'?'ks':'cl';$('mTabs').innerHTML=loTabsHtml(cls);$('mTabs').onclick=e=>{const b=e.target.closest('[data-cls]');if(!b)return;S.loCls=b.dataset.cls;renderMenu()};
    $('loCards').className='cards '+(cls==='ks'?'c3':'c4 clg');$('loCards').innerHTML=cls==='ks'?streakCards('mc',(S.streaks||DEF_STREAKS)):classGrid(S.cls,'mc');
    document.querySelectorAll('#loCards .mc').forEach(c=>{c.onclick=e=>{if(e.target.closest('.cled')){wSel=c.dataset.cl;lobbyTab('weapons');return}if(c.dataset.sk){toggleStreak(c.dataset.sk);renderMenu();return}S.cls=c.dataset.cl;save();renderMenu()};if(c.dataset.cl===S.cls)c.appendChild(nextBtn(()=>startMatch()))})}
-  chips('diff',[['easy','Easy'],['normal','Normal'],['hard','Hard']],'diff');chips('bcount',[[3,'3'],[5,'5'],[7,'7'],[9,'9']],'bots');chips('gfx',[['high','High detail'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()});
+  chips('diff',[['easy','Easy'],['normal','Normal'],['hard','Hard'],['mixed','Mixed']],'diff');chips('bcount',[[3,'3'],[5,'5'],[7,'7'],[9,'9']],'bots');chips('gfx',[['high','High detail'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()});
   $('sens').value=S.sens;$('sensV').textContent=S.sens;$('fov').value=S.fov;$('fovV').textContent=S.fov+'°'}
 $('mBack').onclick=()=>goStep(Math.max(0,menuStep-1));document.querySelectorAll('#crumbs span').forEach(sp=>sp.onclick=()=>{if(+sp.dataset.s<=menuStep)goStep(+sp.dataset.s)});
 const ACTIONS=[['fwd','Move forward'],['back','Move back'],['left','Move left'],['right','Move right'],['jump','Jump'],['sprint','Sprint'],['crouch','Crouch / slide'],['reload','Reload'],['melee','Quick melee'],['nade','Grenade'],['ads','Toggle aim'],['act','Plant / defuse'],['w1','Primary'],['w2','Pistol'],['w3','Knife'],['tac','Tactical (flash / smoke / stun)'],['s1','Scorestreak 1'],['s2','Scorestreak 2'],['s3','Scorestreak 3'],['s4','Bonus streak (care package)'],['score','Scoreboard'],['load','Change loadout']];
