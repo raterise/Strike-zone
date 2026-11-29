@@ -251,6 +251,8 @@ $('lbStart').onclick=()=>hostStart();$('lbLeave').onclick=()=>{netLeave();$('lob
 $('lbCopy').onclick=()=>{const v=$('lbLink').value;try{navigator.clipboard.writeText(v);$('lbCopy').textContent='Copied!';setTimeout(()=>$('lbCopy').textContent='Copy invite link',1500)}catch(e){$('lbLink').select()}};
 $('nmIn').value=S.name||'';{const m=location.hash.match(/room=([A-Za-z0-9]{4,8})/);if(m){$('codeIn').value=m[1].toUpperCase();$('onM').hidden=false;if(S.name&&netEnabled())setTimeout(()=>netConnect(m[1]),50);else onMsg('Type your name and press Join to enter room '+m[1].toUpperCase()+'.')}}
 if(!netEnabled())$('online').classList.add('off');
+/* say which server a non-production page will use (previews and tests never use production rooms) */
+{const R=relayInfo();if(R.kind!=='production')onMsg(R.url?'Test server: '+R.url.replace(/^\w+:\/\//,'').replace(/\/$/,''):'Online play is not available on this preview link.')}
 $('toMenu').onclick=$('quit').onclick=()=>{if(NET.on)netLeave();state='menu';goStep(0);$('lobby').hidden=true;paused=false;$('pause').hidden=true;$('over').hidden=true;$('hud').hidden=true;$('menu').hidden=false;try{document.exitPointerLock()}catch(e){}};
 $('resume').onclick=()=>{paused=false;$('pause').hidden=true;lockMouse();updLockUI()};
 /* ================= Loop ================= */

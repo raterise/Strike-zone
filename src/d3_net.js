@@ -5,12 +5,33 @@ const cleanName=n=>String(n==null?'':n).replace(/[^\w \-]/g,'').slice(0,16)||'Pl
    every player sends their own movement and reports their own hits (favour the shooter). */
 const SERVER_URL='https://strike-zone-server.lachiejrobertson3.workers.dev';
 const NET={ping:0,on:false,ws:null,id:null,host:false,hostId:null,code:'',peers:{},lobby:{mode:'tdm',diff:'normal',fill:8,map:'ashfall'},sendT:0,botT:0,gT:0,shots:[],last:null,inMatch:false};
-const netEnabled=()=>!!(window.SZ_SERVER||SERVER_URL);
+/* Which relay this page talks to.
+   - window.SZ_SERVER (set before the game loads) always wins: local tests and tools.
+   - ?relay=<url> picks a relay on any page that is not production (manual preview testing).
+   - Production pages use SERVER_URL.
+   - Vercel previews of a branch use that branch's Cloudflare Worker Preview of the relay, so preview
+     rooms never mix with production rooms. A preview URL that does not name a branch gets no relay.
+   - Anything else (local file, localhost, other hosts) keeps the production relay, as before. */
+const PROD_HOSTS=['strike-zone-delta.vercel.app'],VERCEL_BRANCH=/^strike-zone-git-([a-z0-9-]+)-corvea-os\.vercel\.app$/;
+function relayInfo(){const h=location.hostname,bm=h.match(VERCEL_BRANCH),prod=PROD_HOSTS.includes(h)||!!(bm&&bm[1]==='main');
+  if(window.SZ_SERVER)return{url:window.SZ_SERVER,kind:'custom'};
+  let q=null;try{q=new URLSearchParams(location.search).get('relay')}catch(e){}
+  if(q&&!prod&&/^(https|wss):\/\/[a-z0-9.-]+\/?$|^(http|ws):\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(q))return{url:q,kind:'custom'};
+  if(bm&&!prod)return{url:SERVER_URL.replace('://','://'+bm[1]+'-'),kind:'preview',branch:bm[1]};
+  if(/\.vercel\.app$/.test(h)&&!prod)return{url:null,kind:'preview'};
+  return{url:SERVER_URL,kind:'production'}}
+const netEnabled=()=>!!relayInfo().url;
 function netSend(o){if(NET.ws&&NET.ws.readyState===1)try{NET.ws.send(JSON.stringify(o))}catch(e){}}
 const byNid=id=>players.find(p=>p.nid===id);
 const r2=v=>Math.round(v*100)/100,r1=v=>Math.round(v*10)/10;
 function roomCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
-function netConnect(code){netLeave(true);const base=(window.SZ_SERVER||SERVER_URL).replace(/^http/,'ws').replace(/\/$/,'');NET.code=code.toUpperCase();
+/* non-production relays are checked first: if a preview relay is down we say so instead of falling back to production */
+function netConnect(code){const R=relayInfo();if(!R.url){NET.creating=false;onMsg('Online play is not available on this preview link.');return}
+  if(R.kind==='production')return netOpen(code,R.url);onMsg('Checking the test server…');
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null,tm=setTimeout(()=>ctl&&ctl.abort(),5000);
+  fetch(R.url.replace(/^ws/,'http').replace(/\/$/,'')+'/health',{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(r=>{clearTimeout(tm);if(!r.ok)throw 0;onMsg('');netOpen(code,R.url)})
+    .catch(()=>{clearTimeout(tm);NET.creating=false;onMsg('The test server for this preview is not available. Production rooms are not used from previews.')})}
+function netOpen(code,url){netLeave(true);const base=url.replace(/^http/,'ws').replace(/\/$/,'');NET.code=code.toUpperCase();
   const ws=new WebSocket(`${base}/room/${NET.code}?name=${encodeURIComponent(S.name||'Player')}`);NET.ws=ws;NET.on=true;NET.peers={};NET.inMatch=false;
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(er){return}netRecv(m)};
   ws.onclose=()=>{if(NET.ws!==ws)return;const was=NET.on;NET.on=false;NET.ws=null;if(was){if(state==='play')msg('DISCONNECTED','Lost connection to the room',3);lobbyMsg('Disconnected from the room.');renderLobby()}};
