@@ -7517,5 +7517,7 @@
   "GPU memory use: WebGL does not expose it.",
   "Network play and real input latency: measured in the online tests, not here.",
   "Audio cost: music/sound ticks are skipped in driven frames."
- ]
+ ],
+ "label": "6717f6d",
+ "note": "Recorded on 6717f6d, before Quick Play (dcec2fb). Not re-run on dcec2fb."
 }

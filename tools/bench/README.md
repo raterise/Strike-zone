@@ -38,5 +38,5 @@ python3 tools/bench/bench.py --gpu      # use the machine's graphics card
 python3 tools/bench/bench.py --res 1920x1080 --maps aegean
 ```
 
-Results go to `tools/bench/results/baseline-<stamp>.json` and `.md`. Compare runs from the same
+Results go to `tools/bench/results/baseline-<commit>-<stamp>.json` and `.md`; the commit in the name is the one measured. Compare runs from the same
 machine and mode only.

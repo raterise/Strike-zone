@@ -267,7 +267,8 @@ async def main():
     srv.shutdown()
     os.makedirs(a.out, exist_ok=True)
     stamp = time.strftime('%Y%m%d-%H%M%S')
-    jp = os.path.join(a.out, f'baseline-{stamp}.json'); mp = os.path.join(a.out, f'baseline-{stamp}.md')
+    tag = R['commit'][:7] if R['commit'] != 'unknown' else 'nocommit'
+    jp = os.path.join(a.out, f'baseline-{tag}-{stamp}.json'); mp = os.path.join(a.out, f'baseline-{tag}-{stamp}.md')
     json.dump(R, open(jp, 'w'), indent=1)
     write_md(R, mp)
     print('wrote', jp, mp)
