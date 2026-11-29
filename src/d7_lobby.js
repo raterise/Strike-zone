@@ -1,0 +1,234 @@
+/* ================= Lobby: PLAY / WEAPONS / OPERATORS / SETTINGS ================= */
+let lobTab='play',wSel=null,wRot=.6,wDrag=null,opSel=null,opRot=0;
+/* Weapons tab navigation: a stack of pages, each with a Back button */
+let wNav=[{pg:'class'}],wHover=null,wToastT=0;
+const ATT_MAX=5;
+const esc2=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const attName=(slot,a)=>a&&ATTS[slot]&&ATTS[slot][a]?ATTS[slot][a].n:'—';
+const perkOf=k=>{for(let t=0;t<PERKS.length;t++)if(PERKS[t][k])return PERKS[t][k];return null};
+const perkName=k=>(perkOf(k)||{n:'—'}).n;
+const clsAtts=C=>ATT_SLOTS.map(([s])=>C.att&&C.att[s]&&attOk(C.prim,s,C.att[s])?ATTS[s][C.att[s]].n:null).filter(Boolean);
+const clsEditable=id=>id&&id[0]==='c';
+const clsIds=()=>{classesInit();return S.classes.map((_,i)=>'c'+i).concat(['d0','d1','d2','d3','d4'])};
+const WCLS={ar:'ASSAULT RIFLE',smg:'SMG',lmg:'LMG',sg:'SHOTGUN',snp:'SNIPER'};
+const wKind=id=>SIDEARMS.includes(id)?'SECONDARY':WCLS[clsOf(id)]||'WEAPON';
+const wDesc=id=>(typeof LO_INFO!=='undefined'&&LO_INFO[id])?LO_INFO[id][0]:({pis:'Reliable semi-auto sidearm.',rev:'Six heavy rounds. Two body shots up close.',mpis:'Full-auto machine pistol. Shreds at short range.',bpis:'Three-round burst. Kills fast if you land it.',shorty:'Two-shell sawn-off. One shot up close.'}[id]||'');
+
+/* ---------- small summary card used in PLAY and the in-game loadout screen ---------- */
+function classCard(id,cardCls,on){const C=classById(id),at=clsAtts(C);
+  return `<div class="${cardCls} clc ${on?'on':''}" data-cl="${id}"><span class="cltag">${clsEditable(id)?'CUSTOM':'DEFAULT'}</span><h3>${esc2(C.n)}</h3>
+    <p class="clw">${WEP[C.prim].n}</p><p class="cla">${at.length?at.join(' · '):'No attachments'}</p>
+    <div class="clr"><span>${WEP[C.sec]?WEP[C.sec].n:'P9'}</span><span>${(LETHALS[C.lethal]||LETHALS.frag).s} · ${(TACTICALS[C.tac]||TACTICALS.flash).s}</span></div>
+    <div class="clp">${(C.perks||[]).map(perkName).join(' · ')}</div><button class="cled" data-ed="${id}">EDIT ›</button></div>`}
+function classGrid(sel,cardCls){return clsIds().map(id=>classCard(id,cardCls,id===sel)).join('')}
+
+/* ---------- loadout icons: solid glyphs in a hex badge (perks, coloured by slot) or a dark tile (equipment) ---------- */
+const GLY={
+ fasthands:'<path d="M10 34V16q0-3 3-3t3 3v-8q0-3 3-3t3 3v6q0-3 3-3t3 3v3q0-3 3-3t3 3v12q0 9-9 9h-6q-6 0-9-6z"/><path d="M2 12h6v2H2zm0 6h6v2H2zm0 6h4v2H2z"/>',
+ scav:'<path d="M6 14h28v20H6z"/><path d="M10 6h4v8h-4zm8 0h4v8h-4zm8 0h4v8h-4z"/><path d="M6 20h28v3H6z" fill="#000" stroke="none" opacity=".45"/>',
+ light:'<path d="M34 4C18 6 8 16 7 33l3 1c2-6 6-11 12-15-5 5-8 9-10 15 13-2 22-13 22-30z"/>',
+ flak:'<path d="M12 6 L17 6 Q20 11 23 6 L28 6 L33 11 L33 34 Q20 38 7 34 L7 11 Z"/><path d="M14 16h12v3H14zm0 7h12v3H14z" fill="#000" stroke="none" opacity=".45"/>',
+ quickfix:'<path d="M16 5h8v11h11v8H24v11h-8V24H5v-8h11z"/>',
+ ghost:'<path d="M20 4c-8 0-13 6-13 14v18l4-3 4 3 5-3 5 3 4-3 4 3V18C33 10 28 4 20 4z"/><circle cx="15" cy="17" r="3" fill="#000" stroke="none" opacity=".6"/><circle cx="25" cy="17" r="3" fill="#000" stroke="none" opacity=".6"/>',
+ hardline:'<path d="M6 20L20 8l14 12-4 4-10-8-10 8z"/><path d="M6 32l14-12 14 12-4 4-10-8-10 8z"/>',
+ cold:'<path d="M20 3v34M5 11.5l30 17M5 28.5l30-17M15 5l5 5 5-5M15 35l5-5 5 5" fill="none" stroke-width="3.5" stroke-linecap="round"/>',
+ alert:'<path d="M2 20Q20 3 38 20Q20 37 2 20z"/><circle cx="20" cy="20" r="7" fill="#000" stroke="none" opacity=".55"/><rect x="18.5" y="14" width="3" height="8"/><rect x="18.5" y="24" width="3" height="3"/>',
+ spotter:'<path d="M20 3c-7 0-12 5-12 12 0 9 12 22 12 22s12-13 12-22c0-7-5-12-12-12z"/><circle cx="20" cy="15" r="5" fill="#000" stroke="none" opacity=".5"/>',
+ firesprint:'<circle cx="25" cy="6" r="4"/><path d="M14 13l9-3 5 8 6 1-1 3-8-2-3-4-3 7 6 5-2 10h-4l1-8-7-5-4 7H4l6-11z"/><path d="M1 15h8v2H1z"/>',
+ tacres:'<path d="M20 3l14 6v10c0 10-6 16-14 19C12 35 6 29 6 19V9z"/><path d="M22 9l-7 12h5l-2 10 8-13h-5z" fill="#000" stroke="none" opacity=".5"/>',
+ silence:'<path d="M5 15h7l10-8v26l-10-8H5z"/><path d="M27 14l9 12M36 14l-9 12" fill="none" stroke-width="3.5" stroke-linecap="round"/>',
+ steady:'<path d="M19 3h2v10h-2zM19 27h2v10h-2zM3 19h10v2H3zM27 19h10v2H27z"/><circle cx="20" cy="20" r="9" fill="none" stroke-width="3"/><circle cx="20" cy="20" r="3"/>',
+ bandolier:'<path d="M3 31L29 5l6 6L9 37z"/><g fill="#000" stroke="none" opacity=".5"><path d="M10 28l4-4 2 2-4 4zM16 22l4-4 2 2-4 4zM22 16l4-4 2 2-4 4z"/></g>',
+ frag:'<ellipse cx="20" cy="24" rx="12" ry="13"/><rect x="15" y="7" width="10" height="6" rx="1"/><path d="M25 8q8-2 9 6" fill="none" stroke-width="2.5"/><circle cx="33" cy="16" r="3" fill="none" stroke-width="2"/><path d="M9 20h22M9 28h22M20 12v25" stroke="#000" stroke-width="1.6" opacity=".45"/>',
+ semtex:'<rect x="6" y="11" width="28" height="20" rx="3"/><rect x="10" y="15" width="12" height="4" fill="#000" stroke="none" opacity=".45"/><circle cx="28" cy="17" r="3" fill="#ff5a46" stroke="none"/><path d="M14 31v4M26 31v4" stroke-width="3"/>',
+ molotov:'<path d="M16 16h8v5l4 5v12H12V26l4-5z"/><path d="M20 2c4 4 5 7 2 11-1 1-3 1-4 0-3-4-1-7 2-11z" fill="#ff9a3c" stroke="none"/><rect x="17" y="12" width="6" height="4"/>',
+ knife:'<path d="M4 36l7-7 3 3-7 7z"/><path d="M15 25L33 4l3 3c-4 10-9 16-17 22z"/>',
+ flash:'<rect x="12" y="10" width="16" height="26" rx="3"/><rect x="15" y="5" width="10" height="5"/><path d="M27 6q7 0 6 8" fill="none" stroke-width="2.4"/><path d="M14 16h12v3H14zm0 6h12v3H14zm0 6h12v3H14z" fill="#000" stroke="none" opacity=".45"/>',
+ smoke:'<rect x="13" y="20" width="14" height="18" rx="3"/><rect x="16" y="16" width="8" height="4"/><path d="M8 14a5 5 0 0 1 6-7 7 7 0 0 1 12 0 5 5 0 0 1 6 7z" opacity=".85"/>',
+ stun:'<rect x="12" y="10" width="16" height="26" rx="3"/><rect x="15" y="5" width="10" height="5"/><path d="M22 14l-6 10h5l-3 9 8-12h-5z" fill="#000" stroke="none" opacity=".5"/>',
+ ks:'<path d="M20 3l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/>'};
+GLY.melee=GLY.knife;
+const PERK_COL=[['#2c5f9e','#0d1f36','#5aa6ff'],['#9e3226','#36100b','#ff6a55'],['#a8701a','#3a2508','#ffb02e']];
+const perkTier=k=>PERKS.findIndex(t=>t[k]);
+const IC_DEFS=`<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${PERK_COL.map(([a,b],i)=>`<linearGradient id="pkg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`).join('')}<linearGradient id="eqg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b352d"/><stop offset="1" stop-color="#15120f"/></linearGradient></defs></svg>`;
+const icDefs=()=>{if(document.body&&!document.getElementById('pkg0'))document.body.insertAdjacentHTML('afterbegin',IC_DEFS)};icDefs();addEventListener('DOMContentLoaded',icDefs);
+const icon=(k,cl)=>{const g=GLY[k]||GLY.ks,t=perkTier(k);
+  if(t>=0)return `<svg class="ic badge ${cl||''}" viewBox="0 0 84 92"><path d="M42 3 L80 24 L80 68 L42 89 L4 68 L4 24 Z" fill="url(#pkg${t})" stroke="${PERK_COL[t][2]}" stroke-width="3"/><path d="M42 9 L74 27 L74 32 L42 15 L10 32 L10 27Z" fill="#fff" opacity=".12"/><g transform="translate(15 20) scale(1.35)" fill="#fff" stroke="#fff" stroke-width=".5">${g}</g></svg>`;
+  const eq=LETHALS[k]||TACTICALS[k],n=eq?eq.c:0;
+  return `<svg class="ic tile ${cl||''}" viewBox="0 0 84 84"><rect x="2" y="2" width="80" height="80" rx="14" fill="url(#eqg)" stroke="#6b6258" stroke-width="2"/><g transform="translate(15 ${n?9:15}) scale(1.35)" fill="${k==='ks'?'#ffb02e':'#f2ece4'}" stroke="${k==='ks'?'#ffb02e':'#f2ece4'}" stroke-width=".5">${g}</g>${Array.from({length:n},(_,i)=>`<circle cx="${42+(i-(n-1)/2)*12}" cy="72" r="3.6" fill="#ffb02e"/>`).join('')}</svg>`};
+
+/* ---------- gun pictures for cards (rendered once, cached) ---------- */
+const SNAP={};
+const snapKey=(id,att)=>id+'|'+(att?ATT_SLOTS.map(([s])=>att[s]&&attOk(id,s,att[s])?att[s]:'').join(','):'');
+const gunImg=(id,att,cl)=>{const k=snapKey(id,att);return `<img class="snap ${cl||''}" data-g="${k}" ${SNAP[k]?`src="${SNAP[k]}"`:''} alt="">`};
+
+/* ---------- tab bar ---------- */
+function lobbyInit(){if($('ltabs'))return;
+  const nav=document.createElement('nav');nav.id='ltabs';nav.className='ltabs';
+  nav.innerHTML=[['play','PLAY'],['weapons','WEAPONS'],['operators','OPERATORS'],['settings','SETTINGS']].map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('');
+  const top=document.querySelector('#menu .mtop');top.insertBefore(nav,top.querySelector('.mbtns'));$('openSet').hidden=true;
+  nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx('swap');lobbyTab(b.dataset.t)};
+  const menu=$('menu');
+  const wt=document.createElement('div');wt.id='wTab';wt.className='ltab';wt.hidden=true;menu.insertBefore(wt,menu.querySelector('.mfoot'));
+  const ot=document.createElement('div');ot.id='oTab';ot.className='ltab';ot.hidden=true;
+  ot.innerHTML=`<div class="ol" id="oList"></div><div class="om"><canvas id="oCv" width="560" height="620"></canvas><div class="oinfo"><h2 id="oName"></h2><p id="oDesc"></p><button class="big" id="oUse">EQUIP</button><p class="whint">drag to turn · placeholder models</p></div></div>`;
+  menu.insertBefore(ot,menu.querySelector('.mfoot'));
+  const oc=$('oCv');oc.onpointerdown=e=>{wDrag={x:e.clientX,r:opRot};oc.setPointerCapture(e.pointerId)};oc.onpointermove=e=>{if(wDrag)opRot=wDrag.r+(e.clientX-wDrag.x)*.012};oc.onpointerup=()=>wDrag=null;
+  $('oUse').onclick=()=>{S.op=opSel;save();sfx('swap');renderOps()};
+  wt.addEventListener('click',wClick);wt.addEventListener('keydown',e=>{if(e.target.id==='wClsName'&&e.key==='Enter'){e.preventDefault();e.target.blur();wToast('Saved · '+classById(wSel).n)}});wt.addEventListener('mouseover',wOver);wt.addEventListener('input',wInput);
+  wt.addEventListener('pointerdown',e=>{const cv=e.target.closest('canvas#wCv');if(!cv)return;wDrag={x:e.clientX,r:wRot};cv.setPointerCapture(e.pointerId)});
+  wt.addEventListener('pointermove',e=>{if(wDrag&&e.target.id==='wCv')wRot=wDrag.r+(e.clientX-wDrag.x)*.012});wt.addEventListener('pointerup',()=>wDrag=null);
+  addEventListener('keydown',e=>{if(e.code==='Escape'&&lobTab==='weapons'&&!$('menu').hidden&&$('setM').hidden&&wNav.length>1){e.preventDefault();e.stopPropagation();wBack()}},true);
+  {const br=document.querySelector('#step2 .botrow');if(br)$('step0').appendChild(br)}
+  lobbyTab('play')}
+function lobbyTab(t){if(t==='settings'){openSettings(false);return}lobTab=t;
+  document.querySelectorAll('#ltabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  const play=t==='play';$('crumbs').hidden=!play;document.querySelector('#menu .mfoot').style.visibility=play?'':'hidden';
+  $('wTab').hidden=t!=='weapons';$('oTab').hidden=t!=='operators';goStep(menuStep);
+  if(t==='weapons'){if(!wSel||(clsEditable(wSel)&&!S.classes[+wSel.slice(1)]))wSel=S.cls||'c0';wNav=[{pg:'class'}];wHover=null;renderWeapons()}if(t==='operators'){opSel=opSel||S.op||'soldier';renderOps()}}
+
+/* ================= WEAPONS ================= */
+const wPage=()=>wNav[wNav.length-1];
+function wGo(p){wNav.push(p);wHover=null;sfx('swap');renderWeapons()}
+function wBack(){if(wNav.length>1){wNav.pop();wHover=null;sfx('swap');renderWeapons()}}
+function wToast(t){wToastT=performance.now();const el=$('wToast');if(el){el.textContent=t;el.classList.add('on');setTimeout(()=>{const e2=$('wToast');if(e2&&performance.now()-wToastT>2400)e2.classList.remove('on')},2500)}}
+/* editing a default class makes an editable copy first */
+function wEditable(){if(clsEditable(wSel))return classById(wSel);if(S.classes.length>=CLS_MAX){wToast('All '+CLS_MAX+' custom slots are full · delete one first');return null}
+  const c=JSON.parse(JSON.stringify(classById(wSel)));S.classes.push(c);wSel='c'+(S.classes.length-1);save();setTimeout(()=>wToast('Copied to a new custom class · '+c.n),0);return c}
+function wNewClass(){if(S.classes.length>=CLS_MAX){wToast('You can have up to '+CLS_MAX+' custom classes');return}const c=JSON.parse(JSON.stringify(DEF_CLASSES[0]));c.n='CUSTOM '+(S.classes.length+1);S.classes.push(c);wSel='c'+(S.classes.length-1);save();wNav=[{pg:'class'}];sfx('swap');renderWeapons();renderMenu()}
+function wDelete(){if(!clsEditable(wSel))return;if(S.classes.length<=1){wToast('Keep at least one custom class');return}const i=+wSel.slice(1);S.classes.splice(i,1);
+  if(S.cls&&S.cls[0]==='c'){const j=+S.cls.slice(1);if(j===i)S.cls='c0';else if(j>i)S.cls='c'+(j-1)}wSel='c'+Math.max(0,i-1);save();sfx('swap');renderWeapons();renderMenu()}
+
+function wTop(title,back){return `<div class="wbar">${back?`<button class="wback" data-a="back">‹ BACK <kbd>Esc</kbd></button>`:''}<h2 class="wtitle">${title}</h2><div class="wtoast" id="wToast"></div></div>`}
+function wTabs(){const t=id=>{const C=classById(id),i=+id.slice(1);return `<button class="ctab ${id===wSel?'on':''}" data-cl="${id}">${id===S.cls?'<i>★</i>':''}${id[0]==='c'?`<u>${String(i+1).padStart(2,'0')}</u>`:''}<span>${esc2(C.n)}</span></button>`};
+  return `<div class="ctabs">${S.classes.map((_,i)=>t('c'+i)).join('')}${S.classes.length<CLS_MAX?'<button class="ctab add" data-a="new" title="New custom class">+ NEW CLASS</button>':''}<span class="csep">DEFAULTS</span>${['d0','d1','d2','d3','d4'].map(t).join('')}</div>`}
+
+function renderWeapons(){classesInit();const P=wPage(),el=$('wTab');el.className='ltab wpg-'+P.pg;
+  if(P.pg==='class')el.innerHTML=pgClass();else if(P.pg==='pick')el.innerHTML=pgPick(P.slot);else if(P.pg==='smith')el.innerHTML=pgSmith();else if(P.pg==='att')el.innerHTML=pgAtt(P.slot);
+  wInfo()}
+
+/* ---- page 1: the class, CoD-style card grid ---- */
+function pgClass(){const C=classById(wSel),ed=clsEditable(wSel),at=clsAtts(C),L=LETHALS[C.lethal]||LETHALS.frag,Tc=TACTICALS[C.tac]||TACTICALS.flash;
+  const card=(k,lab,body,cl)=>`<button class="lcard ${cl||''}" data-k="${k}"><span class="lab">${lab}</span>${body}</button>`;
+  return wTop('LOADOUTS')+wTabs()+`<div class="wbody"><div class="lgrid">
+    ${card('prim',wKind(C.prim),`${gunImg(C.prim,C.att)}<b>${WEP[C.prim].n}</b><em>CHANGE ›</em>`,'w2 prim')}
+    ${card('smith','GUNSMITH',`<div class="atl">${at.length?at.map(a=>`<i>${a}</i>`).join(''):'<i class="no">No attachments yet</i>'}</div><b>${at.length}/${ATT_MAX} ATTACHMENTS</b><em>CUSTOMISE ›</em>`,'smith')}
+    ${card('sec','SECONDARY',`${gunImg(C.sec)}<b>${C.secAtt&&C.secAtt.under==='akimbo'?'AKIMBO ':''}${WEP[C.sec].n}</b><em>CHANGE ›</em>`,'w2')}
+    ${card('melee','MELEE',`${gunImg(melOf(C))}<b>${WEP[melOf(C)].n}</b><em>CHANGE ›</em>`,'melc')}
+    ${card('tac','TACTICAL',`${icon(C.tac,'big')}<b>${Tc.n}</b>`)}
+    ${card('lethal','LETHAL',`${icon(C.lethal,'big')}<b>${L.n}</b>`)}
+    ${card('ks','SCORESTREAKS',`<div class="atl">${(S.streaks||DEF_STREAKS).map(k=>`<i>${SK[k].n}</i>`).join('')}</div><em>CHANGE ›</em>`,'ksc')}
+    ${[0,1,2].map(t=>card('perk'+t,'PERK '+(t+1),`${icon(C.perks[t],'big perk')}<b>${perkName(C.perks[t])}</b>`,'perkc')).join('')}
+  </div><div class="wside">${ed?`<div class="wnrow"><input id="wClsName" class="wcname" maxlength="18" spellcheck="false" value="${esc2(C.n)}" title="Type a name"><button class="wren" data-a="rename">✎ RENAME</button></div>`:`<h2 class="wcname">${esc2(C.n)}</h2><p class="wdef">Default class · changing anything makes an editable copy</p>`}
+    <div class="wprev"><canvas id="wCv" width="640" height="230"></canvas><p class="whint">drag to turn</p></div><div class="winfo" id="wInfo"></div>
+    <div class="wact">${S.cls===wSel?'<span class="weq">★ ACTIVE CLASS</span>':'<button class="mid wuse" data-a="use">USE THIS CLASS</button>'}
+      <button class="mid" data-a="dup">DUPLICATE</button>${ed&&S.classes.length>1?'<button class="mid wdel" data-a="del">DELETE</button>':''}</div></div></div>`}
+
+/* ---- page 2: choose something for a slot ---- */
+function pickOpts(slot,C){if(slot==='prim'){const ord=['ar','smg','lmg','sg','snp'];return PRIMS.slice().sort((a,b)=>ord.indexOf(clsOf(a))-ord.indexOf(clsOf(b))||PRIMS.indexOf(a)-PRIMS.indexOf(b)).map(id=>({v:id,n:WEP[id].n,g:WCLS[clsOf(id)]+'S',img:gunImg(id),on:C.prim===id}))}
+  if(slot==='mel')return MELEES.map(id=>({v:id,n:WEP[id].n,img:gunImg(id),on:melOf(C)===id}));
+  if(slot==='sec')return SIDEARMS.map(id=>({v:id,n:WEP[id].n,img:gunImg(id),on:C.sec===id}));
+  if(slot==='lethal')return Object.entries(LETHALS).map(([id,L])=>({v:id,n:L.n,img:icon(id,'big'),on:C.lethal===id}));
+  if(slot==='tac')return Object.entries(TACTICALS).map(([id,L])=>({v:id,n:L.n,img:icon(id,'big'),on:C.tac===id}));
+  if(slot.startsWith('perk')){const t=+slot[4];return Object.entries(PERKS[t]).map(([id,P])=>({v:id,n:P.n,img:icon(id,'big perk'),on:C.perks[t]===id}))}
+  if(slot==='ks')return SK_IDS.map(id=>({v:id,n:SK[id].n,img:icon('ks','big'),on:(S.streaks||DEF_STREAKS).includes(id),cost:SK[id].c}));return[]}
+const SLOT_T={prim:'PRIMARY WEAPON',sec:'SECONDARY',mel:'MELEE',lethal:'LETHAL',tac:'TACTICAL',perk0:'PERK 1',perk1:'PERK 2',perk2:'PERK 3',ks:'SCORESTREAKS · PICK 3'};
+function pgPick(slot){const C=classById(wSel);let g0=null;
+  return wTop(SLOT_T[slot]+` <small>${slot==='ks'?'ALL CLASSES':esc2(C.n)}</small>`,1)+`<div class="wbody"><div class="pgrid ${slot==='prim'||slot==='sec'||slot==='mel'?'guns':''}">`+pickOpts(slot,C).map(o=>{let h='';if(o.g&&o.g!==g0){g0=o.g;h=`<p class="wgrp">${o.g}</p>`}
+    return h+`<button class="popt ${o.on?'on':''}" data-v="${o.v}">${o.img}<b>${o.n}</b>${o.cost?`<span class="pc">${o.cost} PTS</span>`:''}${o.on?'<i>✓</i>':''}</button>`}).join('')+
+    `</div><div class="wside">${slot==='sec'&&attOk(C.sec,'under','akimbo')?`<button class="akt ${C.secAtt&&C.secAtt.under==='akimbo'?'on':''}" data-a="akimbo">AKIMBO · ${C.secAtt&&C.secAtt.under==='akimbo'?'ON':'OFF'}<small>Two ${WEP[C.sec].n}s · hip fire only</small></button>`:''}${slot==='prim'||slot==='sec'||slot==='mel'?'<div class="wprev"><canvas id="wCv" width="640" height="280"></canvas></div>':''}<div class="winfo" id="wInfo"></div>${slot==='ks'?'<p class="wdef">They unlock in order of cost. Picking a fourth swaps out your oldest pick.</p>':''}</div></div>`}
+
+/* ---- page 3: gunsmith — the gun big in the middle, slots around it ---- */
+const SMITH_POS={optic:[50,4],laser:[22,4],muzzle:[3,44],under:[22,84],mag:[50,84],stock:[80,44],ammo:[78,84]};
+function pgSmith(){const C=classById(wSel),n=Object.entries(C.att).filter(([s,v])=>v&&attOk(C.prim,s,v)).length;
+  return wTop(`GUNSMITH <small>${WEP[C.prim].n} · ${esc2(C.n)}</small>`,1)+`<div class="wbody smb"><div class="stage"><canvas id="wCv" width="1000" height="460"></canvas>
+    ${ATT_SLOTS.filter(([s])=>Object.keys(ATTS[s]).some(a=>attOk(C.prim,s,a))).map(([s,nm])=>{const ok=Object.keys(ATTS[s]).some(a=>attOk(C.prim,s,a)),cur=C.att[s]&&attOk(C.prim,s,C.att[s])?ATTS[s][C.att[s]].n:null,[x,y]=SMITH_POS[s];
+      return `<button class="sslot ${cur?'has':''} ${ok?'':'off'}" data-k="att:${s}" style="left:${x}%;top:${y}%"><span>${nm}</span><b>${ok?cur||'EMPTY':'NOT AVAILABLE'}</b></button>`}).join('')}
+    <p class="scnt">${n}/${ATT_MAX} ATTACHMENTS</p><p class="whint">drag to turn</p></div><div class="wside"><div class="winfo" id="wInfo"></div></div></div>`}
+
+/* ---- page 4: choose an attachment for one slot ---- */
+function pgAtt(slot){const C=classById(wSel),nm=ATT_SLOTS.find(([q])=>q===slot)[1],others=Object.entries(C.att).filter(([q,v])=>v&&q!==slot&&attOk(C.prim,q,v)).length,cur=C.att[slot]||'';
+  const opts=[{v:'',n:'NONE',d:'Remove the attachment from this slot.'}].concat(Object.entries(ATTS[slot]).filter(([id])=>attOk(C.prim,slot,id)).map(([id,A])=>({v:id,n:A.n,d:A.d,off:others>=ATT_MAX&&cur!==id?`Already ${ATT_MAX} attachments · remove one first`:''})));
+  return wTop(`${nm} <small>${WEP[C.prim].n}</small>`,1)+`<div class="wbody smb att"><div class="alist">${opts.map(o=>`<button class="aopt ${cur===o.v?'on':''} ${o.off?'off':''}" data-v="${o.v}"><b>${o.n}${cur===o.v?' <i>✓ EQUIPPED</i>':''}</b><span>${o.off||o.d}</span></button>`).join('')}</div>
+    <div class="stage"><canvas id="wCv" width="900" height="460"></canvas><p class="whint">hover to preview · drag to turn</p></div><div class="wside"><div class="winfo" id="wInfo"></div></div></div>`}
+
+/* ---- the info panel: stats, descriptions, hover previews ---- */
+function statRows(prim,att,perks,base){const W=WEP[prim],ws=deriveWS(prim,att,perks),b=base?deriveWS(prim,base.att,base.perks):ws,info=(typeof LO_INFO!=='undefined'&&LO_INFO[prim])?LO_INFO[prim][1]:[.5,.5,.5,.5],cl=v=>Math.max(.03,Math.min(1,v));
+  const f=w=>[info[0],info[1],cl(info[2]*w.range/W.range),cl(info[3]*Math.pow(w.spd/W.spd,3)),cl(.5*Math.pow(W.rec/w.rec,1.4)*Math.pow(W.hip/w.hip,.4)),cl(.5*Math.pow(W.rl/w.rl,.9)*(w.adsMul||1))];
+  const a=f(b),v=f(ws);return['DAMAGE','FIRE RATE','RANGE','MOBILITY','CONTROL','HANDLING'].map((n,i)=>[n,a[i],v[i]])}
+function statsHtml(rows){return `<div class="wst">${rows.map(([n,b,v])=>{const lo=Math.min(b,v),d=v-b;return `<div class="wsr"><span>${n}</span><i><u style="width:${lo*100}%"></u>${Math.abs(d)>.004?`<em class="${d>0?'up':'dn'}" style="left:${lo*100}%;width:${Math.abs(d)*100}%"></em>`:''}</i></div>`}).join('')}</div>`}
+function wPrevGun(){const P=wPage(),C=classById(wSel);if(P.pg==='class'){if(wHover==='sec')return{id:C.sec,att:{}};if(wHover==='melee')return{id:melOf(C),att:{}};return{id:C.prim,att:C.att}}
+  if(P.pg==='pick'){if(P.slot==='mel')return{id:wHover||melOf(C),att:{}};if(P.slot==='prim'||P.slot==='sec'){const v=wHover||(P.slot==='prim'?C.prim:C.sec);return{id:v,att:P.slot==='prim'&&v===C.prim?C.att:{}}}return null}
+  if(P.pg==='att'){const att=Object.assign({},C.att);if(wHover!=null){if(wHover)att[P.slot]=wHover;else delete att[P.slot]}return{id:C.prim,att}}return{id:C.prim,att:C.att}}
+function wInfo(){const el=$('wInfo');if(!el)return;const P=wPage(),C=classById(wSel);let h='';
+  const gunInfo=(id,att,base)=>{const ws=deriveWS(id,att,C.perks);return `<p class="wk">${wKind(id)}</p><h3>${WEP[id].n}</h3><p class="wd">${wDesc(id)}</p>${SIDEARMS.includes(id)?`<p class="wd">${stkText(id)}</p>`:statsHtml(statRows(id,att,C.perks,base))}<p class="wm">${ws.mag} ROUNDS · ${ws.rl.toFixed(1)}s RELOAD${ws.quiet?' · SUPPRESSED':''}</p>`};
+  const item=(k,n,d,icn)=>`<div class="wbigic">${icon(icn,'huge')}</div><p class="wk">${k}</p><h3>${n}</h3><p class="wd">${d}</p>`;
+  if(P.pg==='class'){const k=wHover||'prim';
+    if(k==='prim'||k==='smith')h=gunInfo(C.prim,C.att);else if(k==='sec')h=gunInfo(C.sec,C.secAtt||{});
+    else if(k==='lethal'){const L=LETHALS[C.lethal];h=item('LETHAL',L.n,L.d+(L.c>1?` You carry ${L.c}.`:''),C.lethal)}else if(k==='tac'){const L=TACTICALS[C.tac];h=item('TACTICAL',L.n,L.d+(L.c>1?` You carry ${L.c}.`:''),C.tac)}
+    else if(k.startsWith('perk')){const p=perkOf(C.perks[+k[4]]);h=item('PERK '+(+k[4]+1),p.n,p.d,C.perks[+k[4]])}else if(k==='melee')h=melInfo(melOf(C))
+    else if(k==='ks')h=item('SCORESTREAKS',(S.streaks||DEF_STREAKS).map(id=>SK[id].n).join(' · '),'Shared by all your classes.','ks')}
+  else if(P.pg==='pick'){const s=P.slot,v=wHover||null;
+    if(s==='prim'||s==='sec'){const id=v||(s==='prim'?C.prim:C.sec);h=gunInfo(id,s==='prim'&&id===C.prim?C.att:s==='sec'&&C.secAtt&&attOk(id,'under',C.secAtt.under)?C.secAtt:{})}
+    else if(s==='lethal'){const id=v||C.lethal,L=LETHALS[id];h=item('LETHAL',L.n,L.d+(L.c>1?` You carry ${L.c}.`:''),id)}else if(s==='tac'){const id=v||C.tac,L=TACTICALS[id];h=item('TACTICAL',L.n,L.d+(L.c>1?` You carry ${L.c}.`:''),id)}
+    else if(s.startsWith('perk')){const id=v||C.perks[+s[4]],p=perkOf(id);h=item(SLOT_T[s],p.n,p.d,id)}
+    else if(s==='mel')h=melInfo(v||melOf(C));
+    else if(s==='ks'){const id=v||(S.streaks||DEF_STREAKS)[0],k=SK[id];h=item('SCORESTREAK · '+k.c+' POINTS',k.n,k.d||'','ks')}}
+  else if(P.pg==='smith'){h=gunInfo(C.prim,C.att)+`<p class="wd">Click a slot around the gun to change or remove an attachment. Up to ${ATT_MAX} at once.</p>`}
+  else if(P.pg==='att'){const att=Object.assign({},C.att);let d='';if(wHover!=null){if(wHover){att[P.slot]=wHover;d=ATTS[P.slot][wHover].d}else{delete att[P.slot];d='Empty slot.'}}
+    h=(d?`<p class="wk">PREVIEW · ${wHover?ATTS[P.slot][wHover].n:'NONE'}</p><p class="wd">${d}</p>`:'')+gunInfo(C.prim,att,{att:C.att,perks:C.perks})}
+  el.innerHTML=h}
+
+function melInfo(id){const W=WEP[id],K=WEP.kn,bar=v=>Math.max(.05,Math.min(1,v));
+  const rows=[['SWING SPEED',bar(W.rps/3.3)],['REACH',bar((W.reach-1.6)/2)],['MOBILITY',bar((W.spd-.9)/.3)],['DAMAGE',bar((W.mdmg||150)/150)]];
+  return `<p class="wk">MELEE</p><h3>${W.n}</h3><p class="wd">${W.md||''}</p><div class="wst">${rows.map(([n,v])=>`<div class="wsr"><span>${n}</span><i><u style="width:${v*100}%"></u></i></div>`).join('')}</div><p class="wm">${(W.mdmg||150)>=100?'ONE-HIT KILL':'TWO HITS TO KILL'} · PRESS 3 TO EQUIP · V TO QUICK-MELEE</p>`}
+/* ---- input ---- */
+function wOver(e){const P=wPage();let k=null;
+  if(P.pg==='class'){const b=e.target.closest('.lcard[data-k]');if(b)k=b.dataset.k}else{const b=e.target.closest('.popt[data-v],.aopt[data-v]');if(b&&!b.classList.contains('off'))k=b.dataset.v}
+  if(k===wHover)return;wHover=k;wInfo()}
+function wInput(e){if(e.target.id!=='wClsName'||!clsEditable(wSel))return;classById(wSel).n=e.target.value.toUpperCase().slice(0,18)||'CUSTOM';save();
+  const t=document.querySelector('.ctab.on span');if(t)t.textContent=classById(wSel).n;renderMenu()}
+function wClick(e){const P=wPage(),a=e.target.closest('[data-a]');
+  if(a){const A=a.dataset.a;if(A==='back')wBack();else if(A==='new')wNewClass();else if(A==='del')wDelete();
+    else if(A==='akimbo'){const C=wEditable();if(!C)return;C.secAtt=C.secAtt||{};if(C.secAtt.under==='akimbo')delete C.secAtt.under;else C.secAtt.under='akimbo';save();sfx('swap');renderWeapons();renderMenu()}
+    else if(A==='rename'){const i=$('wClsName');if(i){i.focus();i.select()}}
+    else if(A==='use'){S.cls=wSel;save();sfx('swap');renderWeapons();renderMenu()}
+    else if(A==='dup'){if(S.classes.length>=CLS_MAX){wToast('All '+CLS_MAX+' custom slots are full');return}const c=JSON.parse(JSON.stringify(classById(wSel)));c.n=(c.n+' 2').slice(0,18);S.classes.push(c);wSel='c'+(S.classes.length-1);save();sfx('swap');renderWeapons();renderMenu()}return}
+  const tab=e.target.closest('.ctab[data-cl]');if(tab){wSel=tab.dataset.cl;wNav=[{pg:'class'}];sfx('swap');renderWeapons();return}
+  if(P.pg==='class'){const c=e.target.closest('.lcard[data-k]');if(!c)return;const k=c.dataset.k==='melee'?'mel':c.dataset.k;
+    if(k==='ks'){wGo({pg:'pick',slot:'ks'});return}if(!wEditable())return;
+    if(k==='smith')wGo({pg:'smith'});else wGo({pg:'pick',slot:k});return}
+  if(P.pg==='pick'){const o=e.target.closest('.popt[data-v]');if(!o)return;const v=o.dataset.v,s=P.slot;
+    if(s==='ks'){toggleStreak(v);sfx('swap');renderWeapons();renderMenu();return}
+    const C=wEditable();if(!C)return;
+    if(s==='prim'){if(C.prim!==v){C.prim=v;for(const[q]of ATT_SLOTS)if(C.att[q]&&!attOk(v,q,C.att[q]))delete C.att[q]}}else if(s==='sec'){C.sec=v;if(C.secAtt&&C.secAtt.under&&!attOk(v,'under',C.secAtt.under))delete C.secAtt.under}else if(s==='mel')C.mel=v;else if(s==='lethal')C.lethal=v;else if(s==='tac')C.tac=v;else if(s.startsWith('perk'))C.perks[+s[4]]=v;
+    save();renderMenu();wBack();return}
+  if(P.pg==='smith'){const sl=e.target.closest('.sslot[data-k]');if(!sl||sl.classList.contains('off'))return;wGo({pg:'att',slot:sl.dataset.k.slice(4)});return}
+  if(P.pg==='att'){const o=e.target.closest('.aopt[data-v]');if(!o||o.classList.contains('off'))return;const C=wEditable();if(!C)return;const v=o.dataset.v;const clash=akimboClash(C.att,P.slot,v);if(v)C.att[P.slot]=v;else delete C.att[P.slot];save();renderMenu();wBack();if(clash)setTimeout(()=>wToast(clash),0)}}
+
+/* ---------- OPERATORS ---------- */
+function renderOps(){$('oList').innerHTML=OP_IDS.map(id=>`<button class="orow ${id===opSel?'on':''}" data-op="${id}"><b>${OPS[id].n}</b>${id===S.op?'<i>EQUIPPED</i>':''}</button>`).join('');
+  $('oList').onclick=e=>{const b=e.target.closest('[data-op]');if(!b)return;opSel=b.dataset.op;sfx('swap');renderOps()};
+  $('oName').textContent=OPS[opSel].n;$('oDesc').textContent=OP_DESC[opSel]||'';$('oUse').textContent=S.op===opSel?'EQUIPPED':'EQUIP';$('oUse').disabled=S.op===opSel}
+
+/* ---------- live 3D previews and card pictures, drawn before the main render each frame ---------- */
+const PV_BG=[.085,.078,.07];
+function pvBegin(w,h){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,w,h);gl.clearColor(PV_BG[0],PV_BG[1],PV_BG[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);
+  gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uFireOn,0)}
+function pvEnd(cv){const g=cv.getContext('2d');g.drawImage(C,0,C.height-cv.height,cv.width,cv.height,0,0,cv.width,cv.height)}
+function pvGun(id,att,w,h,ry,pitch,zm){const bb=gunBB(id)||{zf:-.75,zb:.35};const len=bb.zb-bb.zf,cz=(bb.zf+bb.zb)/2,asp=w/h,d=len*.5/(Math.tan(.25)*Math.min(asp,2.4))*(asp>1.9?1.55:1.2)*(zm||1)+.25;const eye=[d,.1,0];
+  const vp=mul(persp(.5,asp,.05,20),viewM(eye,Math.atan2(eye[0],eye[2]),pitch==null?-.08:pitch));setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uTint,[1.3,1.3,1.3]);
+  const gm=mul(modelM(0,0,0,ry,0),modelM(0,.03+(WEP[id].melee?(id==='knux'?.12:.05):0),-cz,0,0));gl.uniformMatrix4fv(U.uM,false,gm);const cw={id,att:att||{}};draw(gunMeshFor(cw));const mm=magMeshFor(cw);if(mm)draw(mm);
+  if(att)drawAtts({id,att,ws:deriveWS(id,att,[]),wsId:id},gm)}
+let snapCv=null;
+function lobbyPreview(){if(state!=='menu'&&state!=='over'||$('menu').hidden||!staticMesh)return;try{
+  if(lobTab==='weapons'&&!$('wTab').hidden){
+    /* card pictures: a few per frame, background made transparent */
+    let n=0;for(const img of document.querySelectorAll('#wTab img.snap:not([src])')){const k=img.dataset.g;if(!SNAP[k]){if(n++>=3)break;const[id,ac2]=k.split('|'),att={};(ac2||'').split(',').forEach((v,i)=>{if(v)att[ATT_SLOTS[i][0]]=v});
+        const w=320,h=130;if(C.width<w||C.height<h)break;if(!snapCv){snapCv=document.createElement('canvas');snapCv.getContext('2d',{willReadFrequently:true})}snapCv.width=w;snapCv.height=h;pvBegin(w,h);pvGun(id,att,w,h,0,-.02,.62);pvEnd(snapCv);
+        const g=snapCv.getContext('2d'),im=g.getImageData(0,0,w,h),d=im.data,bg=PV_BG.map(v=>Math.round(v*255));for(let i=0;i<d.length;i+=4)if(Math.abs(d[i]-bg[0])<4&&Math.abs(d[i+1]-bg[1])<4&&Math.abs(d[i+2]-bg[2])<4)d[i+3]=0;g.putImageData(im,0,0);SNAP[k]=snapCv.toDataURL()}
+      img.src=SNAP[k]}
+    const cv=$('wCv');if(cv){const w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;const G=wPrevGun();if(!wDrag)wRot+=.004;pvBegin(w,h);if(G)pvGun(G.id,G.att,w,h,wRot);pvEnd(cv)}}
+  if(lobTab==='operators'&&!$('oTab').hidden){const cv=$('oCv'),w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;if(!wDrag)opRot+=.006;pvBegin(w,h);const eye=[0,1.15,3.6];const vp=mul(persp(.62,w/h,.05,30),viewM(eye,0,-.04));
+    setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uAmb,[.3,.3,.32]);gl.uniform3fv(U.uSunC,[.95,.8,.65]);const fake={x:0,y:0,z:0,yaw:Math.PI+opRot,vx:0,vz:0,pitch:0,col:[1,.69,.18],dead:false,crouch:false,prot:0,op:opSel,w:[{id:'ar',att:{}}],wi:0};drawChar(fake);pvEnd(cv)}
+  }catch(e){console.warn('preview',e)}}

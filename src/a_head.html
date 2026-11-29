@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Strike Zone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Rajdhani:wght@500;600;700&family=Teko:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{--y:#ffb02e;--y2:#ff7a1a;--r:#ff4b3a;--b:#4fa3ff;--panel:rgba(14,13,12,.82);--line:rgba(255,255,255,.1);--txt:#efe6da;--dim:#a89d8f;
+  --f:'Rajdhani','Arial Narrow',Arial,sans-serif;--fn:'Teko','Rajdhani','Arial Narrow',Arial,sans-serif}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#1d1712;font-family:var(--f);font-weight:700;color:var(--txt);user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#ov{pointer-events:none}
+.hud{position:fixed;inset:0;pointer-events:none;z-index:2}
+.out{text-shadow:0 1px 0 rgba(0,0,0,.9),0 0 8px rgba(0,0,0,.55)}
+.glass{background:linear-gradient(180deg,rgba(20,18,16,.78),rgba(10,9,8,.7));border:1px solid var(--line);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+/* crosshair & hit marker */
+#cross{position:absolute;left:50%;top:50%;width:0;height:0}
+#cross i{position:absolute;background:var(--xh,#fff);box-shadow:0 0 0 1px rgba(0,0,0,.6)}#cross #c0{left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;opacity:0}
+#hitm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0}
+#hitm i{position:absolute;left:12px;top:-2px;width:2px;height:9px;background:#fff;transform-origin:1px 15px;box-shadow:0 0 2px #000}#hitm.k i{background:var(--r)}
+/* score panel, under the minimap (top left) */
+#score{position:absolute;left:16px;top:244px;width:200px;padding:8px 10px 9px;font-size:13px}
+#score .sh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:6px}
+#sLimL{font-size:11px;letter-spacing:1.5px;color:var(--dim)}#sTime{font:500 26px/0.9 var(--fn);letter-spacing:1px}
+.sr{--c:var(--y);display:grid;grid-template-columns:78px 1fr 36px;align-items:center;gap:6px;margin-top:4px}
+.sr span{font-size:12px;letter-spacing:1px;color:var(--c);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sr i{height:5px;background:rgba(255,255,255,.1);border-radius:3px;overflow:hidden}
+.sr u{display:block;height:100%;width:0;background:var(--c);transition:width .3s}.sr b{font:500 22px/0.9 var(--fn);text-align:right}
+/* compass + objective (top centre) */
+#hpS{position:absolute;left:50%;top:44px;transform:translateX(-50%);padding:5px 16px 6px;text-align:center;min-width:190px;border-top:2px solid #fff}
+#hpS b{display:block;font-size:15px;letter-spacing:2px}#hpS span{display:block;font-size:12px;letter-spacing:1px;margin-top:1px}#hpS em{display:block;font-style:normal;color:var(--dim);font-size:11px;letter-spacing:1px}
+#hpS.ours{border-top-color:var(--b)}#hpS.ours span{color:var(--b)}#hpS.theirs{border-top-color:var(--r)}#hpS.theirs span{color:var(--r)}#hpS em.soon{font:600 22px/1 var(--fn);color:var(--y);letter-spacing:2px;margin-top:3px}#hpS.contested{border-top-color:var(--y)}#hpS.contested span{color:var(--y)}
+/* kill feed (top right) */
+#feed{position:absolute;right:16px;top:16px;display:grid;gap:3px;justify-items:end;font-size:15px}
+#feed div{background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.62) 18%);padding:3px 10px 3px 26px;letter-spacing:.5px}#feed .me{background:linear-gradient(90deg,rgba(255,176,46,0),rgba(255,140,30,.42) 18%)}
+#feed em{font-style:normal;color:var(--dim);font-size:12px;margin:0 6px;letter-spacing:1px}
+/* health (bottom left) */
+#hp{position:absolute;left:18px;bottom:18px;width:min(250px,36vw);display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
+#hp b{font:500 30px/0.8 var(--fn);min-width:42px}#hp i{display:block;height:8px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden;transform:skewX(-20deg)}
+#hp u{display:block;height:100%;width:100%;background:linear-gradient(90deg,#d8d0c4,#fff);transition:width .15s}#hp small{grid-column:1/3;font-size:11px;letter-spacing:2px;color:var(--dim);margin-bottom:-4px}
+/* weapon (bottom right) */
+#ammo{position:absolute;right:18px;bottom:16px;text-align:right;min-width:230px}
+#wName{display:block;font-size:13px;letter-spacing:2.5px;color:var(--y)}#ammoRow{display:flex;justify-content:flex-end;align-items:baseline;gap:6px}
+#aMag{font:500 58px/0.8 var(--fn)}#aRes{font:500 26px/1 var(--fn);color:var(--dim)}
+#magBar{display:flex;justify-content:flex-end;gap:2px;margin:5px 0 4px;height:9px}#magBar i{width:3px;background:#fff;transform:skewX(-20deg)}#magBar i.e{background:rgba(255,255,255,.18)}
+#eq{display:flex;justify-content:flex-end;gap:12px;font-size:13px;letter-spacing:1px;color:var(--dim)}#eq b{color:#fff}
+/* centre messages and medals */
+#msg{position:absolute;left:50%;top:26%;transform:translateX(-50%);font:500 46px/1 var(--fn);letter-spacing:3px;text-align:center;white-space:nowrap}
+#sub{position:absolute;left:50%;top:calc(26% + 48px);transform:translateX(-50%);font-size:17px;letter-spacing:1.5px;text-align:center;color:#ffe2b8}
+#pops{position:absolute;left:50%;top:60%;transform:translateX(-50%);text-align:center;display:grid;gap:3px;justify-items:center}
+#pops div{font-size:17px;letter-spacing:1.5px;padding:2px 14px;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,.5),rgba(0,0,0,0))}
+#clk{position:absolute;left:50%;top:58%;transform:translateX(-50%);font-size:18px;letter-spacing:2px;padding:9px 20px;color:var(--y)}
+body.playing canvas{cursor:none}
+#hint{position:absolute;left:50%;bottom:110px;transform:translateX(-50%);font-size:16px;letter-spacing:1.5px;padding:5px 16px}
+#prog{position:absolute;left:50%;top:62%;transform:translateX(-50%);padding:8px 16px;width:280px;text-align:center;font-size:14px;letter-spacing:3px}#prog i{display:block;height:6px;background:rgba(255,255,255,.12);margin-top:6px;border-radius:3px;overflow:hidden}#prog u{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--y),var(--y2))}
+#streaks{position:absolute;left:18px;bottom:74px;display:grid;gap:4px;width:min(260px,36vw)}
+.skh{display:flex;justify-content:space-between;align-items:baseline;font-size:11px;letter-spacing:2px;color:var(--dim);border-bottom:1px solid rgba(255,255,255,.12);padding-bottom:2px;margin-bottom:2px}.skh b{font:600 22px/1 var(--fn);color:#fff;letter-spacing:1px}
+.sk.got:not(.rdy) u{background:rgba(255,176,46,.45)}.sk.bonus{color:#9fd3ff}.sk.bonus kbd{background:var(--b);color:#111}
+#ksBan{position:absolute;left:50%;top:19%;transform:translateX(-50%);text-align:center;pointer-events:none;--c:#ffb02e}#ksBan b{display:block;white-space:nowrap;font:600 36px/1 var(--fn);letter-spacing:4px;color:var(--c);text-shadow:0 0 18px rgba(0,0,0,.6)}#ksBan span{display:block;font-size:15px;letter-spacing:1.5px;color:#ffe2b8;margin-top:4px}
+#ksBan.go{animation:ksb 2.6s ease-out forwards}@keyframes ksb{0%{opacity:0;transform:translate(-50%,-10px) scale(1.15)}8%{opacity:1;transform:translate(-50%,0) scale(1)}80%{opacity:1}100%{opacity:0}}
+.skc{cursor:pointer}.mc.skc{min-height:0!important;height:auto;display:block;padding:11px 16px!important}.cards:has(.skc){align-items:start;grid-auto-rows:auto;grid-template-columns:repeat(5,minmax(0,1fr))!important}#loGrid:has(.skc){grid-template-columns:repeat(4,1fr)!important}@media(max-width:900px){.cards:has(.skc){grid-template-columns:repeat(2,minmax(0,1fr))!important}}.mc.skc h3{margin:0 0 2px;font-size:20px!important}.mc.skc p{font-size:13px}.lo.skc{padding:9px 12px}.lo.skc h3{font-size:20px;letter-spacing:1px}.lo.skc p{font-size:12px;margin:2px 0 4px}
+.sk{display:grid;grid-template-columns:20px 1fr 52px;gap:6px;align-items:center;font-size:12px;letter-spacing:1px;color:var(--dim)}.sk kbd{font:700 11px var(--f);background:rgba(255,255,255,.1);border-radius:3px;text-align:center;color:#fff}
+.sk span{grid-column:2;white-space:nowrap}.sk i{grid-column:2;grid-row:2;height:3px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden}.sk u{display:block;height:100%;background:var(--dim)}.sk b{grid-row:1/3;grid-column:3;text-align:right;font-size:13px}
+.sk.rdy{color:#fff}.sk.rdy b{color:var(--y)}.sk.rdy u{background:var(--y)}.sk.rdy kbd{background:var(--y);color:#111}
+.pg{white-space:nowrap}.bars{display:inline-flex;gap:1px;align-items:flex-end;margin-right:4px}.bars i{display:block;width:3px;background:currentColor}
+#kc{position:absolute;inset:0;pointer-events:none}#kc:before,#kc:after{content:'';position:absolute;left:0;right:0;height:9vh;background:#000}#kc:before{top:0}#kc:after{bottom:0}
+.kct{position:absolute;left:50%;top:calc(9vh + 16px);transform:translateX(-50%);text-align:center}.kct b{display:block;font:400 44px/1 'Black Ops One',var(--fn);letter-spacing:4px;color:#ff5a46;text-shadow:0 2px 0 #000}
+.kct span{font-size:16px;letter-spacing:2px;color:#e8dfd2}.kct em{font-style:normal;color:#ffb02e}.kct i{font-style:normal;color:var(--dim)}.kct u{text-decoration:none;color:#ff8a7a;margin-left:6px}
+.kcb{position:absolute;left:50%;bottom:calc(9vh + 18px);transform:translateX(-50%);width:min(420px,60vw);height:4px;background:rgba(255,255,255,.15);border-radius:2px;overflow:hidden}.kcb i{display:block;height:100%;width:0;background:#ff5a46}
+#kcSkip{position:absolute;right:24px;bottom:calc(9vh + 8px);z-index:3}
+.hud.kcm>*:not(#kc):not(#feed){visibility:hidden}
+/* death panel */
+#death{position:absolute;left:50%;top:56%;transform:translateX(-50%);text-align:center;padding:14px 26px 16px;min-width:300px;border-top:2px solid var(--r)}
+#death small{display:block;font-size:12px;letter-spacing:3px;color:var(--dim)}#death b{display:block;font:500 40px/1 var(--fn);letter-spacing:2px;margin:2px 0 4px}#death p{margin:0 0 12px;font-size:14px;color:var(--dim);letter-spacing:1px}
+.kbtn{pointer-events:auto;font:700 15px var(--f);letter-spacing:1.5px;color:#111;background:linear-gradient(135deg,var(--y),var(--y2));border:0;border-radius:4px;padding:8px 16px;cursor:pointer}.kbtn kbd{display:inline-block;background:#111;color:var(--y);border-radius:3px;padding:0 6px;margin-right:8px;font:700 13px var(--f)}
+/* scoreboard */
+#board{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);padding:14px 18px;font-size:16px}
+#board table{width:100%;border-collapse:collapse}#board td,#board th{padding:5px 8px;text-align:left}#board tr+tr td{border-top:1px solid rgba(255,255,255,.06)}#board th{color:var(--dim);font-size:12px;letter-spacing:1.5px}#board tr.me td{color:var(--y)}
+#board td:not(:nth-child(2)),#board th:not(:nth-child(2)){text-align:right}#board .tn{font-size:15px;letter-spacing:2px;margin:8px 0 2px}
+/* menus */
+.screen{position:fixed;inset:0;display:grid;place-items:center;z-index:5;padding:16px;overflow:auto;background:linear-gradient(90deg,rgba(8,7,6,.92) 0%,rgba(8,7,6,.7) 45%,rgba(8,7,6,.25) 100%)}
+.card{background:linear-gradient(180deg,rgba(22,20,18,.9),rgba(12,11,10,.9));border:1px solid var(--line);border-radius:8px;padding:clamp(18px,3vw,30px);box-shadow:0 20px 60px rgba(0,0,0,.5);width:min(780px,100%);text-align:center;position:relative}
+.card:before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--y),var(--y2),transparent);border-radius:8px 8px 0 0}
+.logo{font:600 clamp(56px,9vw,96px)/.8 var(--fn);letter-spacing:4px;margin:6px 0 0}.logo span{color:var(--y)}
+.tagl{font-size:16px;color:var(--dim);margin:8px 0 18px;letter-spacing:1px}
+h4{margin:16px 0 7px;font-size:13px;letter-spacing:2.5px;color:var(--dim);text-align:left;font-weight:700}
+.modes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:6px 0 10px}
+.mode{font:600 26px/1 var(--fn);letter-spacing:2px;padding:12px 14px 10px;border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.04);color:#fff;cursor:pointer;text-align:left;transition:background .15s,border-color .15s}
+.mode:hover:not(:disabled){background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.25)}
+.mode small{display:block;font:600 14px var(--f);letter-spacing:.5px;color:var(--dim);margin-top:3px}.mode[aria-pressed=true]{background:linear-gradient(135deg,rgba(255,176,46,.95),rgba(255,122,26,.95));border-color:transparent;color:#111}.mode[aria-pressed=true] small{color:#3a220a}.mode:disabled{opacity:.4;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:700 15px var(--f);letter-spacing:1px;padding:7px 13px;border:1px solid var(--line);border-radius:4px;background:rgba(255,255,255,.05);color:#fff;cursor:pointer}.chip:hover{border-color:rgba(255,255,255,.3)}.chip[aria-pressed=true]{background:var(--y);border-color:var(--y);color:#111}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:18px;text-align:left}
+label{font-size:13px;letter-spacing:2px;color:var(--dim);display:block}input[type=range]{width:100%;accent-color:#ffb02e}
+button.big{font:600 34px/1 var(--fn);letter-spacing:4px;padding:12px 54px 8px;border:0;border-radius:6px;background:linear-gradient(135deg,var(--y),var(--y2));color:#111;cursor:pointer;margin-top:20px;box-shadow:0 8px 24px rgba(255,140,30,.25);transition:transform .1s}button.big:hover{transform:translateY(-1px)}
+button.mid{font:700 16px var(--f);letter-spacing:2px;padding:9px 22px;border:1px solid var(--line);border-radius:5px;background:rgba(255,255,255,.06);color:#fff;cursor:pointer;margin:12px 4px 0}button.mid:hover{background:rgba(255,255,255,.12)}
+.keys{font-size:14px;line-height:2;color:var(--dim);margin-top:14px}.keys kbd{background:rgba(255,255,255,.1);border:1px solid var(--line);color:#fff;border-radius:3px;padding:0 6px;font:700 13px var(--f)}
+.res{font-size:17px}.res table{width:100%;margin-top:10px;border-collapse:collapse}.res td{padding:5px 8px}.res tr+tr td{border-top:1px solid rgba(255,255,255,.06)}.res tr.me td{color:var(--y)}
+/* online */
+#online{margin-top:18px;border-top:1px solid var(--line);padding-top:4px}#online.off{opacity:.45}.onrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}.onrow .mid{margin:0}.or{color:var(--dim);font-size:14px}
+input[type=text],#online input,#lobby input{font:700 16px var(--f);letter-spacing:1px;color:#fff;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:5px;padding:9px 12px;outline:none}#online input:focus,#lobby input:focus{border-color:var(--y)}
+#onMsg{font-size:14px;color:#ff8a7a;min-height:1em;margin:8px 0 0}
+.lbp{padding:7px 10px;border:1px solid var(--line);border-radius:5px;margin-bottom:5px;font-size:17px;background:rgba(255,255,255,.04)}.lbp.me{border-color:rgba(255,176,46,.6)}.lbp em{font-style:normal;font-size:11px;letter-spacing:1.5px;color:var(--y);margin-left:6px}.lbp.bot{color:var(--dim);border-style:dashed}
+.chip:disabled{opacity:.55;cursor:default}
+/* ---------- main menu ---------- */
+.screen.menu2{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:clamp(18px,3.2vw,44px) clamp(18px,4vw,60px);gap:14px;
+  background:linear-gradient(90deg,rgba(8,7,6,.94) 0%,rgba(8,7,6,.72) 42%,rgba(8,7,6,.35) 100%),repeating-linear-gradient(0deg,rgba(255,255,255,.018) 0 1px,transparent 1px 3px)}
+.mtop{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.logo2{margin:0;font:400 clamp(54px,9vw,118px)/.82 'Black Ops One',var(--fn);letter-spacing:2px;display:flex;flex-wrap:wrap;gap:0 .22em;text-shadow:0 4px 0 rgba(0,0,0,.6),0 0 40px rgba(0,0,0,.6)}
+.logo2 .l1{color:#efe6da;-webkit-text-stroke:1px rgba(0,0,0,.3)}.logo2 .l2{background:linear-gradient(180deg,#ffd27a 0%,#ffb02e 45%,#e2611a 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.6))}
+.tag2{margin:10px 0 0;font-size:15px;letter-spacing:4px;color:var(--dim);display:flex;align-items:center;gap:10px}.tag2:before{content:'';width:36px;height:2px;background:var(--y)}
+.mbtns{display:flex;gap:8px;flex-wrap:wrap}.ghost{font:700 15px var(--f);letter-spacing:2.5px;color:#fff;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:5px;padding:10px 16px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .15s,border-color .15s}
+.ghost:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}.ghost .dot{width:8px;height:8px;border-radius:50%;background:#5bd16b;box-shadow:0 0 8px #5bd16b}
+.crumbs{display:flex;gap:6px;margin-top:4px}.crumbs span{font-size:14px;letter-spacing:2.5px;color:rgba(255,255,255,.35);padding:6px 14px 6px 10px;border-bottom:2px solid rgba(255,255,255,.1);cursor:pointer}.crumbs b{font:400 16px 'Black Ops One',var(--fn);margin-right:8px}
+.crumbs span.on{color:#fff;border-color:var(--y)}.crumbs span.done{color:var(--dim);border-color:rgba(255,176,46,.4)}
+.mstep{flex:1;display:flex;flex-direction:column;gap:16px;min-height:0}.cards{display:grid;gap:14px;align-content:start}.cards.c4{grid-template-columns:repeat(4,minmax(0,1fr))}.cards.c2{grid-template-columns:repeat(2,minmax(0,420px))}.cards.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.sec2{margin:0;font-size:13px;letter-spacing:1.5px;color:var(--dim)}.sec2 b{color:#fff}.sec2 kbd{font:700 11px var(--f);background:rgba(255,255,255,.1);border-radius:3px;padding:0 5px;color:#fff}
+.mc{position:relative;text-align:left;border:1px solid var(--line);border-radius:8px;background:linear-gradient(180deg,rgba(32,29,26,.86),rgba(14,13,12,.9));padding:18px 18px 16px;cursor:pointer;min-height:230px;display:flex;flex-direction:column;overflow:hidden;
+  transition:transform .15s,border-color .15s,box-shadow .15s;--a:#ffb02e}.mc:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.28)}
+.mc.on{padding-bottom:62px;border-color:var(--a);box-shadow:0 0 0 1px var(--a),0 18px 40px rgba(0,0,0,.5),inset 0 0 60px rgba(255,160,40,.08);transform:translateY(-4px)}
+.mc:before{content:'';position:absolute;left:0;top:0;right:0;height:3px;background:var(--a);opacity:.35}.mc.on:before{opacity:1}
+.mc .num{position:absolute;right:10px;top:-6px;font:400 92px/1 'Black Ops One',var(--fn);color:rgba(255,255,255,.04)}
+.mc h3{margin:auto 0 6px;font:400 30px/1 'Black Ops One',var(--fn);letter-spacing:1px}.mc.on h3{color:var(--a)}.mc p{margin:0;font-size:15px;color:var(--dim);line-height:1.3}
+.mc .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}.mc .tags i{font-style:normal;font-size:11px;letter-spacing:1.5px;padding:3px 7px;border-radius:3px;background:rgba(255,255,255,.07);color:#d8cfc2}
+.mc .ico{width:54px;height:54px;border-radius:50%;border:2px solid var(--a);display:grid;place-items:center;font:400 22px 'Black Ops One',var(--fn);color:var(--a);margin-bottom:18px;background:rgba(0,0,0,.25)}
+.mc img{width:100%;aspect-ratio:1.6;object-fit:cover;border-radius:5px;margin-bottom:14px;border:1px solid var(--line);background:#1e1a16}
+.nextb{position:absolute;right:12px;bottom:12px;font:700 15px var(--f);letter-spacing:2.5px;color:#111;background:linear-gradient(135deg,var(--y),var(--y2));border:0;border-radius:40px;padding:9px 18px;cursor:pointer;box-shadow:0 6px 18px rgba(255,140,30,.35);animation:nb .25s ease-out}
+.nextb:hover{filter:brightness(1.08)}@keyframes nb{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+.mc .stb{margin-top:10px}.mc .stb .st{grid-template-columns:72px 1fr}
+.botrow{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap}.botrow h4{margin-top:0}.botrow .big{margin:0 0 0 auto}
+.mfoot{display:flex;align-items:center;gap:16px;color:var(--dim);font-size:14px;letter-spacing:1.5px}
+.cards.c4#modes{grid-template-columns:repeat(5,minmax(0,1fr))}.cards#modes .mc h3{font-size:clamp(18px,1.6vw,28px)}
+body.gungame #streaks{display:none}
+body.noks #streaks,body.gungame #streaks{display:none}
+.mcb{position:absolute;left:12px;right:12px;bottom:12px;display:flex;gap:8px;justify-content:flex-end;opacity:0;pointer-events:none;transform:translateY(6px);transition:.15s}
+.mc:hover .mcb,.mc.on .mcb{opacity:1;pointer-events:auto;transform:none}#modes .mc,#modes .mc.on{padding-bottom:70px}
+.mcb .nextb{position:static;animation:none;padding:9px 8px;flex:1;font-size:13px;letter-spacing:2px;white-space:nowrap}.mcb .cfgb{flex:1.4}.cfgb{font:700 12px var(--f);letter-spacing:1.5px;color:#eee;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.22);border-radius:40px;padding:8px 13px;cursor:pointer;white-space:nowrap;font-size:11.5px;letter-spacing:1px;padding:8px 6px}.cfgb:hover{border-color:var(--a);color:var(--a)}
+.tags i.cus{color:var(--a);border-color:var(--a)}
+#modeCfg{border:1px solid rgba(255,255,255,.12);border-top:3px solid var(--a);border-radius:12px;background:rgba(14,12,10,.82);backdrop-filter:blur(6px);padding:20px 24px;display:flex;flex-direction:column;gap:14px;max-width:1100px}
+#modeCfg[hidden]{display:none}.cfh{display:flex;align-items:center;gap:16px}.cfh .ico{width:52px;height:52px;border-radius:50%;border:2px solid var(--a);color:var(--a);display:grid;place-items:center;font:700 17px var(--f)}
+.cfh small{letter-spacing:3px;color:var(--dim);font-size:12px}.cfh h2{margin:0;font:600 30px var(--f);letter-spacing:2px;color:var(--a)}.cfh .ghost{margin-left:auto}.cfh .ghost:disabled{opacity:.35;cursor:default}
+.cfg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cfr{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 16px;border-radius:9px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-left:3px solid transparent}
+.cfr.ch{border-left-color:var(--a)}.cfr b{display:block;letter-spacing:2px;font-size:14px}.cfr span{display:block;color:var(--dim);font-size:12.5px;margin-top:3px}.cfr em{font-style:normal;color:var(--a)}
+.stp{display:flex;align-items:center;gap:4px;flex:none}.stp button{width:34px;height:34px;border-radius:7px;border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.35);color:#fff;font:700 18px var(--f);cursor:pointer}.stp button:hover:not(:disabled){border-color:var(--a);color:var(--a)}.stp button:disabled{opacity:.3;cursor:default}
+.stp output{min-width:86px;text-align:center;font:700 17px var(--f);letter-spacing:1px}.cfr .chips{flex:none}
+.cff{display:flex;justify-content:space-between;align-items:center}.cff .nextb{position:static;font-size:16px;padding:11px 26px}
+body.cfgon #step0 .botrow{display:none}
+#roomBar{position:absolute;right:0;top:64px;padding:10px 14px;border-radius:10px;display:flex;flex-direction:column;gap:8px;min-width:330px;border-top:2px solid #4fd36b;z-index:3}
+#roomBar[hidden]{display:none}.rbt{display:flex;align-items:center;gap:10px}.rbt span{font-size:11px;letter-spacing:2px;color:var(--dim);display:flex;align-items:center;gap:6px}.rbt b{font:700 22px var(--f);letter-spacing:4px;margin-right:auto}
+.rbp{display:flex;flex-wrap:wrap;gap:5px}.rbp i{font-style:normal;font-size:12px;letter-spacing:1px;padding:3px 8px;border-radius:5px;background:rgba(255,255,255,.07)}.rbp i.me{color:var(--y)}.rbp i.bot{color:var(--dim)}
+body.inroom #openOnline,body.inroom #quickPlay,#menu.cmp #quickPlay{display:none}.mtop{position:relative}
+svg.ic.big{width:66px;height:70px;margin:auto auto 6px}svg.ic.tile.big{height:66px}svg.ic.huge{width:118px;height:126px;margin-bottom:8px}svg.ic.tile.huge{height:118px}svg.ic.sm{width:24px;height:26px;vertical-align:middle;margin-right:5px}
+.det .dpk{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px}.det .dpk span{display:flex;align-items:center;font-size:12px;letter-spacing:1px}
+.lcard .ic{filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
+.cards.c2#mapCards{grid-template-columns:repeat(3,minmax(0,1fr))}#mapCards .mc img{max-height:190px;object-fit:contain}
+@media(max-width:900px){.cards.c3{grid-template-columns:1fr}.cards.c2#mapCards{grid-template-columns:1fr}.cfg{grid-template-columns:1fr}.cards.c4#modes{grid-template-columns:repeat(2,minmax(0,1fr))}.cards.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.cards.c2{grid-template-columns:1fr}.mc{min-height:180px}}
+.setc{width:min(900px,100%);text-align:left;max-height:calc(100vh - 32px);overflow:auto}.setg{display:grid;grid-template-columns:1fr 1fr;gap:26px}.setc label{margin:10px 0 4px}
+.so{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:15px;color:#e8dfd2}.so .chips{justify-content:flex-end}.so .chip{padding:5px 10px;font-size:13px}
+#binds{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 26px}.bd{display:flex;justify-content:space-between;align-items:center;font-size:15px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}.bd .chip{min-width:96px;padding:5px 10px;font-size:13px}.bd .chip.wait{background:var(--y);color:#111}
+#fps{position:absolute;left:240px;top:18px;font-size:12px;letter-spacing:1px;color:#cde;background:rgba(0,0,0,.4);padding:2px 8px;border-radius:3px}
+@media(max-width:760px){.setg,#binds{grid-template-columns:1fr}}
+/* loadout */
+#loGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:left;margin-top:6px}
+.lo{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:rgba(255,255,255,.04);cursor:pointer;transition:border-color .15s,background .15s}.lo:hover{border-color:rgba(255,255,255,.3)}
+.lo.on{border-color:var(--y);background:rgba(255,176,46,.12)}.lo h3{margin:0;font:600 26px/1 var(--fn);letter-spacing:2px}.lo.on h3{color:var(--y)}.lo p{margin:4px 0 8px;font-size:13px;color:var(--dim)}
+.st{display:grid;grid-template-columns:78px 1fr;gap:6px;align-items:center;font-size:12px;letter-spacing:1px;color:var(--dim);margin-top:3px}.st i{height:5px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden}.st u{display:block;height:100%;background:#fff}
+[hidden]{display:none!important}
+#dmg{position:fixed;inset:0;pointer-events:none;z-index:1}
+@media(max-width:640px){.modes,.row,#loGrid{grid-template-columns:1fr}}
+
+/* ---- lobby tabs ---- */
+#menu.cmp .logo2{font-size:clamp(34px,4.2vw,54px)}#menu.cmp .tag2{display:none}#menu.cmp .mtop{align-items:center}.logo2{transition:font-size .2s}
+.ltabs{display:flex;gap:4px;align-self:center;margin:0 auto}.ltabs button{font:400 26px/1 'Black Ops One',var(--fn);letter-spacing:2px;color:rgba(255,255,255,.45);background:none;border:0;border-bottom:3px solid transparent;padding:8px 18px 10px;cursor:pointer;transition:color .15s,border-color .15s}
+.ltabs button:hover{color:#fff}.ltabs button.on{color:#fff;border-color:var(--y);text-shadow:0 0 18px rgba(255,176,46,.35)}
+.ltab{flex:1;min-height:0;display:grid;gap:16px}
+#wTab{grid-template-columns:250px 1fr}#oTab{grid-template-columns:260px 1fr}
+.wl,.ol{display:flex;flex-direction:column;gap:5px;overflow:auto;padding-right:4px}.wl h4,.ol h4{margin:8px 0 2px;font-size:13px;letter-spacing:2.5px;color:var(--dim)}
+.wrow,.orow{position:relative;text-align:left;font:inherit;color:var(--txt);background:linear-gradient(90deg,rgba(32,29,26,.9),rgba(14,13,12,.85));border:1px solid var(--line);border-left:3px solid rgba(255,255,255,.12);border-radius:5px;padding:9px 12px;cursor:pointer;transition:border-color .15s,background .15s}
+.wrow b,.orow b{display:block;font:400 21px/1 'Black Ops One',var(--fn);letter-spacing:1px}.wrow span{font-size:13px;color:var(--dim);letter-spacing:1px}.wrow i,.orow i{position:absolute;right:10px;top:10px;font-style:normal;color:var(--y);font-size:12px;letter-spacing:1.5px}
+.wrow:hover,.orow:hover{border-color:rgba(255,255,255,.3)}.wrow.on,.orow.on{border-color:var(--y);border-left-color:var(--y);background:linear-gradient(90deg,rgba(70,48,18,.9),rgba(20,17,14,.9))}
+.orow{padding:13px 12px}
+.wm{display:flex;flex-direction:column;gap:12px;min-width:0;overflow:auto;padding-right:4px}
+.whead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}.wkind{font-size:12px;letter-spacing:2px;color:var(--dim)}
+.whead h2{margin:2px 0 0;font:400 40px/1 'Black Ops One',var(--fn);letter-spacing:1px;color:#fff;background:none;border:0;border-bottom:1px dashed transparent;padding:0;width:min(420px,60vw);outline:0}
+.wbt{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.weq{font-size:14px;letter-spacing:2.5px;color:var(--y);padding:8px 12px;border:1px solid var(--y);border-radius:4px}.wbt .mid{margin:0}
+.wcopy{display:flex;gap:5px;align-items:center;flex-wrap:wrap}.wcopy span{font-size:12px;letter-spacing:2px;color:var(--dim)}.wcopy .chip{padding:5px 9px;font-size:12px}
+.wtop{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px}
+.wgun{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:radial-gradient(ellipse at 50% 60%,#2a241e,#141210)}.wgun canvas,.om canvas{display:block;width:100%;height:auto;position:static;cursor:grab}
+.wgn{position:absolute;left:14px;top:10px;margin:0;font:400 24px/1 'Black Ops One',var(--fn);letter-spacing:1px}.wgn small{display:block;font:700 12px var(--f);letter-spacing:2px;color:var(--dim);margin-top:5px}
+.whint{position:absolute;right:12px;bottom:8px;margin:0;font-size:11px;letter-spacing:2px;color:rgba(255,255,255,.3)}
+.wst{border:1px solid var(--line);border-radius:8px;background:rgba(14,13,12,.85);padding:12px 14px;display:flex;flex-direction:column;justify-content:center;gap:9px}
+.wsr{display:grid;grid-template-columns:82px 1fr;align-items:center;gap:8px;font-size:12px;letter-spacing:1.5px;color:var(--dim)}.wsr i{position:relative;height:7px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+.wsr u{position:absolute;left:0;top:0;bottom:0;background:#e8dfd2}.wsr em{position:absolute;top:0;bottom:0}.wsr em.up{background:#6fdc6f}.wsr em.dn{background:#ff5a46}
+.wslots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}.wsl{position:relative;text-align:left;font:inherit;color:var(--txt);border:1px solid var(--line);border-radius:6px;background:linear-gradient(180deg,rgba(36,32,28,.92),rgba(16,14,12,.92));padding:9px 10px;min-height:66px;cursor:pointer;transition:border-color .15s,transform .12s}
+.wsl span{display:block;font-size:11px;letter-spacing:2px;color:var(--dim)}.wsl b{display:block;margin-top:6px;font:400 17px/1.05 'Black Ops One',var(--fn);letter-spacing:.5px}.wsl.empty b{color:rgba(255,255,255,.25)}
+.wsl:hover{border-color:rgba(255,255,255,.3);transform:translateY(-1px)}.wsl.on{border-color:var(--y);box-shadow:0 0 0 1px var(--y) inset}.wsl.off{opacity:.35;cursor:default}.wsl.wbig{background:linear-gradient(180deg,rgba(60,44,22,.9),rgba(22,18,14,.92))}
+.wcnt{grid-column:1/-1;margin:0;font-size:11px;letter-spacing:2px;color:var(--dim)}
+.wpick{border:1px solid rgba(255,176,46,.35);border-radius:8px;background:rgba(14,13,12,.9);padding:10px 14px 14px}.wpick h4{margin:2px 0 8px;font-size:13px;letter-spacing:2.5px;color:var(--y)}
+.wopts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:7px}.wgrp{grid-column:1/-1;margin:6px 0 0;font-size:11px;letter-spacing:2px;color:var(--dim)}
+.wop{text-align:left;font:inherit;color:var(--txt);border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.04);padding:9px 11px;cursor:pointer}.wop b{display:block;font:400 18px/1 'Black Ops One',var(--fn)}.wop span{display:block;margin-top:5px;font-size:13px;line-height:1.25;color:var(--dim)}
+.wop:hover{border-color:rgba(255,255,255,.3)}.wop.on{border-color:var(--y);background:rgba(255,176,46,.1)}.wop.on b{color:var(--y)}.wop.off{opacity:.38;cursor:default}.wro{margin:4px 0;color:var(--dim)}
+.om{position:relative;display:grid;grid-template-columns:minmax(0,520px) 1fr;gap:20px;align-items:center;min-height:0}.om canvas{border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 230px);width:auto;max-width:100%}
+.oinfo h2{margin:0;font:400 64px/1 'Black Ops One',var(--fn);color:var(--y)}.oinfo p{color:var(--dim);font-size:18px}.oinfo .whint{position:static}.oinfo .big{margin:10px 0}
+/* class cards */
+.clg{grid-template-columns:repeat(4,minmax(0,1fr))!important}.mc.clc{min-height:0!important;padding:14px 16px 14px!important}.mc.clc.on{padding-bottom:62px!important}.clc h3{margin:6px 0 8px!important;font-size:26px!important}
+.cltag{font-size:10px;letter-spacing:2px;color:var(--dim)}.clw{color:#fff!important;font-size:16px!important;letter-spacing:1px}.cla{font-size:12px!important;margin-top:3px!important;min-height:2.5em}
+.clr{display:flex;justify-content:space-between;gap:6px;margin-top:8px;font-size:12px;letter-spacing:1px;color:#d8cfc2}.clp{margin-top:6px;font-size:11px;letter-spacing:1px;color:var(--y);opacity:.85}
+.cled{position:absolute;right:10px;top:10px;font:700 12px var(--f);letter-spacing:2px;color:var(--dim);background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:4px;padding:3px 8px;cursor:pointer}.cled:hover{color:#fff;border-color:var(--y)}
+#loadout .card{width:min(1160px,100%)!important}#loGrid.clg{display:grid;gap:8px}.lo.clc{position:relative;text-align:left}.lo.clc h3{margin:4px 0 4px;font:400 22px/1 'Black Ops One',var(--fn)}.lo.clc p{margin:0}.lo .cled{display:none}
+@media(max-width:1100px){.wslots{grid-template-columns:repeat(4,minmax(0,1fr))}.wtop{grid-template-columns:1fr}.clg{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+
+/* ---- WEAPONS tab v2: pages with Back ---- */
+#wTab{display:flex!important;flex-direction:column;gap:10px;min-height:0}#wTab[hidden]{display:none!important}
+.wbar{display:flex;align-items:center;gap:14px;min-height:40px}.wtitle{margin:0;font:400 34px/1 'Black Ops One',var(--fn);letter-spacing:1px}.wtitle small{font:700 14px var(--f);letter-spacing:2px;color:var(--dim);margin-left:10px}
+.wback{font:700 15px var(--f);letter-spacing:2.5px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25);border-radius:5px;padding:9px 14px;cursor:pointer}.wback:hover{border-color:var(--y);color:var(--y)}.wback kbd{font-size:10px;margin-left:6px;opacity:.6}
+.wtoast{margin-left:auto;font-size:14px;letter-spacing:1.5px;color:#1b1309;background:var(--y);border-radius:4px;padding:7px 12px;opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .2s;pointer-events:none}.wtoast.on{opacity:1;transform:none}
+.ctabs{display:flex;gap:5px;align-items:center;overflow-x:auto;padding-bottom:2px}.ctab{flex:none;display:flex;align-items:center;gap:7px;font:700 14px var(--f);letter-spacing:1.5px;color:#d8cfc2;background:rgba(20,18,16,.85);border:1px solid var(--line);border-radius:4px;padding:8px 12px;cursor:pointer}
+.ctab u{text-decoration:none;color:var(--dim)}.ctab i{font-style:normal;color:var(--y)}.ctab:hover{border-color:rgba(255,255,255,.35)}.ctab.on{background:linear-gradient(180deg,#ffb02e,#e27a1a);color:#1b1309;border-color:#ffb02e}.ctab.on u,.ctab.on i{color:#1b1309}
+.ctab.add{color:var(--y);border-style:dashed;border-color:rgba(255,176,46,.5)}.csep{flex:none;font-size:11px;letter-spacing:2.5px;color:var(--dim);margin:0 4px 0 10px}
+.wbody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);gap:16px}
+.lgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(110px,1fr);gap:8px;min-height:0}
+.lcard{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;font:inherit;color:var(--txt);border:1px solid var(--line);border-radius:6px;background:linear-gradient(180deg,rgba(40,36,32,.94),rgba(16,14,12,.94));padding:10px 12px;cursor:pointer;overflow:hidden;transition:border-color .12s,transform .12s,box-shadow .12s}
+.lcard:hover{border-color:var(--y);transform:translateY(-2px);box-shadow:0 0 0 1px var(--y),0 10px 24px rgba(0,0,0,.45)}.lcard.w2{grid-column:span 2}.lcard.prim{background:linear-gradient(135deg,rgba(170,70,20,.85),rgba(60,24,10,.9))}
+.lcard .lab{position:absolute;left:12px;top:9px;font-size:11px;letter-spacing:2px;color:#e8dfd2;opacity:.8}.lcard b{font:400 20px/1 'Black Ops One',var(--fn);letter-spacing:.5px;z-index:1}.lcard em{position:absolute;right:10px;bottom:9px;font-style:normal;font-size:11px;letter-spacing:2px;color:var(--y);opacity:0;transition:opacity .12s}.lcard:hover em{opacity:1}
+.lcard img.snap{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%);width:78%;max-height:78%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5))}
+.lcard .ic.big{width:54px;height:54px;color:#e8dfd2;margin:auto auto 8px}.lcard .ic.perk{color:var(--y)}.lcard.fixed{cursor:default;opacity:.75}.lcard.fixed:hover{transform:none;box-shadow:none;border-color:var(--line)}
+.lcard .atl{display:flex;flex-wrap:wrap;gap:4px;margin:20px 0 auto}.lcard .atl i{font-style:normal;font-size:11px;letter-spacing:1px;padding:3px 6px;border-radius:3px;background:rgba(255,255,255,.08);color:#e8dfd2}.lcard .atl i.no{color:var(--dim)}
+.lcard.smith b,.lcard.ksc b{font-size:15px;color:var(--y)}
+.wside{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;padding-right:2px}.wcname{margin:0;font:400 38px/1 'Black Ops One',var(--fn);letter-spacing:1px;color:#fff;background:none;border:0;border-bottom:1px dashed rgba(255,255,255,.25);padding:0 0 4px;width:100%;outline:0}h2.wcname{border:0}input.wcname:focus{border-bottom-color:var(--y)}
+.wdef{margin:0;font-size:13px;color:var(--dim);letter-spacing:.5px}
+.wprev{position:relative;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#161412;flex:none}.wprev canvas,.stage canvas{display:block;width:100%;height:auto;position:static;cursor:grab}
+.winfo .wk{margin:0;font-size:11px;letter-spacing:2.5px;color:var(--y)}.winfo h3{margin:3px 0 5px;font:400 28px/1 'Black Ops One',var(--fn)}.winfo .wd{margin:0 0 8px;color:var(--dim);font-size:15px;line-height:1.3}.winfo .wm{margin:8px 0 0;font-size:12px;letter-spacing:2px;color:#d8cfc2}
+.winfo .wst{border:1px solid var(--line);border-radius:6px;background:rgba(14,13,12,.85);padding:8px 12px;display:flex;flex-direction:column;gap:5px}.wpg-class .winfo h3{font-size:24px}.wpg-class .winfo .wd{font-size:14px;margin-bottom:6px}
+.wbigic{display:grid;place-items:center;height:150px;border:1px solid var(--line);border-radius:8px;background:radial-gradient(circle,#2a241e,#141210);margin-bottom:10px}.ic.huge{width:96px;height:96px;color:var(--y)}
+.wact{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:auto;padding-top:4px}.wact .mid{margin:0}.wact .wuse{background:linear-gradient(180deg,#ffb02e,#e27a1a);color:#1b1309;border-color:#ffb02e}.wact .wdel:hover{border-color:#ff5a46;color:#ff8a7a}
+.pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:min-content;gap:8px;overflow:auto;padding-right:4px;align-content:start}.pgrid .wgrp{grid-column:1/-1;margin:6px 0 0;font-size:11px;letter-spacing:2.5px;color:var(--dim)}
+.popt{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-height:118px;font:inherit;color:var(--txt);border:1px solid var(--line);border-radius:6px;background:linear-gradient(180deg,rgba(40,36,32,.94),rgba(16,14,12,.94));padding:10px;cursor:pointer;transition:border-color .12s,transform .12s}
+.pgrid.guns .popt{min-height:130px}.popt img.snap{width:92%;height:78px;object-fit:contain;pointer-events:none}.popt .ic.big{width:52px;height:52px;color:#e8dfd2}.popt .ic.perk{color:var(--y)}
+.popt b{font:400 16px/1.05 'Black Ops One',var(--fn);text-align:center}.popt:hover{border-color:var(--y);transform:translateY(-2px)}.popt.on{border-color:var(--y);background:linear-gradient(180deg,rgba(90,58,18,.92),rgba(26,20,14,.94))}.popt>i{position:absolute;right:8px;top:6px;font-style:normal;color:var(--y);font-size:16px}
+.popt .pc{font-size:11px;letter-spacing:1.5px;color:var(--dim)}
+.wbody.smb{grid-template-columns:minmax(0,1fr) 320px}.wbody.smb.att{grid-template-columns:280px minmax(0,1fr) 300px}
+.stage{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#161412;align-self:start}
+.sslot{position:absolute;transform:translateX(-50%);min-width:150px;text-align:left;font:inherit;color:var(--txt);background:rgba(14,13,12,.88);border:1px solid rgba(255,255,255,.18);border-left:3px solid rgba(255,255,255,.3);border-radius:5px;padding:7px 11px;cursor:pointer;transition:border-color .12s,background .12s}
+.sslot[style*="left:3%"]{transform:none}.sslot span{display:block;font-size:10px;letter-spacing:2px;color:var(--dim)}.sslot b{display:block;font:400 16px/1.1 'Black Ops One',var(--fn);margin-top:3px;color:rgba(255,255,255,.45)}
+.sslot.has{border-left-color:var(--y)}.sslot.has b{color:#fff}.sslot:hover{border-color:var(--y);background:rgba(60,42,16,.92)}.sslot.off{opacity:.35;cursor:default}.sslot.off:hover{border-color:rgba(255,255,255,.18);background:rgba(14,13,12,.88)}
+.scnt{position:absolute;left:14px;bottom:8px;margin:0;font-size:12px;letter-spacing:2px;color:var(--y)}.stage .whint,.wprev .whint{position:absolute;right:12px;bottom:8px;margin:0}
+.alist{display:flex;flex-direction:column;gap:6px;overflow:auto;padding-right:4px}.aopt{text-align:left;font:inherit;color:var(--txt);border:1px solid var(--line);border-radius:6px;background:linear-gradient(180deg,rgba(40,36,32,.94),rgba(16,14,12,.94));padding:11px 12px;cursor:pointer}
+.aopt b{display:block;font:400 19px/1 'Black Ops One',var(--fn)}.aopt b i{font:700 11px var(--f);letter-spacing:1.5px;color:var(--y);margin-left:6px}.aopt span{display:block;margin-top:5px;font-size:13px;line-height:1.25;color:var(--dim)}
+.aopt:hover{border-color:var(--y)}.aopt.on{border-color:var(--y);background:linear-gradient(180deg,rgba(90,58,18,.92),rgba(26,20,14,.94))}.aopt.off{opacity:.38;cursor:default}.aopt.off:hover{border-color:var(--line)}
+@media(max-width:1380px){.ltabs button{font-size:21px;padding:6px 12px 8px}}
+@media(max-width:1100px){.wbody,.wbody.smb,.wbody.smb.att{grid-template-columns:1fr}.lgrid{grid-auto-rows:110px}.pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---- in-game class select: a list down the left side ---- */
+#loadout{display:block;place-items:initial;padding:0;background:none;overflow:visible;pointer-events:none}#loadout[hidden]{display:none}
+#sideLo{pointer-events:auto;position:absolute;left:0;top:0;bottom:0;width:460px;padding:34px 0 26px 34px;background:linear-gradient(90deg,rgba(10,9,8,.93) 0%,rgba(10,9,8,.8) 70%,rgba(10,9,8,0) 100%);display:flex;flex-direction:column;color:#efe6da;overflow:hidden}
+#sideLo h1{margin:0;white-space:nowrap;font:400 38px/1 'Black Ops One',var(--fn);letter-spacing:1px}#sideLo h1 span{color:var(--y)}
+#sideLo .tm{margin-top:10px;width:330px;display:flex;align-items:center;justify-content:space-between;padding:6px 14px;border:1px solid rgba(255,176,46,.5);border-radius:4px;background:rgba(255,176,46,.1)}#sideLo .tm b{font:400 30px/1 'Black Ops One',var(--fn);color:var(--y)}#sideLo .tm small{font-size:13px;letter-spacing:2.5px;color:#efe6da}
+#sideLo .sub{margin:8px 0 10px;white-space:nowrap;font-size:13px;letter-spacing:2.5px;color:var(--dim)}
+#loGrid{display:block!important;grid-template-columns:none!important;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding-right:8px;margin-right:30px}#loGrid .grp{font-size:11px;letter-spacing:2.5px;color:var(--dim);margin:10px 0 5px}
+#loGrid .it{position:relative;width:330px;padding:9px 12px 9px 16px;margin-bottom:4px;border-left:3px solid rgba(255,255,255,.12);background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,0));cursor:pointer;transition:background .12s,border-color .12s}
+#loGrid .it:hover{border-left-color:rgba(255,176,46,.6);background:linear-gradient(90deg,rgba(255,255,255,.12),rgba(255,255,255,0))}
+#loGrid .it b{display:block;font:400 21px/1 'Black Ops One',var(--fn);letter-spacing:.5px}#loGrid .it i{display:block;font-style:normal;font-size:13px;letter-spacing:1.2px;color:var(--dim);margin-top:3px}
+#loGrid .it u{position:absolute;right:10px;top:9px;text-decoration:none;font-size:11px;color:rgba(255,255,255,.35)}
+#loGrid .it.on{border-left-color:var(--y);background:linear-gradient(90deg,rgba(255,176,46,.28),rgba(255,176,46,0))}#loGrid .it.on b{color:var(--y)}#loGrid .it.on u{color:var(--y)}
+#loGrid .det{margin:4px 0 8px 19px;width:315px;font-size:13px;letter-spacing:1px;color:#d8cfc2;line-height:1.55}#loGrid .det em{font-style:normal;color:var(--y)}
+#sideLo .ft{display:flex;gap:10px;align-items:center;margin-top:12px}
+#sideLo .go{font:400 22px/1 'Black Ops One',var(--fn);letter-spacing:2px;color:#1b1309;background:linear-gradient(180deg,#ffb02e,#e27a1a);border:0;border-radius:4px;padding:12px 22px;cursor:pointer}
+#sideLo .ks{font:700 13px var(--f);letter-spacing:2px;color:#d8cfc2;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:10px 12px;cursor:pointer}#sideLo .ks.on{border-color:var(--y);color:var(--y)}
+#sideLo kbd{font-size:11px;border:1px solid rgba(0,0,0,.3);border-radius:3px;padding:1px 5px;margin-left:8px;font-family:var(--f)}#sideLo .ks kbd{border-color:rgba(255,255,255,.3)}
+body.loside #clk,body.loside #hint,body.loside #score,body.loside #hpS,body.loside #feed,body.loside #streaks,body.loside #hp,body.loside #fps{visibility:hidden}
+.akt{display:block;width:100%;text-align:left;font:400 22px/1 'Black Ops One',var(--fn);letter-spacing:1px;color:#efe6da;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,0));border:1px solid var(--line);border-left:3px solid rgba(255,255,255,.2);border-radius:5px;padding:12px 14px;cursor:pointer}.akt small{display:block;font:700 12px var(--f);letter-spacing:1.5px;color:var(--dim);margin-top:5px}.akt.on{border-color:var(--y);color:var(--y);background:linear-gradient(90deg,rgba(255,176,46,.2),rgba(255,176,46,0))}.akt:hover{border-color:var(--y)}
+.wnrow{display:flex;align-items:flex-end;gap:10px}.wnrow .wcname{flex:1;min-width:0}.wren{flex:none;font:700 13px var(--f);letter-spacing:2px;color:var(--y);background:rgba(255,176,46,.08);border:1px solid rgba(255,176,46,.5);border-radius:4px;padding:8px 12px;cursor:pointer}.wren:hover{background:rgba(255,176,46,.18)}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="ov"></canvas>
+<div id="dmg"></div>
+<div class="hud" id="hud" hidden>
+  <div id="cross"><i id="c0"></i><i id="c1"></i><i id="c2"></i><i id="c3"></i><i id="c4"></i></div>
+  <div id="hitm"><i style="transform:rotate(45deg)"></i><i style="transform:rotate(135deg)"></i><i style="transform:rotate(225deg)"></i><i style="transform:rotate(315deg)"></i></div>
+  <div id="score" class="glass out"><div class="sh"><span id="sLimL">FREE FOR ALL</span><b id="sTime">8:00</b></div>
+    <div class="sr" id="sMeB"><span id="sMeL">YOU</span><i><u id="sMeBar"></u></i><b id="sMe">0</b></div>
+    <div class="sr" id="sLeadB"><span id="sLeadL">LEADER</span><i><u id="sLeadBar"></u></i><b id="sLead">0</b></div></div>
+  <div id="hpS" class="glass out" hidden></div>
+  <div id="feed" class="out"></div>
+  <div id="streaks" class="out"></div>
+  <div id="hp" class="out"><small>HEALTH</small><b id="hpN">100</b><i><u id="hpBar"></u></i></div>
+  <div id="ammo" class="out"><span id="wName">VK-12</span><div id="ammoRow"><b id="aMag">30</b><span id="aRes">/ 90</span></div><div id="magBar"></div><div id="eq"><span><i id="eqLn" style="font-style:normal">FRAG</i> <b id="nadeN">1</b></span><span><i id="eqTn" style="font-style:normal">FLASHBANG</i> <b id="tacN">2</b></span><span>MELEE <b>V</b></span></div></div>
+  <div id="pops" class="out"></div>
+  <div id="ksBan" class="out" hidden><b></b><span></span></div>
+  <div id="msg" class="out"></div><div id="sub" class="out"></div>
+  <div id="hint" class="glass out" hidden></div>
+  <div id="prog" class="glass out" hidden><span>PLANTING</span><i><u></u></i></div>
+  <div id="death" class="glass out" hidden><small>ELIMINATED BY</small><b id="dBy">—</b><p id="dTimer">Respawning in 3.0</p><button class="kbtn" id="dLoad"><kbd>L</kbd>CHANGE LOADOUT</button></div>
+  <div id="clk" class="glass" hidden>CLICK TO CAPTURE MOUSE</div>
+  <div id="board" class="glass out" hidden></div>
+  <div id="fps" hidden></div>
+  <div id="kc" hidden><div class="kct"><b>KILLCAM</b><span>KILLED BY <em id="kcBy">—</em> · <i id="kcW"></i> <u id="kcHp"></u></span></div><div class="kcb"><i id="kcBar"></i></div><button class="kbtn" id="kcSkip"><kbd>SPACE</kbd>SKIP</button></div>
+</div>
+<section class="screen menu2" id="menu">
+  <div class="mtop">
+    <div class="brand"><h1 class="logo2"><span class="l1">STRIKE</span><span class="l2">ZONE</span></h1><p class="tag2">THE CITY FELL YEARS AGO · NOW IT'S A WARZONE</p></div>
+    <div class="mbtns"><button class="ghost" id="quickPlay" type="button" title="Start a solo match against bots">▶ QUICK PLAY</button><button class="ghost" id="openOnline"><i class="dot"></i>PLAY ONLINE</button><button class="ghost" id="openSet">⚙ SETTINGS</button></div>
+  </div>
+  <div class="crumbs" id="crumbs"><span data-s="0"><b>01</b>MAP</span><span data-s="1"><b>02</b>MODE</span></div>
+  <div class="mstep" id="step0"><div class="cards c4" id="modes"></div></div>
+  <div class="mstep" id="step1" hidden><div class="cards c2" id="mapCards"></div></div>
+  <div class="mstep" id="step2" hidden><div class="chips" id="mTabs"></div><div class="cards c3" id="loCards"></div><p class="sec2">Sidearm <kbd>2</kbd> · knife <kbd>3</kbd> · lethal <kbd>G</kbd> · tactical <kbd>Q</kbd> · change class mid-match with <kbd>L</kbd></p>
+    <div class="botrow"><div><h4>BOT DIFFICULTY</h4><div class="chips" id="diff"></div></div><div><h4>BOTS</h4><div class="chips" id="bcount"></div></div><button class="big" id="play">DEPLOY ›</button></div></div>
+  <div class="mfoot"><button class="ghost" id="mBack" hidden>‹ BACK</button><span id="mHint">Pick a mode, then press NEXT</span></div>
+</section>
+<section class="screen" id="setM" hidden style="z-index:7"><div class="card setc"><h1 class="logo out" style="font-size:52px;text-align:center">SETTINGS</h1>
+  <div class="setg">
+   <div><h4>AIM</h4>
+    <label>MOUSE SENSITIVITY <span id="sensV"></span><input type="range" id="sens" min="1" max="20"></label>
+    <label>AIM-DOWN-SIGHTS SENSITIVITY <span id="adsSV"></span><input type="range" id="adsS" min="20" max="150"></label>
+    <label>FIELD OF VIEW <span id="fovV"></span><input type="range" id="fov" min="70" max="105"></label>
+    <div class="so"><span>Invert look up/down</span><div class="chips" id="stInv"></div></div>
+    <div class="so"><span>Aim down sights</span><div class="chips" id="stAds"></div></div>
+    <div class="so"><span>Crosshair colour</span><div class="chips" id="stX"></div></div></div>
+   <div><h4>GAMEPLAY</h4>
+    <div class="so"><span>Auto reload when empty</span><div class="chips" id="stAuto"></div></div>
+    <div class="so"><span>Sprint</span><div class="chips" id="stSprint"></div></div>
+    <div class="so"><span>Crouch</span><div class="chips" id="stCrouch"></div></div>
+    <div class="so"><span>Killcam</span><div class="chips" id="stKc"></div></div>
+    <div class="so"><span>Scope view</span><div class="chips" id="stScope"></div></div>
+    <h4>AUDIO &amp; DISPLAY</h4>
+    <label>MASTER VOLUME <span id="volV"></span><input type="range" id="vol" min="0" max="100"></label>
+    <label>MUSIC VOLUME <span id="musV"></span><input type="range" id="mus" min="0" max="100"></label>
+    <div class="so"><span>Show FPS and ping</span><div class="chips" id="stFps"></div></div>
+    <div class="so"><span>Graphics</span><div class="chips" id="gfx"></div></div></div>
+  </div>
+  <h4>CONTROLS <small style="letter-spacing:1px;font-size:12px;color:var(--dim)">click a key, then press the new one · Esc cancels</small></h4><div id="binds"></div>
+  <div style="text-align:center"><button class="mid" id="stReset">Reset controls</button><br><button class="big" id="setOk">DONE</button></div></div></section>
+<section class="screen" id="onM" hidden><div class="card" style="width:min(600px,100%)"><h1 class="logo out" style="font-size:52px">PLAY <span>ONLINE</span></h1><p class="tagl">Create a room and send the invite link to your friends, or join theirs with a code.</p>
+  <div id="online"><div class="onrow"><input id="nmIn" placeholder="Your name" maxlength="16" autocomplete="off"><button class="mid" id="mkRoom">Create room</button></div>
+  <div class="onrow" style="margin-top:10px"><input id="codeIn" placeholder="ROOM CODE" maxlength="8" autocomplete="off" style="width:150px;text-transform:uppercase"><button class="mid" id="joinRoom">Join room</button></div><p id="onMsg"></p></div>
+  <button class="mid" id="onX">Close</button></div></section>
+<section class="screen" id="pause" hidden><div class="card" style="width:min(420px,100%)"><h1 class="logo out" style="font-size:48px">PAUSED</h1><p class="tagl">Click resume to lock the mouse again.</p><button class="big" id="resume">RESUME</button><br><button class="mid" id="pSet">Settings</button><button class="mid" id="pLoad">Change loadout</button><button class="mid" id="quit">Leave match</button></div></section>
+<section class="screen" id="bmap" hidden style="z-index:6"><div class="card" style="width:auto;padding:16px 18px"><h1 class="logo out" style="font-size:44px">BOMBING <span>RUN</span></h1>
+  <p class="tagl" style="margin:4px 0 10px">Move the mouse to aim · scroll or <kbd>Q</kbd>/<kbd>E</kbd> to turn the flight path · click to call it in</p><canvas id="bmapC" style="position:static;inset:auto;display:block;margin:0 auto;border-radius:6px;cursor:crosshair"></canvas><button class="mid" id="bmapX">Cancel (Esc)</button></div></section>
+<section class="screen" id="lobby" hidden><div class="card" style="width:min(720px,100%)"><h1 class="logo out" style="font-size:60px">LOB<span>BY</span></h1>
+  <p class="tagl">Room code <b id="lbCode" style="color:var(--y);font-size:24px;letter-spacing:3px">----</b></p>
+  <div class="onrow"><input id="lbLink" readonly style="flex:1"><button class="mid" id="lbCopy" style="margin:0">Copy invite link</button></div>
+  <div class="row" style="margin-top:6px"><div><h4>PLAYERS</h4><div id="lbPlayers"></div></div><div><h4>MODE</h4><div class="chips" id="lbMode"></div><h4>MAP</h4><div class="chips" id="lbMap"></div><h4>BOTS</h4><div class="chips" id="lbFill"></div><div class="chips" id="lbDiff" style="margin-top:6px"></div></div></div>
+  <p id="lbMsg" style="color:#ff8a7a;min-height:1em"></p><button class="big" id="lbStart">START MATCH</button><p class="tagl" id="lbWait">Waiting for the host to start…</p><button class="mid" id="lbLeave">Leave room</button></div></section>
+<section class="screen" id="loadout" hidden><div id="sideLo"><div class="hd"><h1 id="loTitle">SELECT <span>CLASS</span></h1></div><div class="tm" id="loTm"><small>MATCH STARTS IN</small><b id="loSec">20</b></div><p class="sub" id="loNote">CLICK A CLASS OR PRESS 1–9</p><div id="loTabs" hidden></div><div id="loGrid"></div><div class="ft"><button class="go" id="loOk">READY<kbd>ENTER</kbd></button><button class="ks" id="loKs">SCORESTREAKS<kbd>K</kbd></button></div></div></section>
+<section class="screen" id="over" hidden><div class="card res" style="width:min(520px,100%)"><h1 class="logo out" id="oTitle" style="font-size:52px">MATCH OVER</h1><p class="tagl" id="oSub"></p><div id="oTable"></div><button class="big" id="again">PLAY AGAIN</button><br><button class="mid" id="toMenu">Menu</button></div></section>
+<script>
