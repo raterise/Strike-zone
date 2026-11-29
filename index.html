@@ -844,14 +844,14 @@ function spawn(p,first){let best=null,bs=-1e9;
     else{let md=1e9,mt=1e9;for(const o of players)if(o!==p&&!o.dead){const d=Math.hypot(o.x-s[0],o.z-s[1]);if(foe(o,p))md=Math.min(md,d*(los([o.x,o.y+1.6,o.z],[s[0],1.5,s[1]])?.5:1));else mt=Math.min(mt,d)}
       sc=Math.min(md,45)+R(0,8);if(isTeam()&&mt<1e9)sc-=Math.min(mt,60)*.25;if(MODE===MODES.hp&&HILLS[hill.i]){const h=HILLS[hill.i],dh=Math.hypot(h.x-s[0],h.z-s[1]);sc-=dh<16?25:dh*.22}}
     if(sc>bs){bs=sc;best=s}}
-  p.L=(p.L||0)+1;p.x=best[0];p.z=best[1];p.y=0;p.vx=p.vy=p.vz=0;p.hp=100;p.dead=false;p.yaw=Math.atan2(p.x,p.z);p.pitch=0;applyLoadout(p);p.slideT=0;p.crouch=false;p.ks=0;p.ai.path=null;p.ai.tgt=null;p.regenT=0;p.prot=MODE.snd?0:T+SPAWN_PROT;streakSpawn(p)}
+  p.L=(p.L||0)+1;p.x=best[0];p.z=best[1];p.y=0;p.vx=p.vy=p.vz=0;p.hp=100;p.dead=false;p.yaw=Math.atan2(p.x,p.z);p.pitch=0;applyLoadout(p);p.slideT=0;p.crouch=false;p.mantle=null;p.ks=0;p.ai.path=null;p.ai.tgt=null;p.regenT=0;p.prot=MODE.snd?0:T+SPAWN_PROT;streakSpawn(p)}
 /* ================= Movement & collision ================= */
-function moveBody(p,dt,wx,wz,speed,jump){const acc=p.ground?14:4;p.vx+=(wx*speed-p.vx)*Math.min(1,acc*dt);p.vz+=(wz*speed-p.vz)*Math.min(1,acc*dt);
+function moveBody(p,dt,wx,wz,speed,jump){const g0=p.ground,tx=wx*speed,tz=wz*speed,slow=tx*p.vx+tz*p.vz<p.vx*p.vx+p.vz*p.vz-.01,acc=p.ground?(slow?20:13):4;p.vx+=(tx-p.vx)*Math.min(1,acc*dt);p.vz+=(tz-p.vz)*Math.min(1,acc*dt);
   if(jump&&p.ground){p.vy=6.2;p.ground=false}p.vy-=18*dt;const h=p.crouch?1.15:1.75,r=.35;
   for(const ax of[0,2]){const d=(ax?p.vz:p.vx)*dt;if(ax)p.z+=d;else p.x+=d;
     for(const b of COLL){if(p.x>b.x0-r&&p.x<b.x1+r&&p.z>b.z0-r&&p.z<b.z1+r&&b.y1>p.y+.45&&b.y0<p.y+h){if(ax){p.z=d>0?b.z0-r:b.z1+r;p.vz=0}else{p.x=d>0?b.x0-r:b.x1+r;p.vx=0}}}}
   p.x=cl(p.x,-MAP+.5,MAP-.5);p.z=cl(p.z,-MAP+.5,MAP-.5);
-  const f=floorAt(p.x,p.z,r*.9,p.y);p.y+=p.vy*dt;if(p.y<=f){p.y=f;p.vy=0;p.ground=true}else if(p.y>f+.05)p.ground=false;
+  const f=floorAt(p.x,p.z,r*.9,p.y);p.y+=p.vy*dt;if(p.y<=f){p.y=f;p.vy=0;p.ground=true}else if(g0&&!jump&&p.vy<=0&&p.y-f<.55){p.y=f;p.vy=0;p.ground=true}else if(p.y>f+.05)p.ground=false;
   if(p.vy>0)for(const b of COLL)if(p.x>b.x0-r&&p.x<b.x1+r&&p.z>b.z0-r&&p.z<b.z1+r&&b.y0>p.y&&b.y0<p.y+h){p.vy=0;p.y=b.y0-h}}
 /* ================= Shooting ================= */
 function eyeOf(p){return[p.x,p.y+(p.crouch?1.05:1.6),p.z]}
@@ -1783,7 +1783,7 @@ function worldPass(vpX,eye,yaw,pitch,sv){
   partPass(eye,yaw,pitch);}
 function render(){specP=null;const W2=C.width,H2=C.height;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W2,H2);gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   if(!staticMesh)return;let eye,yaw,pitch;
-  if(state==='play'&&me){const rdt=Math.min(.05,(performance.now()-(window._rT||0))/1000);window._rT=performance.now();const cr=me.slideT>0?.92:me.crouch?1.05:1.6;me.eyeH=lerp(me.eyeH||1.6,cr,1-Math.exp(-rdt*16));const sp=Math.hypot(me.vx,me.vz);eye=[me.x+R(-shake,shake)*.15,me.y+me.eyeH-landK*.13+R(-shake,shake)*.1+(me.ground?Math.sin(bob*2)*.035*Math.min(1,sp/5)*(1-adsK*.8):0),me.z];yaw=me.yaw;pitch=me.pitch;if(me.dead){eye=[me.x,me.y+.6,me.z];pitch=-.3;if(MODE.snd){const sp=specTarget();if(sp){specP=sp;const e2=eyeOf(sp);eye=[e2[0],e2[1]+.05,e2[2]];yaw=sp.yaw;pitch=sp.pitch}}}}
+  if(state==='play'&&me){const rdt=Math.min(.05,(performance.now()-(window._rT||0))/1000);window._rT=performance.now();const cr=me.slideT>0?.92:me.crouch?1.05:1.6;me.eyeH=lerp(me.eyeH||1.6,cr,1-Math.exp(-rdt*16));const sp=Math.hypot(me.vx,me.vz);me.visY=Math.abs(me.y-(me.visY==null?me.y:me.visY))>1.4||me.dead?me.y:lerp(me.visY,me.y,1-Math.exp(-rdt*20));eye=[me.x+R(-shake,shake)*.15,me.visY+me.eyeH-landK*.13+R(-shake,shake)*.1+(me.ground?Math.sin(bob*2)*.035*Math.min(1,sp/5)*(1-adsK*.8):0),me.z];yaw=me.yaw;pitch=me.pitch;if(me.dead){eye=[me.x,me.y+.6,me.z];pitch=-.3;if(MODE.snd){const sp=specTarget();if(sp){specP=sp;const e2=eyeOf(sp);eye=[e2[0],e2[1]+.05,e2[2]];yaw=sp.yaw;pitch=sp.pitch}}}}
   else{const t=performance.now()/9000,rr=Math.min(40,MAP*.9);eye=[Math.cos(t)*rr,MAP<40?9:14,Math.sin(t)*rr];yaw=Math.atan2(eye[0],eye[2]);pitch=-.22}
   const sv=streakView();if(sv){eye=sv.eye;yaw=sv.yaw;pitch=sv.pitch}const W0=me&&!me.dead?WS(curW(me)):WEP.ar,fov=sv?sv.fov:((S.fov+(state==='play'?fovK*5*(1-adsK):0))*Math.PI/180)/(1+((pipMode()?Math.min(W0.zoom,1.2):W0.zoom)-1)*adsK);projV=persp(fov,W2/H2,.08,420);VP=mul(projV,viewM(eye,yaw,pitch));camE=eye;camY=yaw;camP=pitch;
   if(fxBegin(eye)){gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);fxSky(yaw,pitch,fov)}
@@ -2778,6 +2778,34 @@ const MELEE_GEO={
     box(a,0,-.045,-.32,.008,.032,.5,MG.steel);box(a,0,-.06,-.32,.005,.006,.5,MG.edge);beam(a,[0,-.045,-.57],[0,-.035,-.7],.016,MG.steel,.004)},
   knux:a=>{for(let k=0;k<4;k++){const z=-.06+k*.04;ncyl(a,[-.018,-.03,z],[.018,-.03,z],.022,.022,MG.brass,12);ncyl(a,[-.02,-.03,z],[.02,-.03,z],.012,.012,MG.dark,8)}box(a,0,-.062,-.0,.036,.016,.18,MG.brass);cbox(a,0,-.11,0,.03,.05,.11,MG.brass,.012)}};
 const melOf=C=>C&&WEP[C.mel]&&WEP[C.mel].melee?C.mel:'kn';
+/* ================= Movement polish: mantling, vaulting, double-tap sprint ================= */
+/* look for a ledge in front: returns a mantle plan or null. Climbs onto tops 0.55-2.2 m above your feet; vaults thin waist-high cover */
+function mantleTry(p,fx,fz,air){const H=p.y,r=.3;
+  for(const d of[.55,.8]){const px=p.x+fx*d,pz=p.z+fz*d,top=floorAt(px,pz,.15,H+1.9),dh=top-H;
+    if(dh<.55||dh>2.2||(air&&dh<.3))continue;
+    /* something must actually stand in the way at body height */
+    if(!blockedAt(p.x+fx*.45,p.z+fz*.45,.2,H+.45,Math.min(top,H+1.2)))continue;
+    /* nothing overhead on the way up */
+    if(blockedAt(p.x,p.z,.25,H+1.7,top+1.2))continue;
+    /* vault: thin, low cover with open ground right behind it */
+    if(dh<=1.3&&!air){for(const d2 of[1.7,2.1]){const vx=p.x+fx*d2,vz=p.z+fz*d2,f2=floorAt(vx,vz,.3,top-.2),mid=floorAt(p.x+fx*(d2-.4),p.z+fz*(d2-.4),.1,top+.1);
+        if(Math.abs(f2-H)<.6&&mid<top-.3&&!blockedAt(vx,vz,r,f2+.45,f2+1.6))return{t:0,dur:.42,vault:1,x0:p.x,z0:p.z,y0:H,top,x1:vx,z1:vz,y1:f2,crouch:false}}}
+    /* climb up: room to stand (or at least crouch) on top */
+    for(const d3 of[d+.35,d+.6,d+.9]){const tx=p.x+fx*d3,tz=p.z+fz*d3;if(Math.abs(floorAt(tx,tz,.2,top+.1)-top)>.08)continue;
+      const stand=!blockedAt(tx,tz,r,top+.05,top+1.75),crouch=!blockedAt(tx,tz,r,top+.05,top+1.15);if(!crouch)continue;
+      return{t:0,dur:.22+dh*.16,vault:0,x0:p.x,z0:p.z,y0:H,top,x1:tx,z1:tz,y1:top,crouch:!stand}}}
+  return null}
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+/* move along the mantle: up first, then over. Returns true while it is still running */
+function mantleTick(p,dt){const m=p.mantle;m.t+=dt;const k=Math.min(1,m.t/m.dur);
+  if(m.vault){const u=ease(k);p.x=m.x0+(m.x1-m.x0)*u;p.z=m.z0+(m.z1-m.z0)*u;const arc=Math.sin(k*Math.PI);const base=m.y0+(m.y1-m.y0)*u;p.y=base+(m.top+.15-base)*Math.min(1,arc*1.35)}
+  else{const up=Math.min(1,k/.6),ov=Math.max(0,(k-.35)/.65);p.y=m.y0+(m.top-m.y0)*ease(up)+.04*Math.sin(up*Math.PI);const u=ease(ov)*.85+up*.15;p.x=m.x0+(m.x1-m.x0)*Math.min(1,u);p.z=m.z0+(m.z1-m.z0)*Math.min(1,u)}
+  p.vy=0;p.ground=false;
+  if(k>=1){p.y=m.y1;p.ground=true;const dx=m.x1-m.x0,dz=m.z1-m.z0,L=Math.hypot(dx,dz)||1,carry=m.vault?4.2:2.4;p.vx=dx/L*carry;p.vz=dz/L*carry;if(m.crouch)p.crouch=true;p.mantle=null;if(p===me)sfx('step');return false}
+  return true}
+/* double-tap forward to sprint (stays on until you let go of forward) */
+let fwdTapT=0;
+addEventListener('keydown',e=>{if(e.repeat||state!=='play'||!me||typeof isK!=='function'||!isK(e,'fwd'))return;const now=performance.now();if(now-fwdTapT<280)me.dsprint=true;fwdTapT=now},true);
 /* ================= Audio ================= */
 let ac=null,master,nbuf;
 function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=(S.vol==null?80:S.vol)/100;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
@@ -2812,7 +2840,7 @@ addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(state==='play'&&me&&!paused&&!bmapOpen)swapW(me,(me.wi+(e.deltaY>0?1:me.w.length-1))%me.w.length)},{passive:true});
 addEventListener('keydown',e=>{if(KC.on&&state==='play'&&(isK(e,'jump')||e.code==='Space'||e.code==='Enter')){e.preventDefault();kcEnd();return}if(bmapOpen){if(e.code==='Escape')closeBombMap(false);if(e.code==='KeyQ')bmapSel.a-=.15;if(e.code==='KeyE')bmapSel.a+=.15;if(e.code==='Enter')closeBombMap(true);e.preventDefault();return}keys[e.code]=true;if(loadoutOpen&&(e.code==='Escape'||e.code==='Enter')){closeLoadout();return}if(isK(e,'load')&&state==='play'&&me&&me.dead&&!loadoutOpen&&!paused){openLoadout();return}if(loadoutOpen)return;if(state==='play'&&e.code.startsWith('Arrow'))e.preventDefault();if(state!=='play')return;if(isK(e,'score')){e.preventDefault();$('board').hidden=false;renderBoard()}
   if(e.code==='Escape'&&!$('setM').hidden){$('setOk').click();return}if(e.code==='Escape'&&!isLocked()){paused=!paused;$('pause').hidden=!paused;mouse.l=mouse.r=false;if(!paused)lockMouse();updLockUI();return}
-  if(!me||paused)return;if(me.drone||me.msl){if(isK(e,'act')&&me.drone)endDrone();return}if(isK(e,'reload'))reload(me);if(isK(e,'w1'))swapW(me,0);if(isK(e,'w2'))swapW(me,1);if(isK(e,'w3'))swapW(me,2);if(isK(e,'s1'))useSlot(0);if(isK(e,'s2'))useSlot(1);if(isK(e,'s3'))useSlot(2);if(isK(e,'s4'))useBonus();if(isK(e,'crouch')&&!e.repeat){me.cDown=T;if(me.sprint&&me.ground){startSlide(me);me.cWasUp=false}else if(!(me.slideT>0)){if(S.crouchMode==='hold'){me.crouch=true;me.cWasUp=false}else{me.crouch=!me.crouch;me.cWasUp=!me.crouch}}}if(isK(e,'melee'))melee(me);if(isK(e,'nade'))throwEquip(me,me.lethal||'frag');if(isK(e,'tac'))throwEquip(me,me.tac||'flash');if(isK(e,'ads')){mouse.r=!mouse.r}if(isK(e,'sprint')&&S.sprintMode==='toggle'&&!e.repeat)me.sprintT=!me.sprintT;if(isK(e,'jump')){e.preventDefault();if(e.repeat)return;if(me.slideT>0){me.slideT=0;me.crouch=false;me.jumpReq=true}else if(me.crouch&&me.ground&&canStand(me)){me.crouch=false;me.noJump=true}}});
+  if(!me||paused)return;if(me.drone||me.msl){if(isK(e,'act')&&me.drone)endDrone();return}if(isK(e,'reload'))reload(me);if(isK(e,'w1'))swapW(me,0);if(isK(e,'w2'))swapW(me,1);if(isK(e,'w3'))swapW(me,2);if(isK(e,'s1'))useSlot(0);if(isK(e,'s2'))useSlot(1);if(isK(e,'s3'))useSlot(2);if(isK(e,'s4'))useBonus();if(isK(e,'crouch')&&!e.repeat){me.cDown=T;if(me.sprint&&me.ground){startSlide(me);me.cWasUp=false}else if(!(me.slideT>0)){if(S.crouchMode==='hold'){me.crouch=true;me.cWasUp=false}else{me.crouch=!me.crouch;me.cWasUp=!me.crouch}}}if(isK(e,'melee'))melee(me);if(isK(e,'nade'))throwEquip(me,me.lethal||'frag');if(isK(e,'tac'))throwEquip(me,me.tac||'flash');if(isK(e,'ads')){mouse.r=!mouse.r}if(isK(e,'sprint')&&S.sprintMode==='toggle'&&!e.repeat)me.sprintT=!me.sprintT;if(isK(e,'jump')){e.preventDefault();if(e.repeat)return;me.jbuf=T+.15;if(me.slideT>0){me.slideT=0;me.crouch=false;me.jumpReq=true}else if(me.crouch&&me.ground&&canStand(me)){me.crouch=false;me.noJump=true}}});
 addEventListener('keyup',e=>{keys[e.code]=false;if(isK(e,'score'))$('board').hidden=true;if(!me)return;if(isK(e,'jump'))me.noJump=false;
   if(isK(e,'crouch')&&S.crouchMode!=='toggle'&&(S.crouchMode==='hold'||T-(me.cDown||0)>.28)&&me.crouch&&!(me.slideT>0)&&!me.cWasUp&&canStand(me))me.crouch=false});
 /* ================= Update ================= */
@@ -2821,16 +2849,21 @@ function update(dt){if(state!=='play')return;if(preT>0){preTick(dt);netTick(dt);
   if(me&&!me.dead&&(me.drone||me.msl)){moveBody(me,dt,0,0,0,false);tickWeapon(me,dt);adsK=0}
   else if(me&&!me.dead){const ak=2.2*(1-adsK*.5)*dt*(S.sens/7);me.yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*ak;me.pitch=cl(me.pitch+((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*ak*.7,-1.45,1.45);
     const f=(K('fwd')?1:0)-(K('back')?1:0),s=(K('right')?1:0)-(K('left')?1:0);adsK+=((mouse.r&&!(me.slideT>0)&&!WS(curW(me)).melee&&!WS(curW(me)).akimbo?1:0)-adsK)*Math.min(1,dt*11*(WS(curW(me)).adsMul||1));
-    const wasSp=me.sprint;me.sprint=(S.sprintMode==='auto'?true:S.sprintMode==='toggle'?!!me.sprintT:(K('sprint')||(B('sprint')==='ShiftLeft'&&keys.ShiftRight)))&&f>0&&!mouse.r&&adsK<.2&&(!mouse.l||hasPerk(me,'firesprint'))&&curW(me).rl<=0&&!(me.slideT>0);
-    if(me.sprint&&me.crouch){if(canStand(me))me.crouch=false;else me.sprint=false}if(wasSp&&!me.sprint)me.sprintOut=T+.12;if(f<=0)me.sprintT=false;
+    const wasSp=me.sprint;me.sprint=(me.dsprint||S.sprintMode==='auto'?true:S.sprintMode==='toggle'?!!me.sprintT:(K('sprint')||(B('sprint')==='ShiftLeft'&&keys.ShiftRight)))&&f>0&&!mouse.r&&adsK<.2&&(!mouse.l||hasPerk(me,'firesprint'))&&curW(me).rl<=0&&!(me.slideT>0);
+    if(me.sprint&&me.crouch){if(canStand(me))me.crouch=false;else me.sprint=false}if(wasSp&&!me.sprint)me.sprintOut=T+.12;if(f<=0){me.sprintT=false;me.dsprint=false}
     const fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw),rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw);let wx=fx*f+rx*s,wz=fz*f+rz*s;const L=Math.hypot(wx,wz);if(L>0){wx/=L;wz/=L}
     const W=wd(me);let sp=(me.sprint?6.9:me.crouch?2.9:4.8)*W.spd*(1-adsK*.38)*(me.stunT>T?.5:1);
     if(me.slideT>0){/* slide: carries momentum, slows with friction, can be steered a little */
       me.slideT-=dt;me.slideV=Math.max(0,me.slideV-dt*(me.ground?7.5:1.5));const k=Math.min(1,dt*1.6);me.slX=lerp(me.slX,fx,k);me.slZ=lerp(me.slZ,fz,k);const n=Math.hypot(me.slX,me.slZ)||1;me.slX/=n;me.slZ/=n;
       sp=me.slideV;wx=me.slX;wz=me.slZ;me.crouch=true;
       if(me.slideT<=0||me.slideV<3.4){me.slideT=0;/* come out of the slide standing if still pushing forward, crouched otherwise */if(f>0&&!K('crouch')&&canStand(me))me.crouch=false}}
-    const jump=me.jumpReq||(K('jump')&&!me.noJump&&!me.crouch&&!(me.slideT>0));me.jumpReq=false;const wasG=me.ground,vy0=me.vy;
-    if(frozen||busy){wx=wz=0;me.sprint=false}moveBody(me,dt,wx,wz,sp,jump&&!frozen&&!busy);if(!wasG&&me.ground&&vy0<-3){landK=Math.min(1,-vy0/11);sfx('step')}
+    const jb=me.jumpReq||(me.jbuf>T&&!me.noJump);me.jumpReq=false;const wasG=me.ground,vy0=me.vy;
+    /* mantle: jump at a ledge or low wall to climb it; holding jump in the air grabs ledges too */
+    if(!me.mantle&&!frozen&&!busy&&!(me.slideT>0)&&f>=0){if(jb)me.mantle=mantleTry(me,fx,fz,!me.ground);else if(K('jump')&&!me.ground&&f>0&&me.vy<2.5)me.mantle=mantleTry(me,fx,fz,true);if(me.mantle){me.jbuf=0;me.crouch=false;sfx('slide')}}
+    /* jump: buffered presses and a short grace after running off a ledge */
+    let jump=false;if(jb&&!me.mantle&&!me.crouch&&!(me.slideT>0)&&(me.ground||T-(me.lastG||-9)<.12)&&me.vy<=.5){jump=true;me.ground=true;me.jbuf=0}
+    if(me.mantle){me.sprintOut=T+.15;me.sprint=true}
+    if(frozen||busy){wx=wz=0;me.sprint=false}if(me.mantle)mantleTick(me,dt);else moveBody(me,dt,wx,wz,sp,jump&&!frozen&&!busy);if(me.ground)me.lastG=T;if(!wasG&&me.ground&&vy0<-3){landK=Math.min(1,-vy0/11);sfx('step')}
     const v=Math.hypot(me.vx,me.vz);if(me.ground&&v>.5&&!(me.slideT>0)){const ob=bob;bob+=dt*v*1.55;if(Math.floor(ob/Math.PI)!==Math.floor(bob/Math.PI))sfx('step')}
     fovK+=((me.slideT>0?1.5:me.sprint?1:0)-fovK)*Math.min(1,dt*7);landK*=Math.exp(-dt*7);
     tickWeapon(me,dt);if(S.autoRl&&curW(me).mag<=0&&curW(me).rl<=0&&!WS(curW(me)).melee)reload(me);if(me.burstN>0&&curW(me).cd<=0&&!frozen&&!busy){if(fire(me)){me.burstN--;if(me.burstN===0)curW(me).cd=W.bcd||.3}else me.burstN=0}
