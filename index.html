@@ -360,7 +360,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 vN,vC,vW;varying float vM;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC;uniform float uFogD,uEm,uMode,uFireOn,uDetail;uniform vec4 uFL[6];uniform float uNF;
+varying vec3 vN,vC,vW;varying float vM;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform float uNF;
 uniform sampler2D uShS,uShD,uAO;uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF;uniform vec4 uShT,uAOM;
 float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float shM(sampler2D s,mat4 M,vec3 p,float ts,float bias){vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.x<=ts||c.x>=1.-ts||c.y<=ts||c.y>=1.-ts||c.z>=1.)return 1.;float z=c.z-bias;
@@ -393,11 +393,14 @@ if(uAOOn>.5){float w=n.y>.7?step(vW.y,.15):exp(-max(vW.y,0.)*1.25);if(w>.01){vec
 vec3 lit=c*(uAmb*(.55+.45*hemi)*occ+uSunC*d*sh*mix(1.,occ,.4));
 if(uHF>0.&&em<.5){vec3 v=normalize(uCam-vW);float sp2=pow(max(dot(n,normalize(uSun+v)),0.),m>4.5&&m<5.5?18.:28.);lit+=uSunC*sh*sp2*d*(m>4.5&&m<5.5?.16:.07);}
 if(uFireOn>.5&&uNF>.5){vec3 fl=vec3(0.);for(int i=0;i<6;i++){if(float(i)>=uNF)break;vec3 dv=uFL[i].xyz-vW;float L=length(dv);fl+=uFL[i].w*(max(dot(n,dv/max(L,.01)),0.)*.75+.25)/(1.+L*L*.09);}lit+=c*fl*vec3(1.,.55,.22);}
-lit=mix(lit,c,max(em,uEm));gl_FragColor=vec4(fogit(lit),1.);}`;
+lit=mix(lit,c,max(em,uEm));vec3 oc=fogit(lit);
+if(uTherm>.5){if(uHot>.5){oc=vec3(1.,.15,.1)*(.8+.3*max(dot(n,normalize(uCam-vW)),0.));}
+ else{float l=clamp(pow(dot(oc,vec3(.3,.59,.11)),1.25)*1.35,0.,1.);vec3 p=mix(vec3(.02,.03,.22),vec3(.08,.28,.92),smoothstep(0.,.3,l));p=mix(p,vec3(.18,.82,.95),smoothstep(.3,.62,l));p=mix(p,vec3(.42,.96,.62),smoothstep(.65,.95,l));oc=p;}}
+gl_FragColor=vec4(oc,1.);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
 const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
-const U={};for(const n of['uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uNF','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uShT','uAOM'])U[n]=gl.getUniformLocation(prog,n);
+const U={};for(const n of['uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uNF','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uShT','uAOM'])U[n]=gl.getUniformLocation(prog,n);
 gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);
 gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
 function mkVBO(a){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return{b,n:a.length/10}}
@@ -1823,7 +1826,7 @@ let VP=null,camE=[0,0,0],camY=0,camP=0,projV=null,specP=null;
 const SKY=[.62,.5,.4],FOG=[.58,.48,.39],LIGHT={sun:[1.2,.95,.7],amb:[.46,.45,.48],fd:.0068};
 const ENVS={def:{sky:[.62,.5,.4],fog:[.58,.48,.39],sun:[1.2,.95,.7],amb:[.46,.45,.48],fd:.0068},neon:{sky:[.06,.05,.11],fog:[.11,.08,.18],sun:[.5,.52,.78],amb:[.44,.4,.58],fd:.01}};
 function applyEnv(id){const E=ENVS[id]||ENVS.def;SKY.splice(0,3,...E.sky);FOG.splice(0,3,...E.fog);LIGHT.sun=E.sun;LIGHT.amb=E.amb;LIGHT.fd=E.fd}
-function setWorld(vp,eye){gl.uniformMatrix4fv(U.uVP,false,vp);gl.uniform3fv(U.uCam,eye);gl.uniform3fv(U.uSun,[.45,.62,.64].map(v=>v/1.01));gl.uniform3fv(U.uSunC,LIGHT.sun);gl.uniform3fv(U.uAmb,LIGHT.amb);gl.uniform3fv(U.uFog,FOG);gl.uniform1f(U.uFogD,LIGHT.fd);gl.uniform1f(U.uEm,0);gl.uniform1f(U.uMode,0);gl.uniform1f(U.uDetail,S.gfx==='low'?0:1);
+function setWorld(vp,eye){gl.uniformMatrix4fv(U.uVP,false,vp);gl.uniform3fv(U.uCam,eye);gl.uniform3fv(U.uSun,[.45,.62,.64].map(v=>v/1.01));gl.uniform3fv(U.uSunC,LIGHT.sun);gl.uniform3fv(U.uAmb,LIGHT.amb);gl.uniform3fv(U.uFog,FOG);gl.uniform1f(U.uFogD,LIGHT.fd);gl.uniform1f(U.uTherm,typeof thermalPass!=='undefined'&&thermalPass?1:0);gl.uniform1f(U.uHot,0);gl.uniform1f(U.uEm,0);gl.uniform1f(U.uMode,0);gl.uniform1f(U.uDetail,S.gfx==='low'?0:1);
   const rt=performance.now()/1000,fl=new Float32Array(24),fs=FIRES.map(f=>[f,(f[0]-eye[0])**2+(f[2]-eye[2])**2]).filter(x=>x[1]<38*38).sort((x,y)=>x[1]-y[1]).slice(0,6);
   fs.forEach(([f],i)=>{fl[i*4]=f[0];fl[i*4+1]=f[1]+.3;fl[i*4+2]=f[2];fl[i*4+3]=1.5*(.8+.12*Math.sin(rt*17+f[0])+.08*Math.sin(rt*41+f[2]))});gl.uniform4fv(U.uFL,fl);gl.uniform1f(U.uNF,fs.length);gl.uniform1f(U.uFireOn,1)}
 /* ---------- atmosphere: soft camera-facing particles batched into one buffer per colour ---------- */
@@ -1847,7 +1850,7 @@ function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw
   if(tr.length){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[1,.86,.55]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tr),gl.DYNAMIC_DRAW);draw({b:pbuf,n:tr.length/10})}
   gl.uniform1f(U.uMode,0);gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND)}
 function drawChar(p){const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,cr=p.crouch&&!dead?.32:0,sp=Math.hypot(p.vx,p.vz),ph=(p.walk=(p.walk||0)+sp*.016*1.6),sw=dead?0:Math.sin(ph)*Math.min(1,sp/4)*.6;
-  const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);const rx=dead?-1.45:0,by=y-cr,pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
+  const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);const rx=dead?-1.45:0,by=y-cr,pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
   const base=(px,py,pz,ry2,rx2)=>modelM(px,py,pz,ry2,rx2);
   const om=opMesh(opOf(p));if(om){if(dead){gl.uniformMatrix4fv(U.uM,false,modelM(x,y+.25,z,yaw,-1.5));draw(om.torso);gl.uniform3fv(U.uTint,p.col);draw(om.band);return}
     const co=Math.cos(yaw),si=Math.sin(yaw);for(const s of[-1,1]){const lx=x+s*.13*co,lz=z-s*.13*si;gl.uniformMatrix4fv(U.uM,false,base(lx,by+.85,lz,yaw,s*sw));draw(om.leg)}
@@ -1883,12 +1886,13 @@ function render(){specP=null;const W2=C.width,H2=C.height;gl.bindFramebuffer(gl.
   if(state==='play'&&me){const rdt=Math.min(.05,(performance.now()-(window._rT||0))/1000);window._rT=performance.now();const cr=me.slideT>0?.92:me.crouch?1.05:1.6;me.eyeH=lerp(me.eyeH||1.6,cr,1-Math.exp(-rdt*16));const sp=Math.hypot(me.vx,me.vz);me.visY=!(me.visY>-1e6)||Math.abs(me.y-me.visY)>1.4||me.dead?me.y:lerp(me.visY,me.y,1-Math.exp(-rdt*20));eye=[me.x+R(-shake,shake)*.15,me.visY+me.eyeH-landK*.13+R(-shake,shake)*.1+(me.ground?Math.sin(bob*2)*.035*Math.min(1,sp/5)*(1-adsK*.8):0),me.z];yaw=me.yaw;pitch=me.pitch;if(me.dead){eye=[me.x,me.y+.6,me.z];pitch=-.3;if(MODE.snd){const sp=specTarget();if(sp){specP=sp;const e2=eyeOf(sp);eye=[e2[0],e2[1]+.05,e2[2]];yaw=sp.yaw;pitch=sp.pitch}}}}
   else{const t=performance.now()/9000,rr=Math.min(40,MAP*.9);eye=[Math.cos(t)*rr,MAP<40?9:14,Math.sin(t)*rr];yaw=Math.atan2(eye[0],eye[2]);pitch=-.22}
   const sv=streakView();if(sv){eye=sv.eye;yaw=sv.yaw;pitch=sv.pitch}const W0=me&&!me.dead?WS(curW(me)):WEP.ar,fov=sv?sv.fov:((S.fov+(state==='play'?fovK*5*(1-adsK):0))*Math.PI/180)/(1+((pipMode()?Math.min(W0.zoom,1.2):W0.zoom)-1)*adsK);projV=persp(fov,W2/H2,.08,420);VP=mul(projV,viewM(eye,yaw,pitch));camE=eye;camY=yaw;camP=pitch;
-  if(fxBegin(eye)){gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);fxSky(yaw,pitch,fov)}
-  thermalPass=state==='play'&&me&&!me.dead&&!sv&&(S.scopeMode==='full')&&adsK>.82&&!!WS(curW(me)).thermal;worldPass(VP,eye,yaw,pitch,sv);thermalPass=false;
+  const thFull=state==='play'&&me&&!me.dead&&!sv&&(S.scopeMode==='full')&&adsK>.82&&!!WS(curW(me)).thermal;
+  if(fxBegin(eye)){if(thFull){gl.clearColor(.02,.03,.16,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}else{gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);fxSky(yaw,pitch,fov)}}
+  thermalPass=thFull;worldPass(VP,eye,yaw,pitch,sv);thermalPass=false;
   /* picture-in-picture scope: a second, zoomed render of the world inside the lens */
-  {const pp=pipState(fov);if(pp){const vr=gl.getParameter(gl.VIEWPORT),w=vr[2],h=vr[3],r=Math.round(h*pp.r),x0=Math.round(vr[0]+w/2-r),y0=Math.round(vr[1]+h/2-r);
-    gl.viewport(x0,y0,2*r,2*r);gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,y0,2*r,2*r);gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(FX.on)fxSky(yaw,pitch,pp.fov,1);
-    thermalPass=!!WS(curW(me)).thermal;worldPass(mul(persp(pp.fov,1,.08,420),viewM(eye,yaw,pitch)),eye,yaw,pitch,sv);thermalPass=false;gl.disable(gl.SCISSOR_TEST);gl.viewport(vr[0],vr[1],vr[2],vr[3])}}
+  {const pp=pipState(fov);if(pp){const th=!!WS(curW(me)).thermal,asp=th?THERM_ASP:1,vr=gl.getParameter(gl.VIEWPORT),w=vr[2],h=vr[3],r=Math.round(h*pp.r),rw=Math.round(r*asp),x0=Math.round(vr[0]+w/2-rw),y0=Math.round(vr[1]+h/2-r);
+    gl.viewport(x0,y0,2*rw,2*r);gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,y0,2*rw,2*r);if(th)gl.clearColor(.02,.03,.16,1);else gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(FX.on&&!th)fxSky(yaw,pitch,pp.fov,1);
+    thermalPass=th;worldPass(mul(persp(pp.fov,asp,.08,420),viewM(eye,yaw,pitch)),eye,yaw,pitch,sv);thermalPass=false;gl.disable(gl.SCISSOR_TEST);gl.viewport(vr[0],vr[1],vr[2],vr[3])}}
   /* viewmodel */
   if(state==='play'&&me&&!me.dead&&!sv){gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.uFireOn,0);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uDetail,0);const pv=persp(60*Math.PI/180,W2/H2,.02,10);gl.uniformMatrix4fv(U.uVP,false,pv);gl.uniform3fv(U.uCam,[0,0,0]);gl.uniform1f(U.uFogD,0);
     const c=curW(me),sp=Math.hypot(me.vx,me.vz),sprint=(me.sprintK=lerp(me.sprintK||0,me.sprint&&!(T-(me.shotT||-9)<.45)&&!mouse.l?1:0,.25)),bx=Math.sin(bob)*.012*Math.min(1,sp/4)*(1-adsK),by=Math.abs(Math.cos(bob))*.012*Math.min(1,sp/4)*(1-adsK),rl=c.rl>0?Math.sin(Math.min(1,(WS(c).rl-c.rl)/WS(c).rl)*Math.PI):0;
@@ -2221,7 +2225,7 @@ Object.assign(ATTS.under,{
   hstop:{n:'HANDSTOP',d:'Snappier aiming down sights.',fx:{adsMul:1.12}}});
 Object.assign(ATTS.stock,{none:{n:'NO STOCK',d:'Fastest movement and aiming. Much more recoil.',fx:{spd:1.08,adsMul:1.1,rec:1.35}}});
 Object.assign(ATTS.laser,{steady:{n:'STEADY LASER',d:'Tighter aim down sights instead of tighter hip fire.',fx:{adsSpr:.7}}});
-Object.assign(ATTS.optic,{thermal:{n:'THERMAL SCOPE',d:'3.5× scope. Enemies glow white-hot through it.',only:['ar','smg','lmg'],fx:{zoom:2.5,adsMul:.82,scope:1}}});
+Object.assign(ATTS.optic,{thermal:{n:'THERMAL SCOPE',d:'3.5× scope. The world turns cold blue and enemies show up bright red.',only:['ar','smg','lmg'],fx:{zoom:2.5,adsMul:.82,scope:1}}});
 OPTIC_SIGHT.thermal=[.075,1,'cross'];
 /* an attachment only fits where the gun has somewhere to put it */
 {const _ok=attOk,MNT={optic:'rail',muzzle:'muzzle',under:'under',laser:'side',stock:'stock',mag:'mag'};
@@ -2246,6 +2250,29 @@ function buildMagVariants(){for(const id in GUNM){const m=GUNM[id],G=GMESH[id];i
 {const _mm=magMeshFor;magMeshFor=function(c){const G=GMESH[c&&c.id],a=c&&attOn(c,'mag');if(G&&a==='light'&&G.ml)return G.ml;if(G&&a==='drum'&&G.md)return G.md;return _mm(c)}}
 /* thermal: enemies drawn white-hot while you look through a thermal scope */
 let thermalPass=false;
+
+/* thermal scope: a wide rounded lens, false-colour world, hot targets in red, a fine reticle with range ticks */
+const THERM_ASP=1.42;
+function thermalOv(g,cx,cy,w,h,zoom,full){const W2=g.canvas.width,H2=g.canvas.height,rr=h*.16,dp=devicePixelRatio||1;
+  const rect=()=>{g.moveTo(cx-w+rr,cy-h);g.arcTo(cx+w,cy-h,cx+w,cy+h,rr);g.arcTo(cx+w,cy+h,cx-w,cy+h,rr);g.arcTo(cx-w,cy+h,cx-w,cy-h,rr);g.arcTo(cx-w,cy-h,cx+w,cy-h,rr);g.closePath()};
+  /* no blacked-out screen: just a scope housing round the lens, with a soft shadow */
+  if(!full){g.save();g.shadowColor='rgba(0,0,0,.55)';g.shadowBlur=h*.12;g.strokeStyle='#18191c';g.lineWidth=h*.09;g.beginPath();rect();g.stroke();g.restore();
+    g.strokeStyle='#2c2e33';g.lineWidth=h*.035;g.beginPath();rect();g.stroke()}
+  /* soft dark edge inside the lens */
+  g.save();g.beginPath();rect();g.clip();
+  if(!full)for(const[s,a]of[[.05,.6],[.1,.25]]){g.strokeStyle=`rgba(0,4,20,${a})`;g.lineWidth=h*s;g.beginPath();rect();g.stroke()}
+  /* scan lines */
+  g.fillStyle='rgba(0,0,0,.08)';for(let y=cy-h;y<cy+h;y+=3*dp)g.fillRect(cx-w,y,2*w,dp);
+  /* reticle: long thin lines, a red chevron, drop ticks below */
+  g.strokeStyle='rgba(8,8,12,.85)';g.lineWidth=1.4*dp;g.beginPath();g.moveTo(cx-w,cy);g.lineTo(cx-h*.07,cy);g.moveTo(cx+h*.07,cy);g.lineTo(cx+w,cy);g.moveTo(cx,cy+h*.07);g.lineTo(cx,cy+h);g.stroke();
+  g.lineWidth=3*dp;g.beginPath();g.moveTo(cx-w,cy);g.lineTo(cx-w*.55,cy);g.moveTo(cx+w*.55,cy);g.lineTo(cx+w,cy);g.moveTo(cx,cy+h*.55);g.lineTo(cx,cy+h);g.stroke();
+  g.strokeStyle='#ff4030';g.lineWidth=1.6*dp;g.beginPath();g.moveTo(cx-h*.04,cy+h*.035);g.lineTo(cx,cy);g.lineTo(cx+h*.04,cy+h*.035);g.stroke();
+  g.fillStyle='rgba(10,10,14,.85)';g.font=`${Math.round(h*.045)}px sans-serif`;g.textAlign='right';g.textBaseline='middle';
+  [1,2,3,4].forEach(k=>{const y=cy+h*.1*k;g.fillRect(cx-h*.03,y-.7*dp,h*.06,1.4*dp);g.fillText(String(k*10),cx-h*.05,y)});
+  g.textAlign='left';g.fillStyle='rgba(160,220,255,.55)';g.font=`600 ${Math.round(h*.055)}px sans-serif`;if(full){g.textAlign='center';g.fillText(`THERMAL · ${(zoom||3.5).toFixed(1)}×`,cx,cy-h*.8)}else g.fillText(`THERMAL · ${(zoom||3.5).toFixed(1)}×`,cx-w+h*.12,cy+h*.82);
+  g.restore();
+  if(!full){g.strokeStyle='rgba(60,120,200,.35)';g.lineWidth=2*dp;g.beginPath();rect();g.stroke()}}
+{const _dc=drawChar;drawChar=function(...a){const r=_dc(...a);if(thermalPass)gl.uniform1f(U.uHot,0);return r}}
 /* ================= Akimbo: two guns, hip fire only ================= */
 ATTS.under.akimbo={n:'AKIMBO',d:'A second gun in your other hand. Double the ammo and a faster combined fire rate. Hip fire only, and no optics.',only:['smg','pis'],fx:{akimbo:1}};
 const AKIMBO_SEC=['pis','rev','mpis','bpis','shorty'];
@@ -3163,6 +3190,7 @@ let last=performance.now();
 function scopeOv(){if(window.__noScope||state!=='play'||!me||me.dead||streakView())return;const sw=sightW(curW(me)),W2=OV.width,H2=OV.height,cx=W2/2,cy=H2/2,u=Math.min(W2,H2)/100;
   if(!sw.scope){if(sw.ret&&adsK>.6)drawReticle(ox,sw.ret,cx,cy,u*.9,Math.min(1,(adsK-.6)/.3));return}
   if(adsK<.7)return;const a=Math.min(1,(adsK-.7)/.25);ox.save();ox.globalAlpha=a;
+  if(WS(curW(me)).thermal){if(adsK<.82&&(S.scopeMode||'pip')==='pip'){ox.restore();return}const pip=(S.scopeMode||'pip')==='pip',hh=pip?H2*.34:H2/2,ww=pip?hh*THERM_ASP:W2/2;thermalOv(ox,cx,cy,ww,hh,WS(curW(me)).zoom,!pip);ox.restore();return}
   if((S.scopeMode||'pip')==='pip'){if(adsK<.82){ox.restore();return}const r=H2*.34;
     /* scope body around the lens: a thick dark ring with a lit edge and soft shading outside */
     const sh=ox.createRadialGradient(cx,cy,r*1.25,cx,cy,r*2.1);sh.addColorStop(0,'rgba(0,0,0,.45)');sh.addColorStop(1,'rgba(0,0,0,0)');ox.fillStyle=sh;ox.beginPath();ox.arc(cx,cy,r*2.1,0,6.283);ox.moveTo(cx+r*1.25,cy);ox.arc(cx,cy,r*1.25,0,Math.PI*2);ox.fill('evenodd');
