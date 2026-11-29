@@ -148,7 +148,7 @@ body.cfgon #step0 .botrow{display:none}
 #roomBar{position:absolute;right:0;top:64px;padding:10px 14px;border-radius:10px;display:flex;flex-direction:column;gap:8px;min-width:330px;border-top:2px solid #4fd36b;z-index:3}
 #roomBar[hidden]{display:none}.rbt{display:flex;align-items:center;gap:10px}.rbt span{font-size:11px;letter-spacing:2px;color:var(--dim);display:flex;align-items:center;gap:6px}.rbt b{font:700 22px var(--f);letter-spacing:4px;margin-right:auto}
 .rbp{display:flex;flex-wrap:wrap;gap:5px}.rbp i{font-style:normal;font-size:12px;letter-spacing:1px;padding:3px 8px;border-radius:5px;background:rgba(255,255,255,.07)}.rbp i.me{color:var(--y)}.rbp i.bot{color:var(--dim)}
-body.inroom #openOnline{display:none}.mtop{position:relative}
+body.inroom #openOnline,body.inroom #quickPlay,#menu.cmp #quickPlay{display:none}.mtop{position:relative}
 svg.ic.big{width:66px;height:70px;margin:auto auto 6px}svg.ic.tile.big{height:66px}svg.ic.huge{width:118px;height:126px;margin-bottom:8px}svg.ic.tile.huge{height:118px}svg.ic.sm{width:24px;height:26px;vertical-align:middle;margin-right:5px}
 .det .dpk{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px}.det .dpk span{display:flex;align-items:center;font-size:12px;letter-spacing:1px}
 .lcard .ic{filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
@@ -301,7 +301,7 @@ body.loside #clk,body.loside #hint,body.loside #score,body.loside #hpS,body.losi
 <section class="screen menu2" id="menu">
   <div class="mtop">
     <div class="brand"><h1 class="logo2"><span class="l1">STRIKE</span><span class="l2">ZONE</span></h1><p class="tag2">THE CITY FELL YEARS AGO · NOW IT'S A WARZONE</p></div>
-    <div class="mbtns"><button class="ghost" id="openOnline"><i class="dot"></i>PLAY ONLINE</button><button class="ghost" id="openSet">⚙ SETTINGS</button></div>
+    <div class="mbtns"><button class="ghost" id="quickPlay" type="button" title="Start a solo match against bots">▶ QUICK PLAY</button><button class="ghost" id="openOnline"><i class="dot"></i>PLAY ONLINE</button><button class="ghost" id="openSet">⚙ SETTINGS</button></div>
   </div>
   <div class="crumbs" id="crumbs"><span data-s="0"><b>01</b>MAP</span><span data-s="1"><b>02</b>MODE</span></div>
   <div class="mstep" id="step0"><div class="cards c4" id="modes"></div></div>
@@ -1354,13 +1354,14 @@ function botThink(b,dt){const A=b.ai,D=diffOf(b);A.t-=dt;A.strT-=dt;
   if(b.wantAct&&!A.tgt){mx=mz=0;b.crouch=true}
   const L=Math.hypot(mx,mz)||1;moveBody(b,dt,mx/L*(mx||mz?1:0),mz/L*(mx||mz?1:0),sp*WS(curW(b)).spd*(b.stunT>T?.45:1),false)}
 /* ================= Match flow ================= */
-function startMatch(){genMapOnce(S.map);clearDecals();nearReset();KC.buf=[];kcEnd();streakReset();MODE=MODES[S.mode]||MODES.ffa;SCORE_LIM=MODE.lim;MATCH_LEN=MODE.len;tScore=[0,0];hill={i:0,t:HILL_T,own:-1,state:'neutral',contest:false,pt:0};
+let quickMatch=false;
+function startMatch(quick=false){quickMatch=quick;genMapOnce(S.map);clearDecals();nearReset();KC.buf=[];kcEnd();streakReset();MODE=quick?MODES.ffa:(MODES[S.mode]||MODES.ffa);SCORE_LIM=MODE.lim;MATCH_LEN=MODE.len;tScore=[0,0];hill={i:0,t:HILL_T,own:-1,state:'neutral',contest:false,pt:0};
   players=[];me=mkPlayer('You',false,[.95,.7,.2],S.prim);me.prim=S.prim;me.team=0;players.push(me);const prims=PRIMS.slice().sort(()=>Math.random()-.5);
-  const mates=MODE.team?Math.floor(S.bots/2):0;
-  for(let i=0;i<S.bots;i++){const b=mkPlayer(NAMES[i%NAMES.length],true,COLS[i%COLS.length],prims[i%prims.length]);b.prim=b.w[0].id;b.team=MODE.team?(i<mates?0:1):1;b.obj=i%4!==3;players.push(b)}
+  const bots=quick?7:S.bots,mates=MODE.team?Math.floor(bots/2):0;
+  for(let i=0;i<bots;i++){const b=mkPlayer(NAMES[i%NAMES.length],true,COLS[i%COLS.length],prims[i%prims.length]);b.prim=b.w[0].id;b.team=MODE.team?(i<mates?0:1):1;b.obj=i%4!==3;players.push(b)}
   if(MODE.team)for(const p of players)p.col=TEAMS[p.team].c;
   if(MODE.snd){matchT=MATCH_LEN;sndStart()}else for(const p of players)spawn(p,true);if(!MODE.snd)matchT=MATCH_LEN;for(const p of players){if(p.prot>T)p.prot-=T;if(p.meleeCd)p.meleeCd=0}T=0;parts=[];tracers=[];feed=[];nades=[];picks=[];renderFeed();state='play';$('menu').hidden=true;$('over').hidden=true;$('hud').hidden=false;setupHud();
-  audio();preStart()}
+  audio();preStart(quick)}
 /* hardpoint scoring: one point a second for the team alone in the zone; rotates every minute */
 function hillTick(dt){const h=HILLS[hill.i];hill.t-=dt;const inA=players.filter(p=>!p.dead&&inHill(p,h));const t0=inA.some(p=>p.team===0),t1=inA.some(p=>p.team===1);
   const prev=hill.state;hill.state=t0&&t1?'contested':t0?'ours':t1?'theirs':'neutral';
@@ -3056,7 +3057,7 @@ addEventListener('pointerdown',()=>{try{audio()}catch(e){}},{capture:true});
 const PRE_PICK=20,PRE_COUNT=3,NUKE_KS=25,NUKE_T=10;
 let preT=0,preSec=-1,preApplied=false,nuke=null,NUKE_WIN=null,goT=0;
 /* every match starts with 20 s to pick a class, then 3-2-1 */
-function preStart(){if(window.__noPause&&!window.__pre){preT=0;nuke=null;NUKE_WIN=null;if(!MODE.snd)msg(MODE.n,MODE===MODES.hp?'Hardpoint: '+HILLS[0].n:MODE.sub,2.6);return}preT=PRE_PICK+PRE_COUNT;preSec=-1;preApplied=false;nuke=null;NUKE_WIN=null;mouse.l=mouse.r=false;
+function preStart(quick=false){if(window.__noPause&&!window.__pre){preT=0;nuke=null;NUKE_WIN=null;if(!MODE.snd)msg(MODE.n,MODE===MODES.hp?'Hardpoint: '+HILLS[0].n:MODE.sub,2.6);return}preT=(quick?0:PRE_PICK)+PRE_COUNT;preSec=-1;preApplied=false;nuke=null;NUKE_WIN=null;mouse.l=mouse.r=false;
   setTimeout(()=>{if(preT>PRE_COUNT&&state==='play'&&!loadoutOpen)openLoadout()},50)}
 function preTick(dt){preT-=dt;msgT-=dt;if(me){me.vx=me.vz=0;adsK=0}
   if(preT>PRE_COUNT){const n=Math.ceil(preT-PRE_COUNT);if(loadoutOpen&&$('loSec'))$('loSec').textContent=n;return}
@@ -3092,7 +3093,7 @@ function ggArm(p){const i=cl(p.gg||0,0,GG.length-1),id=GG[i];p.perks=[];p.ghost=
   if(id==='kn'){p.w=[mkWepL('kn',{},[])];p.lethal='knife';p.nades=2}else{p.w=[mkWepL(id,{},[]),mkWepL('kn',{},[])];p.lethal='frag';p.nades=0}p.wi=0;p.knT=0}
 {const _al=applyLoadout;applyLoadout=function(p){if(MODE.gun){ggArm(p);if(p===me)me.op=OPS[S.op]?S.op:'soldier';return}return _al(p)}}
 /* no class pick: straight into the 3-2-1, everyone at the bottom of the ladder */
-{const _ps=preStart;preStart=function(){if(MODE.gun)for(const p of players){p.gg=0;p.ggk=0;if(!p.dead&&p.w)ggArm(p)}ggOn();_ps();if(MODE.gun&&preT>PRE_COUNT){preT=PRE_COUNT;setTimeout(()=>{if(loadoutOpen)closeLoadout()},60)}}}
+{const _ps=preStart;preStart=function(quick=false){if(MODE.gun)for(const p of players){p.gg=0;p.ggk=0;if(!p.dead&&p.w)ggArm(p)}ggOn();_ps(quick);if(MODE.gun&&preT>PRE_COUNT){preT=PRE_COUNT;setTimeout(()=>{if(loadoutOpen)closeLoadout()},60)}}}
 function ggOn(){for(const id of['dLoad','pLoad']){const e=$(id);if(e)e.style.display=MODE.gun?'none':''}document.body.classList.toggle('gungame',!!MODE.gun)}
 {const _ol=openLoadout;openLoadout=function(){if(MODE.gun)return;return _ol()}}
 {const _sc=streakCheck;streakCheck=function(p){if(MODE.gun)return;return _sc(p)}}
@@ -3144,13 +3145,13 @@ function applyCfg(m,c){const M=MODES[m];if(!M)return;c=Object.assign(cfgOf(m),c|
   if(m==='gun'){GG_KPW=c.kpw;GG_KNIFE=c.knife;const L=GG_BASE.slice(0,-1);if(c.order==='random'){const r=seeded(c.seed||1);for(let i=L.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[L[i],L[j]]=[L[j],L[i]]}}
     GG.length=0;GG.push(...L,'kn');M.lim=GG.length;M.sub=GG_KPW>1?`${GG_KPW} kills with every weapon. First through the ladder wins`:'A kill with every weapon. First through the ladder wins'}}
 function cfgForStart(m){const c=cfgOf(m);if(m==='gun'&&c.order==='random')c.seed=1+Math.floor(Math.random()*2e9);return c}
-{const _sm=startMatch;startMatch=function(){if(inRoom())return hostStart();applyCfg(S.mode,cfgForStart(S.mode));return _sm()}}
+{const _sm=startMatch;startMatch=function(quick=false){if(inRoom())return hostStart();const mode=quick?'ffa':S.mode;const cfg=cfgForStart(mode);if(quick){cfg.lim=15;cfg.len=5}applyCfg(mode,cfg);return _sm(quick)}}
 {const _so=startOnline;startOnline=function(mode,R,sp,map){applyCfg(mode,NET.lobby.cfg);return _so(mode,R,sp,map)}}
 {const _cs=clientStart;clientStart=function(m){if(m.cfg)NET.lobby.cfg=m.cfg;return _cs(m)}}
 {const _hs=hostStart;hostStart=function(){if(!NET.host)return;const L=NET.lobby;L.cfg=cfgForStart(L.mode);return _hs()}}
 {const _sc=streakCheck;streakCheck=function(p){if(MODE.noKs)return;return _sc(p)}}
 {const _nc=nukeCheck;nukeCheck=function(p){if(MODE.noNuke)return;return _nc(p)}}
-{const _ps=preStart;preStart=function(){document.body.classList.toggle('noks',!!(MODE.noKs||MODE.gun));return _ps()}}
+{const _ps=preStart;preStart=function(quick=false){document.body.classList.toggle('noks',!!(MODE.noKs||MODE.gun));return _ps(quick)}}
 
 /* ---------- the settings page (opens over the mode cards) ---------- */
 let cfgOpen=null;
@@ -3551,9 +3552,11 @@ $('openSet').onclick=()=>openSettings(false);$('setOk').onclick=()=>{rebinding=n
 $('openOnline').onclick=()=>{$('onM').hidden=false;$('nmIn').focus()};$('onX').onclick=()=>{$('onM').hidden=true};
 $('stReset').onclick=()=>{S.binds={};save();renderSettings()};
 $('adsS').oninput=e=>{S.adsSens=+e.target.value/100;$('adsSV').textContent=e.target.value+'%';save()};$('vol').oninput=e=>{S.vol=+e.target.value;$('volV').textContent=S.vol+'%';applySettings()};$('mus').oninput=e=>{S.music=+e.target.value;$('musV').textContent=S.music+'%';save()};
-addEventListener('keydown',e=>{if(state!=='menu'||$('menu').hidden||!$('setM').hidden||!$('onM').hidden)return;if(e.code==='Enter'){menuStep<2?goStep(menuStep+1):startMatch()}if(e.code==='Escape'&&menuStep>0)goStep(menuStep-1)});
+addEventListener('keydown',e=>{if(state!=='menu'||$('menu').hidden||!$('setM').hidden||!$('onM').hidden)return;if(e.code==='Enter'&&e.target!==$('quickPlay')){menuStep<2?goStep(menuStep+1):startMatch()}if(e.code==='Escape'&&menuStep>0)goStep(menuStep-1)});
 $('sens').oninput=e=>{S.sens=+e.target.value;$('sensV').textContent=S.sens;save()};$('fov').oninput=e=>{S.fov=+e.target.value;$('fovV').textContent=S.fov+'°';save()};
-$('play').onclick=()=>startMatch();$('again').onclick=()=>{if(NET.on){state='lobby';NET.inMatch=false;$('hud').hidden=true;showLobby()}else startMatch()};
+function startQuickPlay(){if(NET.on||NET.creating)return;startMatch(true);lockMouse()}
+$('quickPlay').onclick=startQuickPlay;
+$('play').onclick=()=>startMatch();$('again').onclick=()=>{if(NET.on){state='lobby';NET.inMatch=false;$('hud').hidden=true;showLobby()}else if(quickMatch)startQuickPlay();else startMatch()};
 /* online menu */
 function onMsg(t){$('onMsg').textContent=t||''}
 function needName(){const n=($('nmIn').value||'').trim().replace(/[^\w \-]/g,'').slice(0,16);if(!n){onMsg('Type a name first.');$('nmIn').focus();return null}S.name=n;save();return n}
