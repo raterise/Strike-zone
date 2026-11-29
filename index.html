@@ -393,7 +393,7 @@ if(m>.5&&em<.5&&uDetail>.5){
  else if(m<4.5){float lump=fb(vW.xz*1.4);k*=.78+.36*lump+.1*fine;float pb=step(.965,h(floor(vW.xz*11.)));k*=1.+.18*pb;bh=lump*.03+fq*fine*.0015;}
  else if(m<5.5){float r=fb(uv*1.6);c=mix(c,vec3(.42,.2,.09),smoothstep(.42,.78,r)*.8);k*=.84+.22*fine;bh=fq*fine*.0015+r*.002;if(vert){k*=1.-.2*smoothstep(.55,.9,n2(vec2(uv.x*4.,vW.y*.4)));float rib=sin(uv.x*25.13);bh+=rib*.006*fq2;k*=.94+.08*rib;}}
  else if(m>10.5){if(vert){k=.9+.1*fb(uv*.8);}else{vec2 b=vec2(uv.x*1.9,uv.y*2.6);b.x+=h(vec2(floor(b.y),3.))*.9;vec2 f=fract(b);float sv=h(floor(b));float j=1.-min(min(smoothstep(0.,.06,f.x),smoothstep(1.,.94,f.x)),min(smoothstep(0.,.08,f.y),smoothstep(1.,.92,f.y)));k=.82+.24*sv+.08*fine;c=mix(c*k,vec3(.84,.83,.8),j*.85);k=1.;bh=(1.-j)*.006+fq*fine*.002;}}
- else if(m>9.5){float st=fb(uv*.9);k=.94+.07*st+.03*fine;bh=st*.004+fq*fine*.0008;if(vert){k*=1.-.13*(1.-smoothstep(.0,.7,vW.y))*(.6+.4*n2(uv*1.3));k*=1.-.06*smoothstep(.62,.9,n2(vec2(uv.x*3.,vW.y*.5)));}}
+ else if(m>9.5){float st=fb(uv*.9);float und=fb(uv*.45+vW.y*.2);k=.93+.07*st+.03*fine;bh=und*.03+st*.008+fq*fine*.0015;if(vert){k*=1.-.13*(1.-smoothstep(.0,.7,vW.y))*(.6+.4*n2(uv*1.3));k*=1.-.06*smoothstep(.62,.9,n2(vec2(uv.x*3.,vW.y*.5)));}}
  else if(m>8.5){if(vert){float sb=fract(vW.y*.9+n2(uv*.3)*.7);float gr=smoothstep(0.,.1,sb)*smoothstep(1.,.86,sb);float big=fb(uv*.8);k=(.78+.3*big)*(.8+.2*gr);bh=gr*.025+fb(uv*1.7)*.05+fq*fine*.003;c*=mix(vec3(1.),vec3(1.1,1.,.88),n2(uv*.35));}else{float big=fb(uv*1.3);k=.84+.26*big+.08*fine;bh=big*.025+fq*fine*.003;}}
  else if(m>7.5){k=1.;bh=0.;}
  else if(m>6.5){float r=fb(uv*2.4+vW.y*.5);float low=1.-smoothstep(.25,.9,vW.y);float rs=smoothstep(.55-.25*low,.85-.2*low,r);c=mix(c,vec3(.36,.17,.08),rs*.85);k=(.9+.08*fine)*(1.-.12*smoothstep(.6,.9,n2(uv*9.)));bh=rs*.0025+fq*fine*.0006;}
@@ -1110,10 +1110,10 @@ const AEW=[[-66,-18,-46,18],[-60,-46,-52,-18],[-60,-56,16,-46],[-30,-56,-8,-36],
 const AX0=-68,AX1=68,AZ0=-60,AZ1=60;
 const aeWalk=(x,z)=>AEW.some(r=>x>=r[0]&&x<r[2]&&z>=r[1]&&z<r[3]);
 const AEC={lime:[.74,.73,.7],lime2:[.68,.67,.64],stone:[.6,.58,.54],blue:[.1,.29,.64],blue2:[.14,.38,.7],green:[.18,.42,.3],red:[.52,.2,.14],
-  glass:[.08,.1,.12],pink:[.82,.17,.48],pink2:[.68,.12,.4],leaf:[.32,.44,.22],olive:[.5,.56,.4],trunk:[.32,.25,.18],wood:[.5,.36,.22],
+  glass:[.2,.29,.36],band:[.55,.6,.66],pink:[.82,.17,.48],pink2:[.68,.12,.4],leaf:[.4,.5,.28],olive:[.58,.63,.46],trunk:[.32,.25,.18],wood:[.5,.36,.22],
   terr:[.62,.3,.18],sea:[.08,.32,.5],cliff:[.56,.47,.38],sail:[.86,.84,.76],flag:[.56,.54,.51],can1:[.2,.42,.72],can2:[.82,.8,.74]};
 for(const k of['lime','lime2'])MATMAP.set(AEC[k],10);MATMAP.set(AEC.flag,11);MATMAP.set(AEC.stone,2);MATMAP.set(AEC.cliff,9);MATMAP.set(AEC.sea,8);
-for(const k of['blue','blue2','green','red','glass','pink','pink2','leaf','olive','trunk','sail','can1','can2','terr'])MATMAP.set(AEC[k],0);MATMAP.set(AEC.wood,6);
+MATMAP.set(AEC.glass,8);for(const k of['band','blue','blue2','green','red','pink','pink2','leaf','olive','trunk','sail','can1','can2','terr'])MATMAP.set(AEC[k],0);MATMAP.set(AEC.wood,6);
 const aeh=(a,b)=>{let x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
 /* smooth-shaded dome (hemisphere) */
 function dome(a,x,y,z,r,c,sq){const N=16,M=7;sq=sq||1;const P=(i,j)=>{const t=i/N*6.2832,p=j/M*1.5708;return[x+Math.cos(t)*Math.cos(p)*r,y+Math.sin(p)*r*sq,z+Math.sin(t)*Math.cos(p)*r]},Nn=(i,j)=>{const t=i/N*6.2832,p=j/M*1.5708;return[Math.cos(t)*Math.cos(p),Math.sin(p),Math.sin(t)*Math.cos(p)]};
@@ -1133,11 +1133,17 @@ function fountain(a,g,x,z){const n=8,R=2.4;solid(a,x,0,z,4.6,.7,4.6,AEC.stone,AE
   for(let k=0;k<n;k++){const t=(k+.5)/n*6.2832;box(a,x+Math.cos(t)*R*.98,0,z+Math.sin(t)*R*.98,1.95,.75,.35,AEC.lime,AEC.stone,-t+1.5708)}
   flat(a,x-2,z-2,x+2,z+2,.62,AEC.sea);ncyl(a,[x,.6,z],[x,1.8,z],.35,.25,AEC.stone,10);ncyl(a,[x,1.8,z],[x,1.95,z],.75,.75,AEC.lime,12);ncyl(a,[x,1.95,z],[x,2.6,z],.18,.12,AEC.stone,8);dome(a,x,2.55,z,.25,AEC.blue)}
 function well(a,x,z){ncyl(a,[x,0,z],[x,.9,z],.8,.8,AEC.lime,12);ncyl(a,[x,.88,z],[x,.95,z],.9,.9,AEC.stone,12);for(const s of[-1,1])beam(a,[x+s*.75,.9,z],[x+s*.75,2.2,z],.1,AEC.wood);beam(a,[x-.85,2.15,z],[x+.85,2.15,z],.1,AEC.wood);colBox(x,z,.8,.8,.95)}
-function windmill(a,x,z){ncyl(a,[x,0,z],[x,8,z],2.6,2.2,AEC.lime,18);colBox(x,z,2.3,2.3,8);ncyl(a,[x,8,z],[x,10.2,z],2.4,.15,AEC.wood,18);
-  box(a,x,0,z+2.45,1,2.1,.2,AEC.blue);for(const y of[3.5,6])box(a,x-.2,y,z+2.3,.6,.7,.15,AEC.blue);
-  const hx=x,hy=8.6,hz=z+2.5;ncyl(a,[hx,hy,z+1.9],[hx,hy,hz+.3],.25,.2,AEC.wood,8);
-  for(let k=0;k<8;k++){const t=k/8*6.2832+.2,tip=[hx+Math.cos(t)*6.2,hy+Math.sin(t)*6.2,hz+.3];beam(a,[hx,hy,hz+.3],tip,.08,AEC.wood);
-    if(k%2===0){const t2=t+.32,p2=[hx+Math.cos(t2)*5.6,hy+Math.sin(t2)*5.6,hz+.32],p1=[hx+Math.cos(t2)*1.2,hy+Math.sin(t2)*1.2,hz+.32],q1=[hx+Math.cos(t)*1.2,hy+Math.sin(t)*1.2,hz+.32];VM=0;for(const n of[[0,0,1],[0,0,-1]]){tri(a,q1,n[2]>0?tip:p2,n[2]>0?p2:tip,n,AEC.sail);tri(a,q1,n[2]>0?p2:p1,n[2]>0?p1:p2,n,AEC.sail)}}}}
+function windmill(a,x,z){/* round whitewashed tower, thatched cap, a bowsprit with rope rigging and triangular sails */
+  ncyl(a,[x,0,z],[x,.6,z],2.85,2.8,AEC.stone,24);ncyl(a,[x,.6,z],[x,8,z],2.7,2.3,AEC.lime,24);colBox(x,z,2.5,2.5,8);ncyl(a,[x,7.9,z],[x,8.25,z],2.5,2.5,AEC.wood,24);
+  ncyl(a,[x,8.25,z],[x,9.2,z],2.6,1.6,[.6,.48,.3],24);ncyl(a,[x,9.2,z],[x,10.6,z],1.6,.12,[.56,.44,.28],24);
+  box(a,x,0,z+2.72,1.1,2.2,.18,AEC.blue);box(a,x,2.2,z+2.7,1.4,.15,.3,AEC.lime2);for(const[an,y]of[[.9,3.6],[-.9,5.8],[2.4,4.8]]){const px=x+Math.sin(an)*2.5,pz=z+Math.cos(an)*2.5;box(a,px,y,pz,.55,.75,.25,AEC.blue,null,an)}
+  const hy=8.75,hz=z+2.55;ncyl(a,[x,hy,z+1.6],[x,hy,hz+.35],.32,.26,AEC.wood,10);const bow=[x,hy,hz+3.2];ncyl(a,[x,hy,hz+.3],bow,.09,.06,AEC.wood,8);
+  const N=8,R=6.4,tips=[];for(let k=0;k<N;k++){const t=k/N*6.2832+.2,tip=[x+Math.cos(t)*R,hy+Math.sin(t)*R,hz+.45];tips.push(tip);beam(a,[x,hy,hz+.42],tip,.11,AEC.wood,.07);
+    /* the sail: tied along the spar, its free corner pulled toward the next spar */
+    const t2=t+.42,inner=[x+Math.cos(t)*1.3,hy+Math.sin(t)*1.3,hz+.47],free=[x+Math.cos(t2)*R*.78,hy+Math.sin(t2)*R*.78,hz+.75],mid=[x+Math.cos(t+.22)*R*.55,hy+Math.sin(t+.22)*R*.55,hz+.62];VM=0;
+    for(const[p,q,r]of[[inner,tip,mid],[mid,tip,free],[inner,mid,free]]){tri(a,p,q,r,[0,0,1],AEC.sail);tri(a,p,r,q,[0,0,-1],AEC.sail.map(v=>v*.85))}
+    beam(a,tip,bow,.02,DK.wire)}
+  for(let k=0;k<N;k++)beam(a,tips[k],tips[(k+1)%N],.02,DK.wire)}
 function chapel(a,g,x,z){solid(a,x,0,z,9,6,9,AEC.lime,AEC.lime2);box(a,x,6,z,9.3,.3,9.3,AEC.lime2);ncyl(a,[x,6.3,z],[x,7.6,z],3.2,3.2,AEC.lime,20);dome(a,x,7.55,z,3.3,AEC.blue);
   ncyl(a,[x,10.8,z],[x,11.3,z],.4,.3,AEC.lime,8);beam(a,[x,11.3,z],[x,12.6,z],.12,AEC.lime2);beam(a,[x-.45,12.1,z],[x+.45,12.1,z],.12,AEC.lime2);
   box(a,x,0,z-4.55,2,3,.12,AEC.blue);box(a,x,3,z-4.6,2.6,.4,.2,AEC.lime2);for(const s of[-1,1])box(a,x+s*3,2.2,z-4.55,.8,1.4,.1,AEC.blue);
@@ -1156,7 +1162,7 @@ function archOver(a,x0,z0,x1,z1,ax){/* a lintel + soft arch over a passage betwe
   for(let k=1;k<7;k++){const t=k/7*3.1416,u=-Math.cos(t)*w/2,y=2.4+Math.sin(t)*.6;for(const e of[-1,1]){if(ax==='x')box(a,cx+e*(d/2+.02),y,cz+u,.12,3-y,w/7+.05,AEC.lime);else box(a,cx+u,y,cz+e*(d/2+.02),w/7+.05,3-y,.12,AEC.lime)}}}
 function genAegean(){MAP=68;SPAWN_AX=0;seed=6060;MAT=10;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];DS=2024;MAPOL=null;NAVX=[];const a=[],g=[];
   /* ---- ground: flagstone streets, sea to the north far below the cliff ---- */
-  flat(a,AX0-80,AZ0,AX1+80,AZ1+80,-.02,AEC.lime2);flat(a,AX0,AZ0,AX1,AZ1,0,AEC.flag);
+  flat(a,AX0-80,AZ1,AX1+80,AZ1+80,-.02,AEC.lime2);flat(a,AX0-80,AZ0,AX0,AZ1,-.02,AEC.lime2);flat(a,AX1,AZ0,AX1+80,AZ1,-.02,AEC.lime2);flat(a,AX0,AZ0,AX1,AZ1,0,AEC.flag);
   flat(a,-600,-700,600,AZ0-1,-26,AEC.sea);
   {const c=AEC.cliff,n=[0,-.2,-.98];let d0=DR(2,6);for(let x=AX0-80;x<AX1+80;x+=8){const d1=DR(2,6),m=-13+DR(-3,3),o=DR(.5,2.5);bvTri(a,[x,0,AZ0-.4],[x+8,0,AZ0-.4],[x+8,m,AZ0-o],n,n,n,c,c,c,9);bvTri(a,[x,0,AZ0-.4],[x+8,m,AZ0-o],[x,m,AZ0-o*.8],n,n,n,c,c,c,9);bvTri(a,[x,m,AZ0-o*.8],[x+8,m,AZ0-o],[x+8,-26,AZ0-d1],n,n,n,c,c,c,9);bvTri(a,[x,m,AZ0-o*.8],[x+8,-26,AZ0-d1],[x,-26,AZ0-d0],n,n,n,c,c,c,9);d0=d1}}
   for(let k=0;k<7;k++){const x=DR(-420,420),z=DR(-520,-260),w=DR(50,140),h=DR(10,40),B=[[x-w/2,-26,z-w/4],[x+w/2,-26,z-w/4],[x+w/2,-26,z+w/4],[x-w/2,-26,z+w/4]],T=[[x-w*.15,-26+h,z-w*.05],[x+w*.2,-26+h,z-w*.05],[x+w*.2,-26+h,z+w*.05],[x-w*.15,-26+h,z+w*.05]];prismFaces(a,B,T,[AEC.cliff,AEC.cliff,AEC.cliff,AEC.cliff],[.5,.48,.36])}
@@ -1168,29 +1174,38 @@ function genAegean(){MAP=68;SPAWN_AX=0;seed=6060;MAT=10;COLL=[];SPAWNS=[];FIRES=
   /* the north edge along the cliff is a low parapet instead of houses */
   const cliffEdge=(i,j)=>{const z=AZ0+j+.5,x=AX0+i+.5;return z<AZ0+4.5&&x>-62&&x<56};
   const houses=new Map();for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const k=cell[idx(i,j)];if(k<0||cliffEdge(i,j))continue;if(!houses.has(k))houses.set(k,[]);houses.get(k).push([i,j])}
-  for(const[k,cells]of houses){const h=HT[k],set=new Set(cells.map(([i,j])=>idx(i,j)));
-    /* merge the house's cells into rectangles: runs along x, then stack identical runs along z */
-    const rows=new Map();for(const[i,j]of cells){if(!rows.has(j))rows.set(j,[]);rows.get(j).push(i)}const runs=[];
-    for(const[j,is]of rows){is.sort((p,q)=>p-q);let s=is[0],p=s;for(let n=1;n<=is.length;n++){if(n<is.length&&is[n]===p+1){p=is[n];continue}runs.push([s,p+1,j,j+1]);if(n<is.length){s=p=is[n]}}}
-    runs.sort((p,q)=>p[0]-q[0]||p[1]-q[1]||p[2]-q[2]);const rects=[];for(const r of runs){const last=rects[rects.length-1];if(last&&last[0]===r[0]&&last[1]===r[1]&&last[3]===r[2])last[3]=r[3];else rects.push(r.slice())}
-    const col=aeh(k,1)<.82?AEC.lime:AEC.lime2;for(const[i0,i1,j0,j1]of rects)solid(a,AX0+(i0+i1)/2,0,AZ0+(j0+j1)/2,i1-i0,h,j1-j0,col,col);
-    /* street-facing faces: doors, windows with shutters, roof lips, flowers */
-    const near=cells.some(([i,j])=>isW(i+1,j)||isW(i-1,j)||isW(i,j+1)||isW(i,j-1));if(!near)continue;
+  const streetAdj=(i,j)=>isW(i+1,j)||isW(i-1,j)||isW(i,j+1)||isW(i,j-1);
+  const bm0=BEV_MAX;
+  for(const[k,cells]of houses){const h=HT[k],near=cells.some(([i,j])=>streetAdj(i,j));
+    /* tall houses on a street sometimes step back: a roof terrace over the street-side rooms */
+    const setback=near&&h>5&&aeh(k,11)<.45&&cells.length>14,TER=3.4,hOf=(i,j)=>setback&&(streetAdj(i,j)||streetAdj(i+1,j)||streetAdj(i-1,j)||streetAdj(i,j+1)||streetAdj(i,j-1))?TER:h;
+    const groups=new Map();for(const[i,j]of cells){const hh=hOf(i,j);if(!groups.has(hh))groups.set(hh,[]);groups.get(hh).push([i,j])}
+    const col=aeh(k,1)<.82?AEC.lime:AEC.lime2;BEV_MAX=.2;
+    for(const[hh,gc]of groups){const rows=new Map();for(const[i,j]of gc){if(!rows.has(j))rows.set(j,[]);rows.get(j).push(i)}const runs=[];
+      for(const[j,is]of rows){is.sort((p,q)=>p-q);let s0=is[0],p=s0;for(let n=1;n<=is.length;n++){if(n<is.length&&is[n]===p+1){p=is[n];continue}runs.push([s0,p+1,j,j+1]);if(n<is.length){s0=p=is[n]}}}
+      runs.sort((p,q)=>p[0]-q[0]||p[1]-q[1]||p[2]-q[2]);const rects=[];for(const r of runs){const last=rects[rects.length-1];if(last&&last[0]===r[0]&&last[1]===r[1]&&last[3]===r[2])last[3]=r[3];else rects.push(r.slice())}
+      for(const[i0,i1,j0,j1]of rects)solid(a,AX0+(i0+i1)/2,0,AZ0+(j0+j1)/2,i1-i0,hh,j1-j0,col,col)}
+    BEV_MAX=bm0;if(!near)continue;
     for(const[di,dj]of[[1,0],[-1,0],[0,1],[0,-1]]){const ed=cells.filter(([i,j])=>isW(i+di,j+dj)).sort((p,q)=>di?p[1]-q[1]:p[0]-q[0]);if(!ed.length)continue;
       let seg=[ed[0]];const segs=[];for(let n=1;n<=ed.length;n++){const c=ed[n],pv=ed[n-1];if(c&&(di?c[1]===pv[1]+1&&c[0]===pv[0]:c[0]===pv[0]+1&&c[1]===pv[1])){seg.push(c);continue}segs.push(seg);if(c)seg=[c]}
       for(const sg of segs){const L=sg.length;if(L<2)continue;const f=sg[0],fx=AX0+f[0]+.5+di*.5,fz=AZ0+f[1]+.5+dj*.5,along=di?[0,1]:[1,0],P=u=>[fx+along[0]*(u-.5),fz+along[1]*(u-.5)];
-        const B=(u,y,w,hh,dep,c,ry)=>{const p=P(u);box(a,p[0]+di*dep/2,y,p[1]+dj*dep/2,di?dep:w,hh,di?w:dep,c)};
+        const hf=Math.min(...sg.map(([i,j])=>hOf(i,j)));
+        const B=(u,y,w,hh,dep,c)=>{const p=P(u);box(a,p[0]+di*dep/2,y,p[1]+dj*dep/2,di?dep:w,hh,di?w:dep,c)};
         const c1=[AEC.blue,AEC.blue2,AEC.green,AEC.red][Math.floor(aeh(k,L)*4)%4],c2=aeh(L,k)<.6?AEC.blue:c1;
-        /* roof lip along the edge */B(L/2,h,L,.18,.22,AEC.lime2);
+        /* painted base band and roof lip */
+        B(L/2,0,L,.42,.035,aeh(k,13)<.5?AEC.band:AEC.lime2);B(L/2,hf,L,.18,.22,AEC.lime2);
+        if(setback&&hf<h){for(let u=.2;u<L;u+=.45)B(u,hf+.18,.04,.85,.3,AEC.blue);B(L/2,hf+1,L,.05,.3,AEC.blue)}
+        /* window: white frame, reflective glass with a cross bar, open shutters, sill */
+        const win=(u,y,w,hh)=>{B(u,y-.06,w+.18,hh+.12,.06,AEC.lime2);B(u,y,w,hh,.09,AEC.glass);B(u,y+hh/2-.02,w,.05,.11,c2);B(u,y,.05,hh,.11,c2);B(u-w/2-w*.28,y,w*.5,hh,.12,c2);B(u+w/2+w*.28,y,w*.5,hh,.12,c2);B(u,y-.14,w+.3,.08,.2,AEC.lime2)};
         for(let u=1.5;u<L-.9;u+=3.2+aeh(u,k)*1.5){const r=aeh(u*7,k);
-          if(r<.3&&L>3){B(u,0,1.05,2.15,.08,c1);B(u,2.15,1.35,.16,.14,AEC.lime2);if(aeh(k,u)<.4)blobs(a,P(u)[0]+di*.35,2.45,P(u)[1]+dj*.35,5,.38,AEC.pink,AEC.pink2,.6)}
-          else{B(u,1.25,.75,.95,.05,AEC.glass);B(u-.6,1.2,.38,1.05,.1,c2);B(u+.6,1.2,.38,1.05,.1,c2);B(u,1.12,.95,.1,.14,AEC.lime2)}
-          if(h>5&&aeh(u,k*3)<.75){B(u,h-2.4,.7,.9,.05,AEC.glass);B(u-.52,h-2.45,.32,1,.1,c2);B(u+.52,h-2.45,.32,1,.1,c2)}}
-        if(aeh(k,7)<.3&&L>3){const p=P(.8);blobs(a,p[0]+di*.3,h-.2,p[1]+dj*.3,7,.42,AEC.pink,AEC.leaf,.7)}
+          if(r<.3&&L>3){/* door: frame, two panels, step and a little canopy */B(u,0,1.3,2.3,.06,AEC.lime2);B(u,0,1.05,2.15,.1,c1);B(u-.25,.35,.38,.7,.13,c1.map(v=>v*.8));B(u+.25,.35,.38,.7,.13,c1.map(v=>v*.8));B(u-.25,1.25,.38,.7,.13,c1.map(v=>v*.8));B(u+.25,1.25,.38,.7,.13,c1.map(v=>v*.8));
+            B(u,0,1.5,.12,.4,AEC.stone);B(u,2.3,1.5,.12,.35,AEC.lime2);if(aeh(k,u)<.4)blobs(a,P(u)[0]+di*.35,2.45,P(u)[1]+dj*.35,5,.38,AEC.pink,AEC.pink2,.6)}
+          else win(u,1.2,.8,.95);
+          if(hf>5&&aeh(u,k*3)<.75)win(u,hf-2.5,.7,.9)}
+        if(aeh(k,7)<.3&&L>3){const p=P(.8);blobs(a,p[0]+di*.3,hf-.2,p[1]+dj*.3,7,.42,AEC.pink,AEC.leaf,.7)}
         if(aeh(k,9)<.25){const p=P(L-.8);ncyl(a,[p[0]+di*.35,0,p[1]+dj*.35],[p[0]+di*.35,.55,p[1]+dj*.35],.28,.22,AEC.terr,10);blobs(a,p[0]+di*.35,.6,p[1]+dj*.35,4,.3,AEC.leaf,AEC.olive,.25)}}}
-    /* roof clutter on some houses: small dome, chimney, water heater */
-    const rc=cells[Math.floor(aeh(k,4)*cells.length)],rx=AX0+rc[0]+.5,rz=AZ0+rc[1]+.5,rr=aeh(k,5);
-    if(rr<.12&&cells.length>12)dome(a,rx,h,rz,1.3,aeh(k,6)<.6?AEC.blue:AEC.lime);else if(rr<.4){box(a,rx,h,rz,.5,.9,.5,AEC.lime2);box(a,rx,h+.9,rz,.7,.12,.7,AEC.lime2)}else if(rr<.52){box(a,rx,h,rz,1.6,.5,.9,[.5,.52,.55]);ncyl(a,[rx-.6,h+.7,rz+.6],[rx+.6,h+.7,rz+.6],.25,.25,[.7,.7,.68],8)}}
+    const rc=cells[Math.floor(aeh(k,4)*cells.length)],rx=AX0+rc[0]+.5,rz=AZ0+rc[1]+.5,rr=aeh(k,5),rh=hOf(rc[0],rc[1]);
+    if(rr<.12&&cells.length>12)dome(a,rx,rh,rz,1.3,aeh(k,6)<.6?AEC.blue:AEC.lime);else if(rr<.4){box(a,rx,rh,rz,.5,.9,.5,AEC.lime2);box(a,rx,rh+.9,rz,.7,.12,.7,AEC.lime2)}else if(rr<.52){box(a,rx,rh,rz,1.6,.5,.9,[.5,.52,.55]);ncyl(a,[rx-.6,rh+.7,rz+.6],[rx+.6,rh+.7,rz+.6],.25,.25,[.7,.7,.68],8)}}
   /* cliff parapet with an invisible guard so nobody walks off */
   solid(a,-3,0,AZ0+1.8,118,.8,.6,AEC.lime2,AEC.stone);COLL.push({x0:-62,x1:56,y0:0,y1:4,z0:AZ0,z1:AZ0+1.6,nd:1});
   for(let x=-60;x<56;x+=6)box(a,x,.8,AZ0+1.8,.7,.35,.7,AEC.lime2);
@@ -2355,8 +2370,8 @@ function ncyl(a,p,q,r1,r2,c,n){n=n||8;const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],L=
   const cr=(x,y)=>[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],nz=v=>{const l=Math.hypot(...v);return v.map(e=>e/l)},sv=nz(cr(dn,up)),tv=nz(cr(sv,dn));VM=0;
   const P=(b,r,an)=>[b[0]+(sv[0]*Math.cos(an)+tv[0]*Math.sin(an))*r,b[1]+(sv[1]*Math.cos(an)+tv[1]*Math.sin(an))*r,b[2]+(sv[2]*Math.cos(an)+tv[2]*Math.sin(an))*r];
   for(let i=0;i<n;i++){const a0=(i+.5)/n*6.2832,a1=(i+1.5)/n*6.2832,am=(i+1)/n*6.2832,nr=[sv[0]*Math.cos(am)+tv[0]*Math.sin(am),sv[1]*Math.cos(am)+tv[1]*Math.sin(am),sv[2]*Math.cos(am)+tv[2]*Math.sin(am)];
-    const sh=.8+.28*Math.max(0,nr[1])+.08*nr[0]-.1*Math.max(0,-nr[1]);quad(a,P(p,r1,a0),P(p,r1,a1),P(q,r2,a1),P(q,r2,a0),nr,c.map(v=>v*sh));
-    tri(a,p,P(p,r1,a1),P(p,r1,a0),dn.map(v=>-v),c.map(v=>v*.8));tri(a,q,P(q,r2,a0),P(q,r2,a1),dn,c.map(v=>v*.9))}}
+    const sh=.8+.28*Math.max(0,nr[1])+.08*nr[0]-.1*Math.max(0,-nr[1]);quad(a,P(p,r1,a0),P(q,r2,a0),P(q,r2,a1),P(p,r1,a1),nr,c.map(v=>v*sh));
+    tri(a,p,P(p,r1,a0),P(p,r1,a1),dn.map(v=>-v),c.map(v=>v*.8));tri(a,q,P(q,r2,a1),P(q,r2,a0),dn,c.map(v=>v*.9))}}
 const gcyl=(a,p,q,r,c)=>ncyl(a,p,q,r,r,c,r>.025?12:8);
 const GK=[.07,.07,.075],GG1=[.15,.15,.16],GG2=[.24,.24,.25],GUP=[.29,.29,.31],GTAN=[.46,.38,.26],GOD=[.27,.29,.21],GWOOD=[.36,.24,.14],GSTEEL=[.5,.51,.53],GRED=[2.6,.3,.2],GGLASS=[.25,.5,.7];
 /* smooth magazine: an octagonal section swept down an arc (curve>0 bends forward) */
