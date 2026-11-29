@@ -849,7 +849,7 @@ function explode(n){const c=[n.x,n.y+.3,n.z];if(n.y<4.5){const fy=floorAt(n.x,n.
   if(me){const d=Math.hypot(n.x-me.x,n.z-me.z);shake=Math.max(shake,cl(1-d/25,0,1)*.6);if(ac)sfx('boom',null,d,Math.atan2(n.x-me.x,n.z-me.z)-me.yaw)}
   for(const t of turrets)if(t.alive&&Math.hypot(t.x-n.x,t.z-n.z)<5)damageTurret(t,150,n.from);
   if(n.remote&&NET.host)return;
-  for(const q of players){if(q.dead||(q!==n.from&&!foe(n.from,q)))continue;const d=Math.hypot(q.x-n.x,q.y+.9-n.y,q.z-n.z);const RM=n.small?3.5:7,R0=n.small?1.2:2.2,DM=n.small?110:150;if(d>RM)continue;if(!los(c,[q.x,q.y+1,q.z]))continue;const dm=d<R0?DM:DM*(1-(d-R0)/(RM-R0));if(damage(q,dm*(hasPerk(q,'flak')?.5:1),n.from,false)&&n.from===me&&q!==me)pop('GRENADE KILL','#ffb02e');if(n.from===me&&q!==me){hitT=.2;hitK=q.dead}}}
+  for(const q of players){if(q.dead||(q!==n.from&&!foe(n.from,q)))continue;const d=Math.hypot(q.x-n.x,q.y+.9-n.y,q.z-n.z);const RM=n.small?(n.exp?5:3.5):7,R0=n.small?(n.exp?1.6:1.2):2.2,DM=n.small?(n.exp?130:110):150;if(d>RM)continue;if(!los(c,[q.x,q.y+1,q.z]))continue;const dm=d<R0?DM:DM*(1-(d-R0)/(RM-R0));if(damage(q,dm*(hasPerk(q,'flak')?.5:1),n.from,false)&&n.from===me&&q!==me)pop('GRENADE KILL','#ffb02e');if(n.from===me&&q!==me){hitT=.2;hitK=q.dead}}}
 function dropAmmo(q){}
 function pickTick(dt){for(const k of picks){k.t-=dt;if(!me||me.dead)continue;if(Math.hypot(k.x-me.x,k.z-me.z)<1.4&&Math.abs(k.y-me.y)<1.5){let got=false;for(const w of me.w){const W=WS(w);if(w.res<W.res){w.res=Math.min(W.res,w.res+Math.ceil(W.res*.5));got=true}}if(me.nades<(LETHALS[me.lethal]||{c:1}).c){me.nades++;got=true}if(got){k.t=0;pop('+ AMMO','#9fe06a');sfx('reload')}}}picks=picks.filter(k=>k.t>0)}
 /* ================= Search & Destroy ================= */
@@ -947,7 +947,7 @@ function netRecv(m){
   case 'th':if(NET.host&&NET.inMatch){const t=turrets.find(t=>t.id===m.id),f=byNid(m.k);if(t&&f)damageTurret(t,Math.min(+m.d||0,150),f)}break;
   case 'pi':if(NET.host)netSend({t:'po',to:m.i,ts:m.ts});break;
   case 'po':NET.ping=Math.round(lerp(NET.ping||(performance.now()-m.ts),performance.now()-m.ts,.5));break;
-  case 'n':if(NET.inMatch){const p=byNid(m.i);const k=m.k||'frag';if(p)nades.push({kind:k,x:m.a[0],y:m.a[1],z:m.a[2],vx:m.a[3],vy:m.a[4],vz:m.a[5],t:fuseT(k),from:p,remote:true,exp:m.e?1:0,small:m.e?1:0})}break;
+  case 'n':if(NET.inMatch){const p=byNid(m.i);const k=m.k||'frag';if(p)nades.push({kind:k,x:m.a[0],y:m.a[1],z:m.a[2],vx:m.a[3],vy:m.a[4],vz:m.a[5],t:fuseT(k),from:p,remote:true,exp:m.e?1:0,small:k==='bolt'?1:0})}break;
   case 'act':if(NET.host&&NET.inMatch)hostAct(m);break;
   case 'round':if(!NET.host&&NET.inMatch)clientRound(m);break;
   case 'rend':if(!NET.host&&NET.inMatch)clientRoundEnd(m);break;
@@ -2057,7 +2057,7 @@ ATTS.ammo={
   hv:{n:'HIGH-VELOCITY ROUNDS',d:'LMGs only. Bullets keep full damage 30% further.',fx:{}},
   slug:{n:'SLUG ROUNDS',d:'Shotguns only. One heavy slug instead of pellets: accurate and deadly at range, weaker up close.',fx:{}},
   hcal:{n:'HIGH-CALIBER ROUNDS',d:'Snipers and marksman rifles only. Headshots do 30% more damage.',fx:{}},
-  xexp:{n:'EXPLOSIVE BOLTS',d:'Crossbow only. Bolts blow up on impact. Slower bolts and reload.',fx:{rl:1.2}}};
+  xexp:{n:'IMPACT BOLTS',d:'Crossbow only. Bolts blow up the instant they land instead of after a delay, with a bigger blast. Slower bolts and reload.',fx:{rl:1.2}}};
 /* new class-only parts in the existing slots */
 Object.assign(ATTS.muzzle,{
   boost:{n:'RECOIL BOOSTER',d:'Assault rifles only. Fires 15% faster but kicks harder.',fx:{rec:1.2}},
@@ -2097,9 +2097,9 @@ const SNP_OPT={scope3:[3,1.15],scope4:[4,1],thermal:[3.5,.95]};
   return o}}
 
 /* explosive bolts */
-{const _fp=fireProj;fireProj=function(p,W,o,spr){const n0=nades.length;_fp(p,W,o,spr);const n=nades[n0];if(n&&W.expl){n.exp=1;n.small=1}}}
-{const _eh=equipHit;equipHit=function(n,ax){const v=[n.vx,n.vy,n.vz],r=_eh(n,ax);if(n.kind==='bolt'&&n.exp&&n.stuck&&!n.backed){n.backed=1;n.t=Math.min(n.t,.45);const L=Math.hypot(...v)||1;n.x-=v[0]/L*.3;n.y-=v[1]/L*.3;n.z-=v[2]/L*.3}return r}}
-{const _ef=equipFuse;equipFuse=function(n){if(n.kind==='bolt'&&n.exp){explode(n);return}return _ef(n)}}
+{const _fp=fireProj;fireProj=function(p,W,o,spr){const n0=nades.length;_fp(p,W,o,spr);const n=nades[n0];if(n&&n.kind==='bolt'){n.small=1;if(W.expl)n.exp=1}}}
+{const _eh=equipHit;equipHit=function(n,ax){const v=[n.vx,n.vy,n.vz],r=_eh(n,ax);if(n.kind==='bolt'&&n.stuck&&!n.backed){n.backed=1;n.boom=1;n.t=Math.min(n.t,n.exp?.04:1.5);if(!n.exp)sfx('beep',null,Math.hypot(n.x-camE[0],n.z-camE[2]));const L=Math.hypot(...v)||1;n.x-=v[0]/L*.3;n.y-=v[1]/L*.3;n.z-=v[2]/L*.3}return r}}
+{const _ef=equipFuse;equipFuse=function(n){if(n.kind==='bolt'&&n.boom){explode(n);return}return _ef(n)}}
 
 /* models */
 Object.assign(ATT2,{
@@ -2111,6 +2111,8 @@ Object.assign(ATT2,{
   const b=[];cbox(b,0,-.2,-.01,.11,.2,.18,[.24,.27,.2],.014);box(b,0,-.12,-.01,.115,.012,.185,GK);cbox(b,.058,-.16,-.01,.006,.05,.06,GG2,.003);for(let k=0;k<5;k++)box(b,-.04,.0-k*.004,-.07+k*.03,.03,.016,.02,[1,.78,.3]);
   G.mb=mkVBO(b.map((v,i)=>{const j=i%10;return j===0?v+m.mag[0]:j===1?v+m.mag[1]:j===2?v+m.mag[2]:v}))}}}
 {const _mm=magMeshFor;magMeshFor=function(c){const G=GMESH[c&&c.id];if(G&&G.mb&&attOn(c,'mag')==='belt')return G.mb;return _mm(c)}}
+/* armed bolts blink red until they go off */
+{const _nt=nadeTick;nadeTick=function(dt){_nt(dt);for(const n of nades)if(n.kind==='bolt'&&n.boom&&!n.dead&&Math.random()<dt*14)parts.push({x:n.x,y:n.y,z:n.z,vx:R(-.3,.3),vy:R(.2,.8),vz:R(-.3,.3),t:.18,c:[2.6,.3,.2],s:.07})}}
 /* ================= Operators: all built like the Veteran, re-themed ================= */
 const OPAPI=(()=>{
 /* ================= OPERATORS v2: the veteran build, re-themed ================= */
