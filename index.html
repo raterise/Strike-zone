@@ -152,7 +152,8 @@ body.inroom #openOnline{display:none}.mtop{position:relative}
 svg.ic.big{width:66px;height:70px;margin:auto auto 6px}svg.ic.tile.big{height:66px}svg.ic.huge{width:118px;height:126px;margin-bottom:8px}svg.ic.tile.huge{height:118px}svg.ic.sm{width:24px;height:26px;vertical-align:middle;margin-right:5px}
 .det .dpk{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px}.det .dpk span{display:flex;align-items:center;font-size:12px;letter-spacing:1px}
 .lcard .ic{filter:drop-shadow(0 4px 10px rgba(0,0,0,.5))}
-@media(max-width:900px){.cards.c3{grid-template-columns:1fr}.cfg{grid-template-columns:1fr}.cards.c4#modes{grid-template-columns:repeat(2,minmax(0,1fr))}.cards.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.cards.c2{grid-template-columns:1fr}.mc{min-height:180px}}
+.cards.c2#mapCards{grid-template-columns:repeat(3,minmax(0,1fr))}#mapCards .mc img{max-height:190px;object-fit:contain}
+@media(max-width:900px){.cards.c3{grid-template-columns:1fr}.cards.c2#mapCards{grid-template-columns:1fr}.cfg{grid-template-columns:1fr}.cards.c4#modes{grid-template-columns:repeat(2,minmax(0,1fr))}.cards.c4{grid-template-columns:repeat(2,minmax(0,1fr))}.cards.c2{grid-template-columns:1fr}.mc{min-height:180px}}
 .setc{width:min(900px,100%);text-align:left;max-height:calc(100vh - 32px);overflow:auto}.setg{display:grid;grid-template-columns:1fr 1fr;gap:26px}.setc label{margin:10px 0 4px}
 .so{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:9px 0;font-size:15px;color:#e8dfd2}.so .chips{justify-content:flex-end}.so .chip{padding:5px 10px;font-size:13px}
 #binds{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 26px}.bd{display:flex;justify-content:space-between;align-items:center;font-size:15px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}.bd .chip{min-width:96px;padding:5px 10px;font-size:13px}.bd .chip.wait{background:var(--y);color:#111}
@@ -467,8 +468,9 @@ function barrier(a,x,z,ry){rotSolid(a,x,0,z,.7,1.05,3,PAL.conc,PAL.conc,ry);box(
 function sandbags(a,x,z,len,ry){const co=Math.cos(ry),si=Math.sin(ry);for(let r=0;r<2;r++)for(let k=0;k<Math.round(len/1.1);k++){const u=-len/2+.55+k*1.1+(r?.5:0);if(u>len/2-.4)continue;box(a,x+u*co,r*.42,z-u*si,1,.42,.6,PAL.sand,PAL.sand.map(v=>v*1.08),ry)}
   box(a,x,0,z,len,.84,.6,PAL.sand,PAL.sand,ry);rotColl(x,0,.84,z,len,.6,ry)}
 function barrel(a,g,x,z,fire){solid(a,x,0,z,.7,1,.7,PAL.rust,PAL.rust2);if(fire){box(g,x,1,z,.5,.5,.5,[1.8,.9,.3]);box(g,x,1.3,z,.3,.5,.3,[1.9,1.4,.4]);FIRES.push([x,1.4,z])}}
-const MAPS={ashfall:{n:'ASHFALL',d:'Ruined city block. Long streets, rooftops, mixed ranges.'},yard:{n:'STACKYARD',d:'Tiny container yard. Non-stop close-range chaos.'}};
-function genMap(id){id=MAPS[id]?id:'ashfall';MAPID=id;if(typeof clearDecals==='function')clearDecals();for(const m of[staticMesh,glowMesh,siteMesh,...hillMesh])if(m&&m.b)gl.deleteBuffer(m.b);staticMesh=glowMesh=siteMesh=null;hillMesh=[];if(id==='yard')genYard();else genAshfall()}
+const MAPS={ashfall:{n:'ASHFALL',d:'Ruined city block. Long streets, rooftops, mixed ranges.'},yard:{n:'STACKYARD',d:'Tiny container yard. Non-stop close-range chaos.',tags:['56 × 56 M','CLOSE RANGE','CONTAINERS']},
+  neon:{n:'NEON BLOCK',d:'Cyberpunk street at night. Two buildings face off across a neon plaza.',tags:['84 × 44 M','CLOSE RANGE','2 FLOORS']}};
+function genMap(id){id=MAPS[id]?id:'ashfall';MAPID=id;MAPOL=null;NAVX=[];if(typeof clearDecals==='function')clearDecals();for(const m of[staticMesh,glowMesh,siteMesh,...hillMesh])if(m&&m.b)gl.deleteBuffer(m.b);staticMesh=glowMesh=siteMesh=null;hillMesh=[];applyEnv(id);if(id==='yard')genYard();else if(id==='neon')genNeon();else genAshfall()}
 function genAshfall(){MAP=75;seed=4021;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];const a=[],g=[];
   /* ground: dirt base, cracked asphalt avenues, sidewalks */
   flat(a,-140,-140,140,140,-.01,[.3,.26,.2]);flat(a,-MAP,-MAP,MAP,MAP,0,PAL.dirt);
@@ -595,35 +597,53 @@ function rayBox(o,d,b,maxT){let t0=0,t1=maxT;for(let i=0;i<3;i++){const mn=i===0
   if(Math.abs(d[i])<1e-9){if(o[i]<mn||o[i]>mx)return-1}else{let ta=(mn-o[i])/d[i],tb=(mx-o[i])/d[i];if(ta>tb){const q=ta;ta=tb;tb=q}t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)return-1}}return t0}
 function rayWorld(o,d,maxT){let best=maxT,hb=null;for(const b of COLL){const t=rayBox(o,d,b,best);if(t>=0&&t<best){best=t;hb=b}}if(o[1]+d[1]*best<0&&d[1]<0){const tg=-o[1]/d[1];if(tg<best){best=tg;hb='ground'}}return{t:best,b:hb}}
 function los(a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d);if(L<.01)return true;const n=d.map(v=>v/L);return rayWorld(a,n,L).t>=L-.05}
-/* ---------- nav grid for bots ---------- */
-const NC=1;let NN=Math.ceil(2*MAP/NC),NAV=null,NAVH=null,NAVS=null;
-/* each cell gets a floor height, so roofs and stairs are walkable for bots */
-function buildNav(){NAVR=null;NN=Math.ceil(2*MAP/NC);NAV=new Uint8Array(NN*NN);NAVH=new Float32Array(NN*NN);NAVS=new Uint8Array(NN*NN);
-  for(let i=0;i<NN;i++)for(let j=0;j<NN;j++){const x=-MAP+(i+.5)*NC,z=-MAP+(j+.5)*NC;let h=0,st=0;
-    /* floor = top of the stack of boxes you can step onto from below (ignores roofs overhead) */for(let ch=1;ch;){ch=0;for(const b of COLL)if(x>b.x0-.05&&x<b.x1+.05&&z>b.z0-.05&&z<b.z1+.05&&b.y0<=h+.45&&b.y1>h&&b.y1<6){h=b.y1;st=b.stair?1:0;ch=1}}
-    const k=i*NN+j;NAVH[k]=h;NAVS[k]=st;NAV[k]=blockedAt(x,z,h>.5?.5:.45,h+.45,h+1.6)?1:0}}
+/* ---------- nav grid for bots: every cell can hold several walkable floors stacked above each other ---------- */
+const NC=1,NL=4;let NN=Math.ceil(2*MAP/NC),NAV=null,NAVH=null,NAVS=null,MAPOL=null,NAVX=[];
+const inNavX=(x,z)=>NAVX.some(r=>x>r.x0&&x<r.x1&&z>r.z0&&z<r.z1);
+/* optional irregular outline: cells outside it are never walkable */
+function inOL(x,z){const P=MAPOL;if(!P)return true;let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c}
+function buildNav(){NAVR=null;NN=Math.ceil(2*MAP/NC);const NC2=NN*NN,N=NC2*NL;NAV=new Uint8Array(N).fill(1);NAVH=new Float32Array(N);NAVS=new Uint8Array(N);
+  /* bucket boxes by the cells they touch (with a margin for the body radius) */
+  const cells=Array.from({length:NC2},()=>[]),M=.55;
+  COLL.forEach((b,bi)=>{const i0=Math.max(0,Math.floor((b.x0-M+MAP)/NC)),i1=Math.min(NN-1,Math.floor((b.x1+M+MAP)/NC)),j0=Math.max(0,Math.floor((b.z0-M+MAP)/NC)),j1=Math.min(NN-1,Math.floor((b.z1+M+MAP)/NC));
+    if(i1-i0>NN||j1-j0>NN)return;for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)cells[i*NN+j].push(bi)});
+  for(let i=0;i<NN;i++)for(let j=0;j<NN;j++){const x=-MAP+(i+.5)*NC,z=-MAP+(j+.5)*NC,c=i*NN+j;if(!inOL(x,z)||inNavX(x,z))continue;const L=cells[c];
+    const cand=[[0,0]];for(const bi of L){const b=COLL[bi];if(x>b.x0-.05&&x<b.x1+.05&&z>b.z0-.05&&z<b.z1+.05&&b.y1>.05&&b.y1<40)cand.push([b.y1,b.stair?1:0])}
+    cand.sort((a,b)=>a[0]-b[0]);let n=0,last=-9;
+    for(const[h,st]of cand){if(n>=NL)break;if(h-last<1.5&&n){/* no headroom between them: one floor, keep the higher top (stairs, kerbs) */const k=c*NL+n-1;if(h>NAVH[k]){NAVH[k]=h;NAVS[k]=st}continue}
+      let inside=false,blk=false;const r=h>.5?.5:.45;
+      for(const bi of L){const b=COLL[bi];if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y0<h+.05&&b.y1>h+.05){inside=true;break}
+        if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1>h+.45&&b.y0<h+1.6)blk=true}
+      if(inside)continue;last=h;if(blk)continue;const k=c*NL+n;NAV[k]=0;NAVH[k]=h;NAVS[k]=st;n++}}}
 const cellOf=(x,z)=>[cl(Math.floor((x+MAP)/NC),0,NN-1),cl(Math.floor((z+MAP)/NC),0,NN-1)];
-/* nav regions: cells reachable from each other share a label, so impossible paths fail instantly instead of searching the whole map */
+/* the walkable floor in a cell closest to height h (within tol), or -1 */
+function layerNear(c,h,tol){let best=-1,bd=tol;for(let l=0;l<NL;l++){const k=c*NL+l;if(NAV[k])continue;const d=Math.abs(NAVH[k]-h);if(d<=bd){bd=d;best=k}}return best}
+/* nav regions: floors reachable from each other share a label, so impossible paths fail instantly instead of searching the whole map */
 let NAVR=null,NG=null,NF=null,NSTAMP=null,NCL=null,nStamp=0,HPK=null,HPF=null;
-function navLink(k,ci,cj,di,dj){const ni=ci+di,nj=cj+dj;if(ni<0||nj<0||ni>=NN||nj>=NN)return -1;const nk=ni*NN+nj;if(NAV[nk])return -1;if(di&&dj&&(NAV[ci*NN+nj]||NAV[ni*NN+cj]))return -1;
-  const dh=Math.abs(NAVH[nk]-NAVH[k]);if(dh>.5&&!(NAVS[nk]&&NAVS[k]&&dh<1.2&&!(di&&dj)))return -1;return nk}
-function buildRegions(){const N=NN*NN;NAVR=new Int32Array(N).fill(-1);NG=new Float32Array(N);NF=new Int32Array(N);NSTAMP=new Uint32Array(N);NCL=new Uint32Array(N);HPK=new Int32Array(N*8);HPF=new Float32Array(N*8);nStamp=0;
+function navLink(k,ci,cj,di,dj){const ni=ci+di,nj=cj+dj;if(ni<0||nj<0||ni>=NN||nj>=NN)return -1;const h=NAVH[k];
+  if(di&&dj&&(layerNear(ci*NN+nj,h,.5)<0||layerNear(ni*NN+cj,h,.5)<0))return -1;
+  let nk=layerNear(ni*NN+nj,h,.5);if(nk>=0)return nk;
+  if(!(di&&dj)){nk=layerNear(ni*NN+nj,h,1.2);if(nk>=0&&(NAVS[nk]&&NAVS[k]||(NAVS[nk]||NAVS[k])&&Math.abs(NAVH[nk]-h)<=.8))return nk}return -1}
+const nodeCell=k=>Math.floor(k/NL);
+function buildRegions(){const N=NN*NN*NL;NAVR=new Int32Array(N).fill(-1);NG=new Float32Array(N);NF=new Int32Array(N);NSTAMP=new Uint32Array(N);NCL=new Uint32Array(N);HPK=new Int32Array(N*8);HPF=new Float32Array(N*8);nStamp=0;
   let lab=0;const q=new Int32Array(N);for(let s=0;s<N;s++){if(NAV[s]||NAVR[s]>=0)continue;let h=0,t=0;q[t++]=s;NAVR[s]=lab;
-    while(h<t){const k=q[h++],ci=Math.floor(k/NN),cj=k%NN;for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){if(!di&&!dj)continue;const nk=navLink(k,ci,cj,di,dj);if(nk>=0&&NAVR[nk]<0){NAVR[nk]=lab;q[t++]=nk}}}lab++}}
-function navPath(x0,z0,x1,z1){const[si,sj]=cellOf(x0,z0),[ti,tj]=cellOf(x1,z1),sk=si*NN+sj,tk=ti*NN+tj;if(NAV[tk])return null;
-  if(!NAVR||NAVR.length!==NN*NN)buildRegions();
-  if(!NAV[sk]&&NAVR[sk]!==NAVR[tk])return null;
+    while(h<t){const k=q[h++],c=nodeCell(k),ci=Math.floor(c/NN),cj=c%NN;for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){if(!di&&!dj)continue;const nk=navLink(k,ci,cj,di,dj);if(nk>=0&&NAVR[nk]<0){NAVR[nk]=lab;q[t++]=nk}}}lab++}}
+/* start node: the floor nearest the bot's height in its cell (or a neighbour if it is standing somewhere odd) */
+function navStart(x,z,y){const[i,j]=cellOf(x,z);for(let r=0;r<=1;r++)for(let di=-r;di<=r;di++)for(let dj=-r;dj<=r;dj++){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=NN||nj>=NN)continue;const k=layerNear(ni*NN+nj,y==null?0:y,y==null?99:3);if(k>=0)return k}return -1}
+function navGoal(x,z,y,reg,ys){const[i,j]=cellOf(x,z),c=i*NN+j,want=y!=null?y:ys!=null?ys:0;let best=-1,bd=1e9;for(let l=0;l<NL;l++){const k=c*NL+l;if(NAV[k]||NAVR[k]!==reg)continue;const d=Math.abs(NAVH[k]-want);if(d<bd){bd=d;best=k}}return y!=null&&bd>1.5?-1:best}
+function navPath(x0,z0,x1,z1,ya,yb){if(!NAVR||NAVR.length!==NN*NN*NL)buildRegions();
+  const sk=navStart(x0,z0,ya);if(sk<0)return null;const tk=navGoal(x1,z1,yb,NAVR[sk],ya);if(tk<0)return null;const tc=nodeCell(tk),ti=Math.floor(tc/NN),tj=tc%NN;
   if(++nStamp>4e9){nStamp=1;NSTAMP.fill(0)}const st=nStamp,g=NG,from=NF,stamp=NSTAMP,cl2=NCL;let n=0;
   const push=(f,k)=>{let i=n++;while(i>0){const q=(i-1)>>1;if(HPF[q]<=f)break;HPF[i]=HPF[q];HPK[i]=HPK[q];i=q}HPF[i]=f;HPK[i]=k};
   const pop=()=>{const top=HPK[0];n--;if(n>0){const f=HPF[n],k=HPK[n];let i=0;for(;;){const l=2*i+1,r=l+1;let m=-1,mf=f;if(l<n&&HPF[l]<mf){m=l;mf=HPF[l]}if(r<n&&HPF[r]<mf)m=r;if(m<0)break;HPF[i]=HPF[m];HPK[i]=HPK[m];i=m}HPF[i]=f;HPK[i]=k}return top};
   const seen=k=>stamp[k]===st;stamp[sk]=st;g[sk]=0;from[sk]=-1;cl2[sk]=0;push(0,sk);let it=0;
-  while(n&&it++<30000&&n<HPK.length-8){const k=pop();if(cl2[k]===st)continue;cl2[k]=st;
-    if(k===tk){const p=[];let c=k;while(c>=0){p.push([-MAP+(Math.floor(c/NN)+.5)*NC,-MAP+(c%NN+.5)*NC]);c=from[c]}return p.reverse()}
-    const ci=Math.floor(k/NN),cj=k%NN;for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){if(!di&&!dj)continue;const nk=navLink(k,ci,cj,di,dj);if(nk<0||cl2[nk]===st)continue;
-      const ng=g[k]+(di&&dj?1.414:1);if(!seen(nk)||ng<g[nk]){stamp[nk]=st;g[nk]=ng;from[nk]=k;{const ax=Math.abs(Math.floor(nk/NN)-ti),az=Math.abs(nk%NN-tj);push(ng+1.25*(ax+az-.586*Math.min(ax,az)),nk)}}}}
+  while(n&&it++<40000&&n<HPK.length-8){const k=pop();if(cl2[k]===st)continue;cl2[k]=st;
+    if(k===tk){const p=[];let c=k;while(c>=0){const cc=nodeCell(c);p.push([-MAP+(Math.floor(cc/NN)+.5)*NC,-MAP+(cc%NN+.5)*NC,NAVH[c]]);c=from[c]}return p.reverse()}
+    const kc=nodeCell(k),ci=Math.floor(kc/NN),cj=kc%NN;for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){if(!di&&!dj)continue;const nk=navLink(k,ci,cj,di,dj);if(nk<0||cl2[nk]===st)continue;
+      const ng=g[k]+(di&&dj?1.414:1);if(!seen(nk)||ng<g[nk]){stamp[nk]=st;g[nk]=ng;from[nk]=k;{const nc=nodeCell(nk),ax=Math.abs(Math.floor(nc/NN)-ti),az=Math.abs(nc%NN-tj);push(ng+1.25*(ax+az-.586*Math.min(ax,az)),nk)}}}}
   return null}
 /* a reachable random point inside a zone */
-function navToZone(x,z,h){for(let t=0;t<8;t++){const p=navPath(x,z,h.x+R(-h.w/2+.8,h.w/2-.8),h.z+R(-h.d/2+.8,h.d/2-.8));if(p)return p}return null}
+function navToZone(x,z,h,y){for(let t=0;t<8;t++){const p=navPath(x,z,h.x+R(-h.w/2+.8,h.w/2-.8),h.z+R(-h.d/2+.8,h.d/2-.8),y,h.y);if(p)return p}return null}
 /* ================= Map 2: "Stackyard", an original small container yard ================= */
 const CCOL=[[.55,.2,.14],[.2,.32,.42],[.26,.36,.22],[.62,.48,.14],[.45,.45,.42],[.5,.28,.12]];
 /* one shipping container: 6 m x 2.5 m x 2.6 m, ribbed sides, door end. dir 'x' = long side along x.
@@ -684,6 +704,90 @@ function genYard(){MAP=28;seed=777;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];con
   const cand=[];for(let x=-MAP+2.5;x<=MAP-2.5;x+=2.5)for(let z=-MAP+2.5;z<=MAP-2.5;z+=2.5)if(!blockedAt(x,z,.9,0,2))cand.push([x,z]);
   for(const c of cand.sort(()=>rnd()-.5)){if(SPAWNS.every(s=>Math.hypot(s[0]-c[0],s[1]-c[1])>7))SPAWNS.push(c);if(SPAWNS.length>=26)break}
   MAT=0;buildHills([{n:'CENTRE TUNNEL',x:0,z:0,w:7,d:5,y:0},{n:'NORTH-WEST BAY',x:-13,z:-17,w:6,d:5,y:0},{n:'EAST LANE',x:22,z:-1,w:5,d:7,y:0},{n:'SOUTH-EAST BAY',x:13,z:17,w:6,d:5,y:0},{n:'WEST LANE',x:-22,z:1,w:5,d:7,y:0}]);
+  staticMesh=mkVBO(a);glowMesh=mkVBO(g);buildNav()}
+/* ================= NEON BLOCK: small cyberpunk street, two two-storey buildings facing across a plaza ================= */
+const NEON={p:[2.6,.35,1.9],c:[.3,2.3,2.7],y:[2.6,1.9,.4],v:[1.4,.5,2.6],r:[2.6,.4,.35]};
+const NPAL={wall:[.2,.19,.25],wall2:[.15,.14,.2],floor:[.17,.16,.2],tile:[.24,.2,.3],metal:[.28,.3,.34],trim:[.1,.1,.13],teal:[.12,.3,.33],plum:[.3,.18,.36],glass:[.1,.16,.2]};
+const NEON_OL=[[-42,-10],[-36,-10],[-36,-18],[-20,-18],[-16,-22],[16,-22],[20,-18],[36,-18],[36,-10],[42,-10],[42,10],[36,10],[36,18],[20,18],[16,22],[-16,22],[-20,18],[-36,18],[-36,10],[-42,10]];
+/* a wall along z at fixed x (or along x at fixed z) with rectangular openings cut out */
+function nWall(a,ax,fix,u0,u1,y0,y1,t,c,holes){const segs=[];holes=(holes||[]).slice().sort((p,q)=>p[0]-q[0]);let u=u0;
+  const put=(p0,p1,q0,q1)=>{if(p1-p0<.02||q1-q0<.02)return;const mu=(p0+p1)/2,mh=q1-q0;if(ax==='z')solid(a,fix,q0,mu,t,mh,p1-p0,c,c.map(v=>v*1.15));else solid(a,mu,q0,fix,p1-p0,mh,t,c,c.map(v=>v*1.15))};
+  for(const[h0,h1,hy0,hy1]of holes){put(u,h0,y0,y1);put(h0,h1,y0,hy0);put(h0,h1,hy1,y1);u=h1}put(u,u1,y0,y1)}
+/* one two-storey building. f=1: front faces +x; f=-1: the same building turned 180 degrees */
+function neonHouse(a,g,cx,cz,f,skin){const W=(x)=>cx+f*x,Zw=(z)=>cz+f*z,c=skin.wall,c2=NPAL.wall2,FL=3.5,TOP=6.6;MAT=2;
+  const S=(x,y,z,sx,sy,sz,col,ct,noC)=>solid(a,W(x),y,Zw(z),sx,sy,sz,col,ct||col.map(v=>v*1.1),noC);
+  const holesZ=h=>h.map(([z0,z1,y0,y1])=>{const p=Zw(z0),q=Zw(z1);return[Math.min(p,q),Math.max(p,q),y0,y1]});
+  const holesX=h=>h.map(([x0,x1,y0,y1])=>{const p=W(x0),q=W(x1);return[Math.min(p,q),Math.max(p,q),y0,y1]});
+  const zr=(z0,z1)=>[Math.min(Zw(z0),Zw(z1)),Math.max(Zw(z0),Zw(z1))],xr=(x0,x1)=>[Math.min(W(x0),W(x1)),Math.max(W(x0),W(x1))];
+  /* floors */
+  flat(a,...[xr(-6,6)[0],zr(-8,8)[0],xr(-6,6)[1],zr(-8,8)[1]],.01,NPAL.floor);
+  /* back wall: door to spawn */
+  {const[z0,z1]=zr(-8,8);nWall(a,'z',W(-6),z0,z1,0,TOP,.3,c2,holesZ([[-1.3,1.3,0,2.4],[-5,-2.5,4.4,5.6],[2.5,5,4.4,5.6]]))}
+  /* front wall: ground door + shop window, upstairs balcony door + two wide windows */
+  {const[z0,z1]=zr(-8,8);nWall(a,'z',W(6),z0,z1,0,TOP,.3,c,holesZ([[-6.5,-1.5,1.05,2.3],[1.2,3.8,0,2.5],[-6.5,-1.8,FL+1,FL+2.1],[-1.3,1.3,FL,FL+2.5],[1.8,6.5,FL+1,FL+2.1]]))}
+  /* side walls with small windows */
+  for(const s of[-1,1]){const[x0,x1]=xr(-6,6);nWall(a,'x',Zw(s*8),x0,x1,0,TOP,.3,c2,holesX([[-3,-1,1.2,2.2],[2,4.5,FL+1,FL+2]]))}
+  /* upstairs floor with a stairwell hole (stairs run along local z 5..7.4, from x -4.6 up to x 2.4) */
+  {const[x0,x1]=xr(-5.85,5.85),[z0,z1]=zr(-7.85,4.9);solid(a,(x0+x1)/2,FL-.3,(z0+z1)/2,x1-x0,.3,z1-z0,NPAL.floor,NPAL.tile)}
+  {const[x0,x1]=xr(2.4,5.85),[z0,z1]=zr(4.9,7.85);solid(a,(x0+x1)/2,FL-.3,(z0+z1)/2,x1-x0,.3,z1-z0,NPAL.floor,NPAL.tile)}
+  {const[x0,x1]=xr(-5.85,-4.6),[z0,z1]=zr(4.9,7.85);solid(a,(x0+x1)/2,FL-.3,(z0+z1)/2,x1-x0,.3,z1-z0,NPAL.floor,NPAL.tile)}
+  for(let k=0;k<10;k++){const top=(k+1)*.35,x=-4.35+k*.7;S(x,0,6.2,.7,top,2.4,NPAL.metal,NPAL.tile);COLL[COLL.length-1].stair=1;box(g,W(x),top+.01,Zw(5.05),.6,.03,.05,skin.neon)}
+  S(-1,FL,4.85,6.9,.9,.12,NPAL.trim);/* rail along the stairwell */
+  /* roof */
+  {const[x0,x1]=xr(-6.2,6.2),[z0,z1]=zr(-8.2,8.2);solid(a,(x0+x1)/2,TOP,(z0+z1)/2,x1-x0,.3,z1-z0,NPAL.trim,c)}
+  S(2,TOP+.3,-4,2.4,1.2,2,NPAL.metal);S(-3,TOP+.3,3,1.6,2.2,1.6,NPAL.metal,null,1);
+  /* balcony along the front with a low wall you can shoot over, and an outside stair up to it */
+  {const[x0,x1]=xr(6.1,8.6),[z0,z1]=zr(-8,8);solid(a,(x0+x1)/2,FL-.3,(z0+z1)/2,x1-x0,.3,z1-z0,NPAL.metal,NPAL.tile)}
+  S(8.45,FL,1.5,.25,1.0,13,NPAL.trim);box(g,W(8.6),FL+.95,Zw(1.5),.06,.08,13,skin.neon);
+  for(let k=0;k<10;k++){const top=(k+1)*.35,z=-12.75+k*.5;S(7.35,0,k===9?z+.25:z,2.5,top,k===9?1:.5,NPAL.metal,NPAL.tile);COLL[COLL.length-1].stair=1;box(g,W(8.62),top-.05,Zw(z),.05,.05,.45,skin.neon)}
+  S(8.75,0,-10.3,.15,4.5,5.2,NPAL.trim);
+  /* inside: counter downstairs, cover upstairs */
+  S(-1.5,0,-4,4.5,1.1,1,skin.wall.map(v=>v*1.3));box(g,W(-1.5),1.1,Zw(-4),4.4,.04,.9,skin.neon);
+  S(3.8,0,-6.6,1.2,1.4,1.2,NPAL.metal);S(-4.5,0,1.5,1.6,2,3,NPAL.trim);
+  S(-4.6,FL,-3,2.2,1.1,4,skin.wall.map(v=>v*1.4));S(1.5,FL,0,1.2,1.05,3,NPAL.metal);S(-1,FL,-6.8,5,1.6,1.2,NPAL.trim);
+  /* lights and signs */
+  for(const z of[-5,0,5]){box(g,W(0),FL-.34,Zw(z),3,.04,.25,[1.6,1.5,1.4]);box(g,W(0),TOP-.04,Zw(z),3,.04,.25,[1.4,1.3,1.5])}
+  box(g,W(6.3),TOP-1.2,Zw(0),.12,1.5,9,skin.neon);box(g,W(6.35),TOP-1.05,Zw(0),.08,1.2,8.4,skin.neon2);
+  box(g,W(-6.25),2.5,Zw(0),.08,.25,2.6,skin.neon);
+  MAT=2}
+function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MAPOL=NEON_OL;NAVX=[{x0:-16.3,x1:-1.8,z0:15.3,z1:19.7},{x0:1.8,x1:16.3,z0:15.3,z1:19.7}];const a=[],g=[];
+  flat(a,-160,-160,160,160,-.02,[.05,.05,.07]);
+  /* street surface inside the outline: dark asphalt, a tiled plaza, a market lane */
+  flat(a,-42,-22,42,22,0,[.14,.13,.17]);flat(a,-14,-10,14,10,.006,NPAL.tile);flat(a,-18,-18,18,-11,.006,[.12,.11,.14]);
+  for(let x=-14;x<=14;x+=2)flat(a,x-.03,-10,x+.03,10,.01,[.3,.26,.36]);for(let z=-10;z<=10;z+=2)flat(a,-14,z-.03,14,z+.03,.01,[.3,.26,.36]);
+  box(g,0,.012,-10,28,.01,.08,NEON.c);box(g,0,.012,10,28,.01,.08,NEON.p);box(g,-14,.012,0,.08,.01,20,NEON.v);box(g,14,.012,0,.08,.01,20,NEON.v);
+  /* the edge: tall facades all round, with glowing windows and signs */
+  for(let i=0;i<NEON_OL.length;i++){const[x1,z1]=NEON_OL[i],[x2,z2]=NEON_OL[(i+1)%NEON_OL.length],dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),nx=dz/L,nz=-dx/L;
+    const mx=(x1+x2)/2,mz=(z1+z2)/2;rotSolid(a,mx+nx*.4,0,mz+nz*.4,L+.8,9,.8,NPAL.wall2,NPAL.wall,ry);
+    const H=RS(10,24);box(a,mx+nx*3.2,0,mz+nz*3.2,L+.6,H,5,NPAL.wall2,NPAL.trim,ry);
+    for(let k=1;k<Math.floor(L/3);k++){const u=-L/2+k*3,px=mx+dx/L*u+nx*.78,pz=mz+dz/L*u+nz*.78;for(let y=3.4;y<H-1;y+=2.6)if(rnd()<.55)box(g,px,y,pz,1.4,.9,.06,rnd()<.25?NEON.p:rnd()<.5?NEON.c:[1.3,1.1,.8],ry)}}
+  /* the two buildings: capsule apartments (Ravens side) and noodle bar + clinic (Vultures side) */
+  neonHouse(a,g,-26,-2,1,{wall:NPAL.teal,neon:NEON.c,neon2:NEON.p});neonHouse(a,g,26,2,-1,{wall:NPAL.plum,neon:NEON.p,neon2:NEON.y});
+  /* plaza: holo pillar, crashed hover-cab, kiosks, low barriers */
+  MAT=5;solid(a,0,0,0,1.6,5.2,1.6,NPAL.metal,NPAL.trim);for(let y=.6;y<5;y+=.9)box(g,0,y,0,1.66,.08,1.66,y%1.8<.9?NEON.c:NEON.p);box(g,0,5.6,0,.1,2.4,3.2,NEON.c);box(g,0,5.6,0,3.2,2.4,.1,NEON.p);
+  box(a,-6,0,-5,4.6,1.1,2.3,[.7,.55,.12],[.75,.6,.15],.35);rotColl(-6,0,1.5,-5,4.6,2.3,.35);box(a,-6.2,1.1,-5,2.4,.55,2,[.12,.13,.16],null,.35);box(g,-6,.35,-5,4.65,.08,2.35,NEON.y,.35);
+  box(a,6,0,5,4.6,1.1,2.3,[.5,.16,.4],[.55,.2,.45],.35);rotColl(6,0,1.5,5,4.6,2.3,.35);box(a,5.8,1.1,5,2.4,.55,2,[.12,.13,.16],null,.35);box(g,6,.35,5,4.65,.08,2.35,NEON.p,.35);
+  for(const[x,z,col]of[[7,-6,NEON.c],[-7,6,NEON.p]]){solid(a,x,0,z,3,2.4,2,NPAL.metal,NPAL.trim);box(g,x,2.4,z,3.1,.1,2.1,col);box(g,x,1.2,z+(z<0?1.02:-1.02),2.2,.9,.04,col.map(v=>v*.7))}
+  MAT=2;for(const[x,z]of[[-10,1],[10,-1]])solid(a,x,0,z,.7,1.05,4,[.3,.3,.33],[.36,.36,.4]);
+  for(const[x,z]of[[-3,-8.5],[3,8.5]]){solid(a,x,0,z,2.4,.8,1.2,[.2,.18,.22],[.18,.3,.2]);box(g,x,.81,z,2.2,.03,1,[.4,1.4,.6])}
+  /* north: night market stalls under awnings, lanterns */
+  [-14,-8,-2,4,10].forEach((x,i)=>{const col=i%2?NEON.p:NEON.c;solid(a,x,0,-15,3,1.1,1.6,[.24,.2,.18],[.3,.25,.2]);box(a,x,2.6,-15.4,3.4,.1,2.6,i%2?[.4,.16,.3]:[.14,.3,.34]);beam(a,[x-1.5,0,-16.4],[x-1.5,2.6,-16.4],.08,NPAL.metal);beam(a,[x+1.5,0,-16.4],[x+1.5,2.6,-16.4],.08,NPAL.metal);box(g,x,2.55,-14.15,3.4,.08,.08,col);box(g,x,1.9,-16.6,.5,.5,.5,[2.4,1.2,.5])});
+  for(const x of[-16,16])solid(a,x,0,-12.2,1,1,1,[.25,.22,.2]);
+  /* south: a canal behind railings, with a footbridge over it */
+  flat(a,-16,15.6,16,19.4,.008,[.05,.12,.16]);box(g,0,.02,17.5,32,.01,.05,[.2,.8,1]);
+  for(const s of[-1,1]){solid(a,s*9,0,15.5,14,1.1,.25,NPAL.trim);solid(a,s*9,0,19.5,14,1.1,.25,NPAL.trim);box(g,s*9,1.1,15.5,14,.05,.28,NEON.c)}
+  solid(a,-16.1,0,17.5,.25,1.1,4,NPAL.trim);solid(a,16.1,0,17.5,.25,1.1,4,NPAL.trim);
+  flat(a,-1.6,15.4,1.6,19.6,.05,NPAL.metal);for(const s of[-1,1])solid(a,s*1.7,0,17.5,.15,1.05,4.2,NPAL.metal);
+  /* street cover near the spawns and flanks */
+  for(const[x,z,w,d]of[[-38,-6,3,2],[38,6,3,2],[-28,13,4,3],[28,-13,4,3],[-12,12.5,3,1],[12,12.5,3,1]])solid(a,x,0,z,w,1.15,d,[.22,.21,.26],[.28,.27,.32]);
+  /* overhead: cables and hanging signs (out of reach) */
+  for(let k=0;k<7;k++){const x=-15+k*5;beam(a,[x,9.5,-19],[x+2,7.5,0],.04,[.05,.05,.05]);beam(a,[x+2,7.5,0],[x,9.5,19],.04,[.05,.05,.05])}
+  box(g,-9,6.5,-1,.1,1.6,4,NEON.p);box(g,9,6.5,1,.1,1.6,4,NEON.c);
+  /* spawn points: open spots inside the outline */
+  const cand=[];for(let x=-MAP+2;x<=MAP-2;x+=2.5)for(let z=-MAP+2;z<=MAP-2;z+=2.5)if(inOL(x,z)&&!inNavX(x,z)&&Math.abs(z)<20&&!blockedAt(x,z,.9,0,2))cand.push([x,z]);
+  for(const c of cand.sort(()=>rnd()-.5)){if(SPAWNS.every(s=>Math.hypot(s[0]-c[0],s[1]-c[1])>6))SPAWNS.push(c);if(SPAWNS.length>=24)break}
+  bombSites(a,[{n:'A',x:-4,z:-12.5,y:0,r:3.2},{n:'B',x:4,z:13,y:0,r:3.2}]);
+  MAT=0;buildHills([{n:'PLAZA',x:0,z:0,w:9,d:7,y:0},{n:'CAPSULE FLOOR',x:-26,z:-2,w:9,d:9,y:3.5},{n:'NIGHT MARKET',x:0,z:-14,w:10,d:4,y:0},{n:'CLINIC FLOOR',x:26,z:2,w:9,d:9,y:3.5},{n:'CANAL WALK',x:0,z:13.5,w:10,d:3,y:0}]);
   staticMesh=mkVBO(a);glowMesh=mkVBO(g);buildNav()}
 /* ================= Settings & save ================= */
 const KEY='strikeZone1';let S={streaks:['uav','tur','bomb'],sens:7,fov:90,prim:'ar',diff:'normal',bots:7,best:0,gfx:'high',mode:'ffa',map:'ashfall',adsSens:.55,invertY:false,autoRl:true,adsMode:'hold',sprintMode:'hold',crouchMode:'both',killcam:true,xhair:'#ffffff',vol:80,showFps:true,op:'soldier',binds:{}};
@@ -784,9 +888,10 @@ function botThink(b,dt){const A=b.ai,D=DIFF[S.diff];A.t-=dt;A.strT-=dt;
     if(A.tgt){b.wantAct=false;const t=A.tgt,dd=Math.hypot(t.x-b.x,t.z-b.z);if(dd>10&&dd<24&&A.seeT>1&&Math.hypot(t.vx,t.vz)<1.2&&Math.random()<DIFF[S.diff].nade*(MODE===MODES.hp&&inHill(t,HILLS[hill.i])?.12:.04))botNade(b,t)}
     if(!A.tgt&&MODE.snd)sndBot(b,A);
     else if(!A.tgt&&MODE===MODES.hp&&b.obj){const h=HILLS[hill.i];if(A.hillI!==hill.i){A.hillI=hill.i;A.path=null}
-      if(inHill(b,h)){if(!A.path||A.pi>=A.path.length){A.holdT=(A.holdT||0)-.18;if(A.holdT<=0){A.holdT=R(1.5,4);A.path=navToZone(b.x,b.z,h);A.pi=1;A.look=R(-3.14,3.14)}}}
-      else if(!A.path||A.pi>=A.path.length){A.path=navToZone(b.x,b.z,h);A.pi=1}}
-    if(!A.tgt&&!MODE.snd&&!(MODE===MODES.hp&&b.obj&&inHill(b,HILLS[hill.i]))&&(!A.path||A.pi>=A.path.length)){const g=SPAWNS[Math.floor(Math.random()*SPAWNS.length)];A.path=navPath(b.x,b.z,g[0]+R(-3,3),g[1]+R(-3,3))||navPath(b.x,b.z,g[0],g[1]);A.pi=1}}
+      if(inHill(b,h)){if(!A.path||A.pi>=A.path.length){A.holdT=(A.holdT||0)-.18;if(A.holdT<=0){A.holdT=R(1.5,4);A.path=navToZone(b.x,b.z,h,b.y);A.pi=1;A.look=R(-3.14,3.14)}}}
+      else if(!A.path||A.pi>=A.path.length){A.path=navToZone(b.x,b.z,h,b.y);A.pi=1}}
+    if(!A.tgt&&!MODE.snd&&!(MODE===MODES.hp&&b.obj&&inHill(b,HILLS[hill.i]))&&(!A.path||A.pi>=A.path.length)&&HILLS.length&&Math.random()<.35){A.path=navToZone(b.x,b.z,HILLS[Math.floor(Math.random()*HILLS.length)],b.y);A.pi=1}
+    if(!A.tgt&&!MODE.snd&&!(MODE===MODES.hp&&b.obj&&inHill(b,HILLS[hill.i]))&&(!A.path||A.pi>=A.path.length)){const g=SPAWNS[Math.floor(Math.random()*SPAWNS.length)];A.path=navPath(b.x,b.z,g[0]+R(-3,3),g[1]+R(-3,3),b.y)||navPath(b.x,b.z,g[0],g[1],b.y);A.pi=1}}
   let mx=0,mz=0,sp=4.6;const t=A.tgt;
   if(t&&!t.dead){A.seeT+=dt;const dx=t.x-b.x,dz=t.z-b.z,d=Math.hypot(dx,dz),wantYaw=Math.atan2(-dx,-dz),e=eyeOf(b),wantP=Math.atan2(t.y+(t.crouch?.9:1.3)-e[1],d);
     b.yaw+=wrapA(wantYaw-b.yaw)*Math.min(1,dt*9);b.pitch+=(wantP-b.pitch)*Math.min(1,dt*9);A.aimE[0]*=Math.exp(-dt*2.2*D.acc);A.aimE[1]*=Math.exp(-dt*2.2*D.acc);
@@ -794,7 +899,7 @@ function botThink(b,dt){const A=b.ai,D=DIFF[S.diff];A.t-=dt;A.strT-=dt;
     const fx=-Math.sin(b.yaw),fz=-Math.cos(b.yaw),rx=Math.cos(b.yaw),rz=-Math.sin(b.yaw),W=wd(b);let fwd=d>W.range*.8?1:d<6?-.6:0;mx=fx*fwd+rx*A.strafe*.8;mz=fz*fwd+rz*A.strafe*.8;sp=b.crouch?2.4:3.6;
     if(curW(b).mag<=0)reload(b);
     if(A.seeT>A.react&&Math.abs(wrapA(wantYaw-b.yaw))<.18){if(W.auto||W.burst){if(Math.random()<D.burst*dt*8||A.burst>0){A.burst=A.burst>0?A.burst-dt:R(.2,.55);fire(b)}}else if(Math.random()<dt*2.2)fire(b)}
-    if(A.seeT>1.5&&!los(e,[t.x,t.y+1.4,t.z])){botNade(b,t);A.tgt=null;A.path=navPath(b.x,b.z,t.x,t.z);A.pi=1}}
+    if(A.seeT>1.5&&!los(e,[t.x,t.y+1.4,t.z])){botNade(b,t);A.tgt=null;A.path=navPath(b.x,b.z,t.x,t.z,b.y,t.y);A.pi=1}}
   else{b.crouch=false;if(A.look!=null&&(!A.path||A.pi>=A.path.length)){b.yaw+=wrapA(A.look-b.yaw)*Math.min(1,dt*2.5)}if(A.path&&A.pi<A.path.length){const[px,pz]=A.path[A.pi],dx=px-b.x,dz=pz-b.z,d=Math.hypot(dx,dz);if(d<.9)A.pi++;else{mx=dx/d;mz=dz/d;b.yaw+=wrapA(Math.atan2(-mx,-mz)-b.yaw)*Math.min(1,dt*6);b.pitch*=.9}}
     if(curW(b).mag<WS(curW(b)).mag*.5)reload(b)}
   const mv=Math.hypot(b.x-A.lx,b.z-A.lz);A.lx=b.x;A.lz=b.z;if((mx||mz)&&mv<dt*.4){A.stuck+=dt;if(A.stuck>.8){A.path=null;A.pi=0;A.stuck=0;A.strafe*=-1}}else A.stuck=0;
@@ -807,7 +912,7 @@ function startMatch(){genMapOnce(S.map);clearDecals();nearReset();KC.buf=[];kcEn
   const mates=MODE.team?Math.floor(S.bots/2):0;
   for(let i=0;i<S.bots;i++){const b=mkPlayer(NAMES[i%NAMES.length],true,COLS[i%COLS.length],prims[i%prims.length]);b.prim=b.w[0].id;b.team=MODE.team?(i<mates?0:1):1;b.obj=i%4!==3;players.push(b)}
   if(MODE.team)for(const p of players)p.col=TEAMS[p.team].c;
-  if(MODE.snd){matchT=MATCH_LEN;sndStart()}else for(const p of players)spawn(p,true);if(!MODE.snd)matchT=MATCH_LEN;T=0;parts=[];tracers=[];feed=[];nades=[];picks=[];renderFeed();state='play';$('menu').hidden=true;$('over').hidden=true;$('hud').hidden=false;setupHud();
+  if(MODE.snd){matchT=MATCH_LEN;sndStart()}else for(const p of players)spawn(p,true);if(!MODE.snd)matchT=MATCH_LEN;for(const p of players){if(p.prot>T)p.prot-=T;if(p.meleeCd)p.meleeCd=0}T=0;parts=[];tracers=[];feed=[];nades=[];picks=[];renderFeed();state='play';$('menu').hidden=true;$('over').hidden=true;$('hud').hidden=false;setupHud();
   audio();preStart()}
 /* hardpoint scoring: one point a second for the team alone in the zone; rotates every minute */
 function hillTick(dt){const h=HILLS[hill.i];hill.t-=dt;const inA=players.filter(p=>!p.dead&&inHill(p,h));const t0=inA.some(p=>p.team===0),t1=inA.some(p=>p.team===1);
@@ -896,15 +1001,15 @@ function sndExplode(){const B=snd.bomb;sndBoomFx();
 function specTarget(){const L=alive(me.team);if(!L.length)return null;return L[((snd.specI%L.length)+L.length)%L.length]}
 /* bot objective play: returns true when it set a goal */
 function sndBot(b,A){const B=snd.bomb;if(snd.phase!=='live')return true;const atk=b.team===snd.att,hold=(x,z,r,y)=>{const inR=Math.hypot(b.x-x,b.z-z)<r;
-    if(inR){if(!A.path||A.pi>=A.path.length){A.holdT=(A.holdT||0)-.18;if(A.holdT<=0){A.holdT=R(2,5);A.path=navToZone(b.x,b.z,{x,z,w:r*1.3,d:r*1.3});A.pi=1;A.look=R(-3.14,3.14)}}}
-    else if(!A.path||A.pi>=A.path.length){A.path=navToZone(b.x,b.z,{x,z,w:r,d:r});A.pi=1}};
+    if(inR){if(!A.path||A.pi>=A.path.length){A.holdT=(A.holdT||0)-.18;if(A.holdT<=0){A.holdT=R(2,5);A.path=navToZone(b.x,b.z,{x,z,w:r*1.3,d:r*1.3},b.y);A.pi=1;A.look=R(-3.14,3.14)}}}
+    else if(!A.path||A.pi>=A.path.length){A.path=navToZone(b.x,b.z,{x,z,w:r,d:r},b.y);A.pi=1}};
   b.wantAct=false;
-  if(atk){if(B.planted){const d=Math.hypot(b.x-B.x,b.z-B.z)||1;if(B.timer<10){if(d<18&&(!A.path||A.pi>=A.path.length||!A.flee)){A.flee=1;A.path=navToZone(b.x,b.z,{x:B.x+(b.x-B.x)/d*24,z:B.z+(b.z-B.z)/d*24,w:8,d:8});A.pi=1}return true}A.flee=0;hold(B.x,B.z,10);return true}
-    if(B.carrier===b){const st=SITES[snd.target];if(Math.hypot(b.x-st.x,b.z-st.z)<st.r-1){A.path=null;b.wantAct=true;A.look=null}else if(!A.path||A.pi>=A.path.length){A.path=navToZone(b.x,b.z,{x:st.x,z:st.z,w:4,d:4});A.pi=1}return true}
-    if(!B.carrier){const near=alive(snd.att).filter(p=>p.bot).sort((p,q)=>Math.hypot(p.x-B.x,p.z-B.z)-Math.hypot(q.x-B.x,q.z-B.z))[0];if(near===b){if(!A.path||A.pi>=A.path.length){A.path=navPath(b.x,b.z,B.x,B.z);A.pi=1}return true}}
+  if(atk){if(B.planted){const d=Math.hypot(b.x-B.x,b.z-B.z)||1;if(B.timer<10){if(d<18&&(!A.path||A.pi>=A.path.length||!A.flee)){A.flee=1;A.path=navToZone(b.x,b.z,{x:B.x+(b.x-B.x)/d*24,z:B.z+(b.z-B.z)/d*24,w:8,d:8},b.y);A.pi=1}return true}A.flee=0;hold(B.x,B.z,10);return true}
+    if(B.carrier===b){const st=SITES[snd.target];if(Math.hypot(b.x-st.x,b.z-st.z)<st.r-1){A.path=null;b.wantAct=true;A.look=null}else if(!A.path||A.pi>=A.path.length){A.path=navToZone(b.x,b.z,{x:st.x,z:st.z,w:4,d:4},b.y);A.pi=1}return true}
+    if(!B.carrier){const near=alive(snd.att).filter(p=>p.bot).sort((p,q)=>Math.hypot(p.x-B.x,p.z-B.z)-Math.hypot(q.x-B.x,q.z-B.z))[0];if(near===b){if(!A.path||A.pi>=A.path.length){A.path=navPath(b.x,b.z,B.x,B.z,b.y,B.y);A.pi=1}return true}}
     const st=SITES[snd.target];hold(st.x,st.z,10);return true}
   else{if(B.planted){const def=alive(b.team).filter(p=>p.bot).sort((p,q)=>Math.hypot(p.x-B.x,p.z-B.z)-Math.hypot(q.x-B.x,q.z-B.z))[0];
-      if(def===b&&Math.hypot(b.x-B.x,b.z-B.z)<1.4){A.path=null;b.wantAct=true;return true}if(def===b){if(!A.path||A.pi>=A.path.length){A.path=navPath(b.x,b.z,B.x,B.z);A.pi=1}return true}hold(B.x,B.z,8);return true}
+      if(def===b&&Math.hypot(b.x-B.x,b.z-B.z)<1.4){A.path=null;b.wantAct=true;return true}if(def===b){if(!A.path||A.pi>=A.path.length){A.path=navPath(b.x,b.z,B.x,B.z,b.y,B.y);A.pi=1}return true}hold(B.x,B.z,8);return true}
     const st=SITES[b.site||0];hold(st.x,st.z,9);return true}}
 /* names arrive over the relay: strip anything that is not a plain letter, digit, space or dash */
 const cleanName=n=>String(n==null?'':n).replace(/[^\w \-]/g,'').slice(0,16)||'Player';
@@ -963,7 +1068,7 @@ function renderLobby(){if($('lobby').hidden)return;const L=NET.lobby,host=NET.ho
   const ps=lobbyPlayers();$('lbPlayers').innerHTML=ps.map(p=>`<div class="lbp ${p.me?'me':''}">${esc(p.name)}${p.id===NET.hostId?' <em>HOST</em>':''}${p.me?' <em>YOU</em>':''}</div>`).join('')+(L.fill>ps.length?`<div class="lbp bot">+ ${L.fill-ps.length} bots</div>`:'');
   const opt=(id,arr,key)=>{$(id).innerHTML=arr.map(([v,t])=>`<button class="chip" data-v="${v}" aria-pressed="${L[key]==v}" ${host?'':'disabled'}>${t}</button>`).join('');$(id).onclick=e=>{const b=e.target.closest('button');if(!b||!host)return;L[key]=isNaN(+b.dataset.v)?b.dataset.v:+b.dataset.v;hostLobbySync()}};
   opt('lbMode',[['ffa','Free for All'],['tdm','Team Deathmatch'],['hp','Hardpoint'],['snd','Search & Destroy'],['gun','Gun Game']],'mode');
-  opt('lbMap',[['ashfall','Ashfall'],['yard','Stackyard']],'map');
+  opt('lbMap',Object.entries(MAPS).map(([k,m])=>[k,m.n.charAt(0)+m.n.slice(1).toLowerCase()]),'map');
   opt('lbFill',[[0,'No bots'],[6,'Fill to 6'],[8,'Fill to 8'],[10,'Fill to 10'],[12,'Fill to 12']],'fill');
   opt('lbDiff',[['easy','Easy'],['normal','Normal'],['hard','Hard']],'diff');
   $('lbStart').hidden=!host;$('lbWait').hidden=host||!NET.on;$('lbWait').textContent=NET.inMatch?'Match in progress…':'Waiting for the host to start…'}
@@ -1609,8 +1714,10 @@ function gunGeo(a,id){const B=[.16,.16,.17],G=[.3,.3,.28],W=[.42,.3,.18],K=[.08,
   else if(id==='pis'){for(const x of[-.017,.017])box(a,x,.09,.09,.013,.018,.014,K);box(a,0,.09,-.095,.008,.018,.008,K);box(a,0,.1,-.1,.005,.005,.002,[1.6,1.6,1.3])}}
 /* ================= Camera & render ================= */
 let VP=null,camE=[0,0,0],camY=0,camP=0,projV=null,specP=null;
-const SKY=[.62,.5,.4],FOG=[.58,.48,.39];
-function setWorld(vp,eye){gl.uniformMatrix4fv(U.uVP,false,vp);gl.uniform3fv(U.uCam,eye);gl.uniform3fv(U.uSun,[.45,.62,.64].map(v=>v/1.01));gl.uniform3fv(U.uSunC,[1.2,.95,.7]);gl.uniform3fv(U.uAmb,[.46,.45,.48]);gl.uniform3fv(U.uFog,FOG);gl.uniform1f(U.uFogD,.0068);gl.uniform1f(U.uEm,0);gl.uniform1f(U.uMode,0);gl.uniform1f(U.uDetail,S.gfx==='low'?0:1);
+const SKY=[.62,.5,.4],FOG=[.58,.48,.39],LIGHT={sun:[1.2,.95,.7],amb:[.46,.45,.48],fd:.0068};
+const ENVS={def:{sky:[.62,.5,.4],fog:[.58,.48,.39],sun:[1.2,.95,.7],amb:[.46,.45,.48],fd:.0068},neon:{sky:[.06,.05,.11],fog:[.11,.08,.18],sun:[.5,.52,.78],amb:[.44,.4,.58],fd:.01}};
+function applyEnv(id){const E=ENVS[id]||ENVS.def;SKY.splice(0,3,...E.sky);FOG.splice(0,3,...E.fog);LIGHT.sun=E.sun;LIGHT.amb=E.amb;LIGHT.fd=E.fd}
+function setWorld(vp,eye){gl.uniformMatrix4fv(U.uVP,false,vp);gl.uniform3fv(U.uCam,eye);gl.uniform3fv(U.uSun,[.45,.62,.64].map(v=>v/1.01));gl.uniform3fv(U.uSunC,LIGHT.sun);gl.uniform3fv(U.uAmb,LIGHT.amb);gl.uniform3fv(U.uFog,FOG);gl.uniform1f(U.uFogD,LIGHT.fd);gl.uniform1f(U.uEm,0);gl.uniform1f(U.uMode,0);gl.uniform1f(U.uDetail,S.gfx==='low'?0:1);
   const rt=performance.now()/1000,fl=new Float32Array(24),fs=FIRES.map(f=>[f,(f[0]-eye[0])**2+(f[2]-eye[2])**2]).filter(x=>x[1]<38*38).sort((x,y)=>x[1]-y[1]).slice(0,6);
   fs.forEach(([f],i)=>{fl[i*4]=f[0];fl[i*4+1]=f[1]+.3;fl[i*4+2]=f[2];fl[i*4+3]=1.5*(.8+.12*Math.sin(rt*17+f[0])+.08*Math.sin(rt*41+f[2]))});gl.uniform4fv(U.uFL,fl);gl.uniform1f(U.uNF,fs.length);gl.uniform1f(U.uFireOn,1)}
 /* ---------- atmosphere: soft camera-facing particles batched into one buffer per colour ---------- */
@@ -2854,10 +2961,10 @@ const MODE_CARDS=[['ffa','FREE FOR ALL','Everyone for themselves. First to 25 el
 let menuStep=0;const mapImgs={};
 /* top-down preview of a map, drawn once from its collision boxes */
 function mapPreviews(){const cur=MAPID;for(const id of Object.keys(MAPS)){genMap(id);const c=document.createElement('canvas');c.width=480;c.height=300;const g=c.getContext('2d'),s=270/(2*MAP),ox2=240-MAP*s,oz=150-MAP*s,X=x=>ox2+(x+MAP)*s,Z=z=>oz+(z+MAP)*s;
-    const gr=g.createLinearGradient(0,0,480,300);gr.addColorStop(0,'#2c241c');gr.addColorStop(1,'#16120e');g.fillStyle=gr;g.fillRect(0,0,480,300);g.fillStyle='#3a3229';g.fillRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);
+    const gr=g.createLinearGradient(0,0,480,300);gr.addColorStop(0,'#2c241c');gr.addColorStop(1,'#16120e');g.fillStyle=gr;g.fillRect(0,0,480,300);g.fillStyle='#3a3229';if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.fill()}else g.fillRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);
     if(id==='ashfall'){g.fillStyle='#2c2723';g.fillRect(X(-7),Z(-MAP),14*s,2*MAP*s);g.fillRect(X(-MAP),Z(-7),2*MAP*s,14*s)}
     for(const b of COLL){if(b.y1<1||b.x1-b.x0>2*MAP)continue;g.fillStyle=b.y1>3.5?'#a08c74':b.y1>2?'#857360':'#5e5246';g.fillRect(X(b.x0),Z(b.z0),Math.max(1,(b.x1-b.x0)*s),Math.max(1,(b.z1-b.z0)*s))}
-    g.strokeStyle='rgba(255,176,46,.6)';g.lineWidth=2;g.strokeRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);mapImgs[id]=c.toDataURL()}
+    g.strokeStyle='rgba(255,176,46,.6)';g.lineWidth=2;if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.stroke()}else g.strokeRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);mapImgs[id]=c.toDataURL()}
   genMap(cur||S.map||'ashfall')}
 function nextBtn(fn){const b=document.createElement('button');b.className='nextb';b.textContent=menuStep===1?'DEPLOY ›':'NEXT ›';b.onclick=e=>{e.stopPropagation();fn()};return b}
 const STEP_EL=['step1','step0'];function goStep(n){n=Math.min(n,1);menuStep=n;if($('ltabs'))$('menu').classList.toggle('cmp',lobTab!=='play');for(let i=0;i<3;i++)$('step'+i).hidden=('step'+i)!==STEP_EL[n]||(typeof lobTab!=='undefined'&&lobTab!=='play');$('mBack').hidden=n===0;
@@ -2866,7 +2973,7 @@ const STEP_EL=['step1','step0'];function goStep(n){n=Math.min(n,1);menuStep=n;if
 function renderMenu(){
   $('modes').innerHTML=MODE_CARDS.map(([id,n,d,tags,col,ic],i)=>`<div class="mc ${S.mode===id?'on':''}" data-mode="${id}" style="--a:${col}"><span class="num">0${i+1}</span><div class="ico">${ic}</div><h3>${n}</h3><p>${d}</p><div class="tags">${tags.map(t=>`<i>${t}</i>`).join('')}</div></div>`).join('');
   document.querySelectorAll('#modes .mc').forEach(c=>{c.onclick=()=>{S.mode=c.dataset.mode;save();renderMenu()};c.ondblclick=()=>startMatch();if(c.dataset.mode===S.mode)c.appendChild(nextBtn(()=>startMatch()))});
-  $('mapCards').innerHTML=Object.entries(MAPS).map(([id,m])=>`<div class="mc ${S.map===id?'on':''}" data-map="${id}"><img src="${mapImgs[id]||''}" alt=""><h3>${m.n}</h3><p>${m.d}</p><div class="tags">${(id==='yard'?['56 × 56 M','CLOSE RANGE','CONTAINERS']:['150 × 150 M','ALL RANGES','ROOFTOPS']).map(t=>`<i>${t}</i>`).join('')}</div></div>`).join('');
+  $('mapCards').innerHTML=Object.entries(MAPS).map(([id,m])=>`<div class="mc ${S.map===id?'on':''}" data-map="${id}"><img src="${mapImgs[id]||''}" alt=""><h3>${m.n}</h3><p>${m.d}</p><div class="tags">${(m.tags||['150 × 150 M','ALL RANGES','ROOFTOPS']).map(t=>`<i>${t}</i>`).join('')}</div></div>`).join('');
   document.querySelectorAll('#mapCards .mc').forEach(c=>{c.onclick=()=>{S.map=c.dataset.map;save();renderMenu()};c.ondblclick=()=>goStep(1);if(c.dataset.map===S.map)c.appendChild(nextBtn(()=>goStep(1)))});
   {classesInit();const cls=S.loCls==='ks'?'ks':'cl';$('mTabs').innerHTML=loTabsHtml(cls);$('mTabs').onclick=e=>{const b=e.target.closest('[data-cls]');if(!b)return;S.loCls=b.dataset.cls;renderMenu()};
    $('loCards').className='cards '+(cls==='ks'?'c3':'c4 clg');$('loCards').innerHTML=cls==='ks'?streakCards('mc',(S.streaks||DEF_STREAKS)):classGrid(S.cls,'mc');
