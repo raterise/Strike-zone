@@ -2074,7 +2074,7 @@ const GUNB={
   if(!o.noStock){cbox(a,0,-.06,.3,.06,.13,.32,F,.016);cbox(a,0,.06,.24,.05,.03,.16,F,.01);cbox(a,0,-.08,.465,.068,.17,.02,GK,.006)}
   beam(a,[0,-.05,.1],[0,-.18,.14],.05,F,.048);tguard(a,-.03,-.03,.07,F);
   if(!o.noSight){for(const z of[-.16,.04])cbox(a,0,.077,z,.03,.04,.026,GK,.006);gcyl(a,[0,.145,.14],[0,.145,-.26],.026,GG1);gcyl(a,[0,.145,-.24],[0,.145,-.32],.036,GG1);gcyl(a,[0,.145,.12],[0,.145,.2],.032,GG1);box(a,0,.111,-.32,.06,.066,.002,GGLASS);gcyl(a,[0,.17,-.06],[0,.18,-.06],.012,GG2)}
-  return{muzzle:[0,.03,bz-(big?.12:.04)],rail:[.077,-.1],under:[0,-.02,-.5-big*.05],side:[.04,.02,-.5],stock:[0,0,.16],mag:[0,-.03,-.06],mg:big?[.14,0,.07,.11]:[.1,0,.05,.08],mgx:big?[.22,0,.07,.11]:[.17,0,.05,.08],sightY:.145}},
+  return{muzzle:[0,.03,bz-(big?.12:.04)],rail:[.077,-.1],railF:-.62-big*.1,under:[0,-.02,-.5-big*.05],side:[.04,.02,-.5],stock:[0,0,.16],mag:[0,-.03,-.06],mg:big?[.14,0,.07,.11]:[.1,0,.05,.08],mgx:big?[.22,0,.07,.11]:[.17,0,.05,.08],sightY:.145}},
  pis(a,o){const v=o.v;
   if(v==='rev'){gcyl(a,[0,.03,-.06],[0,.03,-.24],.016,GG2);cbox(a,0,.045,-.15,.02,.01,.18,GG2,.004);gcyl(a,[0,.02,-.06],[0,.02,.02],.042,[.3,.3,.31]);for(let k=0;k<6;k++){const an=k/6*6.283;box(a,Math.cos(an)*.036,.02+Math.sin(an)*.036-.006,-.02,.012,.012,.085,GG1)}cbox(a,0,.0,.06,.04,.05,.08,GG2,.01);box(a,0,.06,.08,.012,.02,.02,GG1)}
   else if(v==='shorty'){for(const sx of[-1,1])gcyl(a,[sx*.02,.03,0],[sx*.02,.03,-.26],.02,GG1);cbox(a,0,.0,-.12,.07,.02,.2,GWOOD,.008);cbox(a,0,-.01,.05,.07,.08,.1,GK,.012)}
@@ -2307,7 +2307,7 @@ Object.assign(ATTS.mag,{belt:{n:'150-ROUND BELT',d:'LMGs only. A huge box of amm
 
 /* which weapon classes each attachment makes sense on (ar, smg, lmg, sg, dmr = snipers & marksman, xbow) */
 const COMPAT={
-  optic:{iron:'ar smg lmg sg',reflex:'ar smg lmg sg',holo:'ar smg lmg sg',scope3:'ar lmg dmr',scope4:'ar lmg dmr',thermal:'ar lmg dmr'},
+  optic:{iron:'ar smg lmg sg dmr',reflex:'ar smg lmg sg',holo:'ar smg lmg sg',scope3:'ar lmg dmr',scope4:'ar lmg dmr',thermal:'ar lmg dmr'},
   muzzle:{supp:'ar smg lmg dmr',comp:'ar smg lmg',brake:'ar lmg dmr',flash:'ar smg lmg',hbar:'ar lmg dmr',boost:'ar',choke:'sg'},
   under:{grip:'ar smg lmg sg',angled:'ar smg',bipod:'lmg dmr',hstop:'ar smg lmg sg xbow'},
   mag:{ext:'ar smg lmg sg dmr',fast:'ar smg lmg sg dmr',light:'lmg',drum:'ar smg',belt:'lmg'},
@@ -2322,7 +2322,7 @@ const COMPAT={
     if((a==='drum'||a==='belt')&&m&&m.drum)return false;return true}}
 
 /* stats the base system doesn't know about */
-const SNP_OPT={scope3:[3,1.15],scope4:[4,1],thermal:[3.5,.95]};
+const SNP_OPT={iron:[1.45,1.4],scope3:[3,1.15],scope4:[4,1],thermal:[3.5,.95]};
 {const _d=deriveWS;deriveWS=function(id,att,perks){const o=_d(id,att,perks);if(!o||!att)return o;
   const on=s=>att[s]&&attOk(id,s,att[s])?att[s]:null,am=on('ammo'),op=on('optic');
   if(on('muzzle')==='boost')o.rps*=1.15;
