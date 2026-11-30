@@ -2,14 +2,19 @@
 export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   const magazine = asset.getObjectByName('Magazine');
   const supportHand = asset.getObjectByName('HandRig_L');
+  const supportGrip = asset.getObjectByName('Grip_L');
   const sight = asset.getObjectByName('Sight');
   const muzzle = asset.getObjectByName('Muzzle');
-  if (!magazine || !supportHand || !sight || !muzzle || !asset.getObjectByName('HandRig_R')) {
+  if (!magazine || !supportHand || !supportGrip || !sight || !muzzle || !asset.getObjectByName('HandRig_R')) {
     throw new Error('Kestrel viewmodel is missing required nodes');
   }
   const magazineRest = magazine.position.clone();
   const magazineScale = magazine.scale.y;
   const handRest = supportHand.position.clone();
+  const moveToMagazine = magazineRest.clone().add(new THREE.Vector3(-0.036, -0.075, -0.015))
+    .sub(supportGrip.getWorldPosition(new THREE.Vector3()));
+  const magazineDrop = new THREE.Vector3(-0.025, -0.31, 0.05);
+  const startRotation = magazine.rotation.x;
   const sightY = sight.getWorldPosition(new THREE.Vector3()).y;
   const muzzlePosition = muzzle.getWorldPosition(new THREE.Vector3());
   const canvas = document.createElement('canvas');
@@ -119,15 +124,19 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     model.matrix.elements[13] += 0.75 * (pose.legacySightY - sightY) * pose.ads;
     model.matrix.elements[14] += (-0.42 - pose.legacyAimZ) * pose.ads;
     model.matrixWorldNeedsUpdate = true;
+    // The game owns reload timing and ammo. Drive only the visible hand and magazine here.
+    const t = pose.reloadProgress;
+    const reach = THREE.MathUtils.smoothstep(t, 0, 0.23)
+      * (1 - THREE.MathUtils.smoothstep(t, 0.81, 1));
+    const pull = THREE.MathUtils.smoothstep(t, 0.23, 0.45)
+      * (1 - THREE.MathUtils.smoothstep(t, 0.56, 0.81));
     magazine.scale.y = magazineScale * (pose.extendedMagazine ? 1 : 0.76);
-    magazine.position.copy(magazineRest);
-    magazine.position.y += pose.magazineOffset * 0.9;
-    magazine.position.z += pose.magazineOffset * 0.05;
-    magazine.rotation.x = -pose.magazineOffset * 0.15;
-    magazine.visible = pose.hasMagazine;
-    supportHand.position.copy(handRest);
-    supportHand.position.y -= pose.handOffset * 0.22;
-    supportHand.position.z += pose.handOffset * 0.2;
+    magazine.position.copy(magazineRest).addScaledVector(magazineDrop, pull);
+    magazine.rotation.x = startRotation - pull * 0.28;
+    magazine.visible = t < 0.46 || t > 0.55;
+    supportHand.position.copy(handRest)
+      .addScaledVector(moveToMagazine, reach)
+      .addScaledVector(magazineDrop, pull);
     flash.visible = pose.flash;
     renderer.render(scene, camera);
     if (lost || renderer.getContext().isContextLost()) {

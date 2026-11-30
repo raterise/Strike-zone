@@ -15,14 +15,14 @@ async function initThreeViewmodel() {
       import('./viewmodel/three-viewmodel-probe.mjs'),
       import('./viewmodel/loaders/GLTFLoader.js')
     ]);
-    const {scene: asset} = await new GLTFLoader().loadAsync('./viewmodel/szd-kestrel-v2.glb');
+    const {scene: asset} = await new GLTFLoader().loadAsync('./viewmodel/szd-kestrel-v3.glb');
     threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset});
   } catch (error) {
     console.warn('Three.js viewmodel unavailable', error);
   }
 }
 
-function renderThreeViewmodel(weapon, scoped, matrix, aspect, magazineOffset, hasMagazine, handOffset, flash) {
+function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, flash) {
   if (!threeViewmodel) return false;
   const grip = attOn(weapon, 'under') === 'grip';
   const extendedMagazine = attOn(weapon, 'mag') === 'ext';
@@ -36,7 +36,7 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, magazineOffset, ha
   try {
     const legacySight = sightW(weapon);
     return threeViewmodel.render({
-      matrix, aspect, magazineOffset, hasMagazine, handOffset, flash, extendedMagazine,
+      matrix, aspect, reloadProgress, flash, extendedMagazine,
       ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6
     });
   } catch (error) {

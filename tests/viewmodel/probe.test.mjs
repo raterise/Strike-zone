@@ -6,7 +6,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createViewmodelProbe} from '../../prototype/three-viewmodel-probe.mjs';
 
 async function setup(t) {
-  const bytes = readFileSync(new URL('../../prototype/assets/szd-kestrel-v2.glb', import.meta.url));
+  const bytes = readFileSync(new URL('../../prototype/assets/szd-kestrel-v3.glb', import.meta.url));
   const {scene: asset} = await new GLTFLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''
   );
@@ -45,7 +45,7 @@ async function setup(t) {
 
 const pose = {
   matrix: new THREE.Matrix4().makeTranslation(0.2, -0.2, -0.62).elements,
-  aspect: 16 / 9, magazineOffset: 0, hasMagazine: true, handOffset: 0, flash: false, ads: 0, legacySightY: 0.132, legacyAimZ: -0.19
+  aspect: 16 / 9, reloadProgress: 0, flash: false, ads: 0, legacySightY: 0.132, legacyAimZ: -0.19
 };
 
 test('renders the supplied pose and resizes only when world backing dimensions change', async t => {
@@ -100,4 +100,26 @@ test('renderer initialization failure removes the canvas', async t => {
   };
   assert.throws(() => createViewmodelProbe(opts), /WebGL unavailable/);
   assert.equal(calls.removed, 1);
+});
+
+test('reload pairs the hand and magazine travel and returns to the grip when cancelled', async t => {
+  const {opts} = await setup(t);
+  const probe = createViewmodelProbe(opts);
+  t.after(() => probe.dispose());
+  const magazine = opts.asset.getObjectByName('Magazine');
+  const hand = opts.asset.getObjectByName('HandRig_L');
+  const magRest = magazine.position.clone();
+  const handRest = hand.position.clone();
+  probe.render({...pose, reloadProgress: 0.23});
+  const reached = hand.position.clone();
+  probe.render({...pose, reloadProgress: 0.45});
+  assert.ok(magazine.position.y < magRest.y - 0.25);
+  assert.ok(hand.position.clone().sub(reached).distanceTo(magazine.position.clone().sub(magRest)) < 1e-6);
+  probe.render({...pose, reloadProgress: 0.5});
+  assert.equal(magazine.visible, false);
+  probe.render({...pose, reloadProgress: 0.81});
+  assert.equal(magazine.visible, true);
+  assert.ok(magazine.position.distanceTo(magRest) < 1e-6);
+  probe.render(pose);
+  assert.ok(hand.position.distanceTo(handRest) < 1e-6);
 });

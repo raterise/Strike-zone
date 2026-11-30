@@ -171,7 +171,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;
     const rp=c.rl>0?1-c.rl/WS(c).rl:0,mo=rp<=0||BASE(c.id)==='sg'&&c.id!=='sg2'?0:rp<.3?-((rp/.3)**2)*.5:rp<.55?-.5:rp<.8?-.5*(1-(rp-.55)/.25):0,hasMag=magMeshFor(c)&&!(rp>.3&&rp<.55);
     const lh=rp>.05&&rp<.85&&(BASE(c.id)!=='sg'||c.id==='sg2')?Math.sin((rp-.05)/.8*Math.PI):0;
     const flashing=flashT>0&&!kn&&!(WS(c).akimbo&&akimboSide);
-    const useThree=renderThreeViewmodel(c,scoped,gm,W2/H2,mo,!!hasMag,lh,flashing);
+    const useThree=renderThreeViewmodel(c,scoped,gm,W2/H2,rp,flashing);
     if(!useThree){
       gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,gm);
       if(!scoped){draw(gunMeshFor(c));drawAtts(c,gm);gl.uniformMatrix4fv(U.uM,false,gm)}
