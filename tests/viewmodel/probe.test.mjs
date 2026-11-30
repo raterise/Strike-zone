@@ -1,9 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {readFileSync} from 'node:fs';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createViewmodelProbe} from '../../prototype/three-viewmodel-probe.mjs';
 
-function setup(t) {
+async function setup(t) {
+  const bytes = readFileSync(new URL('../../prototype/assets/szd-kestrel-v2.glb', import.meta.url));
+  const {scene: asset} = await new GLTFLoader().parseAsync(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''
+  );
   const events = new Map();
   const calls = {renders: 0, disposed: 0, removed: 0, sizes: []};
   const canvas = {
@@ -34,17 +40,16 @@ function setup(t) {
     getContext() { return {isContextLost: () => false}; }
     dispose() { calls.disposed++; }
   }
-  const rifle = {muzzle: [0, 0.035, -0.91], rail: [0.098, -0.2], sightY: 0.132, ironZ: 0, railF: -0.5};
-  return {opts: {THREE: {...THREE, WebGLRenderer}, worldCanvas, rifle}, canvas, calls, events};
+  return {opts: {THREE: {...THREE, WebGLRenderer}, worldCanvas, asset}, canvas, calls, events};
 }
 
 const pose = {
   matrix: new THREE.Matrix4().makeTranslation(0.2, -0.2, -0.62).elements,
-  aspect: 16 / 9, magazineOffset: 0, hasMagazine: true, handOffset: 0, flash: false
+  aspect: 16 / 9, magazineOffset: 0, hasMagazine: true, handOffset: 0, flash: false, ads: 0, legacySightY: 0.132, legacyAimZ: -0.19
 };
 
-test('renders the supplied pose and resizes only when world backing dimensions change', t => {
-  const {opts, canvas, calls} = setup(t);
+test('renders the supplied pose and resizes only when world backing dimensions change', async t => {
+  const {opts, canvas, calls} = await setup(t);
   const probe = createViewmodelProbe(opts);
   t.after(() => probe.dispose());
   assert.equal(canvas.style.display, 'none');
@@ -58,10 +63,15 @@ test('renders the supplied pose and resizes only when world backing dimensions c
   probe.render({...pose, aspect: 1});
   assert.deepEqual(calls.sizes, [[1920, 1080], [720, 720]]);
   assert.equal(calls.aspect, 1);
+  probe.render({...pose, ads: 1, matrix: new THREE.Matrix4()
+    .compose(new THREE.Vector3(0, -0.75 * pose.legacySightY, pose.legacyAimZ),
+      new THREE.Quaternion(), new THREE.Vector3(0.75, 0.75, 0.75)).elements});
+  const point = opts.asset.getObjectByName('Sight').getWorldPosition(new THREE.Vector3());
+  assert.ok(Math.abs(point.x) < 1e-6 && Math.abs(point.y) < 1e-6 && point.z < 0);
 });
 
-test('hides on context loss, resumes after a successful frame, and disposes once', t => {
-  const {opts, canvas, calls, events} = setup(t);
+test('hides on context loss, resumes after a successful frame, and disposes once', async t => {
+  const {opts, canvas, calls, events} = await setup(t);
   const probe = createViewmodelProbe(opts);
   assert.equal(probe.render(pose), true);
   let prevented = false;
@@ -83,8 +93,8 @@ test('hides on context loss, resumes after a successful frame, and disposes once
   assert.equal(events.size, 0);
 });
 
-test('renderer initialization failure removes the canvas', t => {
-  const {opts, calls} = setup(t);
+test('renderer initialization failure removes the canvas', async t => {
+  const {opts, calls} = await setup(t);
   opts.THREE.WebGLRenderer = class {
     constructor() { throw new Error('WebGL unavailable'); }
   };

@@ -1,5 +1,17 @@
 /* The preview build serves this module alongside the pinned Three.js modules. */
-export function createViewmodelProbe({THREE, worldCanvas, rifle}) {
+export function createViewmodelProbe({THREE, worldCanvas, asset}) {
+  const magazine = asset.getObjectByName('Magazine');
+  const supportHand = asset.getObjectByName('HandRig_L');
+  const sight = asset.getObjectByName('Sight');
+  const muzzle = asset.getObjectByName('Muzzle');
+  if (!magazine || !supportHand || !sight || !muzzle || !asset.getObjectByName('HandRig_R')) {
+    throw new Error('Kestrel viewmodel is missing required nodes');
+  }
+  const magazineRest = magazine.position.clone();
+  const magazineScale = magazine.scale.y;
+  const handRest = supportHand.position.clone();
+  const sightY = sight.getWorldPosition(new THREE.Vector3()).y;
+  const muzzlePosition = muzzle.getWorldPosition(new THREE.Vector3());
   const canvas = document.createElement('canvas');
   canvas.id = 'sz-three-viewmodel';
   canvas.setAttribute('aria-hidden', 'true');
@@ -8,10 +20,19 @@ export function createViewmodelProbe({THREE, worldCanvas, rifle}) {
     pointerEvents: 'none', zIndex: '1', display: 'none'
   });
 
-  let renderer, scene, camera, model, geometry, magazine, supportHand, flash, foregrip;
+  let renderer, scene, camera, model, flash;
   let lost = false, disposed = false, visible = false;
   let width, height;
-  const materials = new Map();
+  const geometries = new Set();
+  const materials = new Set();
+  const skeletons = new Set();
+  asset.traverse(object => {
+    if (object.geometry) geometries.add(object.geometry);
+    if (object.material) {
+      for (const material of [].concat(object.material)) materials.add(material);
+    }
+    if (object.skeleton) skeletons.add(object.skeleton);
+  });
 
   function show(next) {
     if (next === visible) return;
@@ -36,8 +57,9 @@ export function createViewmodelProbe({THREE, worldCanvas, rifle}) {
     canvas.remove();
     canvas.removeEventListener('webglcontextlost', onLost);
     canvas.removeEventListener('webglcontextrestored', onRestored);
-    geometry?.dispose();
-    for (const material of materials.values()) material.dispose();
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
+    for (const skeleton of skeletons) skeleton.dispose();
     renderer?.dispose();
   }
 
@@ -51,48 +73,22 @@ export function createViewmodelProbe({THREE, worldCanvas, rifle}) {
     model = new THREE.Group();
     model.matrixAutoUpdate = false;
     scene.add(model);
-    geometry = new THREE.BoxGeometry(1, 1, 1);
+    model.add(asset);
     scene.add(new THREE.HemisphereLight(0xffeed9, 0x647383, 2));
     const light = new THREE.DirectionalLight(0xffeed9, 2.2);
     light.position.set(-1, 2, 1);
     scene.add(light);
 
-    function box(color, x, y, z, w, h, d, emissive = false) {
-      if (!materials.has(color)) {
-        materials.set(color, emissive ? new THREE.MeshBasicMaterial({color}) :
-          new THREE.MeshLambertMaterial({color}));
-      }
-      const mesh = new THREE.Mesh(geometry, materials.get(color));
-      mesh.position.set(x, y, z);
-      mesh.scale.set(w, h, d);
-      model.add(mesh);
-      return mesh;
-    }
-
-    const shell = 0x567682, dark = 0x253541, cuff = 0x4c493d, glove = 0x302d26;
-    const [mx, my, mz] = rifle.muzzle;
-    const [railY] = rifle.rail;
-    box(shell, 0, 0.046, 0.015, 0.084, 0.091, 0.37);
-    box(shell, 0, 0.044, -0.35, 0.081, 0.083, 0.37);
-    const barrelLength = -0.5 - mz;
-    box(dark, mx, my, mz + barrelLength / 2, 0.032, 0.032, barrelLength);
-    box(dark, mx, my, mz + 0.022, 0.048, 0.048, 0.044);
-    box(dark, 0, 0.025, 0.29, 0.073, 0.082, 0.23);
-    box(dark, 0, -0.055, 0.105, 0.046, 0.14, 0.048).rotation.x = -0.24;
-    magazine = box(dark, 0, -0.107, -0.055, 0.049, 0.14, 0.074);
-    magazine.rotation.x = 0.19;
-
-    const sightHeight = rifle.sightY - railY;
-    box(0x79d3a9, 0, railY + sightHeight / 2, rifle.railF, 0.006, sightHeight, 0.009);
-    for (const side of [-1, 1]) {
-      box(dark, side * 0.017, railY + sightHeight / 2, rifle.ironZ, 0.006, sightHeight, 0.025);
-    }
-    box(glove, 0.013, -0.097, 0.132, 0.073, 0.074, 0.072);
-    box(cuff, 0.053, -0.147, 0.26, 0.09, 0.09, 0.23).rotation.y = 0.33;
-    foregrip = box(dark, 0, -0.055, -0.31, 0.036, 0.102, 0.046);
-    supportHand = box(glove, -0.019, -0.018, -0.31, 0.087, 0.07, 0.105);
-    flash = box(0xffc058, mx, my, mz - 0.036, 0.044, 0.044, 0.073, true);
+    flash = new THREE.Mesh(
+      new THREE.BoxGeometry(0.044, 0.044, 0.073),
+      new THREE.MeshBasicMaterial({color: 0xffc058})
+    );
+    geometries.add(flash.geometry);
+    materials.add(flash.material);
+    flash.position.copy(muzzlePosition);
+    flash.position.z -= 0.036;
     flash.rotation.z = Math.PI / 4;
+    model.add(flash);
 
     canvas.addEventListener('webglcontextlost', onLost);
     canvas.addEventListener('webglcontextrestored', onRestored);
@@ -119,15 +115,19 @@ export function createViewmodelProbe({THREE, worldCanvas, rifle}) {
     }
 
     model.matrix.fromArray(pose.matrix);
+    // Use the authored sight height and 0.56-unit eye distance at the game's 0.75 scale.
+    model.matrix.elements[13] += 0.75 * (pose.legacySightY - sightY) * pose.ads;
+    model.matrix.elements[14] += (-0.42 - pose.legacyAimZ) * pose.ads;
     model.matrixWorldNeedsUpdate = true;
-    magazine.scale.y = pose.extendedMagazine ? 0.2 : 0.14;
-    magazine.position.y = (pose.extendedMagazine ? -0.137 : -0.107) + pose.magazineOffset * 0.9;
-    magazine.position.z = -0.055 + pose.magazineOffset * 0.05;
-    magazine.rotation.x = 0.19 - pose.magazineOffset * 0.15;
-    foregrip.visible = pose.grip;
+    magazine.scale.y = magazineScale * (pose.extendedMagazine ? 1 : 0.76);
+    magazine.position.copy(magazineRest);
+    magazine.position.y += pose.magazineOffset * 0.9;
+    magazine.position.z += pose.magazineOffset * 0.05;
+    magazine.rotation.x = -pose.magazineOffset * 0.15;
     magazine.visible = pose.hasMagazine;
-    supportHand.position.y = (pose.grip ? -0.064 : -0.018) - pose.handOffset * 0.22;
-    supportHand.position.z = -0.31 + pose.handOffset * 0.2;
+    supportHand.position.copy(handRest);
+    supportHand.position.y -= pose.handOffset * 0.22;
+    supportHand.position.z += pose.handOffset * 0.2;
     flash.visible = pose.flash;
     renderer.render(scene, camera);
     if (lost || renderer.getContext().isContextLost()) {

@@ -64,7 +64,7 @@ Game state remains authoritative in the existing engine. A narrow, read-only vie
 - Three.js is pinned to npm version `0.180.0` with a lockfile. The preview build copies the library and its MIT license into `dist/viewmodel/`; the browser loads the same-origin ES modules only when requested.
 - Vercel must expose its system environment variables so the build can see `VERCEL_ENV=preview`. Builds with any other value (including unset) package only the static game.
 - The opt-in is `?viewmodel=three` on the Strike Zone Vercel preview and on local HTTP when serving the packaged preview. Remove the parameter and reload to compare the legacy renderer.
-- The procedural rifle supports the base Assault Rifle (`ar`), including the default Assault foregrip and extended magazine. Other weapons, attachments, killcams, and streak views use the existing renderer.
+- The Kestrel v2 GLB supports the base Assault Rifle (`ar`) with the default foregrip. It supports both magazine sizes and uses the authored rear sight and front post for the ADS line. Other weapons, attachments, killcams, and streak views use the existing renderer.
 - The overlay reads the existing camera-space pose, iron-sight and muzzle anchors, reload pose, and muzzle flash state. It suppresses the legacy local gun, hands, magazine, and flash only after a successful overlay draw. The overlay follows the world canvas backing resolution, including the reduced render scale in Low graphics, and updates its drawing buffer only when that resolution changes.
 
 ## Local verification
@@ -81,7 +81,7 @@ Open `http://127.0.0.1:8000/?viewmodel=three` and start Quick Play with the defa
 
 ## Hosted preview and hardware acceptance
 
-1. Open the branch preview from PR #2 and append `?viewmodel=three`. Start Quick Play with the default Assault loadout. The placeholder rifle is blue-grey with a green front sight.
+1. Open the branch preview from PR #2 and append `?viewmodel=three`. Start Quick Play with the default Assault loadout. The Kestrel has a slate finish and a narrow amber post.
 2. Aim down sights, fire, reload, sprint, swap to the sidearm and back, then resize the browser and switch tabs. Confirm the sights line up, the rifle is visible once, and the sidearm keeps its original model.
 3. Reload the same URL without the parameter and repeat on the same map and graphics settings. Record device, browser, and frame timing if the flagged run feels slower.
 4. Follow the existing branch relay checks in [tests/net/README.md](../tests/net/README.md). Open the branch alias in two windows, verify the test relay shown under Play Online, then create and join the same room. Check movement, hit registration, reconnect, and host handoff. Stop at the lobby if it reports the test relay is unavailable.
