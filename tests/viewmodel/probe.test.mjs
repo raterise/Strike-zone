@@ -1,52 +1,94 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import {createViewmodelProbe} from '../../prototype/three-viewmodel-probe.mjs';
 
-function setup() {
-  const events = new Map(), calls = {renders:0,disposed:0,removed:0,sizes:[]};
+function setup(t) {
+  const events = new Map();
+  const calls = {renders: 0, disposed: 0, removed: 0, sizes: []};
   const canvas = {
-    style:{}, addEventListener:(n,fn)=>events.set(n,fn),
-    removeEventListener:n=>events.delete(n),
-    remove:()=>calls.removed++
+    style: {},
+    setAttribute() {},
+    addEventListener: (name, fn) => events.set(name, fn),
+    removeEventListener: name => events.delete(name),
+    remove: () => calls.removed++
   };
-  const worldCanvas = {clientWidth:1280,clientHeight:720,
-    insertAdjacentElement:(where,el)=>{assert.equal(where,'afterend');assert.equal(el,canvas)}};
-  const oldDoc=globalThis.document,oldWin=globalThis.window;
-  globalThis.document={createElement:()=>canvas};
-  globalThis.window={devicePixelRatio:2};
+  const worldCanvas = {
+    clientWidth: 1280, clientHeight: 720,
+    insertAdjacentElement(where, element) {
+      assert.equal(where, 'afterend');
+      assert.equal(element, canvas);
+    }
+  };
+  const oldDoc = globalThis.document, oldWin = globalThis.window;
+  t.after(() => { globalThis.document = oldDoc; globalThis.window = oldWin; });
+  globalThis.document = {createElement: () => canvas};
+  globalThis.window = {devicePixelRatio: 2};
   class WebGLRenderer {
-    setClearColor() {}
-    setPixelRatio(v){calls.pixelRatio=v}
-    setSize(w,h){calls.sizes.push([w,h])}
-    render(){calls.renders++}
-    dispose(){calls.disposed++}
+    setClearColor(color, alpha) { assert.equal(alpha, 0); }
+    setSize(w, h) { calls.sizes.push([w, h]); }
+    render(scene, camera) {
+      calls.renders++;
+      calls.aspect = camera.aspect;
+      calls.scene = scene;
+    }
+    getContext() { return {isContextLost: () => false}; }
+    dispose() { calls.disposed++; }
   }
-  class PerspectiveCamera {position={z:0};updateProjectionMatrix(){}}
-  class Mesh {position={set(){}};rotation={};geometry={dispose(){}};material={dispose(){}}}
-  const THREE={WebGLRenderer,Scene:class{add(){}},PerspectiveCamera,Mesh,
-    BoxGeometry:class{},MeshBasicMaterial:class{}};
-  return {THREE,worldCanvas,canvas,calls,events,restore(){globalThis.document=oldDoc;globalThis.window=oldWin}};
+  const rifle = {muzzle: [0, 0.035, -0.91], rail: [0.098, -0.2], sightY: 0.132, ironZ: 0, railF: -0.5};
+  return {opts: {THREE: {...THREE, WebGLRenderer}, worldCanvas, rifle}, canvas, calls, events};
 }
-test('off by default creates no canvas',()=>assert.equal(createViewmodelProbe({enabled:false}),null));
-test('probe renders, limits DPR, handles context loss, and disposes',()=>{
-  const e=setup();
-  try {
-    const probe=createViewmodelProbe({THREE:e.THREE,worldCanvas:e.worldCanvas,enabled:true});
-    assert.ok(probe);
-    assert.equal(probe.render(1),true);
-    assert.equal(e.calls.renders,1);
-    assert.deepEqual(e.calls.sizes[0],[1280,720]);
-    assert.equal(e.calls.pixelRatio,1.5);
-    let prevented=false;
-    e.events.get('webglcontextlost')({preventDefault(){prevented=true}});
-    assert.equal(prevented,true);
-    assert.equal(probe.render(2),false);
-    e.events.get('webglcontextrestored')();
-    assert.equal(probe.render(3),true);
-    probe.dispose();
-    probe.dispose();
-    assert.equal(probe.render(4),false);
-    assert.equal(e.calls.disposed,1);
-    assert.equal(e.calls.removed,1);
-  } finally {e.restore()}
+
+const pose = {
+  matrix: new THREE.Matrix4().makeTranslation(0.2, -0.2, -0.62).elements,
+  aspect: 16 / 9, magazineOffset: 0, hasMagazine: true, handOffset: 0, flash: false
+};
+
+test('renders the supplied pose and resizes only when dimensions or DPR change', t => {
+  const {opts, canvas, calls} = setup(t);
+  const probe = createViewmodelProbe(opts);
+  t.after(() => probe.dispose());
+  assert.equal(canvas.style.display, 'none');
+  assert.equal(probe.render(pose), true);
+  assert.equal(canvas.style.display, 'block');
+  assert.deepEqual(calls.scene.children.find(child => child.isGroup).matrix.elements, pose.matrix);
+  assert.equal(probe.render(pose), true);
+  assert.deepEqual(calls.sizes, [[1920, 1080]]);
+  opts.worldCanvas.clientWidth = 720;
+  window.devicePixelRatio = 1;
+  probe.render({...pose, aspect: 1});
+  assert.deepEqual(calls.sizes, [[1920, 1080], [720, 720]]);
+  assert.equal(calls.aspect, 1);
+});
+
+test('hides on context loss, resumes after a successful frame, and disposes once', t => {
+  const {opts, canvas, calls, events} = setup(t);
+  const probe = createViewmodelProbe(opts);
+  assert.equal(probe.render(pose), true);
+  let prevented = false;
+  events.get('webglcontextlost')({preventDefault() { prevented = true; }});
+  assert.equal(prevented, true);
+  assert.equal(canvas.style.display, 'none');
+  assert.equal(probe.render(pose), false);
+  assert.equal(calls.renders, 1);
+  events.get('webglcontextrestored')();
+  assert.equal(canvas.style.display, 'none');
+  assert.equal(probe.render(pose), true);
+  probe.hide();
+  assert.equal(canvas.style.display, 'none');
+  probe.dispose();
+  probe.dispose();
+  assert.equal(probe.render(pose), false);
+  assert.equal(calls.disposed, 1);
+  assert.equal(calls.removed, 1);
+  assert.equal(events.size, 0);
+});
+
+test('renderer initialization failure removes the canvas', t => {
+  const {opts, calls} = setup(t);
+  opts.THREE.WebGLRenderer = class {
+    constructor() { throw new Error('WebGL unavailable'); }
+  };
+  assert.throws(() => createViewmodelProbe(opts), /WebGL unavailable/);
+  assert.equal(calls.removed, 1);
 });

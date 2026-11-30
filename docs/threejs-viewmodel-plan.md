@@ -1,6 +1,6 @@
 # Three.js first-person viewmodel — integration contract (phase 1)
 
-Status: design and integration guardrails. **No renderer migration or Three.js dependency has been shipped yet.**
+Status: the preview integration is implemented with a procedural rifle and placeholder arms. Hosted preview and hardware GPU acceptance are pending.
 
 ## Baseline and branch
 - Base branch: `perf/baseline-harness` (draft PR #1, unmerged).
@@ -59,13 +59,29 @@ Game state remains authoritative in the existing engine. A narrow, read-only vie
 - Measured performance on a real GPU compared to the recorded baseline; no invented FPS claims.
 - Vercel preview manual checks and live preview room test remain required before merging.
 
-## Open engineering questions
-- Exact first-person draw call sites and how to suppress only local gun/hands without affecting third-person weapon visuals.
-- How the existing code distinguishes ADS, sprint and reload for a minimal adapter.
-- Asset packaging under Vercel's static deployment and whether the existing `.vercelignore` needs adjustment.
-- Browser support and GPU budget for a second WebGL context, particularly mobile Safari.
+## Implemented preview
 
-## Implementation log
-- Added `prototype/three-viewmodel-probe.mjs`: optional, isolated overlay lifecycle, transparent canvas, test primitive, DPR cap and context-loss handling. It is not imported by the shipped game.
-- Added `tests/viewmodel/probe.test.mjs`: Node built-in test runner with a mocked Three.js API and DOM. Run with `node --test tests/viewmodel/probe.test.mjs` in a checkout. **Not yet executed in this session.**
-- Next gate: select and pin the Three.js dependency, wire an explicitly opt-in preview-only harness, and run build/parity/Quick Play tests before requesting manual verification.
+- Three.js is pinned to npm version `0.180.0` with a lockfile. The preview build copies the library and its MIT license into `dist/viewmodel/`; the browser loads the same-origin ES modules only when requested.
+- Vercel must expose its system environment variables so the build can see `VERCEL_ENV=preview`. Builds with any other value (including unset) package only the static game.
+- The opt-in is `?viewmodel=three` on the Strike Zone Vercel preview and on local HTTP when serving the packaged preview. Remove the parameter and reload to compare the legacy renderer.
+- The procedural rifle supports the base Assault Rifle (`ar`), including the default Assault foregrip and extended magazine. Other weapons, attachments, killcams, and streak views use the existing renderer.
+- The overlay reads the existing camera-space pose, iron-sight and muzzle anchors, reload pose, and muzzle flash state. It suppresses the legacy local gun, hands, magazine, and flash only after a successful overlay draw. The overlay uses a 1.5 DPR cap and updates its drawing buffer only when size or DPR changes.
+
+## Local verification
+
+```sh
+npm ci
+VERCEL_ENV=preview sh deploy.sh
+node --test tests/viewmodel/probe.test.mjs
+python3 tests/viewmodel/browser.py
+python3 -m http.server 8000 --directory dist
+```
+
+Open `http://127.0.0.1:8000/?viewmodel=three` and start Quick Play with the default Assault loadout. The browser test uses Playwright Chromium with software WebGL. It checks packaging and opt-in, visible pixels in hip-fire and ADS, absence of double drawing in the local pass, switching weapon, resize, context loss and recovery, and fallback on module load failure.
+
+## Hosted preview and hardware acceptance
+
+1. Open the branch preview from PR #2 and append `?viewmodel=three`. Start Quick Play with the default Assault loadout. The placeholder rifle is blue-grey with a green front sight.
+2. Aim down sights, fire, reload, sprint, swap to the sidearm and back, then resize the browser and switch tabs. Confirm the sights line up, the rifle is visible once, and the sidearm keeps its original model.
+3. Reload the same URL without the parameter and repeat on the same map and graphics settings. Record device, browser, and frame timing if the flagged run feels slower.
+4. Follow the existing branch relay checks in [tests/net/README.md](../tests/net/README.md). Open the branch alias in two windows, verify the test relay shown under Play Online, then create and join the same room. Check movement, hit registration, reconnect, and host handoff. Stop at the lobby if it reports the test relay is unavailable.
