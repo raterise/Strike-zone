@@ -15,12 +15,16 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   supportWrist.traverse(joint => {
     const pose = joint.userData.magazineGripPose;
     if (!pose) return;
+    const position = new THREE.Vector3().fromArray(pose.position);
+    const rotation = new THREE.Quaternion().fromArray(pose.rotation);
+    // Settle the support thumb against the handguard before blending into reload.
+    const curl = joint.name.startsWith('thumb_') ? 0.85 : 0;
     magazineGrip.push({
       joint,
-      restPosition: joint.position.clone(),
-      restRotation: joint.quaternion.clone(),
-      position: new THREE.Vector3().fromArray(pose.position),
-      rotation: new THREE.Quaternion().fromArray(pose.rotation)
+      restPosition: joint.position.clone().lerp(position, curl),
+      restRotation: joint.quaternion.clone().slerp(rotation, curl),
+      position,
+      rotation
     });
   });
   const moveToMagazine = magazineRest.clone().add(new THREE.Vector3(-0.036, -0.075, -0.015))

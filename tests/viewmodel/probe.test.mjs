@@ -110,13 +110,16 @@ test('reload pairs the hand and magazine travel and returns to the grip when can
   const hand = opts.asset.getObjectByName('wrist_L');
   const elbow = opts.asset.getObjectByName('elbow_L');
   const thumb = opts.asset.getObjectByName('thumb_3_L');
+  const extended = thumb.quaternion.clone();
+  probe.render(pose);
+  assert.ok(thumb.quaternion.angleTo(extended) > 0.15);
   const thumbRest = thumb.quaternion.clone();
   const elbowRest = elbow.position.clone();
   const magRest = magazine.position.clone();
   const handRest = hand.position.clone();
   probe.render({...pose, reloadProgress: 0.23});
   const reached = hand.position.clone();
-  assert.ok(thumb.quaternion.angleTo(thumbRest) > 0.2);
+  assert.ok(thumb.quaternion.angleTo(thumbRest) > 0.02);
   probe.render({...pose, reloadProgress: 0.45});
   assert.ok(magazine.position.y < magRest.y - 0.25);
   assert.ok(elbow.position.distanceTo(elbowRest) < 1e-6);
