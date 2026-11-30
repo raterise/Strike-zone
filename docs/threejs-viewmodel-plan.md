@@ -64,7 +64,7 @@ Game state remains authoritative in the existing engine. A narrow, read-only vie
 - Three.js is pinned to npm version `0.180.0` with a lockfile. The preview build copies the library and its MIT license into `dist/viewmodel/`; the browser loads the same-origin ES modules only when requested.
 - Vercel must expose its system environment variables so the build can see `VERCEL_ENV=preview`. Builds with any other value (including unset) package only the static game.
 - The opt-in is `?viewmodel=three` on the Strike Zone Vercel preview and on local HTTP when serving the packaged preview. Remove the parameter and reload to compare the legacy renderer.
-- The Kestrel v3 GLB supports the base Assault Rifle (`ar`) with the default foregrip. It supports both magazine sizes and uses the authored rear sight and front post for the ADS line. Other weapons, attachments, killcams, and streak views use the existing renderer.
+- The Kestrel v4 GLB supports the base Assault Rifle (`ar`) with the default foregrip. It supports both magazine sizes and uses the authored rear sight and front post for the ADS line. Other weapons, attachments, killcams, and streak views use the existing renderer.
 - The overlay reads the existing camera-space pose, iron-sight and muzzle anchors, reload progress, and muzzle flash state. For reloads, the support hand reaches for the magazine, follows it down and back, then returns to the foregrip. It suppresses the legacy local gun, hands, magazine, and flash only after a successful overlay draw. The overlay follows the world canvas backing resolution, including the reduced render scale in Low graphics, and updates its drawing buffer only when that resolution changes.
 
 ## Local verification

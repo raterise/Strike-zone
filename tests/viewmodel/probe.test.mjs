@@ -6,7 +6,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createViewmodelProbe} from '../../prototype/three-viewmodel-probe.mjs';
 
 async function setup(t) {
-  const bytes = readFileSync(new URL('../../prototype/assets/szd-kestrel-v3.glb', import.meta.url));
+  const bytes = readFileSync(new URL('../../prototype/assets/szd-kestrel-v4.glb', import.meta.url));
   const {scene: asset} = await new GLTFLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''
   );
