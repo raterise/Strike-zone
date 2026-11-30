@@ -2289,7 +2289,15 @@ function render(){specP=null;const W2=C.width,H2=C.height;
       if(!scoped){draw(gunMeshFor(c));drawAtts(c,gm);gl.uniformMatrix4fv(U.uM,false,gm)}
       if(hasMag&&!scoped){gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(0,mo*.9,mo*.05,0,mo*-.15)));draw(magMeshFor(c))}
       }
-      if(!scoped)for(const[hx,hy,hz]of(kn?[[.0,-.03,.18]]:[[.0,-.12,.18],[-.02-lh*.02,-.05-lh*.22,-.28+lh*.2]])){gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(hx,hy,hz,0,.3)));{const om=opMesh(opOf(me));draw(om&&om.hand||M.hand)}}
+      if(!scoped){
+        const hands=[[0,kn?-.03:-.12,.18]];
+        if(!kn&&(!SIDEARMS.includes(c.id)||WS(c).akimbo))hands.push([-.02-lh*.02,-.05-lh*.22,-.28+lh*.2]);
+        const om=opMesh(opOf(me));
+        for(const [hx,hy,hz] of hands){
+          gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(hx,hy,hz,0,.3)));
+          draw(om&&om.hand||M.hand);
+        }
+      }
       if(!useThree&&WS(c).akimbo&&!kn&&!scoped)drawAkimboVM(c,gx,gy,gz,ry,rx);
     }
     if(flashing){

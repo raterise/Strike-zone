@@ -64,7 +64,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm}) {
     pointerEvents: 'none', zIndex: '1', display: 'none'
   });
 
-  let renderer, scene, camera, model, flash, sideFlash, handOccluders;
+  let renderer, scene, camera, model, flash, sideFlash, rightHandOccluder;
   let lost = false, disposed = false, visible = false;
   let width, height;
   const geometries = new Set();
@@ -151,28 +151,24 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm}) {
       sideFlash.visible = false;
       model.add(sideFlash);
 
-      // The sidearm keeps the legacy hands, which live in the world canvas. These depth-only copies of the
-      // legacy hand boxes (colour writes off) stop the pistol drawing over the fists; the legacy hands show through.
+      // Mirror the legacy grip hand's depth so it can show through the overlay.
       const handBoxes = [[0, -.045, -.13, .09, .09, .1], [0, -.035, -.17, .095, .03, .03], [0, -.04, -.04, .08, .08, .06],
         [0, -.06, .01, .125, .12, .04], [0, -.06, .03, .12, .12, .2]];
       const occluderMaterial = new THREE.MeshBasicMaterial({colorWrite: false});
       materials.add(occluderMaterial);
-      handOccluders = [0, 1].map(() => {
-        const group = new THREE.Group();
-        group.matrixAutoUpdate = true;
-        for (const [x, y, z, sx, sy, sz] of handBoxes) {
-          const geometry = new THREE.BoxGeometry(sx, sy, sz);
-          geometries.add(geometry);
-          const mesh = new THREE.Mesh(geometry, occluderMaterial);
-          mesh.position.set(x, y + sy / 2, z);
-          mesh.renderOrder = -1;
-          group.add(mesh);
-        }
-        group.rotation.x = .3;
-        group.visible = false;
-        model.add(group);
-        return group;
-      });
+      rightHandOccluder = new THREE.Group();
+      for (const [x, y, z, sx, sy, sz] of handBoxes) {
+        const geometry = new THREE.BoxGeometry(sx, sy, sz);
+        geometries.add(geometry);
+        const mesh = new THREE.Mesh(geometry, occluderMaterial);
+        mesh.position.set(x, y + sy / 2, z);
+        mesh.renderOrder = -1;
+        rightHandOccluder.add(mesh);
+      }
+      rightHandOccluder.position.set(0, -.12, .18);
+      rightHandOccluder.rotation.x = .3;
+      rightHandOccluder.visible = false;
+      model.add(rightHandOccluder);
     }
 
     canvas.addEventListener('webglcontextlost', onLost);
@@ -207,7 +203,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm}) {
     if (side) side.root.visible = pistol;
     flash.visible = false;
     if (sideFlash) sideFlash.visible = false;
-    if (handOccluders) for (const group of handOccluders) group.visible = false;
+    if (rightHandOccluder) rightHandOccluder.visible = pistol;
 
     if (pistol) {
       // The sidearm is authored in the legacy gun space, so only the authored sight height needs matching.
@@ -223,11 +219,6 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm}) {
       side.rig.rotation.x = drop * -0.15;
       side.magazine.visible = !(t > 0.3 && t < 0.55);
       sideFlash.visible = pose.flash;
-      // Same hand poses as the legacy draw: a fixed grip hand and a support hand that reaches for the magazine.
-      const lh = t > 0.05 && t < 0.85 ? Math.sin((t - 0.05) / 0.8 * Math.PI) : 0;
-      handOccluders[0].position.set(0, -.12, .18);
-      handOccluders[1].position.set(-.02 - lh * .02, -.05 - lh * .22, -.28 + lh * .2);
-      for (const group of handOccluders) group.visible = true;
     } else {
       // Use the authored sight height and 0.56-unit eye distance at the game's 0.75 scale.
       model.matrix.elements[13] += 0.75 * (pose.legacySightY - sightY) * pose.ads;
