@@ -2234,13 +2234,17 @@ function worldPass(vpX,eye,yaw,pitch,sv){
   for(const k of picks){gl.uniform3fv(U.uTint,[.35,.4,.22]);gl.uniformMatrix4fv(U.uM,false,modelM(k.x,k.y+.35+Math.sin(T*3)*.08,k.z,T*1.5,0,.45));draw(M.cube);gl.uniform1f(U.uEm,1);gl.uniform3fv(U.uTint,[1.2,1,.3]);gl.uniformMatrix4fv(U.uM,false,modelM(k.x,k.y+.62+Math.sin(T*3)*.08,k.z,T*1.5,0,.15));draw(M.cube);gl.uniform1f(U.uEm,0)}
   for(const q of parts){gl.uniform3fv(U.uTint,q.c);gl.uniformMatrix4fv(U.uM,false,modelM(q.x,q.y,q.z,q.x,0,q.s));draw(M.cube)}
   partPass(eye,yaw,pitch);}
-function render(){specP=null;const W2=C.width,H2=C.height;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W2,H2);gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  if(!staticMesh)return;let eye,yaw,pitch;
+function clearWorldTarget(r,g,b){gl.clearColor(r,g,b,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
+function clearDefaultWorldTarget(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,C.width,C.height);clearWorldTarget(...SKY)}
+function render(){specP=null;const W2=C.width,H2=C.height;
+  if(!staticMesh){clearDefaultWorldTarget();threeViewmodel?.hide();return}let eye,yaw,pitch;
   if(state==='play'&&me){const rdt=Math.min(.05,(performance.now()-(window._rT||0))/1000);window._rT=performance.now();const cr=me.slideT>0?.92:me.crouch?1.05:1.6;me.eyeH=lerp(me.eyeH||1.6,cr,1-Math.exp(-rdt*16));const sp=Math.hypot(me.vx,me.vz);me.visY=!(me.visY>-1e6)||Math.abs(me.y-me.visY)>1.4||me.dead?me.y:lerp(me.visY,me.y,1-Math.exp(-rdt*20));eye=[me.x+R(-shake,shake)*.15,me.visY+me.eyeH-landK*.13+R(-shake,shake)*.1+(me.ground?Math.sin(bob*2)*.035*Math.min(1,sp/5)*(1-adsK*.8):0),me.z];yaw=me.yaw;pitch=me.pitch;if(me.dead){eye=[me.x,me.y+.6,me.z];pitch=-.3;if(MODE.snd){const sp=specTarget();if(sp){specP=sp;const e2=eyeOf(sp);eye=[e2[0],e2[1]+.05,e2[2]];yaw=sp.yaw;pitch=sp.pitch}}}}
   else{const t=performance.now()/9000,rr=Math.min(40,MAP*.9);eye=[Math.cos(t)*rr,MAP<40?9:14,Math.sin(t)*rr];yaw=Math.atan2(eye[0],eye[2]);pitch=-.22}
   const sv=streakView();if(sv){eye=sv.eye;yaw=sv.yaw;pitch=sv.pitch}const W0=me&&!me.dead?WS(curW(me)):WEP.ar,fov=sv?sv.fov:((S.fov+(state==='play'?fovK*5*(1-adsK):0))*Math.PI/180)/(1+((pipMode()?Math.min(W0.zoom,1.2):W0.zoom)-1)*adsK);projV=persp(fov,W2/H2,.12,420);VP=mul(projV,viewM(eye,yaw,pitch));camE=eye;camY=yaw;camP=pitch;
   const thFull=state==='play'&&me&&!me.dead&&!sv&&(S.scopeMode==='full')&&adsK>.82&&!!WS(curW(me)).thermal;
-  if(fxBegin(eye)){if(thFull){gl.clearColor(.02,.03,.16,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}else{gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);fxSky(yaw,pitch,fov)}}
+  /* The post-processing pass overwrites the default framebuffer when FX is active. */
+  if(fxBegin(eye)){if(thFull)clearWorldTarget(.02,.03,.16);else{clearWorldTarget(...SKY);fxSky(yaw,pitch,fov)}}
+  else clearDefaultWorldTarget();
   thermalPass=thFull;worldPass(VP,eye,yaw,pitch,sv);thermalPass=false;
   /* picture-in-picture scope: a second, zoomed render of the world inside the lens */
   {const pp=pipState(fov);if(pp){const th=!!WS(curW(me)).thermal,asp=th?THERM_ASP:1,vr=gl.getParameter(gl.VIEWPORT),w=vr[2],h=vr[3],r=Math.round(h*pp.r),rw=Math.round(r*asp),x0=Math.round(vr[0]+w/2-rw),y0=Math.round(vr[1]+h/2-r);
@@ -2250,13 +2254,76 @@ function render(){specP=null;const W2=C.width,H2=C.height;gl.bindFramebuffer(gl.
   if(state==='play'&&me&&!me.dead&&!sv){gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.uFireOn,0);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uDetail,0);const pv=persp(60*Math.PI/180,W2/H2,.02,10);gl.uniformMatrix4fv(U.uVP,false,pv);gl.uniform3fv(U.uCam,[0,0,0]);gl.uniform1f(U.uFogD,0);
     const c=curW(me),sp=Math.hypot(me.vx,me.vz),sprint=(me.sprintK=lerp(me.sprintK||0,me.sprint&&!(T-(me.shotT||-9)<.45)&&!mouse.l?1:0,.25)),bx=Math.sin(bob)*.012*Math.min(1,sp/4)*(1-adsK),by=Math.abs(Math.cos(bob))*.012*Math.min(1,sp/4)*(1-adsK),rl=c.rl>0?Math.sin(Math.min(1,(WS(c).rl-c.rl)/WS(c).rl)*Math.PI):0;
     const ml=meleeT>0?Math.sin(meleeT/.35*Math.PI):0,gx=lerp(.2,0,adsK)+bx-ml*.12,gy=lerp(-.2,-.75*sightW(c).y,adsK)-by-rl*.1-sprint*.05,gz=lerp(-.62,sightW(c).ez||-.6,adsK)+recoil*.5-ml*.25,rx=recoil*1.4+rl*.6-sprint*.35,ry=sprint*.5;
-    const kn=!!WEP[c.id].melee,gm=kn?modelM(.24+bx-ml*.1,-.24-by,-.5-ml*.32,.25-ml*.5,.15+ml*.4-sprint*.3,.95):modelM(gx,gy,gz,ry,rx,.75);const scoped=sightW(c).scope&&adsK>.82;gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,gm);if(!scoped){draw(gunMeshFor(c));drawAtts(c,gm);gl.uniformMatrix4fv(U.uM,false,gm)}const rp=c.rl>0?1-c.rl/WS(c).rl:0,mo=rp<=0||BASE(c.id)==='sg'&&c.id!=='sg2'?0:rp<.3?-((rp/.3)**2)*.5:rp<.55?-.5:rp<.8?-.5*(1-(rp-.55)/.25):0,hasMag=magMeshFor(c)&&!(rp>.3&&rp<.55);
-    if(hasMag&&!scoped){gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(0,mo*.9,mo*.05,0,mo*-.15)));draw(magMeshFor(c))}
-    const lh=rp>.05&&rp<.85&&(BASE(c.id)!=='sg'||c.id==='sg2')?Math.sin((rp-.05)/.8*Math.PI):0;if(!scoped)for(const[hx,hy,hz]of(kn?[[.0,-.03,.18]]:[[.0,-.12,.18],[-.02-lh*.02,-.05-lh*.22,-.28+lh*.2]])){gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(hx,hy,hz,0,.3)));{const om=opMesh(opOf(me));draw(om&&om.hand||M.hand)}}
-    if(WS(c).akimbo&&!kn&&!scoped)drawAkimboVM(c,gx,gy,gz,ry,rx);
-    if(flashT>0&&!kn&&!(WS(c).akimbo&&akimboSide)){gl.uniform1f(U.uEm,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(0,GUNM[c.id]&&GUNM[c.id].muzzle?GUNM[c.id].muzzle[1]:0,muzzleZ(c),R(0,6),0,.12)));draw(M.flash);gl.uniform1f(U.uEm,0)}}fxEnd()}
+    const kn=!!WEP[c.id].melee,gm=kn?modelM(.24+bx-ml*.1,-.24-by,-.5-ml*.32,.25-ml*.5,.15+ml*.4-sprint*.3,.95):modelM(gx,gy,gz,ry,rx,.75);const scoped=sightW(c).scope&&adsK>.82;
+    const rp=c.rl>0?1-c.rl/WS(c).rl:0,mo=rp<=0||BASE(c.id)==='sg'&&c.id!=='sg2'?0:rp<.3?-((rp/.3)**2)*.5:rp<.55?-.5:rp<.8?-.5*(1-(rp-.55)/.25):0,hasMag=magMeshFor(c)&&!(rp>.3&&rp<.55);
+    const lh=rp>.05&&rp<.85&&(BASE(c.id)!=='sg'||c.id==='sg2')?Math.sin((rp-.05)/.8*Math.PI):0;
+    const flashing=flashT>0&&!kn&&!(WS(c).akimbo&&akimboSide);
+    const useThree=renderThreeViewmodel(c,scoped,gm,W2/H2,mo,!!hasMag,lh,flashing);
+    if(!useThree){
+      gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,gm);
+      if(!scoped){draw(gunMeshFor(c));drawAtts(c,gm);gl.uniformMatrix4fv(U.uM,false,gm)}
+      if(hasMag&&!scoped){gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(0,mo*.9,mo*.05,0,mo*-.15)));draw(magMeshFor(c))}
+      if(!scoped)for(const[hx,hy,hz]of(kn?[[.0,-.03,.18]]:[[.0,-.12,.18],[-.02-lh*.02,-.05-lh*.22,-.28+lh*.2]])){gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(hx,hy,hz,0,.3)));{const om=opMesh(opOf(me));draw(om&&om.hand||M.hand)}}
+      if(WS(c).akimbo&&!kn&&!scoped)drawAkimboVM(c,gx,gy,gz,ry,rx);
+    }
+    if(flashing){
+      const flashAngle=R(0,6);
+      if(!useThree){gl.uniform1f(U.uEm,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(0,GUNM[c.id]&&GUNM[c.id].muzzle?GUNM[c.id].muzzle[1]:0,muzzleZ(c),flashAngle,0,.12)));draw(M.flash);gl.uniform1f(U.uEm,0)}
+    }
+  }else threeViewmodel?.hide();
+  fxEnd()}
 function muzzleWorld(left){const f=dirOf(me.yaw,me.pitch),r=[Math.cos(me.yaw),0,-Math.sin(me.yaw)],e=camE,s=(1-adsK)*(left?-1.1:1);return[e[0]+f[0]*.9+r[0]*.22*s,e[1]+f[1]*.9-.16*Math.abs(s)-.05,e[2]+f[2]*.9+r[2]*.22*s]}
 function project(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<=.05)return null;return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*OV.width,(1-((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5+.5))*OV.height]}
+/* The Kestrel viewmodel defaults on for the production aliases and is opt-in on previews. */
+let threeViewmodel = null;
+async function initThreeViewmodel() {
+  const host = location.hostname;
+  const local = host === 'localhost' || host === '127.0.0.1';
+  const live = host === 'strike-zone-delta.vercel.app' || host === 'strike-zone-git-main-corvea-os.vercel.app';
+  const preview = host.startsWith('strike-zone-') && host.endsWith('.vercel.app');
+  const preference = new URLSearchParams(location.search).get('viewmodel');
+  if (location.protocol !== 'https:' && !(local && location.protocol === 'http:')) return;
+  if (preference === 'legacy' || !(live || ((preview || local) && preference === 'three'))) return;
+
+  try {
+    const [THREE, {createViewmodelProbe}, {GLTFLoader}] = await Promise.all([
+      import('./viewmodel/three.module.min.js'),
+      import('./viewmodel/three-viewmodel-probe.mjs'),
+      import('./viewmodel/loaders/GLTFLoader.js')
+    ]);
+    const {scene: asset} = await new GLTFLoader().loadAsync('./viewmodel/szd-kestrel-v7.glb');
+    threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset});
+  } catch (error) {
+    console.warn('Three.js viewmodel unavailable', error);
+  }
+}
+
+function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, flash) {
+  if (!threeViewmodel) return false;
+  const grip = attOn(weapon, 'under') === 'grip';
+  const extendedMagazine = attOn(weapon, 'mag') === 'ext';
+  if (!grip || scoped || KC.on || weapon.id !== 'ar' ||
+      (weapon.att && Object.keys(weapon.att).some(slot =>
+        !(slot === 'under' && grip) && !(slot === 'mag' && extendedMagazine) && attOn(weapon, slot)))) {
+    threeViewmodel.hide();
+    return false;
+  }
+
+  try {
+    const legacySight = sightW(weapon);
+    return threeViewmodel.render({
+      matrix, aspect, reloadProgress, flash, extendedMagazine,
+      ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6
+    });
+  } catch (error) {
+    const failed = threeViewmodel;
+    threeViewmodel = null;
+    try { failed.dispose(); }
+    catch (disposeError) { console.warn('Three.js viewmodel cleanup failed', disposeError); }
+    console.warn('Three.js viewmodel stopped', error);
+    return false;
+  }
+}
 /* ================= Loadouts: classes, attachments, perks, equipment, sidearms ================= */
 /* ---- extra sidearms (reuse the pistol model, recoloured, with their own parts) ---- */
 Object.assign(WEP,{
@@ -3591,7 +3658,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=perf
   if(!bgW){try{bgW=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));bgW.onmessage=bgTick}catch(e){bgW={};setInterval(bgTick,50)}}});
 let perfN=0,perfS=0;function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;
   if(state==='play'&&!paused&&T>1&&T<5&&S.gfx!=='low'&&!S.gfxUser){perfN++;perfS+=raw;if(perfN>=60){if(perfS/perfN>.03){S.gfx='low';save();resize();renderMenu();msg('GRAPHICS SET TO LOW','Your computer was struggling - change it on the main menu',3,true)}perfN=-1e9}}if(!paused||(NET.on&&NET.inMatch)){update(dt/2);update(dt/2)}kcRecord();kcTick(Math.min(.1,raw));{const kc=kcBegin();lobbyPreview();try{musicTick()}catch(e){}render();if(kc)kcEndFrame()}hud();overlay();scopeOv();requestAnimationFrame(loop)}
-resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();requestAnimationFrame(loop);
+resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();initThreeViewmodel();requestAnimationFrame(loop);
 window.__sz={get st(){return state},get me(){return me},get P(){return players},step(n){for(let i=0;i<n;i++)update(1/60)},key(k,v){keys[k]=v},mouse,get COLL(){return COLL},start:startMatch,set pz(v){paused=v},fire:()=>fire(me),melee:()=>melee(me),nade:()=>throwNade(me),get nades(){return nades},get spawns(){return SPAWNS},S};
 </script>
 </body>

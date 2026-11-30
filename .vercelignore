@@ -1,7 +1,6 @@
 server
 wrangler.jsonc
-# build inputs and development tooling: only index.html is served
-src
-build.sh
 tools
 tests
+node_modules
+dist
