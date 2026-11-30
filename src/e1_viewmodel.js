@@ -15,7 +15,7 @@ async function initThreeViewmodel() {
       import('./viewmodel/three-viewmodel-probe.mjs'),
       import('./viewmodel/loaders/GLTFLoader.js')
     ]);
-    const {scene: asset} = await new GLTFLoader().loadAsync('./viewmodel/szd-kestrel-v4.glb');
+    const {scene: asset} = await new GLTFLoader().loadAsync('./viewmodel/szd-kestrel-v5.glb');
     threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset});
   } catch (error) {
     console.warn('Three.js viewmodel unavailable', error);

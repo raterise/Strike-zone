@@ -1,16 +1,16 @@
 /* The preview build serves this module alongside the pinned Three.js modules. */
 export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   const magazine = asset.getObjectByName('Magazine');
-  const supportHand = asset.getObjectByName('HandRig_L');
+  const supportWrist = asset.getObjectByName('wrist_L');
   const supportGrip = asset.getObjectByName('Grip_L');
   const sight = asset.getObjectByName('Sight');
   const muzzle = asset.getObjectByName('Muzzle');
-  if (!magazine || !supportHand || !supportGrip || !sight || !muzzle || !asset.getObjectByName('HandRig_R')) {
+  if (!magazine || !supportWrist || !supportGrip || !sight || !muzzle || !asset.getObjectByName('HandRig_R')) {
     throw new Error('Kestrel viewmodel is missing required nodes');
   }
   const magazineRest = magazine.position.clone();
   const magazineScale = magazine.scale.y;
-  const handRest = supportHand.position.clone();
+  const wristRest = supportWrist.position.clone();
   const moveToMagazine = magazineRest.clone().add(new THREE.Vector3(-0.036, -0.075, -0.015))
     .sub(supportGrip.getWorldPosition(new THREE.Vector3()));
   const magazineDrop = new THREE.Vector3(-0.025, -0.31, 0.05);
@@ -134,7 +134,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     magazine.position.copy(magazineRest).addScaledVector(magazineDrop, pull);
     magazine.rotation.x = startRotation - pull * 0.28;
     magazine.visible = t < 0.46 || t > 0.55;
-    supportHand.position.copy(handRest)
+    // Translate the wrist joint so the sleeve deforms back to the fixed elbow.
+    supportWrist.position.copy(wristRest)
       .addScaledVector(moveToMagazine, reach)
       .addScaledVector(magazineDrop, pull);
     flash.visible = pose.flash;
