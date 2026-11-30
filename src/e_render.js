@@ -90,7 +90,10 @@ function setWorld(vp,eye){gl.uniformMatrix4fv(U.uVP,false,vp);gl.uniform3fv(U.uC
 /* ---------- atmosphere: soft camera-facing particles batched into one buffer per colour ---------- */
 const pbuf=gl.createBuffer();let ASH=null,ASHF=null;
 function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=[-sy*cp,sp,-cy*cp],r=[cy,0,-sy],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
-  const put=(arr,x,y,z,s,al,ang)=>{const ca=Math.cos(ang||0)*s,sa=Math.sin(ang||0)*s,R1=[r[0]*ca+u[0]*sa,r[1]*ca+u[1]*sa,r[2]*ca+u[2]*sa],U1=[u[0]*ca-r[0]*sa,u[1]*ca-r[1]*sa,u[2]*ca-r[2]*sa];
+  const put=(arr,x,y,z,s,al,ang)=>{
+    // Every corner of a camera-facing billboard has the same view depth.
+    if((x-eye[0])*f[0]+(y-eye[1])*f[1]+(z-eye[2])*f[2]<=0)return;
+    const ca=Math.cos(ang||0)*s,sa=Math.sin(ang||0)*s,R1=[r[0]*ca+u[0]*sa,r[1]*ca+u[1]*sa,r[2]*ca+u[2]*sa],U1=[u[0]*ca-r[0]*sa,u[1]*ca-r[1]*sa,u[2]*ca-r[2]*sa];
     const v=(i,j)=>{arr.push(x+R1[0]*i+U1[0]*j,y+R1[1]*i+U1[1]*j,z+R1[2]*i+U1[2]*j,-f[0],-f[1],-f[2],(i+1)/2,(j+1)/2,al,0)};v(-1,-1);v(1,-1);v(1,1);v(-1,-1);v(1,1);v(-1,1)};
   const smoke=[],ash=[];
   for(const q of SMOKE){const dx=q.x-eye[0],dz=q.z-eye[2];if(q.h<20&&dx*dx+dz*dz>90*90)continue;for(let i=0;i<q.n;i++){const ag=(rt*q.r+i/q.n)%1,wind=ag*q.h*.35;
