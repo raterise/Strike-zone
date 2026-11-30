@@ -2283,12 +2283,14 @@ function render(){specP=null;const W2=C.width,H2=C.height;
     const lh=rp>.05&&rp<.85&&(BASE(c.id)!=='sg'||c.id==='sg2')?Math.sin((rp-.05)/.8*Math.PI):0;
     const flashing=flashT>0&&!kn&&!(WS(c).akimbo&&akimboSide);
     const useThree=renderThreeViewmodel(c,scoped,gm,W2/H2,rp,flashing);
-    if(!useThree){
+    if(!useThree||threeVmHands){
       gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,gm);
+      if(!useThree){
       if(!scoped){draw(gunMeshFor(c));drawAtts(c,gm);gl.uniformMatrix4fv(U.uM,false,gm)}
       if(hasMag&&!scoped){gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(0,mo*.9,mo*.05,0,mo*-.15)));draw(magMeshFor(c))}
+      }
       if(!scoped)for(const[hx,hy,hz]of(kn?[[.0,-.03,.18]]:[[.0,-.12,.18],[-.02-lh*.02,-.05-lh*.22,-.28+lh*.2]])){gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(hx,hy,hz,0,.3)));{const om=opMesh(opOf(me));draw(om&&om.hand||M.hand)}}
-      if(WS(c).akimbo&&!kn&&!scoped)drawAkimboVM(c,gx,gy,gz,ry,rx);
+      if(!useThree&&WS(c).akimbo&&!kn&&!scoped)drawAkimboVM(c,gx,gy,gz,ry,rx);
     }
     if(flashing){
       const flashAngle=R(0,6);
@@ -2301,6 +2303,8 @@ function project(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<=.05)
 /* Optional first-person preview renderer. The deployment build supplies these modules
    only in previews. The host check also excludes the known production aliases. */
 let threeViewmodel = null;
+/* The sidearm overlay replaces the gun and magazine only; its hands stay legacy (no sidearm hand rig exists yet). */
+let threeVmHands = false;
 async function initThreeViewmodel() {
   const host = location.hostname;
   const local = host === 'localhost' || host === '127.0.0.1';
@@ -2315,30 +2319,43 @@ async function initThreeViewmodel() {
       import('./viewmodel/three-viewmodel-probe.mjs'),
       import('./viewmodel/loaders/GLTFLoader.js')
     ]);
-    const {scene: asset} = await new GLTFLoader().loadAsync('./viewmodel/szd-kestrel-v7.glb');
-    threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset});
+    const loader = new GLTFLoader();
+    const {scene: asset} = await loader.loadAsync('./viewmodel/szd-kestrel-v7.glb');
+    // The sidearm asset is optional: if it fails to load, the legacy sidearm stays in use.
+    let sidearm = null;
+    try { sidearm = (await loader.loadAsync('./viewmodel/szd-sidearm-p9.glb')).scene; }
+    catch (error) { console.warn('Three.js sidearm unavailable', error); }
+    threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset, sidearm});
   } catch (error) {
     console.warn('Three.js viewmodel unavailable', error);
   }
 }
 
 function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, flash) {
+  threeVmHands = false;
   if (!threeViewmodel) return false;
   const grip = attOn(weapon, 'under') === 'grip';
   const extendedMagazine = attOn(weapon, 'mag') === 'ext';
-  if (!grip || scoped || KC.on || weapon.id !== 'ar' ||
-      (weapon.att && Object.keys(weapon.att).some(slot =>
-        !(slot === 'under' && grip) && !(slot === 'mag' && extendedMagazine) && attOn(weapon, slot)))) {
+  const bare = !(weapon.att && Object.keys(weapon.att).some(slot => attOn(weapon, slot)));
+  // 'ar' is the VK-12 with the default foregrip (optionally the extended magazine); 'pis' is the plain default sidearm.
+  const kind = weapon.id === 'ar' ? 'ar' : weapon.id === 'pis' ? 'pis' : null;
+  const supported = kind === 'ar'
+    ? grip && !(weapon.att && Object.keys(weapon.att).some(slot =>
+        !(slot === 'under' && grip) && !(slot === 'mag' && extendedMagazine) && attOn(weapon, slot)))
+    : kind === 'pis' && bare && threeViewmodel.hasSidearm;
+  if (!supported || scoped || KC.on) {
     threeViewmodel.hide();
     return false;
   }
 
   try {
     const legacySight = sightW(weapon);
-    return threeViewmodel.render({
-      matrix, aspect, reloadProgress, flash, extendedMagazine,
+    const drawn = threeViewmodel.render({
+      weapon: kind, matrix, aspect, reloadProgress, flash, extendedMagazine,
       ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6
     });
+    threeVmHands = drawn && kind === 'pis';
+    return drawn;
   } catch (error) {
     const failed = threeViewmodel;
     threeViewmodel = null;

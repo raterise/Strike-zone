@@ -10,6 +10,7 @@ if [ "${VERCEL_ENV:-}" = preview ]; then
   mkdir -p dist/viewmodel
   cp prototype/three-viewmodel-probe.mjs dist/viewmodel/
   cp prototype/assets/szd-kestrel-v7.glb dist/viewmodel/
+  cp prototype/assets/szd-sidearm-p9.glb dist/viewmodel/
   mkdir -p dist/viewmodel/loaders dist/viewmodel/utils
   # The static preview uses relative module paths instead of an npm-aware bundler.
   sed "s|} from 'three';|} from '../three.module.min.js';|" \

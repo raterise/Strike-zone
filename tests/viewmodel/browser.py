@@ -72,8 +72,9 @@ async def check(browser, base):
     assert hip["legacyDraws"] == ads["legacyDraws"] == 0, report
     assert ads["x"] < hip["x"], report
 
+    # The default sidearm now draws through the overlay too; the VK-12 is restored on the way back.
     await page.evaluate("swapW(me, 1); render()")
-    await page.wait_for_selector(VISIBLE, state="hidden")
+    await page.wait_for_selector(VISIBLE, state="visible")
     await page.evaluate("swapW(me, 0); render()")
     await page.wait_for_selector(VISIBLE, state="visible")
     await page.set_viewport_size({"width": 720, "height": 450})
