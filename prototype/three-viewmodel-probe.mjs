@@ -11,6 +11,18 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   const magazineRest = magazine.position.clone();
   const magazineScale = magazine.scale.y;
   const wristRest = supportWrist.position.clone();
+  const magazineGrip = [];
+  supportWrist.traverse(joint => {
+    const pose = joint.userData.magazineGripPose;
+    if (!pose) return;
+    magazineGrip.push({
+      joint,
+      restPosition: joint.position.clone(),
+      restRotation: joint.quaternion.clone(),
+      position: new THREE.Vector3().fromArray(pose.position),
+      rotation: new THREE.Quaternion().fromArray(pose.rotation)
+    });
+  });
   const moveToMagazine = magazineRest.clone().add(new THREE.Vector3(-0.036, -0.075, -0.015))
     .sub(supportGrip.getWorldPosition(new THREE.Vector3()));
   const magazineDrop = new THREE.Vector3(-0.025, -0.31, 0.05);
@@ -138,6 +150,10 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     supportWrist.position.copy(wristRest)
       .addScaledVector(moveToMagazine, reach)
       .addScaledVector(magazineDrop, pull);
+    for (const grip of magazineGrip) {
+      grip.joint.position.lerpVectors(grip.restPosition, grip.position, reach);
+      grip.joint.quaternion.slerpQuaternions(grip.restRotation, grip.rotation, reach);
+    }
     flash.visible = pose.flash;
     renderer.render(scene, camera);
     if (lost || renderer.getContext().isContextLost()) {

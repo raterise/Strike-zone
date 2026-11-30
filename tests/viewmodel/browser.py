@@ -108,7 +108,7 @@ async def check(browser, base):
     await page.evaluate("render()")
     await page.wait_for_selector(VISIBLE, state="visible")
 
-    await page.route("**/viewmodel/szd-kestrel-v5.glb", lambda route: route.abort())
+    await page.route("**/viewmodel/szd-kestrel-v6.glb", lambda route: route.abort())
     await page.goto(base + "?viewmodel=three")
     await page.click("#quickPlay")
     assert await page.evaluate("state === 'play'")

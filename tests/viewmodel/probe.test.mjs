@@ -6,7 +6,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createViewmodelProbe} from '../../prototype/three-viewmodel-probe.mjs';
 
 async function setup(t) {
-  const bytes = readFileSync(new URL('../../prototype/assets/szd-kestrel-v5.glb', import.meta.url));
+  const bytes = readFileSync(new URL('../../prototype/assets/szd-kestrel-v6.glb', import.meta.url));
   const {scene: asset} = await new GLTFLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''
   );
@@ -109,11 +109,14 @@ test('reload pairs the hand and magazine travel and returns to the grip when can
   const magazine = opts.asset.getObjectByName('Magazine');
   const hand = opts.asset.getObjectByName('wrist_L');
   const elbow = opts.asset.getObjectByName('elbow_L');
+  const thumb = opts.asset.getObjectByName('thumb_3_L');
+  const thumbRest = thumb.quaternion.clone();
   const elbowRest = elbow.position.clone();
   const magRest = magazine.position.clone();
   const handRest = hand.position.clone();
   probe.render({...pose, reloadProgress: 0.23});
   const reached = hand.position.clone();
+  assert.ok(thumb.quaternion.angleTo(thumbRest) > 0.2);
   probe.render({...pose, reloadProgress: 0.45});
   assert.ok(magazine.position.y < magRest.y - 0.25);
   assert.ok(elbow.position.distanceTo(elbowRest) < 1e-6);
@@ -125,4 +128,5 @@ test('reload pairs the hand and magazine travel and returns to the grip when can
   assert.ok(magazine.position.distanceTo(magRest) < 1e-6);
   probe.render(pose);
   assert.ok(hand.position.distanceTo(handRest) < 1e-6);
+  assert.ok(thumb.quaternion.angleTo(thumbRest) < 1e-3);
 });
