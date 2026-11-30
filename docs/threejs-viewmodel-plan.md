@@ -64,3 +64,8 @@ Game state remains authoritative in the existing engine. A narrow, read-only vie
 - How the existing code distinguishes ADS, sprint and reload for a minimal adapter.
 - Asset packaging under Vercel's static deployment and whether the existing `.vercelignore` needs adjustment.
 - Browser support and GPU budget for a second WebGL context, particularly mobile Safari.
+
+## Implementation log
+- Added `prototype/three-viewmodel-probe.mjs`: optional, isolated overlay lifecycle, transparent canvas, test primitive, DPR cap and context-loss handling. It is not imported by the shipped game.
+- Added `tests/viewmodel/probe.test.mjs`: Node built-in test runner with a mocked Three.js API and DOM. Run with `node --test tests/viewmodel/probe.test.mjs` in a checkout. **Not yet executed in this session.**
+- Next gate: select and pin the Three.js dependency, wire an explicitly opt-in preview-only harness, and run build/parity/Quick Play tests before requesting manual verification.
