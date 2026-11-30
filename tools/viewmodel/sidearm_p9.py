@@ -4,10 +4,8 @@ Three.js viewmodel preview.
 
   python3 tools/viewmodel/sidearm_p9.py prototype/assets/szd-sidearm-p9.glb
 
-A proof-of-renderer asset, not final art. Every dimension comes from the legacy model (GUNB.pis in
-src/d10_guns.js), in the same gun-local space (metres, -z forward, y up), so the legacy first-person
-hands, which stay in use for the sidearm, line up with it and the existing ADS/magazine maths applies.
-Legacy boxes take y as their base; the numbers below are already converted to y0..y1 ranges.
+Original 1911-inspired art in the legacy model's gun-local space (metres, -z forward, y up).
+The grip, sights, muzzle and magazine placement retain the prototype's alignment.
 
 Nodes the viewmodel probe needs: Sidearm (extras: weapon id and flash size), Sight (rear sight top),
 SightFront (front sight top), Muzzle, MagazineRig (identity at rest; the probe animates it) with Magazine.
@@ -18,11 +16,11 @@ import numpy as np
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 import kestrel_v7 as K
 
-# legacy palette (GG1 frame/grip, GG2 slide, GK sights and detail), as glTF material factors
 MATS = {  # key: (name, baseColor, metallic, roughness)
-    'slide': ('Sidearm slide steel', [.070, .073, .080], .55, .42),
-    'frame': ('Sidearm polymer frame', [.062, .064, .068], 0.0, .74),
-    'grip': ('Sidearm textured grip', [.052, .054, .058], 0.0, .86),
+    'slide': ('P9 blued steel slide', [.056, .066, .082], .66, .39),
+    'frame': ('P9 satin gunmetal frame', [.094, .100, .106], .56, .52),
+    'grip': ('P9 dark grip core', [.035, .031, .029], 0.0, .78),
+    'panel': ('P9 walnut grip panels', [.135, .055, .022], 0.0, .74),
     'detail': ('Sidearm sights and serrations', [.022, .022, .025], .30, .55),
     'steel': ('Sidearm trigger steel', [.36, .37, .38], .85, .30),
     'mag': ('Sidearm magazine', [.075, .077, .082], .25, .52),
@@ -38,18 +36,28 @@ MAG_TILT = -0.22                  # legacy magTilt rotation about x (radians)
 def build_parts():
     P = {k: K.Geo() for k in MATS}
     # slide: x +-.022, y 0..0.05, z -.15..+.07
-    K.cbox(P['slide'], -.022, .022, 0.0, 0.05, -.150, .070, .008)
-    # serrations on the right side (legacy: 6 grooves, .002 wide, y .012..0.042, z from +.04 stepping -.012)
-    for k in range(6):
-        z = .04 - k * .012
-        K.cbox(P['detail'], .0225, .0245, .012, .042, z - .002, z + .002, .0006)
+    K.cbox(P['slide'], -.022, .022, 0.0, 0.05, -.150, .070, .0045)
+    # Rear cocking serrations and a fine side seam read from both camera angles.
+    for x0, x1 in ((-.023, -.0219), (.0219, .023)):
+        for k in range(6):
+            z = .056 - k * .0075
+            K.cbox(P['detail'], x0, x1, .009, .041, z-.0014, z+.0014, .0002)
+        K.cbox(P['detail'], x0, x1, .002, .005, -.136, .066, .0002)
     # barrel stub at the muzzle
-    K.cbox(P['slide'], -.009, .009, .016, .034, -.162, -.150, .003)
+    K.cbox(P['steel'], -.009, .009, .016, .034, -.162, -.150, .003)
     # frame: x +-.02, y -.025..+.005, z -.14..+.06
     K.cbox(P['frame'], -.020, .020, -.025, .005, -.140, .060, .006)
     # grip: slanted prism, top (z .028..0.072 at y -.02) to bottom (z .058..0.102 at y -.15), x +-.023
     poly = [(.028, -.020), (.072, -.020), (.102, -.150), (.058, -.150)]
     K.extrude(P['grip'], poly, -.023, .023, .005)
+    panel = [(.036,-.031),(.066,-.031),(.090,-.136),(.061,-.141)]
+    for x0, x1 in ((-.026,-.022),(.022,.026)):
+        K.extrude(P['panel'], panel, x0, x1, .002)
+        for y,z in ((-.051,.058),(-.121,.075)):
+            K.cbox(P['detail'], x0-.0005, x1+.0005, y-.002,y+.002,z-.003,z+.003,.0004)
+    # Small hammer and rear tang set the sidearm's profile below the sight line.
+    K.bar(P['detail'], (.068,.008), (.093,.030), .014, -.007, .007, .002)
+    K.cbox(P['frame'], -.013,.013,-.016,.002,.066,.088,.003)
     # trigger guard: lower bar and front bar
     K.cbox(P['frame'], -.005, .005, -.072, -.064, -.070, .000, .0015)
     K.cbox(P['frame'], -.005, .005, -.072, -.022, -.075, -.065, .0015)
@@ -95,7 +103,7 @@ def main(dst):
     kids = nodes[side]['children']
 
     parts = build_parts()
-    names = {'slide': 'Slide', 'frame': 'Frame', 'grip': 'Grip', 'detail': 'Sights', 'steel': 'Trigger'}
+    names = {'slide': 'Slide', 'frame': 'Frame', 'grip': 'Grip', 'panel': 'GripPanels', 'detail': 'Sights', 'steel': 'SteelDetails'}
     for key, label in names.items():
         J['meshes'].append(mesh_for(J, BIN, parts[key], mi[key], label))
         kids.append(add({'name': label, 'mesh': len(J['meshes']) - 1}))
