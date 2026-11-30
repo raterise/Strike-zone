@@ -79,6 +79,9 @@ async def check(browser, base):
     await page.set_viewport_size({"width": 720, "height": 450})
     await page.evaluate("resize(); render()")
     assert await page.locator(VISIBLE).get_attribute("width") == "1080"
+    await page.evaluate("S.gfx = 'low'; resize(); render()")
+    assert await page.locator(VISIBLE).get_attribute("width") == "576"
+    assert await page.locator(VISIBLE).get_attribute("height") == "360"
 
     await page.evaluate("""() => new Promise(resolve => {
       const canvas = document.querySelector('#sz-three-viewmodel');

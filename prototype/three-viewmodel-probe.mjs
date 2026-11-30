@@ -10,7 +10,7 @@ export function createViewmodelProbe({THREE, worldCanvas, rifle}) {
 
   let renderer, scene, camera, model, geometry, magazine, supportHand, flash, foregrip;
   let lost = false, disposed = false, visible = false;
-  let width, height, pixelRatio;
+  let width, height;
   const materials = new Map();
 
   function show(next) {
@@ -105,15 +105,13 @@ export function createViewmodelProbe({THREE, worldCanvas, rifle}) {
   function render(pose) {
     if (disposed || lost) return false;
 
-    const w = Math.max(1, worldCanvas.clientWidth);
-    const h = Math.max(1, worldCanvas.clientHeight);
-    const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-    if (w !== width || h !== height || ratio !== pixelRatio) {
+    // Follow the world's render scale, including the lower-resolution graphics setting.
+    const w = Math.max(1, worldCanvas.width);
+    const h = Math.max(1, worldCanvas.height);
+    if (w !== width || h !== height) {
       width = w;
       height = h;
-      pixelRatio = ratio;
-      // Use physical dimensions here so a resize updates the drawing buffer once.
-      renderer.setSize(Math.floor(w * ratio), Math.floor(h * ratio), false);
+      renderer.setSize(w, h, false);
     }
     if (pose.aspect !== camera.aspect) {
       camera.aspect = pose.aspect;

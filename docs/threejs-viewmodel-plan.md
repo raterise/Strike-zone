@@ -65,7 +65,7 @@ Game state remains authoritative in the existing engine. A narrow, read-only vie
 - Vercel must expose its system environment variables so the build can see `VERCEL_ENV=preview`. Builds with any other value (including unset) package only the static game.
 - The opt-in is `?viewmodel=three` on the Strike Zone Vercel preview and on local HTTP when serving the packaged preview. Remove the parameter and reload to compare the legacy renderer.
 - The procedural rifle supports the base Assault Rifle (`ar`), including the default Assault foregrip and extended magazine. Other weapons, attachments, killcams, and streak views use the existing renderer.
-- The overlay reads the existing camera-space pose, iron-sight and muzzle anchors, reload pose, and muzzle flash state. It suppresses the legacy local gun, hands, magazine, and flash only after a successful overlay draw. The overlay uses a 1.5 DPR cap and updates its drawing buffer only when size or DPR changes.
+- The overlay reads the existing camera-space pose, iron-sight and muzzle anchors, reload pose, and muzzle flash state. It suppresses the legacy local gun, hands, magazine, and flash only after a successful overlay draw. The overlay follows the world canvas backing resolution, including the reduced render scale in Low graphics, and updates its drawing buffer only when that resolution changes.
 
 ## Local verification
 

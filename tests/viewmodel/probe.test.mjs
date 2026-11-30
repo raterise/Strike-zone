@@ -14,16 +14,15 @@ function setup(t) {
     remove: () => calls.removed++
   };
   const worldCanvas = {
-    clientWidth: 1280, clientHeight: 720,
+    width: 1920, height: 1080,
     insertAdjacentElement(where, element) {
       assert.equal(where, 'afterend');
       assert.equal(element, canvas);
     }
   };
-  const oldDoc = globalThis.document, oldWin = globalThis.window;
-  t.after(() => { globalThis.document = oldDoc; globalThis.window = oldWin; });
+  const oldDoc = globalThis.document;
+  t.after(() => { globalThis.document = oldDoc; });
   globalThis.document = {createElement: () => canvas};
-  globalThis.window = {devicePixelRatio: 2};
   class WebGLRenderer {
     setClearColor(color, alpha) { assert.equal(alpha, 0); }
     setSize(w, h) { calls.sizes.push([w, h]); }
@@ -44,7 +43,7 @@ const pose = {
   aspect: 16 / 9, magazineOffset: 0, hasMagazine: true, handOffset: 0, flash: false
 };
 
-test('renders the supplied pose and resizes only when dimensions or DPR change', t => {
+test('renders the supplied pose and resizes only when world backing dimensions change', t => {
   const {opts, canvas, calls} = setup(t);
   const probe = createViewmodelProbe(opts);
   t.after(() => probe.dispose());
@@ -54,8 +53,8 @@ test('renders the supplied pose and resizes only when dimensions or DPR change',
   assert.deepEqual(calls.scene.children.find(child => child.isGroup).matrix.elements, pose.matrix);
   assert.equal(probe.render(pose), true);
   assert.deepEqual(calls.sizes, [[1920, 1080]]);
-  opts.worldCanvas.clientWidth = 720;
-  window.devicePixelRatio = 1;
+  opts.worldCanvas.width = 720;
+  opts.worldCanvas.height = 720;
   probe.render({...pose, aspect: 1});
   assert.deepEqual(calls.sizes, [[1920, 1080], [720, 720]]);
   assert.equal(calls.aspect, 1);
