@@ -189,7 +189,8 @@ test('Breacher carries the shell in the support hand and restores the shared arm
   const probe = createViewmodelProbe({...opts, shotgun});
   t.after(() => probe.dispose());
   assert.ok(probe.hasBreacher);
-  const equipped = {...pose, weapon: 'sg', reloadRounds: 2};
+  const equipped = {...pose, weapon: 'sg', reloadRounds: 2, matrix: new THREE.Matrix4()
+    .makeScale(.75, .75, .75).setPosition(.2, -.2, -.62).elements};
   const wrist = opts.asset.getObjectByName('wrist_L');
   const elbow = opts.asset.getObjectByName('elbow_L');
   const originalElbow = elbow.position.clone();
@@ -199,6 +200,7 @@ test('Breacher carries the shell in the support hand and restores the shared arm
   assert.equal(opts.asset.getObjectByName('Rifle').visible, false);
   assert.ok(elbow.position.distanceTo(originalElbow) > .05);
   const forearm = calls.scene.getObjectByName('BreacherSupportForearm');
+  const visibleElbow = calls.scene.getObjectByName('BreacherSupportElbow');
   const originalSleeve = opts.asset.getObjectByName('Woven_sleeve_L');
   const sleeveAxis = new THREE.Vector3(0, 1, 0);
   const checkForearm = () => {
@@ -208,6 +210,11 @@ test('Breacher carries the shell in the support hand and restores the shared arm
     assert.ok(axis.dot(forearm.position.clone().sub(elbow.position).normalize()) > .999);
   };
   checkForearm();
+  assert.equal(visibleElbow.visible, true);
+  assert.ok(visibleElbow.position.distanceTo(elbow.position) < 1e-6);
+  const camera = new THREE.PerspectiveCamera(60, pose.aspect, .02, 10);
+  const projectedElbow = elbow.position.clone().applyMatrix4(new THREE.Matrix4().fromArray(equipped.matrix)).project(camera);
+  assert.ok(projectedElbow.y > -1 && projectedElbow.y < -.55);
   const handSpace = () => shell.position.clone().sub(wrist.position).applyQuaternion(wrist.quaternion.clone().invert());
   probe.render({...equipped, reloadProgress: .25});
   assert.ok(shell.visible);
@@ -230,5 +237,6 @@ test('Breacher carries the shell in the support hand and restores the shared arm
   assert.ok(opts.asset.getObjectByName('Rifle').visible);
   assert.ok(elbow.position.distanceTo(originalElbow) < 1e-6);
   assert.equal(forearm.visible, false);
+  assert.equal(visibleElbow.visible, false);
   assert.equal(originalSleeve.visible, true);
 });
