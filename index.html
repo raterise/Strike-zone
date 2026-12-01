@@ -1467,12 +1467,33 @@ const cleanName=n=>String(n==null?'':n).replace(/[^\w \-]/g,'').slice(0,16)||'Pl
    every player sends their own movement and reports their own hits (favour the shooter). */
 const SERVER_URL='https://strike-zone-server.lachiejrobertson3.workers.dev';
 const NET={ping:0,on:false,ws:null,id:null,host:false,hostId:null,code:'',peers:{},lobby:{mode:'tdm',diff:'normal',fill:8,map:'ashfall'},sendT:0,botT:0,gT:0,shots:[],last:null,inMatch:false};
-const netEnabled=()=>!!(window.SZ_SERVER||SERVER_URL);
+/* Which relay this page talks to.
+   - window.SZ_SERVER (set before the game loads) always wins: local tests and tools.
+   - ?relay=<url> picks a relay on any page that is not production (manual preview testing).
+   - Production pages use SERVER_URL.
+   - Vercel previews of a branch use that branch's Cloudflare Worker Preview of the relay, so preview
+     rooms never mix with production rooms. A preview URL that does not name a branch gets no relay.
+   - Anything else (local file, localhost, other hosts) keeps the production relay, as before. */
+const PROD_HOSTS=['strike-zone-delta.vercel.app'],VERCEL_BRANCH=/^strike-zone-git-([a-z0-9-]+)-corvea-os\.vercel\.app$/;
+function relayInfo(){const h=location.hostname,bm=h.match(VERCEL_BRANCH),prod=PROD_HOSTS.includes(h)||!!(bm&&bm[1]==='main');
+  if(window.SZ_SERVER)return{url:window.SZ_SERVER,kind:'custom'};
+  let q=null;try{q=new URLSearchParams(location.search).get('relay')}catch(e){}
+  if(q&&!prod&&/^(https|wss):\/\/[a-z0-9.-]+\/?$|^(http|ws):\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(q))return{url:q,kind:'custom'};
+  if(bm&&!prod)return{url:SERVER_URL.replace('://','://'+bm[1]+'-'),kind:'preview',branch:bm[1]};
+  if(/\.vercel\.app$/.test(h)&&!prod)return{url:null,kind:'preview'};
+  return{url:SERVER_URL,kind:'production'}}
+const netEnabled=()=>!!relayInfo().url;
 function netSend(o){if(NET.ws&&NET.ws.readyState===1)try{NET.ws.send(JSON.stringify(o))}catch(e){}}
 const byNid=id=>players.find(p=>p.nid===id);
 const r2=v=>Math.round(v*100)/100,r1=v=>Math.round(v*10)/10;
 function roomCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
-function netConnect(code){netLeave(true);const base=(window.SZ_SERVER||SERVER_URL).replace(/^http/,'ws').replace(/\/$/,'');NET.code=code.toUpperCase();
+/* non-production relays are checked first: if a preview relay is down we say so instead of falling back to production */
+function netConnect(code){const R=relayInfo();if(!R.url){NET.creating=false;onMsg('Online play is not available on this preview link.');return}
+  if(R.kind==='production')return netOpen(code,R.url);onMsg('Checking the test server…');
+  const ctl=typeof AbortController!=='undefined'?new AbortController():null,tm=setTimeout(()=>ctl&&ctl.abort(),5000);
+  fetch(R.url.replace(/^ws/,'http').replace(/\/$/,'')+'/health',{cache:'no-store',signal:ctl?ctl.signal:undefined}).then(r=>{clearTimeout(tm);if(!r.ok)throw 0;onMsg('');netOpen(code,R.url)})
+    .catch(()=>{clearTimeout(tm);NET.creating=false;onMsg('The test server for this preview is not available. Production rooms are not used from previews.')})}
+function netOpen(code,url){netLeave(true);const base=url.replace(/^http/,'ws').replace(/\/$/,'');NET.code=code.toUpperCase();
   const ws=new WebSocket(`${base}/room/${NET.code}?name=${encodeURIComponent(S.name||'Player')}`);NET.ws=ws;NET.on=true;NET.peers={};NET.inMatch=false;
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(er){return}netRecv(m)};
   ws.onclose=()=>{if(NET.ws!==ws)return;const was=NET.on;NET.on=false;NET.ws=null;if(was){if(state==='play')msg('DISCONNECTED','Lost connection to the room',3);lobbyMsg('Disconnected from the room.');renderLobby()}};
@@ -2259,13 +2280,23 @@ function render(){specP=null;const W2=C.width,H2=C.height;
     const rp=c.rl>0?1-c.rl/WS(c).rl:0,mo=rp<=0||BASE(c.id)==='sg'&&c.id!=='sg2'?0:rp<.3?-((rp/.3)**2)*.5:rp<.55?-.5:rp<.8?-.5*(1-(rp-.55)/.25):0,hasMag=magMeshFor(c)&&!(rp>.3&&rp<.55);
     const lh=rp>.05&&rp<.85&&(BASE(c.id)!=='sg'||c.id==='sg2')?Math.sin((rp-.05)/.8*Math.PI):0;
     const flashing=flashT>0&&!kn&&!(WS(c).akimbo&&akimboSide);
-    const useThree=renderThreeViewmodel(c,scoped,gm,W2/H2,mo,!!hasMag,lh,flashing);
-    if(!useThree){
+    const useThree=renderThreeViewmodel(c,scoped,gm,W2/H2,rp,flashing);
+    if(!useThree||threeVmHands){
       gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,gm);
+      if(!useThree){
       if(!scoped){draw(gunMeshFor(c));drawAtts(c,gm);gl.uniformMatrix4fv(U.uM,false,gm)}
       if(hasMag&&!scoped){gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(0,mo*.9,mo*.05,0,mo*-.15)));draw(magMeshFor(c))}
-      if(!scoped)for(const[hx,hy,hz]of(kn?[[.0,-.03,.18]]:[[.0,-.12,.18],[-.02-lh*.02,-.05-lh*.22,-.28+lh*.2]])){gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(hx,hy,hz,0,.3)));{const om=opMesh(opOf(me));draw(om&&om.hand||M.hand)}}
-      if(WS(c).akimbo&&!kn&&!scoped)drawAkimboVM(c,gx,gy,gz,ry,rx);
+      }
+      if(!scoped){
+        const hands=[[0,kn?-.03:-.12,.18]];
+        if(!kn&&(!SIDEARMS.includes(c.id)||WS(c).akimbo))hands.push([-.02-lh*.02,-.05-lh*.22,-.28+lh*.2]);
+        const om=opMesh(opOf(me));
+        for(const [hx,hy,hz] of hands){
+          gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(hx,hy,hz,0,.3)));
+          draw(om&&om.hand||M.hand);
+        }
+      }
+      if(!useThree&&WS(c).akimbo&&!kn&&!scoped)drawAkimboVM(c,gx,gy,gz,ry,rx);
     }
     if(flashing){
       const flashAngle=R(0,6);
@@ -2275,16 +2306,19 @@ function render(){specP=null;const W2=C.width,H2=C.height;
   fxEnd()}
 function muzzleWorld(left){const f=dirOf(me.yaw,me.pitch),r=[Math.cos(me.yaw),0,-Math.sin(me.yaw)],e=camE,s=(1-adsK)*(left?-1.1:1);return[e[0]+f[0]*.9+r[0]*.22*s,e[1]+f[1]*.9-.16*Math.abs(s)-.05,e[2]+f[2]*.9+r[2]*.22*s]}
 function project(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<=.05)return null;return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*OV.width,(1-((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5+.5))*OV.height]}
-/* The Kestrel viewmodel defaults on for the production aliases and is opt-in on previews. */
+/* Kestrel defaults on for the live game. The P9 and Hornet are opt-in preview models. */
 let threeViewmodel = null;
+/* The sidearm and Hornet overlays replace the gun and magazine only; their hands stay legacy (no hand rig exists for them yet). */
+let threeVmHands = false;
 async function initThreeViewmodel() {
   const host = location.hostname;
   const local = host === 'localhost' || host === '127.0.0.1';
-  const live = host === 'strike-zone-delta.vercel.app' || host === 'strike-zone-git-main-corvea-os.vercel.app';
+  const live = PROD_HOSTS.includes(host) || host === 'strike-zone-git-main-corvea-os.vercel.app';
   const preview = host.startsWith('strike-zone-') && host.endsWith('.vercel.app');
   const preference = new URLSearchParams(location.search).get('viewmodel');
+  const testWeapons = !live && (preview || local) && preference === 'three';
   if (location.protocol !== 'https:' && !(local && location.protocol === 'http:')) return;
-  if (preference === 'legacy' || !(live || ((preview || local) && preference === 'three'))) return;
+  if (preference === 'legacy' || !(live || testWeapons)) return;
 
   try {
     const [THREE, {createViewmodelProbe}, {GLTFLoader}] = await Promise.all([
@@ -2292,30 +2326,54 @@ async function initThreeViewmodel() {
       import('./viewmodel/three-viewmodel-probe.mjs'),
       import('./viewmodel/loaders/GLTFLoader.js')
     ]);
-    const {scene: asset} = await new GLTFLoader().loadAsync('./viewmodel/szd-kestrel-v7.glb');
-    threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset});
+    const loader = new GLTFLoader();
+    const {scene: asset} = await loader.loadAsync('./viewmodel/szd-kestrel-v7.glb');
+    let sidearm = null, smg = null;
+    if (testWeapons) {
+      const loadOptional = async (filename, name) => {
+        try { return (await loader.loadAsync('./viewmodel/' + filename)).scene; }
+        catch (error) { console.warn('Three.js ' + name + ' unavailable', error); return null; }
+      };
+      [sidearm, smg] = await Promise.all([
+        loadOptional('szd-sidearm-p9.glb', 'sidearm'),
+        loadOptional('szd-hornet-smg.glb', 'Hornet')
+      ]);
+    }
+    threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset, sidearm, smg});
   } catch (error) {
     console.warn('Three.js viewmodel unavailable', error);
   }
 }
 
 function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, flash) {
+  threeVmHands = false;
   if (!threeViewmodel) return false;
   const grip = attOn(weapon, 'under') === 'grip';
   const extendedMagazine = attOn(weapon, 'mag') === 'ext';
-  if (!grip || scoped || KC.on || weapon.id !== 'ar' ||
-      (weapon.att && Object.keys(weapon.att).some(slot =>
-        !(slot === 'under' && grip) && !(slot === 'mag' && extendedMagazine) && attOn(weapon, slot)))) {
+  const bare = !(weapon.att && Object.keys(weapon.att).some(slot => attOn(weapon, slot)));
+  // 'ar' is the VK-12 with the default foregrip (optionally the extended magazine); 'pis' is the plain default
+  // sidearm; 'smg' is the Hornet, bare or with a magazine-slot attachment (extended, or fast, which looks standard).
+  // Every other attachment draws legacy-only meshes, so those configurations stay on the legacy path.
+  const kind = weapon.id === 'ar' ? 'ar' : weapon.id === 'pis' ? 'pis' : weapon.id === 'smg' ? 'smg' : null;
+  const magOnly = !(weapon.att && Object.keys(weapon.att).some(slot => slot !== 'mag' && attOn(weapon, slot)));
+  const supported = kind === 'ar'
+    ? grip && !(weapon.att && Object.keys(weapon.att).some(slot =>
+        !(slot === 'under' && grip) && !(slot === 'mag' && extendedMagazine) && attOn(weapon, slot)))
+    : kind === 'pis' ? bare && threeViewmodel.hasSidearm
+      : kind === 'smg' && magOnly && !WS(weapon).akimbo && threeViewmodel.hasHornet;
+  if (!supported || scoped || KC.on) {
     threeViewmodel.hide();
     return false;
   }
 
   try {
     const legacySight = sightW(weapon);
-    return threeViewmodel.render({
-      matrix, aspect, reloadProgress, flash, extendedMagazine,
+    const drawn = threeViewmodel.render({
+      weapon: kind, matrix, aspect, reloadProgress, flash, extendedMagazine,
       ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6
     });
+    threeVmHands = drawn && kind !== 'ar';
+    return drawn;
   } catch (error) {
     const failed = threeViewmodel;
     threeViewmodel = null;
@@ -3643,6 +3701,7 @@ $('lbStart').onclick=()=>hostStart();$('lbLeave').onclick=()=>{netLeave();$('lob
 $('lbCopy').onclick=()=>{const v=$('lbLink').value;try{navigator.clipboard.writeText(v);$('lbCopy').textContent='Copied!';setTimeout(()=>$('lbCopy').textContent='Copy invite link',1500)}catch(e){$('lbLink').select()}};
 $('nmIn').value=S.name||'';{const m=location.hash.match(/room=([A-Za-z0-9]{4,8})/);if(m){$('codeIn').value=m[1].toUpperCase();$('onM').hidden=false;if(S.name&&netEnabled())setTimeout(()=>netConnect(m[1]),50);else onMsg('Type your name and press Join to enter room '+m[1].toUpperCase()+'.')}}
 if(!netEnabled())$('online').classList.add('off');
+{const R=relayInfo();if(R.kind!=='production')onMsg(R.url?'Test server: '+R.url.replace(/^\w+:\/\//,'').replace(/\/$/,''):'Online play is not available on this preview link.')}
 $('toMenu').onclick=$('quit').onclick=()=>{if(NET.on)netLeave();state='menu';goStep(0);$('lobby').hidden=true;paused=false;$('pause').hidden=true;$('over').hidden=true;$('hud').hidden=true;$('menu').hidden=false;try{document.exitPointerLock()}catch(e){}};
 $('resume').onclick=()=>{paused=false;$('pause').hidden=true;lockMouse();updLockUI()};
 /* ================= Loop ================= */

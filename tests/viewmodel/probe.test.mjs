@@ -133,3 +133,43 @@ test('reload pairs the hand and magazine travel and returns to the grip when can
   assert.ok(hand.position.distanceTo(handRest) < 1e-6);
   assert.ok(thumb.quaternion.angleTo(thumbRest) < 1e-3);
 });
+
+test('sidearm asset: required anchors, weapon id, and a light triangle budget', async () => {
+  const bytes = readFileSync(new URL('../../prototype/assets/szd-sidearm-p9.glb', import.meta.url));
+  const {scene} = await new GLTFLoader().parseAsync(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''
+  );
+  for (const name of ['Sidearm', 'Sight', 'SightFront', 'Muzzle', 'MagazineRig', 'Magazine']) {
+    assert.ok(scene.getObjectByName(name), `missing node ${name}`);
+  }
+  assert.equal(scene.userData.weapon, 'pis');
+  let triangles = 0;
+  scene.traverse(o => { if (o.isMesh) triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+  assert.ok(triangles > 0 && triangles < 2000, `triangles ${triangles}`);
+  assert.ok(bytes.length < 150 * 1024, `size ${bytes.length}`);
+});
+
+test('preview packaging copies the sidearm asset', () => {
+  assert.match(readFileSync(new URL('../../deploy.sh', import.meta.url), 'utf8'), /szd-sidearm-p9\.glb dist\/viewmodel\//);
+});
+
+test('Hornet asset: required anchors, weapon id, magazine extras, and a light budget', async () => {
+  const bytes = readFileSync(new URL('../../prototype/assets/szd-hornet-smg.glb', import.meta.url));
+  const {scene} = await new GLTFLoader().parseAsync(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''
+  );
+  for (const name of ['Hornet', 'Sight', 'SightFront', 'Muzzle', 'MagazineRig', 'Magazine', 'MagazineBody']) {
+    assert.ok(scene.getObjectByName(name), `missing node ${name}`);
+  }
+  assert.equal(scene.userData.weapon, 'smg');
+  assert.deepEqual(scene.userData.magazine, [0.24, 0.36]);
+  assert.ok(scene.getObjectByName('Sight').position.y > scene.getObjectByName('Muzzle').position.y);
+  let triangles = 0;
+  scene.traverse(o => { if (o.isMesh) triangles += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+  assert.ok(triangles > 0 && triangles < 3000, `triangles ${triangles}`);
+  assert.ok(bytes.length < 250 * 1024, `size ${bytes.length}`);
+});
+
+test('preview packaging copies the Hornet asset', () => {
+  assert.match(readFileSync(new URL('../../deploy.sh', import.meta.url), 'utf8'), /szd-hornet-smg\.glb dist\/viewmodel\//);
+});

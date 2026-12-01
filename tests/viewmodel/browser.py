@@ -73,7 +73,7 @@ async def check(browser, base):
     assert ads["x"] < hip["x"], report
 
     await page.evaluate("swapW(me, 1); render()")
-    await page.wait_for_selector(VISIBLE, state="hidden")
+    await page.wait_for_selector(VISIBLE, state="visible")
     await page.evaluate("swapW(me, 0); render()")
     await page.wait_for_selector(VISIBLE, state="visible")
     await page.set_viewport_size({"width": 720, "height": 450})
@@ -126,11 +126,15 @@ async def check(browser, base):
             else:
                 await route.abort()
         await page.route(f"https://{host}/**", serve_release)
+        requests.clear()
         await page.goto(url)
         await page.wait_for_selector(VISIBLE, state="attached")
         await page.click("#quickPlay")
         await page.evaluate("render()")
         assert await page.locator(VISIBLE).is_visible()
+        assert not any("szd-sidearm-p9.glb" in requested or "szd-hornet-smg.glb" in requested for requested in requests)
+        await page.evaluate("swapW(me, 1); render()")
+        assert not await page.locator(VISIBLE).is_visible()
         requests.clear()
         await page.goto(url + "?viewmodel=legacy")
         await page.wait_for_selector("#quickPlay")
@@ -142,7 +146,7 @@ async def check(browser, base):
 
 async def main():
     if not (DIST / "viewmodel/three.module.min.js").is_file():
-        raise SystemExit("Run VERCEL_ENV=production sh deploy.sh first.")
+        raise SystemExit("Run VERCEL_ENV=preview sh deploy.sh first.")
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(QuietHandler, directory=DIST)) as server:
         Thread(target=server.serve_forever, daemon=True).start()
         try:

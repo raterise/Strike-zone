@@ -1,5 +1,32 @@
 /* The preview build serves this module alongside the pinned Three.js modules. */
-export function createViewmodelProbe({THREE, worldCanvas, asset}) {
+/* The optional gun-space assets (sidearm 'pis', Hornet 'smg') share the overlay, canvas and lights with the rifle.
+   Each is validated on its own: a missing or malformed asset only turns that weapon's Three.js path off. */
+function prepareGun(THREE, root, weapon, rootName) {
+  const nodes = {};
+  for (const name of [rootName, 'Sight', 'SightFront', 'Muzzle', 'MagazineRig', 'Magazine']) {
+    nodes[name] = root.getObjectByName(name);
+    if (!nodes[name]) throw new Error(`${weapon} viewmodel is missing ${name}`);
+  }
+  if (root.userData.weapon !== weapon) throw new Error(`Viewmodel asset is not authored for weapon ${weapon}`);
+  const flash = Array.isArray(root.userData.flash) && root.userData.flash.length === 3
+    ? root.userData.flash : [0.034, 0.034, 0.056];
+  // Fraction of the flash length that sits beyond the muzzle (the default puts it entirely in front).
+  const flashLead = typeof root.userData.flashLead === 'number' ? root.userData.flashLead : 0.5;
+  // A short barrel can end behind the support fist; such a flash draws over the hands, as the legacy glow does.
+  const flashOverHands = root.userData.flashOverHands === true;
+  // Optional [standard, extended] magazine lengths: the extended magazine stretches the body and moves the base plate.
+  const lengths = Array.isArray(root.userData.magazine) && root.userData.magazine.length === 2
+    ? root.userData.magazine : null;
+  return {
+    weapon, root, rig: nodes.MagazineRig, magazine: nodes.Magazine, flashSize: flash, flashLead, flashOverHands, lengths,
+    magazineBody: nodes.Magazine.getObjectByName('MagazineBody'),
+    magazinePlate: nodes.Magazine.getObjectByName('MagazinePlate'),
+    sightY: nodes.Sight.getWorldPosition(new THREE.Vector3()).y,
+    muzzle: nodes.Muzzle.getWorldPosition(new THREE.Vector3())
+  };
+}
+
+export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg}) {
   const magazine = asset.getObjectByName('Magazine');
   const supportWrist = asset.getObjectByName('wrist_L');
   const supportGrip = asset.getObjectByName('Grip_L');
@@ -33,6 +60,16 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   const startRotation = magazine.rotation.x;
   const sightY = sight.getWorldPosition(new THREE.Vector3()).y;
   const muzzlePosition = muzzle.getWorldPosition(new THREE.Vector3());
+  let side = null, hornet = null;
+  if (sidearm) {
+    try { side = prepareGun(THREE, sidearm, 'pis', 'Sidearm'); }
+    catch (error) { console.warn('Three.js sidearm unavailable', error); }
+  }
+  if (smg) {
+    try { hornet = prepareGun(THREE, smg, 'smg', 'Hornet'); }
+    catch (error) { console.warn('Three.js Hornet unavailable', error); }
+  }
+  const guns = [side, hornet].filter(Boolean);
   const canvas = document.createElement('canvas');
   canvas.id = 'sz-three-viewmodel';
   canvas.setAttribute('aria-hidden', 'true');
@@ -41,19 +78,21 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     pointerEvents: 'none', zIndex: '1', display: 'none'
   });
 
-  let renderer, scene, camera, model, flash;
+  let renderer, scene, camera, model, flash, rightHandOccluder, leftHandOccluder;
   let lost = false, disposed = false, visible = false;
   let width, height;
   const geometries = new Set();
   const materials = new Set();
   const skeletons = new Set();
-  asset.traverse(object => {
-    if (object.geometry) geometries.add(object.geometry);
-    if (object.material) {
-      for (const material of [].concat(object.material)) materials.add(material);
-    }
-    if (object.skeleton) skeletons.add(object.skeleton);
-  });
+  for (const root of [asset, ...guns.map(gun => gun.root)]) {
+    root.traverse(object => {
+      if (object.geometry) geometries.add(object.geometry);
+      if (object.material) {
+        for (const material of [].concat(object.material)) materials.add(material);
+      }
+      if (object.skeleton) skeletons.add(object.skeleton);
+    });
+  }
 
   function show(next) {
     if (next === visible) return;
@@ -95,6 +134,10 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     model.matrixAutoUpdate = false;
     scene.add(model);
     model.add(asset);
+    for (const gun of guns) {
+      gun.root.visible = false;
+      model.add(gun.root);
+    }
     scene.add(new THREE.HemisphereLight(0xffeed9, 0x647383, 2));
     const light = new THREE.DirectionalLight(0xffeed9, 2.2);
     light.position.set(-1, 2, 1);
@@ -111,6 +154,48 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     flash.rotation.z = Math.PI / 4;
     model.add(flash);
 
+    for (const gun of guns) {
+      const [fw, fh, fd] = gun.flashSize;
+      gun.flash = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, fd), new THREE.MeshBasicMaterial({color: 0xffc058}));
+      geometries.add(gun.flash.geometry);
+      materials.add(gun.flash.material);
+      gun.flash.position.copy(gun.muzzle);
+      gun.flash.position.z -= fd * gun.flashLead;
+      gun.flash.rotation.z = Math.PI / 4;
+      gun.flash.visible = false;
+      if (gun.flashOverHands) {
+        gun.flash.material.depthTest = false;
+        gun.flash.renderOrder = 10;
+      }
+      model.add(gun.flash);
+    }
+
+    if (guns.length) {
+      // Mirror the legacy hands' depth so they show through the overlay: right (grip) hand and left (support) hand.
+      const handBoxes = [[0, -.045, -.13, .09, .09, .1], [0, -.035, -.17, .095, .03, .03], [0, -.04, -.04, .08, .08, .06],
+        [0, -.06, .01, .125, .12, .04], [0, -.06, .03, .12, .12, .2]];
+      const occluderMaterial = new THREE.MeshBasicMaterial({colorWrite: false});
+      materials.add(occluderMaterial);
+      const makeHandOccluder = () => {
+        const group = new THREE.Group();
+        for (const [x, y, z, sx, sy, sz] of handBoxes) {
+          const geometry = new THREE.BoxGeometry(sx, sy, sz);
+          geometries.add(geometry);
+          const mesh = new THREE.Mesh(geometry, occluderMaterial);
+          mesh.position.set(x, y + sy / 2, z);
+          mesh.renderOrder = -1;
+          group.add(mesh);
+        }
+        group.rotation.x = .3;
+        group.visible = false;
+        model.add(group);
+        return group;
+      };
+      rightHandOccluder = makeHandOccluder();
+      rightHandOccluder.position.set(0, -.12, .18);
+      leftHandOccluder = makeHandOccluder();
+    }
+
     canvas.addEventListener('webglcontextlost', onLost);
     canvas.addEventListener('webglcontextrestored', onRestored);
     worldCanvas.insertAdjacentElement('afterend', canvas);
@@ -121,6 +206,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
 
   function render(pose) {
     if (disposed || lost) return false;
+    const gun = pose.weapon === 'pis' ? side : pose.weapon === 'smg' ? hornet : null;
+    if ((pose.weapon === 'pis' || pose.weapon === 'smg') && !gun) return false;
 
     // Follow the world's render scale, including the lower-resolution graphics setting.
     const w = Math.max(1, worldCanvas.width);
@@ -136,29 +223,67 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     }
 
     model.matrix.fromArray(pose.matrix);
-    // Use the authored sight height and 0.56-unit eye distance at the game's 0.75 scale.
-    model.matrix.elements[13] += 0.75 * (pose.legacySightY - sightY) * pose.ads;
-    model.matrix.elements[14] += (-0.42 - pose.legacyAimZ) * pose.ads;
-    model.matrixWorldNeedsUpdate = true;
-    // The game owns reload timing and ammo. Drive only the visible hand and magazine here.
-    const t = pose.reloadProgress;
-    const reach = THREE.MathUtils.smoothstep(t, 0, 0.23)
-      * (1 - THREE.MathUtils.smoothstep(t, 0.81, 1));
-    const pull = THREE.MathUtils.smoothstep(t, 0.23, 0.45)
-      * (1 - THREE.MathUtils.smoothstep(t, 0.56, 0.81));
-    magazine.scale.y = magazineScale * (pose.extendedMagazine ? 1 : 0.76);
-    magazine.position.copy(magazineRest).addScaledVector(magazineDrop, pull);
-    magazine.rotation.x = startRotation - pull * 0.28;
-    magazine.visible = t < 0.46 || t > 0.55;
-    // Translate the wrist joint so the sleeve deforms back to the fixed elbow.
-    supportWrist.position.copy(wristRest)
-      .addScaledVector(moveToMagazine, reach)
-      .addScaledVector(magazineDrop, pull);
-    for (const grip of magazineGrip) {
-      grip.joint.position.lerpVectors(grip.restPosition, grip.position, reach);
-      grip.joint.quaternion.slerpQuaternions(grip.restRotation, grip.rotation, reach);
+    // One weapon at a time: the other model and its flash are not drawn.
+    asset.visible = !gun;
+    for (const other of guns) {
+      other.root.visible = other === gun;
+      other.flash.visible = false;
     }
-    flash.visible = pose.flash;
+    flash.visible = false;
+    if (rightHandOccluder) rightHandOccluder.visible = !!gun;
+    if (leftHandOccluder) leftHandOccluder.visible = pose.weapon === 'smg';
+
+    if (gun) {
+      // The gun-space assets are authored in the legacy gun space, so only the authored sight height needs matching.
+      model.matrix.elements[13] += 0.75 * (pose.legacySightY - gun.sightY) * pose.ads;
+      model.matrixWorldNeedsUpdate = true;
+      // Same magazine drop and visibility window as the legacy sidearm; the game still owns the timing.
+      const t = pose.reloadProgress;
+      const drop = t <= 0 ? 0
+        : t < 0.3 ? -((t / 0.3) ** 2) * 0.5
+          : t < 0.55 ? -0.5
+            : t < 0.8 ? -0.5 * (1 - (t - 0.55) / 0.25) : 0;
+      gun.rig.position.set(0, drop * 0.9, drop * 0.05);
+      gun.rig.rotation.x = drop * -0.15;
+      gun.magazine.visible = !(t > 0.3 && t < 0.55);
+      if (gun.lengths && gun.magazineBody) {
+        const [standard, extended] = gun.lengths;
+        const stretch = pose.extendedMagazine ? extended / standard : 1;
+        gun.magazineBody.scale.y = stretch;
+        if (gun.magazinePlate) gun.magazinePlate.position.y = -(stretch - 1) * standard;
+      }
+      gun.flash.visible = pose.flash;
+      // Same hand poses as the legacy draw: a fixed grip hand and, for two-handed guns, a support hand that
+      // reaches for the magazine during the reload.
+      if (pose.weapon === 'smg') {
+        const lh = t > 0.05 && t < 0.85 ? Math.sin((t - 0.05) / 0.8 * Math.PI) : 0;
+        leftHandOccluder.position.set(-.02 - lh * .02, -.05 - lh * .22, -.28 + lh * .2);
+      }
+    } else {
+      // Use the authored sight height and 0.56-unit eye distance at the game's 0.75 scale.
+      model.matrix.elements[13] += 0.75 * (pose.legacySightY - sightY) * pose.ads;
+      model.matrix.elements[14] += (-0.42 - pose.legacyAimZ) * pose.ads;
+      model.matrixWorldNeedsUpdate = true;
+      // The game owns reload timing and ammo. Drive only the visible hand and magazine here.
+      const t = pose.reloadProgress;
+      const reach = THREE.MathUtils.smoothstep(t, 0, 0.23)
+        * (1 - THREE.MathUtils.smoothstep(t, 0.81, 1));
+      const pull = THREE.MathUtils.smoothstep(t, 0.23, 0.45)
+        * (1 - THREE.MathUtils.smoothstep(t, 0.56, 0.81));
+      magazine.scale.y = magazineScale * (pose.extendedMagazine ? 1 : 0.76);
+      magazine.position.copy(magazineRest).addScaledVector(magazineDrop, pull);
+      magazine.rotation.x = startRotation - pull * 0.28;
+      magazine.visible = t < 0.46 || t > 0.55;
+      // Translate the wrist joint so the sleeve deforms back to the fixed elbow.
+      supportWrist.position.copy(wristRest)
+        .addScaledVector(moveToMagazine, reach)
+        .addScaledVector(magazineDrop, pull);
+      for (const grip of magazineGrip) {
+        grip.joint.position.lerpVectors(grip.restPosition, grip.position, reach);
+        grip.joint.quaternion.slerpQuaternions(grip.restRotation, grip.rotation, reach);
+      }
+      flash.visible = pose.flash;
+    }
     renderer.render(scene, camera);
     if (lost || renderer.getContext().isContextLost()) {
       show(false);
@@ -168,5 +293,5 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     return true;
   }
 
-  return {render, hide: () => show(false), dispose};
+  return {render, hide: () => show(false), dispose, hasSidearm: !!side, hasHornet: !!hornet};
 }
