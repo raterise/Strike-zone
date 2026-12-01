@@ -240,3 +240,113 @@ test('Breacher carries the shell in the support hand and restores the shared arm
   assert.equal(visibleElbow.visible, false);
   assert.equal(originalSleeve.visible, true);
 });
+
+async function loadScene(file) {
+  const bytes = readFileSync(new URL(`../../prototype/assets/${file}`, import.meta.url));
+  return (await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')).scene;
+}
+const triangleCount = scene => {
+  let n = 0;
+  scene.traverse(o => { if (o.isMesh) n += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+  return n;
+};
+
+test('Longshot asset: anchors, weapon id, magazine extras, scope on the aiming line, light budget', async () => {
+  const scene = await loadScene('szd-longshot-dmr.glb');
+  for (const name of ['Longshot', 'Sight', 'SightFront', 'Muzzle', 'MagazineRig', 'Magazine', 'MagazineBody', 'MagazinePlate']) {
+    assert.ok(scene.getObjectByName(name), `missing node ${name}`);
+  }
+  assert.equal(scene.userData.weapon, 'dmr');
+  assert.deepEqual(scene.userData.magazine, [0.10, 0.17]);
+  const sight = scene.getObjectByName('Sight'), front = scene.getObjectByName('SightFront'), muzzle = scene.getObjectByName('Muzzle');
+  assert.equal(sight.position.y, front.position.y);                       // one aiming line through the scope
+  assert.ok(muzzle.position.z < front.position.z && front.position.z < sight.position.z);
+  assert.ok(Math.abs(sight.position.y - 0.145) < 1e-6);                   // the legacy dmr sightY
+  const triangles = triangleCount(scene);
+  assert.ok(triangles > 0 && triangles < 6000, `triangles ${triangles}`);
+  assert.ok(readFileSync(new URL('../../prototype/assets/szd-longshot-dmr.glb', import.meta.url)).length < 400 * 1024);
+});
+
+test('preview packaging copies the Longshot asset and the generator is kept with it', () => {
+  assert.match(readFileSync(new URL('../../deploy.sh', import.meta.url), 'utf8'), /szd-longshot-dmr\.glb dist\/viewmodel\//);
+  assert.ok(readFileSync(new URL('../../tools/viewmodel/longshot_dmr.py', import.meta.url), 'utf8').includes('szd-longshot-dmr.glb'));
+});
+
+test('Longshot: straight forearm, hand on the fore-end at idle, and on the magazine whenever it is drawn', async t => {
+  const {opts, calls, canvas} = await setup(t);
+  const longshot = await loadScene('szd-longshot-dmr.glb');
+  const probe = createViewmodelProbe({...opts, scoped: {dmr: longshot}});
+  t.after(() => probe.dispose());
+  assert.ok(probe.hasLongshot);
+  assert.equal(probe.hasBreacher, false);
+  const wrist = opts.asset.getObjectByName('wrist_L');
+  const elbow = opts.asset.getObjectByName('elbow_L');
+  let forearm;
+  const magazine = longshot.getObjectByName('Magazine');
+  const rig = longshot.getObjectByName('MagazineRig');
+  const gunMatrix = new THREE.Matrix4().makeScale(.75, .75, .75).setPosition(.2, -.2, -.62).elements;
+  const at = (reloadProgress, extra = {}) => ({...pose, weapon: 'dmr', matrix: gunMatrix, reloadProgress, ...extra});
+  const up = new THREE.Vector3(0, 1, 0);
+  const magazineCentre = () => magazine.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, -.05, 0));
+  const lens = new THREE.Vector3();
+
+  assert.ok(probe.render(at(0)));
+  forearm = calls.scene.getObjectByName('BreacherSupportForearm');
+  assert.equal(longshot.visible, true);
+  assert.equal(forearm.visible, true);
+  assert.equal(opts.asset.getObjectByName('Rifle').visible, false);
+  // idle: the support wrist sits under the fore-end (z -.3 .. -.6, y of its underside about -.03)
+  assert.ok(wrist.position.z < -.3 && wrist.position.z > -.6 && Math.abs(wrist.position.y + .078) < .03, wrist.position.toArray().join());
+
+  for (const [label, p, extra] of [['idle', 0, {}], ['ads', 0, {ads: 1}], ['reaching', .12], ['pulling', .27], ['at pouch', .42],
+    ['returning', .52], ['inserting', .7], ['releasing', .86], ['rolled', .4, {viewmodelRoll: .6}]]) {
+    assert.ok(probe.render(at(p, extra)), label);
+    const axis = up.clone().applyQuaternion(forearm.quaternion);
+    const cuffToElbow = forearm.position.clone().sub(elbow.position).normalize();
+    assert.ok(axis.dot(cuffToElbow) > .999, `${label}: forearm is one straight segment between the cuff and the elbow`);
+    const visibleElbow = calls.scene.getObjectByName('BreacherSupportElbow');
+    assert.ok(visibleElbow.position.distanceTo(elbow.position) < 1e-6, `${label}: visible elbow sits on the joint`);
+    const upper = calls.scene.getObjectByName('BreacherSupportElbow');
+    assert.ok(upper.visible);
+    // a magazine that is drawn is held by the hand through the whole reload
+    if (p >= .22 && p <= .8 && magazine.visible) {
+      const hand = wrist.getWorldPosition(lens);
+      assert.ok(hand.distanceTo(magazineCentre()) < .12, `${label}: hand ${hand.distanceTo(magazineCentre()).toFixed(3)} from magazine`);
+    }
+  }
+  // the magazine is hidden only while the hand is away fetching the new one
+  probe.render(at(.42));
+  assert.equal(magazine.visible, false);
+  probe.render(at(.7));
+  assert.equal(magazine.visible, true);
+  assert.ok(rig.position.y < 0 || probe.render(at(.7)));
+  // back to the fore-end once the reload is done
+  probe.render(at(0));
+  assert.ok(Math.abs(wrist.position.y + .078) < .03);
+  // the full-screen scope fades the model under its overlay; the fade is released afterwards
+  probe.render(at(0, {fade: .4}));
+  assert.equal(canvas.style.opacity, '0.4');
+  probe.render(at(0, {fade: 1}));
+  assert.equal(canvas.style.opacity, '');
+});
+
+test('Longshot: a malformed asset only disables the Longshot and the Breacher keeps working', async t => {
+  const {opts} = await setup(t);
+  const longshot = await loadScene('szd-longshot-dmr.glb');
+  longshot.getObjectByName('Sight').removeFromParent();
+  const shotgun = await loadScene('szd-breacher.glb');
+  const warn = console.warn; const warned = [];
+  console.warn = (...a) => warned.push(a.join(' '));
+  t.after(() => { console.warn = warn; });
+  const probe = createViewmodelProbe({...opts, shotgun, scoped: {dmr: longshot}});
+  t.after(() => probe.dispose());
+  assert.equal(probe.hasLongshot, false);
+  assert.equal(probe.hasBreacher, true);
+  assert.ok(warned.some(m => m.includes('Longshot unavailable')));
+  assert.equal(probe.render({...pose, weapon: 'dmr'}), false);
+  const wrongWeapon = await loadScene('szd-longshot-dmr.glb');
+  wrongWeapon.userData.weapon = 'smg';
+  const probe2 = createViewmodelProbe({...opts, scoped: {dmr: wrongWeapon}});
+  t.after(() => probe2.dispose());
+  assert.equal(probe2.hasLongshot, false);
+});

@@ -22,6 +22,7 @@ function prepareGun(THREE, root, weapon, rootName) {
     weapon, root, rig: nodes.MagazineRig, magazine: nodes.Magazine, flashSize: flash, flashLead, flashOverHands, lengths,
     magazineBody: nodes.Magazine?.getObjectByName('MagazineBody'),
     magazinePlate: nodes.Magazine?.getObjectByName('MagazinePlate'),
+    magazineRest: nodes.Magazine?.position.clone(),
     shell: nodes.ShellRig,
     port: nodes.LoadPort?.getWorldPosition(new THREE.Vector3()),
     sightY: nodes.Sight.getWorldPosition(new THREE.Vector3()).y,
@@ -29,7 +30,7 @@ function prepareGun(THREE, root, weapon, rootName) {
   };
 }
 
-export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, shotgun}) {
+export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, shotgun, scoped = {}}) {
   const magazine = asset.getObjectByName('Magazine');
   const supportWrist = asset.getObjectByName('wrist_L');
   const supportGrip = asset.getObjectByName('Grip_L');
@@ -72,7 +73,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   const breacherReloadElbow = new THREE.Vector3(-.36, -.36, .25);
   const breacherShoulder = new THREE.Vector3(-.50, -.36, .37);
   const shoulderCenter = new THREE.Vector3();
-  const breacherArms = [
+  const armRigs = [
     {elbow: supportElbow, wrist: supportWrist, fit: new THREE.Vector3(-.34, -.128, .015)},
     {elbow: gripElbow, wrist: gripWrist, fit: new THREE.Vector3(.22, -.32, .50)}
   ].map(arm => ({
@@ -104,10 +105,13 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   const sightY = sight.getWorldPosition(new THREE.Vector3()).y;
   const muzzlePosition = muzzle.getWorldPosition(new THREE.Vector3());
   const optional = new Map();
-  for (const [source, id, name] of [[sidearm, 'pis', 'Sidearm'], [smg, 'smg', 'Hornet'], [shotgun, 'sg', 'Breacher']]) {
+  // Scoped rifles share the Breacher's straight-forearm arm rig; the scope hides them like the legacy gun.
+  const SCOPED = new Set(['dmr']);
+  for (const [source, id, name] of [[sidearm, 'pis', 'Sidearm'], [smg, 'smg', 'Hornet'], [shotgun, 'sg', 'Breacher'],
+    [scoped.dmr, 'dmr', 'Longshot']]) {
     if (!source) continue;
     try {
-      if (id === 'sg' && (!supportSleeve?.isSkinnedMesh || !supportCuff?.isSkinnedMesh)) {
+      if ((id === 'sg' || SCOPED.has(id)) && (!supportSleeve?.isSkinnedMesh || !supportCuff?.isSkinnedMesh)) {
         throw new Error('Missing support sleeve or cuff');
       }
       optional.set(id, prepareGun(THREE, source, id, name));
@@ -124,7 +128,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   });
 
   let renderer, scene, camera, model, flash, rightHandOccluder;
-  let breacherForearm, breacherSleeve, breacherElbow, breacherUpperArm;
+  let armForearm, armSleeve, armElbow, armUpperArm;
   let lost = false, disposed = false, visible = false;
   let width, height;
   const geometries = new Set();
@@ -184,7 +188,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       gun.root.visible = false;
       model.add(gun.root);
     }
-    if (optional.has('sg')) {
+    if (optional.has('sg') || [...SCOPED].some(id => optional.has(id))) {
       // Keep the cuff and sleeve on the same straight segment while the glove rotates at the wrist.
       const sleeveMaterial = supportSleeve.material.clone();
       sleeveMaterial.vertexColors = false;
@@ -204,18 +208,18 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       geometries.add(cuffGeometry);
       geometries.add(elbowGeometry);
       geometries.add(upperArmGeometry);
-      breacherForearm = new THREE.Group();
-      breacherForearm.name = 'BreacherSupportForearm';
-      breacherForearm.visible = false;
-      breacherSleeve = new THREE.Mesh(sleeveGeometry, sleeveMaterial);
-      breacherElbow = new THREE.Mesh(elbowGeometry, sleeveMaterial);
-      breacherElbow.name = 'BreacherSupportElbow';
-      breacherElbow.visible = false;
-      breacherUpperArm = new THREE.Mesh(upperArmGeometry, sleeveMaterial);
-      breacherUpperArm.visible = false;
+      armForearm = new THREE.Group();
+      armForearm.name = 'BreacherSupportForearm';
+      armForearm.visible = false;
+      armSleeve = new THREE.Mesh(sleeveGeometry, sleeveMaterial);
+      armElbow = new THREE.Mesh(elbowGeometry, sleeveMaterial);
+      armElbow.name = 'BreacherSupportElbow';
+      armElbow.visible = false;
+      armUpperArm = new THREE.Mesh(upperArmGeometry, sleeveMaterial);
+      armUpperArm.visible = false;
       const cuff = new THREE.Mesh(cuffGeometry, cuffMaterial);
-      breacherForearm.add(breacherSleeve, cuff);
-      model.add(breacherForearm, breacherElbow, breacherUpperArm);
+      armForearm.add(armSleeve, cuff);
+      model.add(armForearm, armElbow, armUpperArm);
     }
     scene.add(new THREE.HemisphereLight(0xffeed9, 0x647383, 2));
     const light = new THREE.DirectionalLight(0xffeed9, 2.2);
@@ -323,13 +327,19 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       gun.shell.quaternion.copy(supportWrist.quaternion).multiply(shellTurn);
     }
 
-    // Blend the support elbow down as the hand reaches for shells, then bring it back into the idle view.
+    fitArms(pose, 0);
+  }
+
+  // Straight forearm between the cuff and elbow, then elbow and upper arm up to a fixed shoulder.
+  // `drop` (0-1) lowers the support elbow toward the reload pose as the hand leaves the handguard.
+  function fitArms(pose, drop, supportFit) {
+    const smooth = THREE.MathUtils.smoothstep;
     const roll = pose.viewmodelRoll || 0;
-    for (const {elbow, wrist, fit, restAxis, restRotation} of breacherArms) {
-      elbow.position.copy(fit);
+    for (const {elbow, wrist, fit, restAxis, restRotation} of armRigs) {
+      elbow.position.copy(elbow === supportElbow && supportFit ? supportFit : fit);
       if (elbow === supportElbow) {
         elbow.position.y -= .09 * pose.ads;
-        elbow.position.lerp(breacherReloadElbow, smooth(Math.abs(roll), 0, .90));
+        elbow.position.lerp(breacherReloadElbow, Math.max(smooth(Math.abs(roll), 0, .90), drop));
       }
       elbow.position.applyAxisAngle(forwardAxis, -roll);
       armDirection.subVectors(elbow.position, wrist.position).normalize();
@@ -338,16 +348,55 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     cuffCenter.copy(cuffOffset).applyQuaternion(supportWrist.quaternion).add(supportWrist.position);
     armDirection.subVectors(cuffCenter, supportElbow.position);
     const length = armDirection.length();
-    breacherForearm.position.copy(cuffCenter);
-    breacherForearm.quaternion.setFromUnitVectors(upAxis, armDirection.normalize());
-    breacherSleeve.position.y = -(length + .035) / 2;
-    breacherSleeve.scale.y = length - .035;
-    breacherElbow.position.copy(supportElbow.position);
+    armForearm.position.copy(cuffCenter);
+    armForearm.quaternion.setFromUnitVectors(upAxis, armDirection.normalize());
+    armSleeve.position.y = -(length + .035) / 2;
+    armSleeve.scale.y = length - .035;
+    armElbow.position.copy(supportElbow.position);
     shoulderCenter.copy(breacherShoulder).applyAxisAngle(forwardAxis, -roll);
     armDirection.subVectors(supportElbow.position, shoulderCenter);
-    breacherUpperArm.position.lerpVectors(supportElbow.position, shoulderCenter, .5);
-    breacherUpperArm.scale.y = armDirection.length();
-    breacherUpperArm.quaternion.setFromUnitVectors(upAxis, armDirection.normalize());
+    armUpperArm.position.lerpVectors(supportElbow.position, shoulderCenter, .5);
+    armUpperArm.scale.y = armDirection.length();
+    armUpperArm.quaternion.setFromUnitVectors(upAxis, armDirection.normalize());
+  }
+
+  // Longshot: the support hand rests on the fore-end, then follows the magazine through the reload.
+  // The hand is on the magazine whenever the magazine is drawn; while the old one is hidden it fetches the new one.
+  const longshotSupport = new THREE.Vector3(-.018, -.078, -.43);
+  const longshotSupportTurn = new THREE.Quaternion().setFromAxisAngle(forwardAxis, 1.2).multiply(supportRotation);
+  const longshotGrasp = new THREE.Vector3(-.052, -.052, -.012);  // wrist offset from the magazine centre
+  const longshotPouch = new THREE.Vector3(-.20, -.46, .02);
+  const longshotElbow = new THREE.Vector3(-.27, -.075, -.05);
+  const longshotWrist = new THREE.Vector3();
+  const longshotMag = new THREE.Vector3();
+  function poseLongshot(gun, pose, drop) {
+    const smooth = THREE.MathUtils.smoothstep;
+    const t = pose.reloadProgress;
+    gripWrist.position.copy(gripRest).addScaledVector(upAxis, -.019);
+    gripWrist.position.x -= .010;
+    gripWrist.position.z += .008;
+    gripWrist.quaternion.copy(breacherGripTurn);
+    supportWrist.position.copy(longshotSupport);
+    supportWrist.quaternion.copy(longshotSupportTurn);
+    let grasp = 0, away = 0;
+    if (t > 0) {
+      const [standard] = gun.lengths || [.1];
+      longshotMag.copy(gun.magazineRest).add(gun.rig.position);
+      longshotMag.y -= standard / 2;
+      longshotWrist.copy(longshotMag).add(longshotGrasp);
+      const take = smooth(t, .03, .22) * (1 - smooth(t, .8, .93));
+      // Away to the pouch while the old magazine is hidden, back to the rig as the new one appears.
+      away = smooth(t, .3, .4) * (1 - smooth(t, .48, .55));
+      grasp = take;
+      supportWrist.position.lerp(longshotWrist, take);
+      supportWrist.position.lerp(longshotPouch, away);
+      supportWrist.quaternion.slerp(supportRotation, Math.max(take, away));
+    }
+    for (const finger of magazineGrip) {
+      finger.joint.position.lerpVectors(finger.restPosition, finger.position, grasp);
+      finger.joint.quaternion.slerpQuaternions(finger.restRotation, finger.rotation, grasp);
+    }
+    fitArms(pose, Math.max(grasp * .35, away), longshotElbow);
   }
 
   function render(pose) {
@@ -368,21 +417,22 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       camera.updateProjectionMatrix();
     }
 
+    canvas.style.opacity = pose.fade >= 0 && pose.fade < 1 ? String(pose.fade) : '';
     model.matrix.fromArray(pose.matrix);
     // One weapon at a time: the other model and its flash are not drawn.
-    const breacherActive = pose.weapon === 'sg';
+    const breacherActive = pose.weapon === 'sg' || SCOPED.has(pose.weapon);
     asset.visible = !gun || pose.weapon === 'smg' || breacherActive;
     rifle.visible = !gun;
-    if (breacherForearm) {
+    if (armForearm) {
       supportSleeve.visible = !breacherActive;
       supportCuff.visible = !breacherActive;
-      breacherForearm.visible = breacherActive;
-      breacherElbow.visible = breacherActive;
-      breacherUpperArm.visible = breacherActive;
+      armForearm.visible = breacherActive;
+      armElbow.visible = breacherActive;
+      armUpperArm.visible = breacherActive;
     }
     if (asset.visible && !breacherActive) {
       gripWrist.quaternion.copy(gripRotation);
-      for (const {elbow, restPosition, restRotation} of breacherArms) {
+      for (const {elbow, restPosition, restRotation} of armRigs) {
         elbow.position.copy(restPosition);
         elbow.quaternion.copy(restRotation);
       }
@@ -417,6 +467,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
         }
       } else poseBreacher(gun, pose);
       gun.flash.visible = pose.flash;
+      if (SCOPED.has(pose.weapon)) poseLongshot(gun, pose, drop);
       if (pose.weapon === 'smg') {
         const reach = THREE.MathUtils.smoothstep(t, .05, .3)
           * (1 - THREE.MathUtils.smoothstep(t, .59, .88));
@@ -469,6 +520,6 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
 
   return {
     render, hide: () => show(false), dispose,
-    hasSidearm: optional.has('pis'), hasHornet: optional.has('smg'), hasBreacher: optional.has('sg')
+    hasSidearm: optional.has('pis'), hasHornet: optional.has('smg'), hasBreacher: optional.has('sg'), hasLongshot: optional.has('dmr')
   };
 }
