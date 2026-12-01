@@ -62,17 +62,41 @@ async def main():
     await pg.evaluate("swapW(me,1)"); p = await frame('adsK=0')
     await pg.evaluate("me.w[0]=mkWepL('ar',{under:'grip',mag:'ext'},[]);swapW(me,0)"); a2 = await frame('adsK=0')
     rec('flag on: VK-12 draws once via Three', a1['w']=='ar' and a1['over']==a1['frames'] and a1['gunAfter']==0 and a1['gunLegacy']==0 and a1['handAfter']==0, a1)
-    rec('flag on: Hornet draws once via Three; legacy gun+mag suppressed; both legacy hands kept', h['w']=='smg' and h['over']==h['frames'] and h['gunAfter']==0 and h['magAfter']==0 and h['gunLegacy']==0 and h['handAfter']==2*h['frames'], h)
+    rec('flag on: Hornet draws once via Three with no legacy gun, magazine or hands', h['w']=='smg' and h['over']==h['frames'] and h['gunAfter']==0 and h['magAfter']==0 and h['gunLegacy']==0 and h['handAfter']==0, h)
     rec('flag on: P9 draws once via Three with its single right hand', p['w']=='pis' and p['over']==p['frames'] and p['gunAfter']==0 and p['magAfter']==0 and p['gunLegacy']==0 and p['handAfter']==p['frames'], p)
     rec('flag on: back to VK-12 draws once via Three', a2['w']=='ar' and a2['over']==a2['frames'] and a2['gunAfter']==0 and a2['gunLegacy']==0 and a2['handAfter']==0, a2)
     # hip, ADS, flash, reload on the Hornet
     await equip(pg, 'smg')
     ads = await frame('adsK=1')
-    rec('Hornet ADS: drawn by Three, no legacy gun, both hands', ads['over']==ads['frames'] and ads['gunAfter']==0 and ads['gunLegacy']==0 and ads['handAfter']==2*ads['frames'], ads)
+    rec('Hornet ADS: drawn by Three without legacy gun or hands', ads['over']==ads['frames'] and ads['gunAfter']==0 and ads['gunLegacy']==0 and ads['handAfter']==0, ads)
+    rec('Hornet irons display without the default white dot', await pg.evaluate("$('c0').style.opacity==='0'"))
+    movement = await pg.evaluate("""() => {
+        const original = threeViewmodel.render;
+        const positions = [];
+        threeViewmodel.render = function(pose) {
+            const m = pose.matrix;
+            const sightY = .116;
+            const yAdjust = .75 * (pose.legacySightY - sightY);
+            const screenY = z => (m[5]*sightY + m[9]*z + m[13] + yAdjust)
+                / -(m[6]*sightY + m[10]*z + m[14]);
+            positions.push([screenY(.14), screenY(-.389)]);
+            return original.call(this, pose);
+        };
+        try {
+            recoil = 0; render();
+            recoil = .04; render();
+            return positions[1].map((value, index) => value - positions[0][index]);
+        } finally {
+            recoil = 0;
+            threeViewmodel.render = original;
+        }
+    }""")
+    rec('Hornet ADS recoil moves rear and front sights up together',
+        min(movement) > .01 and max(movement) < min(movement) * 1.5, movement)
     fl = await frame('adsK=0;flashT=1;')
     rec('Hornet flash frame: drawn by Three, legacy gun not drawn', fl['over']==fl['frames'] and fl['gunAfter']==0 and fl['gunLegacy']==0, fl)
     rl = await frame('adsK=0;curW(me).mag=10;curW(me).rl=WS(curW(me)).rl*0.5')
-    rec('Hornet mid-reload: Three draws, legacy mag not drawn, both hands', rl['over']==rl['frames'] and rl['magAfter']==0 and rl['gunAfter']==0 and rl['handAfter']==2*rl['frames'], rl)
+    rec('Hornet mid-reload: Three draws without legacy magazine, gun or hands', rl['over']==rl['frames'] and rl['magAfter']==0 and rl['gunAfter']==0 and rl['handAfter']==0, rl)
     # attachments: magazine-slot attachments stay on Three; every other attachment keeps the legacy Hornet
     for att, three in (({'mag': 'ext'}, True), ({'mag': 'fast'}, True), ({'laser': 'tac'}, False), ({'stock': 'light'}, False),
                        ({'optic': 'reflex'}, False), ({'muzzle': 'supp'}, False), ({'under': 'grip'}, False), ({'laser': 'tac', 'stock': 'light', 'mag': 'fast'}, False)):

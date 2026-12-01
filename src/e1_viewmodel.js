@@ -1,7 +1,6 @@
 /* Kestrel defaults on for the live game. The P9 and Hornet are opt-in preview models. */
 let threeViewmodel = null;
-/* The sidearm and Hornet overlays replace the gun and magazine only; their hands stay legacy (no hand rig exists for them yet). */
-let threeVmHands = false;
+let threeVmWeapon = null;
 async function initThreeViewmodel() {
   const host = location.hostname;
   const local = host === 'localhost' || host === '127.0.0.1';
@@ -38,7 +37,7 @@ async function initThreeViewmodel() {
 }
 
 function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, flash) {
-  threeVmHands = false;
+  threeVmWeapon = null;
   if (!threeViewmodel) return false;
   const grip = attOn(weapon, 'under') === 'grip';
   const extendedMagazine = attOn(weapon, 'mag') === 'ext';
@@ -64,7 +63,7 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
       weapon: kind, matrix, aspect, reloadProgress, flash, extendedMagazine,
       ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6
     });
-    threeVmHands = drawn && kind !== 'ar';
+    if (drawn) threeVmWeapon = kind;
     return drawn;
   } catch (error) {
     const failed = threeViewmodel;

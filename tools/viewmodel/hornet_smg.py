@@ -9,7 +9,7 @@ game's gun-local coordinates and preserves its gameplay, muzzle and magazine set
 Nodes the viewmodel probe needs: Hornet (scene extras: weapon id, flash size, magazine lengths),
 Sight (rear sight: the aperture centre), SightFront (front post tip), Muzzle, and
 MagazineRig (identity at rest; the probe animates it) > Magazine > MagazineBody, MagazinePlate.
-No gloves or arms are included; the legacy hands are kept.
+The overlay poses the shared glove rigs against this model.
 """
 import sys
 import numpy as np
@@ -22,7 +22,6 @@ MATS = {  # key: (name, baseColor, metallic, roughness)
     'poly': ('Hornet polymer furniture', [.020, .021, .024], 0.0, .78),
     'detail': ('Hornet exterior details', [.018, .018, .020], .30, .55),
     'iron': ('Hornet iron sights', [.025, .025, .028], .60, .45),
-    'dot': ('Hornet front sight dot', [.43, .42, .36], 0.0, .40),
     'steel': ('Hornet steel', [.22, .23, .25], .85, .30),
     'mag': ('Hornet magazine', [.032, .033, .038], .30, .50),
     'plate': ('Hornet magazine base plate', [.025, .025, .028], .20, .60),
@@ -118,16 +117,16 @@ def build_parts():
     beam(P['poly'], (0,-.074,-.069),(0,-.127,-.067),.012)
     beam(P['poly'], (0,-.083,.045),(0,-.125,.029),.012)
     beam(P['steel'], (0,-.08,-.007),(0,-.113,-.024),.008)
-    # Round rear aperture and hooded front post share the original ADS height.
+    # Open rear sight frames the hood and plain front blade from the player camera.
     z=SIGHT_Z
-    box(P['iron'],0,.074,z,.049,.019,.051,.003)
-    cyl(P['iron'],(0,.089,z),(0,.108,z),.020,16)
-    sight_ring(P['iron'],SIGHT_Y,z,.016,.007,.014)
+    box(P['iron'],0,.074,z,.061,.012,.046,.003)
+    cyl(P['iron'],(0,.083,z),(0,.097,z),.026,20)
+    for side in (-1,1):
+        box(P['iron'],side*.016,.093,z,.015,.022,.022,.004)
     zf=FRONT[2]
     box(P['iron'],0,.050,zf,.026,.048,.025,.003)
-    sight_ring(P['iron'],SIGHT_Y,zf,.022,.017,.015)
+    sight_ring(P['iron'],SIGHT_Y,zf,.025,.020,.015)
     box(P['iron'],0,.095,zf,.0048,SIGHT_Y-.095,.005,.001)
-    box(P['dot'],0,SIGHT_Y-.0035,zf+.003,.0035,.0035,.001,.0003)
     return P
 
 
@@ -163,7 +162,6 @@ def main(dst):
     for key, (name, col, met, rough) in MATS.items():
         mi[key] = len(J['materials'])
         J['materials'].append({'name': name, 'pbrMetallicRoughness': {'baseColorFactor': col + [1.0], 'metallicFactor': met, 'roughnessFactor': rough}})
-        if key == 'dot': J['materials'][-1]['emissiveFactor'] = [.20, .19, .14]
     J['scenes'][0]['extras'] = {'weapon': 'smg', 'legacyModel': 'GUNB.smg', 'flash': [0.062, 0.062, 0.13], 'flashLead': 0.25, 'flashOverHands': True,
                                 'magazine': [MAG_LEN, MAG_LEN_EXT],
                                 'provenance': 'original, built by tools/viewmodel/hornet_smg.py'}
@@ -176,7 +174,7 @@ def main(dst):
     nodes[root]['children'].append(gun)
     kids = nodes[gun]['children']
     parts = build_parts()
-    names = {'body': 'Receiver', 'poly': 'Furniture', 'detail': 'Vents', 'iron': 'IronSights', 'dot': 'SightDot', 'steel': 'SteelParts'}
+    names = {'body': 'Receiver', 'poly': 'Furniture', 'detail': 'Vents', 'iron': 'IronSights', 'steel': 'SteelParts'}
     for key, label in names.items():
         J['meshes'].append(S.mesh_for(J, BIN, parts[key], mi[key], label))
         kids.append(add({'name': label, 'mesh': len(J['meshes']) - 1}))

@@ -32,12 +32,20 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg}) 
   const supportGrip = asset.getObjectByName('Grip_L');
   const sight = asset.getObjectByName('Sight');
   const muzzle = asset.getObjectByName('Muzzle');
-  if (!magazine || !supportWrist || !supportGrip || !sight || !muzzle || !asset.getObjectByName('HandRig_R')) {
+  const rifle = asset.getObjectByName('Rifle');
+  const gripWrist = asset.getObjectByName('wrist_R');
+  if (!magazine || !supportWrist || !supportGrip || !sight || !muzzle || !rifle || !gripWrist) {
     throw new Error('Kestrel viewmodel is missing required nodes');
   }
   const magazineRest = magazine.position.clone();
   const magazineScale = magazine.scale.y;
   const wristRest = supportWrist.position.clone();
+  const supportRotation = supportWrist.quaternion.clone();
+  const gripRest = gripWrist.position.clone();
+  const hornetSupport = new THREE.Vector3(-.026, -.094, -.342);
+  const hornetSupportTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 1.05)
+    .multiply(supportRotation);
+  const hornetMagazine = new THREE.Vector3(-.052, -.23, -.17);
   const magazineGrip = [];
   supportWrist.traverse(joint => {
     const pose = joint.userData.magazineGripPose;
@@ -78,7 +86,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg}) 
     pointerEvents: 'none', zIndex: '1', display: 'none'
   });
 
-  let renderer, scene, camera, model, flash, rightHandOccluder, leftHandOccluder;
+  let renderer, scene, camera, model, flash, rightHandOccluder;
   let lost = false, disposed = false, visible = false;
   let width, height;
   const geometries = new Set();
@@ -170,8 +178,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg}) 
       model.add(gun.flash);
     }
 
-    if (guns.length) {
-      // Mirror the legacy hands' depth so they show through the overlay: right (grip) hand and left (support) hand.
+    if (side) {
+      // Match the remaining legacy sidearm hand's depth.
       const handBoxes = [[0, -.045, -.13, .09, .09, .1], [0, -.035, -.17, .095, .03, .03], [0, -.04, -.04, .08, .08, .06],
         [0, -.06, .01, .125, .12, .04], [0, -.06, .03, .12, .12, .2]];
       const occluderMaterial = new THREE.MeshBasicMaterial({colorWrite: false});
@@ -193,7 +201,6 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg}) 
       };
       rightHandOccluder = makeHandOccluder();
       rightHandOccluder.position.set(0, -.12, .18);
-      leftHandOccluder = makeHandOccluder();
     }
 
     canvas.addEventListener('webglcontextlost', onLost);
@@ -224,14 +231,14 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg}) 
 
     model.matrix.fromArray(pose.matrix);
     // One weapon at a time: the other model and its flash are not drawn.
-    asset.visible = !gun;
+    asset.visible = !gun || gun === hornet;
+    rifle.visible = !gun;
     for (const other of guns) {
       other.root.visible = other === gun;
       other.flash.visible = false;
     }
     flash.visible = false;
-    if (rightHandOccluder) rightHandOccluder.visible = !!gun;
-    if (leftHandOccluder) leftHandOccluder.visible = pose.weapon === 'smg';
+    if (rightHandOccluder) rightHandOccluder.visible = pose.weapon === 'pis';
 
     if (gun) {
       // The gun-space assets are authored in the legacy gun space, so only the authored sight height needs matching.
@@ -253,11 +260,19 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg}) 
         if (gun.magazinePlate) gun.magazinePlate.position.y = -(stretch - 1) * standard;
       }
       gun.flash.visible = pose.flash;
-      // Same hand poses as the legacy draw: a fixed grip hand and, for two-handed guns, a support hand that
-      // reaches for the magazine during the reload.
-      if (pose.weapon === 'smg') {
-        const lh = t > 0.05 && t < 0.85 ? Math.sin((t - 0.05) / 0.8 * Math.PI) : 0;
-        leftHandOccluder.position.set(-.02 - lh * .02, -.05 - lh * .22, -.28 + lh * .2);
+      if (gun === hornet) {
+        const reach = THREE.MathUtils.smoothstep(t, .05, .3)
+          * (1 - THREE.MathUtils.smoothstep(t, .59, .88));
+        gripWrist.position.copy(gripRest);
+        gripWrist.position.x += .012;
+        gripWrist.position.z -= .016;
+        supportWrist.position.lerpVectors(hornetSupport, hornetMagazine, reach);
+        supportWrist.position.y += drop * .3 * reach;
+        supportWrist.quaternion.slerpQuaternions(hornetSupportTurn, supportRotation, reach);
+        for (const hand of magazineGrip) {
+          hand.joint.position.lerpVectors(hand.restPosition, hand.position, reach);
+          hand.joint.quaternion.slerpQuaternions(hand.restRotation, hand.rotation, reach);
+        }
       }
     } else {
       // Use the authored sight height and 0.56-unit eye distance at the game's 0.75 scale.
@@ -275,6 +290,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg}) 
       magazine.rotation.x = startRotation - pull * 0.28;
       magazine.visible = t < 0.46 || t > 0.55;
       // Translate the wrist joint so the sleeve deforms back to the fixed elbow.
+      gripWrist.position.copy(gripRest);
+      supportWrist.quaternion.copy(supportRotation);
       supportWrist.position.copy(wristRest)
         .addScaledVector(moveToMagazine, reach)
         .addScaledVector(magazineDrop, pull);
