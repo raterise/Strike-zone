@@ -209,6 +209,7 @@ function mapPreviews(){const cur=MAPID;for(const id of Object.keys(MAPS)){genMap
     g.strokeStyle='rgba(255,176,46,.6)';g.lineWidth=2;if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.stroke()}else g.strokeRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);mapImgs[id]=c.toDataURL()}
   genMap(cur||S.map||'ashfall')}
 function nextBtn(fn){const b=document.createElement('button');b.className='nextb';b.textContent=menuStep===1?'DEPLOY ›':'NEXT ›';b.onclick=e=>{e.stopPropagation();fn()};return b}
+function graphicsChips(){chips('gfx',[['high','High detail'],['medium','Medium'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()})}
 const STEP_EL=['step1','step0'];function goStep(n){n=Math.min(n,1);menuStep=n;if($('ltabs'))$('menu').classList.toggle('cmp',lobTab!=='play');for(let i=0;i<3;i++)$('step'+i).hidden=('step'+i)!==STEP_EL[n]||(typeof lobTab!=='undefined'&&lobTab!=='play');$('mBack').hidden=n===0;
   document.querySelectorAll('#crumbs span').forEach(sp=>{const k=+sp.dataset.s;sp.className=k===n?'on':k<n?'done':''});
   $('mHint').textContent=['Pick a map, then press NEXT','Pick a mode, then DEPLOY · you choose your class once the match loads'][n];renderMenu()}
@@ -220,7 +221,7 @@ function renderMenu(){
   {classesInit();const cls=S.loCls==='ks'?'ks':'cl';$('mTabs').innerHTML=loTabsHtml(cls);$('mTabs').onclick=e=>{const b=e.target.closest('[data-cls]');if(!b)return;S.loCls=b.dataset.cls;renderMenu()};
    $('loCards').className='cards '+(cls==='ks'?'c3':'c4 clg');$('loCards').innerHTML=cls==='ks'?streakCards('mc',(S.streaks||DEF_STREAKS)):classGrid(S.cls,'mc');
    document.querySelectorAll('#loCards .mc').forEach(c=>{c.onclick=e=>{if(e.target.closest('.cled')){wSel=c.dataset.cl;lobbyTab('weapons');return}if(c.dataset.sk){toggleStreak(c.dataset.sk);renderMenu();return}S.cls=c.dataset.cl;save();renderMenu()};if(c.dataset.cl===S.cls)c.appendChild(nextBtn(()=>startMatch()))})}
-  chips('diff',[['easy','Easy'],['normal','Normal'],['hard','Hard'],['mixed','Mixed']],'diff');chips('bcount',[[3,'3'],[5,'5'],[7,'7'],[9,'9']],'bots');chips('gfx',[['high','High detail'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()});
+  chips('diff',[['easy','Easy'],['normal','Normal'],['hard','Hard'],['mixed','Mixed']],'diff');chips('bcount',[[3,'3'],[5,'5'],[7,'7'],[9,'9']],'bots');graphicsChips();
   $('sens').value=S.sens;$('sensV').textContent=S.sens;$('fov').value=S.fov;$('fovV').textContent=S.fov+'°'}
 $('mBack').onclick=()=>goStep(Math.max(0,menuStep-1));document.querySelectorAll('#crumbs span').forEach(sp=>sp.onclick=()=>{if(+sp.dataset.s<=menuStep)goStep(+sp.dataset.s)});
 const ACTIONS=[['fwd','Move forward'],['back','Move back'],['left','Move left'],['right','Move right'],['jump','Jump'],['sprint','Sprint'],['crouch','Crouch / slide'],['reload','Reload'],['melee','Quick melee'],['nade','Grenade'],['ads','Toggle aim'],['act','Plant / defuse'],['w1','Primary'],['w2','Pistol'],['w3','Knife'],['tac','Tactical (flash / smoke / stun)'],['s1','Scorestreak 1'],['s2','Scorestreak 2'],['s3','Scorestreak 3'],['s4','Bonus streak (care package)'],['score','Scoreboard'],['load','Change loadout']];
@@ -232,7 +233,7 @@ function renderSettings(){$('sens').value=S.sens;$('sensV').textContent=S.sens;$
   tog('stInv','invertY',[[0,'Off'],[1,'On']]);tog('stAuto','autoRl',[[1,'On'],[0,'Off']]);tog('stKc','killcam',[[1,'On'],[0,'Off']]);if(!S.scopeMode)S.scopeMode='pip';tog('stScope','scopeMode',[['pip','Zoomed lens'],['full','Full screen']]);tog('stFps','showFps',[[0,'Off'],[1,'On']]);
   tog('stDot','centerDot',[[0,'Off'],[1,'On']]);
   tog('stX','xhair',[['#ffffff','White'],['#7cff6b','Green'],['#5be0ff','Cyan'],['#ffe14d','Yellow'],['#ff5a6e','Pink']]);
-  chips('gfx',[['high','High detail'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()});
+  graphicsChips();
   $('binds').innerHTML=ACTIONS.map(([a,n])=>`<div class="bd"><span>${n}</span><button class="chip ${rebinding===a?'wait':''}" data-a="${a}">${rebinding===a?'Press a key…':keyName(B(a))}</button></div>`).join('');
   $('binds').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;rebinding=b.dataset.a;renderSettings()}}
 function applySettings(){S.invertY=!!+S.invertY;S.autoRl=!!+S.autoRl;S.killcam=!!+S.killcam;S.showFps=!!+S.showFps;S.centerDot=!!+S.centerDot;save();if(master)master.gain.value=S.vol/100;document.documentElement.style.setProperty('--xh',S.xhair);$('fps').hidden=!S.showFps}
@@ -263,7 +264,8 @@ if(!netEnabled())$('online').classList.add('off');
 $('toMenu').onclick=$('quit').onclick=()=>{if(NET.on)netLeave();state='menu';goStep(0);$('lobby').hidden=true;paused=false;$('pause').hidden=true;$('over').hidden=true;$('hud').hidden=true;$('menu').hidden=false;try{document.exitPointerLock()}catch(e){}};
 $('resume').onclick=()=>{paused=false;$('pause').hidden=true;lockMouse();updLockUI()};
 /* ================= Loop ================= */
-function resize(){const d=S.gfx==='low'?Math.min(devicePixelRatio||1,1)*.8:Math.min(devicePixelRatio||1,1.5);C.width=Math.round(innerWidth*d);C.height=Math.round(innerHeight*d);OV.width=Math.round(innerWidth*(devicePixelRatio||1));OV.height=Math.round(innerHeight*(devicePixelRatio||1))}
+function resize(){const dpr=devicePixelRatio||1,d=S.gfx==='low'?Math.min(dpr,1)*.8:S.gfx==='medium'?Math.min(dpr*.9,1):Math.min(dpr,1.5);
+  C.width=Math.round(innerWidth*d);C.height=Math.round(innerHeight*d);OV.width=Math.round(innerWidth*dpr);OV.height=Math.round(innerHeight*dpr)}
 addEventListener('resize',resize);
 let last=performance.now();
 function scopeOv(){if(window.__noScope||state!=='play'||!me||me.dead||streakView())return;const sw=sightW(curW(me)),W2=OV.width,H2=OV.height,cx=W2/2,cy=H2/2,u=Math.min(W2,H2)/100;

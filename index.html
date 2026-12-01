@@ -406,7 +406,8 @@ if(bh!=0.){float fd=1.-smoothstep(10.,30.,distance(vW,uCam));if(fd>0.){vec3 dpx=
  if(abs(det)>1e-9){vec3 gd=sign(det)*(hx*r1+hy*r2);n=normalize(abs(det)*n-gd);}}}
 #endif
 float d=max(dot(n,uSun),0.);float hemi=.5+.5*n.y;float sh=1.,occ=1.;
-if(uShOn>.5&&d>0.){vec3 sp=vW+n*.05;sh=min(shM(uShS,uLS,sp+n*.05,uShT.x,uShT.y),shM(uShD,uLD,sp,uShT.z,uShT.w));}
+if(uShOn>.5&&d>0.){vec3 sp=vW+n*.05;sh=shM(uShS,uLS,sp+n*.05,uShT.x,uShT.y);
+  if(uShOn>1.5)sh=min(sh,shM(uShD,uLD,sp,uShT.z,uShT.w));}
 if(uAOOn>.5){float w=n.y>.7?step(vW.y,.15):exp(-max(vW.y,0.)*1.25);if(w>.01){vec2 q=(vW.xz+n.xz*.3-uAOM.xy)*uAOM.z;occ=mix(1.,texture2D(uAO,q).r,w);}}
 vec3 lit=c*(uAmb*(.55+.45*hemi)*occ+uSunC*d*sh*mix(1.,occ,.4));
 if(uHF>0.&&em<.5){vec3 v=normalize(uCam-vW);float sp2=pow(max(dot(n,normalize(uSun+v)),0.),m>4.5&&m<5.5?18.:m>7.5?120.:m>6.5?40.:28.);lit+=uSunC*sh*sp2*d*(m>4.5&&m<5.5?.16:m>7.5?1.2:m>6.5?.35:.07);if(m>7.5){vec3 v2=normalize(uCam-vW);lit+=uFog*.35*pow(1.-max(v2.y,0.),3.);}}
@@ -1968,7 +1969,7 @@ function kcBegin(){if(!KC.on)return false;const F=KC.frames,tp=KC.t0+Math.min(KC
   me={x:K2.x,y:K2.y,z:K2.z,yaw:K2.yaw,pitch:K2.pitch,crouch:K2.crouch,eyeH:K2.crouch?1.05:1.6,vx:K2.vx,vz:K2.vz,vy:0,ground:true,sprint:false,dead:false,slideT:0,team:K2.team,nid:K2.nid,w:[{id:kE[7],mag:1,res:0,cd:0,rl:0}],wi:0,nades:0,name:K2.name};return true}
 function kcEndFrame(){const s=KC.saved;if(!s)return;for(const[p,x,y,z,yaw,pitch,cr,dead,vx,vz,wi,wid]of s.ps){p.x=x;p.y=y;p.z=z;p.yaw=yaw;p.pitch=pitch;p.crouch=cr;p.dead=dead;p.vx=vx;p.vz=vz;if(p.w&&p.w[wi]&&wid)p.w[wi].id=wid}
   me=s.me;adsK=s.adsK;tracers=s.tracers;kcHide=null;KC.saved=null}
-/* ================= Graphics FX (High detail only) =================
+/* ================= Graphics FX (Medium and High detail) =================
    sun shadows (whole map baked once + a sharp moving map for players), contact shadows
    where walls meet the ground, sky dome, bloom, colour grade, FXAA, bullet holes and scorch marks */
 const SUN=(()=>{const v=[.45,.62,.64],l=Math.hypot(...v);return v.map(x=>x/l)})();
@@ -2023,7 +2024,8 @@ const FX={ok:false,on:false};
   gl.useProgram(prog);FX.ok=true}catch(e){console.warn('FX off',e);FX.ok=false;gl.useProgram(prog)}})();
 function fxTex(w,h,lin,data,fmt){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);fmt=fmt||gl.RGBA;gl.texImage2D(gl.TEXTURE_2D,0,fmt,w,h,0,fmt,gl.UNSIGNED_BYTE,data||null);
   const f=lin?gl.LINEAR:gl.NEAREST;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
-function fxTarget(w,h,lin,depth,old){if(old&&old.w===w&&old.h===h)return old;if(old){gl.deleteTexture(old.tex);gl.deleteFramebuffer(old.fb);if(old.rb)gl.deleteRenderbuffer(old.rb)}
+function fxFreeTarget(target){gl.deleteTexture(target.tex);gl.deleteFramebuffer(target.fb);if(target.rb)gl.deleteRenderbuffer(target.rb)}
+function fxTarget(w,h,lin,depth,old){if(old&&old.w===w&&old.h===h)return old;if(old)fxFreeTarget(old);
   const tex=fxTex(w,h,lin),fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);let rb=null;
   if(depth){rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,depth===2?gl.DEPTH_STENCIL:gl.DEPTH_COMPONENT16,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,depth===2?gl.DEPTH_STENCIL_ATTACHMENT:gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb)}
   const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(!ok)throw new Error('fbo');return{fb,tex,rb,w,h}}
@@ -2033,10 +2035,11 @@ function fxDepthBegin(fb,w,h,vp){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewpo
 function fxDepthEnd(){Object.assign(U,FX.saveU);gl.useProgram(prog);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 const LVIEW=lookAtM(SUN.map(v=>v*300),[0,0,0],[0,1,0]);
 /* whole-map sun shadow: rendered once per map */
-function fxBakeStatic(){const ms=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),S2=ms>=4096?4096:2048;FX.sS=fxTarget(S2,S2,false,1,FX.sS);
+function fxBakeStatic(medium=false){const S2=Math.min(medium?2048:4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));FX.sS=fxTarget(S2,S2,false,1,FX.sS);
   const E=MAP+8;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const x of[-E,E])for(const y of[-1,30])for(const z of[-E,E]){const p=xf(LVIEW,[x,y,z]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2])}
   const n=-z1-5,f=-z0+5;FX.LS=mul(orthoM(x0,x1,y0,y1,n,f),LVIEW);FX.sTs=1/S2;FX.sBias=.08/(f-n);
-  fxDepthBegin(FX.sS.fb,S2,S2,FX.LS);gl.cullFace(gl.FRONT);gl.uniformMatrix4fv(U.uM,false,I4);draw(staticMesh);gl.cullFace(gl.BACK);fxDepthEnd();FX.bakedFor=staticMesh;fxBakeAO()}
+  fxDepthBegin(FX.sS.fb,S2,S2,FX.LS);gl.cullFace(gl.FRONT);gl.uniformMatrix4fv(U.uM,false,I4);draw(staticMesh);gl.cullFace(gl.BACK);fxDepthEnd();
+  if(FX.bakedFor!==staticMesh||!FX.ao)fxBakeAO();FX.bakedFor=staticMesh;FX.bakedAtMedium=medium}
 /* contact shadows: a blurred top-down map of everything standing on the ground */
 function fxBakeAO(){const res=4,N=Math.min(1024,Math.ceil(2*MAP*res)),sc=N/(2*MAP),g=new Float32Array(N*N);
   for(const b of COLL){if(b.y0>.4||b.y1<.35)continue;const i0=Math.max(0,Math.floor((b.x0+MAP)*sc)),i1=Math.min(N-1,Math.ceil((b.x1+MAP)*sc)-1),j0=Math.max(0,Math.floor((b.z0+MAP)*sc)),j1=Math.min(N-1,Math.ceil((b.z1+MAP)*sc)-1);
@@ -2057,10 +2060,15 @@ function fxDynShadow(eye){const S2=1024,Rr=24;FX.sD=fxTarget(S2,S2,false,1,FX.sD
   fxDepthEnd()}
 /* per-frame: decide whether the post chain is on, make targets, render shadows; returns true when the scene should go to the off-screen buffer */
 function fxBegin(eye){FX.on=FX.ok&&S.gfx!=='low';if(!FX.on){gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);return false}
-  try{if(FX.bakedFor!==staticMesh)fxBakeStatic();fxDynShadow(eye);const W2=C.width,H2=C.height;FX.scn=fxTarget(W2,H2,true,2,FX.scn);const bw=Math.max(1,W2>>2),bh=Math.max(1,H2>>2);FX.b0=fxTarget(bw,bh,true,0,FX.b0);FX.b1=fxTarget(bw,bh,true,0,FX.b1)}
+  const medium=S.gfx==='medium';
+  try{if(FX.bakedFor!==staticMesh||FX.bakedAtMedium!==medium)fxBakeStatic(medium);
+    if(!medium)fxDynShadow(eye);
+    else if(FX.sD){fxFreeTarget(FX.sD);FX.sD=null}
+    const W2=C.width,H2=C.height;FX.scn=fxTarget(W2,H2,true,2,FX.scn);const bw=Math.max(1,W2>>2),bh=Math.max(1,H2>>2);FX.b0=fxTarget(bw,bh,true,0,FX.b0);FX.b1=fxTarget(bw,bh,true,0,FX.b1)}
   catch(e){console.warn('FX disabled',e);FX.ok=FX.on=false;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);return false}
-  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,FX.sS.tex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,FX.sD.tex);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,FX.ao);gl.activeTexture(gl.TEXTURE0);
-  gl.uniformMatrix4fv(U.uLS,false,FX.LS);gl.uniformMatrix4fv(U.uLD,false,FX.LD);gl.uniform4f(U.uShT,FX.sTs,FX.sBias,FX.dTs,FX.dBias);gl.uniform4f(U.uAOM,FX.aoM[0],FX.aoM[1],FX.aoM[2],0);gl.uniform1f(U.uShOn,1);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,.38);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,FX.sS.tex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,FX.sD?.tex||FX.white);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,FX.ao);gl.activeTexture(gl.TEXTURE0);
+  gl.uniformMatrix4fv(U.uLS,false,FX.LS);if(!medium)gl.uniformMatrix4fv(U.uLD,false,FX.LD);
+  gl.uniform4f(U.uShT,FX.sTs,FX.sBias,medium?0:FX.dTs,medium?0:FX.dBias);gl.uniform4f(U.uAOM,FX.aoM[0],FX.aoM[1],FX.aoM[2],0);gl.uniform1f(U.uShOn,medium?1:2);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,.38);
   gl.bindFramebuffer(gl.FRAMEBUFFER,FX.scn.fb);gl.viewport(0,0,FX.scn.w,FX.scn.h);return true}
 function fxQuad(p){gl.useProgram(p);for(let i=1;i<4;i++)gl.disableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,FX.quad);gl.vertexAttribPointer(A.P,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,6);for(let i=1;i<4;i++)gl.enableVertexAttribArray(i)}
 function fxSky(yaw,pitch,fov,asp){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=[-sy*cp,sp,-cy*cp],r=[cy,0,-sy],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]],ty=Math.tan(fov/2),tx=ty*(asp||C.width/C.height);
@@ -2068,7 +2076,8 @@ function fxSky(yaw,pitch,fov,asp){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Mat
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true)}
 function fxEnd(){if(!FX.on)return;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);const s=FX.scn,b0=FX.b0,b1=FX.b1;
   gl.bindFramebuffer(gl.FRAMEBUFFER,b0.fb);gl.viewport(0,0,b0.w,b0.h);gl.useProgram(FX.bright);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.tex);gl.uniform1i(FX.brU.uT,0);gl.uniform2f(FX.brU.uPx,1/s.w,1/s.h);fxQuad(FX.bright);
-  for(let k=0;k<2;k++){gl.useProgram(FX.blur);gl.uniform1i(FX.blU.uT,0);gl.bindFramebuffer(gl.FRAMEBUFFER,b1.fb);gl.bindTexture(gl.TEXTURE_2D,b0.tex);gl.uniform2f(FX.blU.uD,(1+k)/b0.w,0);fxQuad(FX.blur);
+  const blurPasses=S.gfx==='medium'?1:2;
+  for(let k=0;k<blurPasses;k++){gl.useProgram(FX.blur);gl.uniform1i(FX.blU.uT,0);gl.bindFramebuffer(gl.FRAMEBUFFER,b1.fb);gl.bindTexture(gl.TEXTURE_2D,b0.tex);gl.uniform2f(FX.blU.uD,(1+k)/b0.w,0);fxQuad(FX.blur);
     gl.bindFramebuffer(gl.FRAMEBUFFER,b0.fb);gl.bindTexture(gl.TEXTURE_2D,b1.tex);gl.uniform2f(FX.blU.uD,0,(1+k)/b0.h);fxQuad(FX.blur)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,C.width,C.height);gl.useProgram(FX.fin);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.tex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,b0.tex);
   gl.uniform1i(FX.fiU.uT,0);gl.uniform1i(FX.fiU.uB,1);gl.uniform2f(FX.fiU.uPx,1/s.w,1/s.h);gl.uniform1f(FX.fiU.uTime,(performance.now()%10000)/1000);gl.uniform1f(FX.fiU.uBl,LIGHT.bloom!=null?LIGHT.bloom:.65);fxQuad(FX.fin);
@@ -2183,16 +2192,16 @@ function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw
   const smoke=[],ash=[];
   for(const q of SMOKE){const dx=q.x-eye[0],dz=q.z-eye[2];if(q.h<20&&dx*dx+dz*dz>90*90)continue;for(let i=0;i<q.n;i++){const ag=(rt*q.r+i/q.n)%1,wind=ag*q.h*.35;
     put(smoke,q.x+wind+Math.sin(i*7.3+rt*.3)*q.s*.25,q.y+ag*q.h,q.z+wind*.4+Math.cos(i*3.1)*q.s*.2,q.s*(.35+ag*1.1),Math.min(1,ag*6)*(1-ag)*.62,i*1.7+rt*.1*(i%2?1:-1))}}
-  const ash2=[],emb=[];
+  const ash2=[],emb=[],lo=S.gfx==='low',particleStep=lo?3:S.gfx==='medium'?2:1;
   if(MAPID==='ashfall'){/* Ashfall: it is always raining ash - light and dark flakes drifting on the wind, a few embers */
     if(!ASHF){ASHF=[];for(let i=0;i<1300;i++)ASHF.push([Math.random()*48,Math.random()*22,Math.random()*48,Math.random()*6.28,.05+Math.random()*.08,.55+Math.random()*.55,Math.random()])}
-    const W=48,Hh=22,lo=S.gfx==='low';
-    for(let ai=0;ai<ASHF.length;ai++){if(lo&&ai%3)continue;const a=ASHF[ai],fall=rt*a[5],fl=Math.sin(rt*(1.2+a[6])+a[3]);
+    const W=48,Hh=22;
+    for(let ai=0;ai<ASHF.length;ai+=particleStep){const a=ASHF[ai],fall=rt*a[5],fl=Math.sin(rt*(1.2+a[6])+a[3]);
       const x=eye[0]+((a[0]+rt*.9+fl*.35-eye[0])%W+W*1.5)%W-W/2,y=eye[1]+((a[1]-fall-eye[1]+Hh/2)%Hh+Hh)%Hh-Hh/2,z=eye[2]+((a[2]+rt*.3+Math.cos(rt*.8+a[3])*.4-eye[2])%W+W*1.5)%W-W/2;
       if(y<0)continue;const d2=(x-eye[0])**2+(z-eye[2])**2+(y-eye[1])**2;if(d2<.7)continue;
       if(ai%37===0){if(!lo)put(emb,x,y,z,a[4]*.45,.55+.45*Math.sin(rt*9+ai),a[3])}else put(a[6]<.45?ash2:ash,x,y,z,a[4],.7+.25*a[6],a[3]+rt*(.5+a[6]))}}
   else if(MAPID!=='aegean'){if(!ASH){ASH=[];for(let i=0;i<220;i++)ASH.push([Math.random()*36,Math.random()*16,Math.random()*36,Math.random()*6.28,.025+Math.random()*.035])}
-  for(let ai=0;ai<ASH.length;ai++){if(S.gfx==='low'&&ai%3)continue;const a=ASH[ai];const W=36,x=eye[0]+((a[0]+rt*.7-eye[0])%W+W*1.5)%W-W/2,y=eye[1]+((a[1]-rt*.55-eye[1]+8)%16+16)%16-8,z=eye[2]+((a[2]+rt*.25+Math.sin(rt*.6+a[3])*.6-eye[2])%W+W*1.5)%W-W/2;
+  for(let ai=0;ai<ASH.length;ai+=particleStep){const a=ASH[ai];const W=36,x=eye[0]+((a[0]+rt*.7-eye[0])%W+W*1.5)%W-W/2,y=eye[1]+((a[1]-rt*.55-eye[1]+8)%16+16)%16-8,z=eye[2]+((a[2]+rt*.25+Math.sin(rt*.6+a[3])*.6-eye[2])%W+W*1.5)%W-W/2;
     if(y<0)continue;put(ash,x,y,z,a[4],.85,a[3]+rt)}}
   if(typeof smokeFill==='function')smokeFill(put,ash,rt);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform1f(U.uMode,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);
@@ -3592,6 +3601,7 @@ function mapPreviews(){const cur=MAPID;for(const id of Object.keys(MAPS)){genMap
     g.strokeStyle='rgba(255,176,46,.6)';g.lineWidth=2;if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.stroke()}else g.strokeRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);mapImgs[id]=c.toDataURL()}
   genMap(cur||S.map||'ashfall')}
 function nextBtn(fn){const b=document.createElement('button');b.className='nextb';b.textContent=menuStep===1?'DEPLOY ›':'NEXT ›';b.onclick=e=>{e.stopPropagation();fn()};return b}
+function graphicsChips(){chips('gfx',[['high','High detail'],['medium','Medium'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()})}
 const STEP_EL=['step1','step0'];function goStep(n){n=Math.min(n,1);menuStep=n;if($('ltabs'))$('menu').classList.toggle('cmp',lobTab!=='play');for(let i=0;i<3;i++)$('step'+i).hidden=('step'+i)!==STEP_EL[n]||(typeof lobTab!=='undefined'&&lobTab!=='play');$('mBack').hidden=n===0;
   document.querySelectorAll('#crumbs span').forEach(sp=>{const k=+sp.dataset.s;sp.className=k===n?'on':k<n?'done':''});
   $('mHint').textContent=['Pick a map, then press NEXT','Pick a mode, then DEPLOY · you choose your class once the match loads'][n];renderMenu()}
@@ -3603,7 +3613,7 @@ function renderMenu(){
   {classesInit();const cls=S.loCls==='ks'?'ks':'cl';$('mTabs').innerHTML=loTabsHtml(cls);$('mTabs').onclick=e=>{const b=e.target.closest('[data-cls]');if(!b)return;S.loCls=b.dataset.cls;renderMenu()};
    $('loCards').className='cards '+(cls==='ks'?'c3':'c4 clg');$('loCards').innerHTML=cls==='ks'?streakCards('mc',(S.streaks||DEF_STREAKS)):classGrid(S.cls,'mc');
    document.querySelectorAll('#loCards .mc').forEach(c=>{c.onclick=e=>{if(e.target.closest('.cled')){wSel=c.dataset.cl;lobbyTab('weapons');return}if(c.dataset.sk){toggleStreak(c.dataset.sk);renderMenu();return}S.cls=c.dataset.cl;save();renderMenu()};if(c.dataset.cl===S.cls)c.appendChild(nextBtn(()=>startMatch()))})}
-  chips('diff',[['easy','Easy'],['normal','Normal'],['hard','Hard'],['mixed','Mixed']],'diff');chips('bcount',[[3,'3'],[5,'5'],[7,'7'],[9,'9']],'bots');chips('gfx',[['high','High detail'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()});
+  chips('diff',[['easy','Easy'],['normal','Normal'],['hard','Hard'],['mixed','Mixed']],'diff');chips('bcount',[[3,'3'],[5,'5'],[7,'7'],[9,'9']],'bots');graphicsChips();
   $('sens').value=S.sens;$('sensV').textContent=S.sens;$('fov').value=S.fov;$('fovV').textContent=S.fov+'°'}
 $('mBack').onclick=()=>goStep(Math.max(0,menuStep-1));document.querySelectorAll('#crumbs span').forEach(sp=>sp.onclick=()=>{if(+sp.dataset.s<=menuStep)goStep(+sp.dataset.s)});
 const ACTIONS=[['fwd','Move forward'],['back','Move back'],['left','Move left'],['right','Move right'],['jump','Jump'],['sprint','Sprint'],['crouch','Crouch / slide'],['reload','Reload'],['melee','Quick melee'],['nade','Grenade'],['ads','Toggle aim'],['act','Plant / defuse'],['w1','Primary'],['w2','Pistol'],['w3','Knife'],['tac','Tactical (flash / smoke / stun)'],['s1','Scorestreak 1'],['s2','Scorestreak 2'],['s3','Scorestreak 3'],['s4','Bonus streak (care package)'],['score','Scoreboard'],['load','Change loadout']];
@@ -3615,7 +3625,7 @@ function renderSettings(){$('sens').value=S.sens;$('sensV').textContent=S.sens;$
   tog('stInv','invertY',[[0,'Off'],[1,'On']]);tog('stAuto','autoRl',[[1,'On'],[0,'Off']]);tog('stKc','killcam',[[1,'On'],[0,'Off']]);if(!S.scopeMode)S.scopeMode='pip';tog('stScope','scopeMode',[['pip','Zoomed lens'],['full','Full screen']]);tog('stFps','showFps',[[0,'Off'],[1,'On']]);
   tog('stDot','centerDot',[[0,'Off'],[1,'On']]);
   tog('stX','xhair',[['#ffffff','White'],['#7cff6b','Green'],['#5be0ff','Cyan'],['#ffe14d','Yellow'],['#ff5a6e','Pink']]);
-  chips('gfx',[['high','High detail'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()});
+  graphicsChips();
   $('binds').innerHTML=ACTIONS.map(([a,n])=>`<div class="bd"><span>${n}</span><button class="chip ${rebinding===a?'wait':''}" data-a="${a}">${rebinding===a?'Press a key…':keyName(B(a))}</button></div>`).join('');
   $('binds').onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;rebinding=b.dataset.a;renderSettings()}}
 function applySettings(){S.invertY=!!+S.invertY;S.autoRl=!!+S.autoRl;S.killcam=!!+S.killcam;S.showFps=!!+S.showFps;S.centerDot=!!+S.centerDot;save();if(master)master.gain.value=S.vol/100;document.documentElement.style.setProperty('--xh',S.xhair);$('fps').hidden=!S.showFps}
@@ -3646,7 +3656,8 @@ if(!netEnabled())$('online').classList.add('off');
 $('toMenu').onclick=$('quit').onclick=()=>{if(NET.on)netLeave();state='menu';goStep(0);$('lobby').hidden=true;paused=false;$('pause').hidden=true;$('over').hidden=true;$('hud').hidden=true;$('menu').hidden=false;try{document.exitPointerLock()}catch(e){}};
 $('resume').onclick=()=>{paused=false;$('pause').hidden=true;lockMouse();updLockUI()};
 /* ================= Loop ================= */
-function resize(){const d=S.gfx==='low'?Math.min(devicePixelRatio||1,1)*.8:Math.min(devicePixelRatio||1,1.5);C.width=Math.round(innerWidth*d);C.height=Math.round(innerHeight*d);OV.width=Math.round(innerWidth*(devicePixelRatio||1));OV.height=Math.round(innerHeight*(devicePixelRatio||1))}
+function resize(){const dpr=devicePixelRatio||1,d=S.gfx==='low'?Math.min(dpr,1)*.8:S.gfx==='medium'?Math.min(dpr*.9,1):Math.min(dpr,1.5);
+  C.width=Math.round(innerWidth*d);C.height=Math.round(innerHeight*d);OV.width=Math.round(innerWidth*dpr);OV.height=Math.round(innerHeight*dpr)}
 addEventListener('resize',resize);
 let last=performance.now();
 function scopeOv(){if(window.__noScope||state!=='play'||!me||me.dead||streakView())return;const sw=sightW(curW(me)),W2=OV.width,H2=OV.height,cx=W2/2,cy=H2/2,u=Math.min(W2,H2)/100;

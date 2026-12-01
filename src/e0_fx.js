@@ -1,4 +1,4 @@
-/* ================= Graphics FX (High detail only) =================
+/* ================= Graphics FX (Medium and High detail) =================
    sun shadows (whole map baked once + a sharp moving map for players), contact shadows
    where walls meet the ground, sky dome, bloom, colour grade, FXAA, bullet holes and scorch marks */
 const SUN=(()=>{const v=[.45,.62,.64],l=Math.hypot(...v);return v.map(x=>x/l)})();
@@ -53,7 +53,8 @@ const FX={ok:false,on:false};
   gl.useProgram(prog);FX.ok=true}catch(e){console.warn('FX off',e);FX.ok=false;gl.useProgram(prog)}})();
 function fxTex(w,h,lin,data,fmt){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);fmt=fmt||gl.RGBA;gl.texImage2D(gl.TEXTURE_2D,0,fmt,w,h,0,fmt,gl.UNSIGNED_BYTE,data||null);
   const f=lin?gl.LINEAR:gl.NEAREST;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,f);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t}
-function fxTarget(w,h,lin,depth,old){if(old&&old.w===w&&old.h===h)return old;if(old){gl.deleteTexture(old.tex);gl.deleteFramebuffer(old.fb);if(old.rb)gl.deleteRenderbuffer(old.rb)}
+function fxFreeTarget(target){gl.deleteTexture(target.tex);gl.deleteFramebuffer(target.fb);if(target.rb)gl.deleteRenderbuffer(target.rb)}
+function fxTarget(w,h,lin,depth,old){if(old&&old.w===w&&old.h===h)return old;if(old)fxFreeTarget(old);
   const tex=fxTex(w,h,lin),fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);let rb=null;
   if(depth){rb=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,rb);gl.renderbufferStorage(gl.RENDERBUFFER,depth===2?gl.DEPTH_STENCIL:gl.DEPTH_COMPONENT16,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,depth===2?gl.DEPTH_STENCIL_ATTACHMENT:gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,rb)}
   const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(!ok)throw new Error('fbo');return{fb,tex,rb,w,h}}
@@ -63,10 +64,11 @@ function fxDepthBegin(fb,w,h,vp){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewpo
 function fxDepthEnd(){Object.assign(U,FX.saveU);gl.useProgram(prog);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 const LVIEW=lookAtM(SUN.map(v=>v*300),[0,0,0],[0,1,0]);
 /* whole-map sun shadow: rendered once per map */
-function fxBakeStatic(){const ms=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)),S2=ms>=4096?4096:2048;FX.sS=fxTarget(S2,S2,false,1,FX.sS);
+function fxBakeStatic(medium=false){const S2=Math.min(medium?2048:4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));FX.sS=fxTarget(S2,S2,false,1,FX.sS);
   const E=MAP+8;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const x of[-E,E])for(const y of[-1,30])for(const z of[-E,E]){const p=xf(LVIEW,[x,y,z]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2])}
   const n=-z1-5,f=-z0+5;FX.LS=mul(orthoM(x0,x1,y0,y1,n,f),LVIEW);FX.sTs=1/S2;FX.sBias=.08/(f-n);
-  fxDepthBegin(FX.sS.fb,S2,S2,FX.LS);gl.cullFace(gl.FRONT);gl.uniformMatrix4fv(U.uM,false,I4);draw(staticMesh);gl.cullFace(gl.BACK);fxDepthEnd();FX.bakedFor=staticMesh;fxBakeAO()}
+  fxDepthBegin(FX.sS.fb,S2,S2,FX.LS);gl.cullFace(gl.FRONT);gl.uniformMatrix4fv(U.uM,false,I4);draw(staticMesh);gl.cullFace(gl.BACK);fxDepthEnd();
+  if(FX.bakedFor!==staticMesh||!FX.ao)fxBakeAO();FX.bakedFor=staticMesh;FX.bakedAtMedium=medium}
 /* contact shadows: a blurred top-down map of everything standing on the ground */
 function fxBakeAO(){const res=4,N=Math.min(1024,Math.ceil(2*MAP*res)),sc=N/(2*MAP),g=new Float32Array(N*N);
   for(const b of COLL){if(b.y0>.4||b.y1<.35)continue;const i0=Math.max(0,Math.floor((b.x0+MAP)*sc)),i1=Math.min(N-1,Math.ceil((b.x1+MAP)*sc)-1),j0=Math.max(0,Math.floor((b.z0+MAP)*sc)),j1=Math.min(N-1,Math.ceil((b.z1+MAP)*sc)-1);
@@ -87,10 +89,15 @@ function fxDynShadow(eye){const S2=1024,Rr=24;FX.sD=fxTarget(S2,S2,false,1,FX.sD
   fxDepthEnd()}
 /* per-frame: decide whether the post chain is on, make targets, render shadows; returns true when the scene should go to the off-screen buffer */
 function fxBegin(eye){FX.on=FX.ok&&S.gfx!=='low';if(!FX.on){gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);return false}
-  try{if(FX.bakedFor!==staticMesh)fxBakeStatic();fxDynShadow(eye);const W2=C.width,H2=C.height;FX.scn=fxTarget(W2,H2,true,2,FX.scn);const bw=Math.max(1,W2>>2),bh=Math.max(1,H2>>2);FX.b0=fxTarget(bw,bh,true,0,FX.b0);FX.b1=fxTarget(bw,bh,true,0,FX.b1)}
+  const medium=S.gfx==='medium';
+  try{if(FX.bakedFor!==staticMesh||FX.bakedAtMedium!==medium)fxBakeStatic(medium);
+    if(!medium)fxDynShadow(eye);
+    else if(FX.sD){fxFreeTarget(FX.sD);FX.sD=null}
+    const W2=C.width,H2=C.height;FX.scn=fxTarget(W2,H2,true,2,FX.scn);const bw=Math.max(1,W2>>2),bh=Math.max(1,H2>>2);FX.b0=fxTarget(bw,bh,true,0,FX.b0);FX.b1=fxTarget(bw,bh,true,0,FX.b1)}
   catch(e){console.warn('FX disabled',e);FX.ok=FX.on=false;gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);return false}
-  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,FX.sS.tex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,FX.sD.tex);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,FX.ao);gl.activeTexture(gl.TEXTURE0);
-  gl.uniformMatrix4fv(U.uLS,false,FX.LS);gl.uniformMatrix4fv(U.uLD,false,FX.LD);gl.uniform4f(U.uShT,FX.sTs,FX.sBias,FX.dTs,FX.dBias);gl.uniform4f(U.uAOM,FX.aoM[0],FX.aoM[1],FX.aoM[2],0);gl.uniform1f(U.uShOn,1);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,.38);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,FX.sS.tex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,FX.sD?.tex||FX.white);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,FX.ao);gl.activeTexture(gl.TEXTURE0);
+  gl.uniformMatrix4fv(U.uLS,false,FX.LS);if(!medium)gl.uniformMatrix4fv(U.uLD,false,FX.LD);
+  gl.uniform4f(U.uShT,FX.sTs,FX.sBias,medium?0:FX.dTs,medium?0:FX.dBias);gl.uniform4f(U.uAOM,FX.aoM[0],FX.aoM[1],FX.aoM[2],0);gl.uniform1f(U.uShOn,medium?1:2);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,.38);
   gl.bindFramebuffer(gl.FRAMEBUFFER,FX.scn.fb);gl.viewport(0,0,FX.scn.w,FX.scn.h);return true}
 function fxQuad(p){gl.useProgram(p);for(let i=1;i<4;i++)gl.disableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,FX.quad);gl.vertexAttribPointer(A.P,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,6);for(let i=1;i<4;i++)gl.enableVertexAttribArray(i)}
 function fxSky(yaw,pitch,fov,asp){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=[-sy*cp,sp,-cy*cp],r=[cy,0,-sy],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]],ty=Math.tan(fov/2),tx=ty*(asp||C.width/C.height);
@@ -98,7 +105,8 @@ function fxSky(yaw,pitch,fov,asp){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Mat
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true)}
 function fxEnd(){if(!FX.on)return;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);const s=FX.scn,b0=FX.b0,b1=FX.b1;
   gl.bindFramebuffer(gl.FRAMEBUFFER,b0.fb);gl.viewport(0,0,b0.w,b0.h);gl.useProgram(FX.bright);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.tex);gl.uniform1i(FX.brU.uT,0);gl.uniform2f(FX.brU.uPx,1/s.w,1/s.h);fxQuad(FX.bright);
-  for(let k=0;k<2;k++){gl.useProgram(FX.blur);gl.uniform1i(FX.blU.uT,0);gl.bindFramebuffer(gl.FRAMEBUFFER,b1.fb);gl.bindTexture(gl.TEXTURE_2D,b0.tex);gl.uniform2f(FX.blU.uD,(1+k)/b0.w,0);fxQuad(FX.blur);
+  const blurPasses=S.gfx==='medium'?1:2;
+  for(let k=0;k<blurPasses;k++){gl.useProgram(FX.blur);gl.uniform1i(FX.blU.uT,0);gl.bindFramebuffer(gl.FRAMEBUFFER,b1.fb);gl.bindTexture(gl.TEXTURE_2D,b0.tex);gl.uniform2f(FX.blU.uD,(1+k)/b0.w,0);fxQuad(FX.blur);
     gl.bindFramebuffer(gl.FRAMEBUFFER,b0.fb);gl.bindTexture(gl.TEXTURE_2D,b1.tex);gl.uniform2f(FX.blU.uD,0,(1+k)/b0.h);fxQuad(FX.blur)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,C.width,C.height);gl.useProgram(FX.fin);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.tex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,b0.tex);
   gl.uniform1i(FX.fiU.uT,0);gl.uniform1i(FX.fiU.uB,1);gl.uniform2f(FX.fiU.uPx,1/s.w,1/s.h);gl.uniform1f(FX.fiU.uTime,(performance.now()%10000)/1000);gl.uniform1f(FX.fiU.uBl,LIGHT.bloom!=null?LIGHT.bloom:.65);fxQuad(FX.fin);
