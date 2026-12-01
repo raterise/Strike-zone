@@ -174,7 +174,7 @@ test('preview packaging copies the Hornet asset', () => {
   assert.match(readFileSync(new URL('../../deploy.sh', import.meta.url), 'utf8'), /szd-hornet-smg\.glb dist\/viewmodel\//);
 });
 
-test('Breacher shows a shell during insertion and resets at the end of the reload', async t => {
+test('Breacher carries the shell in the support hand and restores the shared arm rig on switch', async t => {
   const {opts, calls} = await setup(t);
   const bytes = readFileSync(new URL('../../prototype/assets/szd-breacher.glb', import.meta.url));
   const {scene: shotgun} = await new GLTFLoader().parseAsync(
@@ -190,15 +190,23 @@ test('Breacher shows a shell during insertion and resets at the end of the reloa
   t.after(() => probe.dispose());
   assert.ok(probe.hasBreacher);
   const equipped = {...pose, weapon: 'sg', reloadRounds: 2};
+  const wrist = opts.asset.getObjectByName('wrist_L');
+  const elbow = opts.asset.getObjectByName('elbow_L');
+  const originalElbow = elbow.position.clone();
   assert.ok(probe.render(equipped));
   assert.equal(shell.visible, false);
-  assert.equal(opts.asset.visible, false);
+  assert.ok(opts.asset.visible);
+  assert.equal(opts.asset.getObjectByName('Rifle').visible, false);
+  assert.ok(elbow.position.distanceTo(originalElbow) > .05);
+  const handSpace = () => shell.position.clone().sub(wrist.position).applyQuaternion(wrist.quaternion.clone().invert());
   probe.render({...equipped, reloadProgress: .25});
   assert.ok(shell.visible);
   const start = shell.position.clone();
+  const fingers = handSpace();
   probe.render({...equipped, reloadProgress: .40});
   assert.ok(shell.visible);
   assert.ok(shell.position.y > start.y && shell.position.z < start.z);
+  assert.ok(handSpace().distanceTo(fingers) < 1e-6);
   probe.render({...equipped, reloadProgress: .49});
   assert.equal(shell.visible, false);
   probe.render({...equipped, reloadProgress: .57});
@@ -209,4 +217,5 @@ test('Breacher shows a shell during insertion and resets at the end of the reloa
   probe.render({...pose, weapon: 'ar'});
   assert.equal(shotgun.visible, false);
   assert.ok(opts.asset.getObjectByName('Rifle').visible);
+  assert.ok(elbow.position.distanceTo(originalElbow) < 1e-6);
 });

@@ -37,7 +37,7 @@ async function initThreeViewmodel() {
   }
 }
 
-function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, flash) {
+function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, flash, viewmodelRoll = 0) {
   threeVmWeapon = null;
   if (!threeViewmodel) return false;
   const grip = attOn(weapon, 'under') === 'grip';
@@ -62,7 +62,7 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
   try {
     const legacySight = sightW(weapon);
     const drawn = threeViewmodel.render({
-      weapon: kind, matrix, aspect, reloadProgress, flash, extendedMagazine,
+      weapon: kind, matrix, aspect, reloadProgress, flash, extendedMagazine, viewmodelRoll,
       reloadRounds: kind === 'sg' && reloadProgress > 0 ? Math.min(WS(weapon).mag - weapon.mag, weapon.res) : 0,
       ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6
     });

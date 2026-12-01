@@ -173,15 +173,17 @@ function render(){specP=null;const W2=C.width,H2=C.height;
     const flashing=flashT>0&&!kn&&!(WS(c).akimbo&&akimboSide);
     // A short ADS lift moves both Hornet sights. The legacy pivot pitches the rear much more than the hood.
     const hornetKick=c.id==='smg'?recoil*adsK:0;
-    let overlayMatrix=hornetKick?modelM(gx,gy+hornetKick*.23,gz,ry,rx-hornetKick*.75,.75):gm;
+    let overlayMatrix=hornetKick?modelM(gx,gy+hornetKick*.23,gz,ry,rx-hornetKick*.75,.75):gm, viewmodelRoll=0;
     if(c.id==='sg'&&rp>0){
       // Roll the receiver so the loading port stays visible during insertion.
-      const open=Math.sin(rp*Math.PI)**.7, roll=-open*1.05, co=Math.cos(roll), si=Math.sin(roll);
+      const open=Math.sin(rp*Math.PI)**.7;
+      viewmodelRoll=-open*1.05;
+      const co=Math.cos(viewmodelRoll), si=Math.sin(viewmodelRoll);
       const reloadMatrix=modelM(gx-open*.063,gy+open*.071,gz-open*.025,ry-open*.22,rx-rl*.56,.75);
       overlayMatrix=mul(reloadMatrix,[co,si,0,0,-si,co,0,0,0,0,1,0,0,0,0,1]);
     }
-    const useThree=renderThreeViewmodel(c,scoped,overlayMatrix,W2/H2,rp,flashing);
-    if(!useThree||threeVmWeapon==='pis'||threeVmWeapon==='sg'){
+    const useThree=renderThreeViewmodel(c,scoped,overlayMatrix,W2/H2,rp,flashing,viewmodelRoll);
+    if(!useThree||threeVmWeapon==='pis'){
       gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,gm);
       if(!useThree){
       if(!scoped){draw(gunMeshFor(c));drawAtts(c,gm);gl.uniformMatrix4fv(U.uM,false,gm)}
@@ -190,10 +192,9 @@ function render(){specP=null;const W2=C.width,H2=C.height;
       if(!scoped){
         const hands=[[0,kn?-.03:-.12,.18]];
         if(!kn&&(!SIDEARMS.includes(c.id)||WS(c).akimbo))hands.push([-.02-lh*.02,-.05-lh*.22,-.28+lh*.2]);
-        const handMatrix=useThree?overlayMatrix:gm;
         const om=opMesh(opOf(me));
         for(const [hx,hy,hz] of hands){
-          gl.uniformMatrix4fv(U.uM,false,mul(handMatrix,modelM(hx,hy,hz,0,.3)));
+          gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(hx,hy,hz,0,.3)));
           draw(om&&om.hand||M.hand);
         }
       }

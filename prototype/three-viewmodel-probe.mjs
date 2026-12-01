@@ -37,7 +37,9 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   const muzzle = asset.getObjectByName('Muzzle');
   const rifle = asset.getObjectByName('Rifle');
   const gripWrist = asset.getObjectByName('wrist_R');
-  if (!magazine || !supportWrist || !supportGrip || !sight || !muzzle || !rifle || !gripWrist) {
+  const supportElbow = asset.getObjectByName('elbow_L');
+  const gripElbow = asset.getObjectByName('elbow_R');
+  if (!magazine || !supportWrist || !supportGrip || !sight || !muzzle || !rifle || !gripWrist || !supportElbow || !gripElbow) {
     throw new Error('Kestrel viewmodel is missing required nodes');
   }
   const magazineRest = magazine.position.clone();
@@ -45,10 +47,32 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   const wristRest = supportWrist.position.clone();
   const supportRotation = supportWrist.quaternion.clone();
   const gripRest = gripWrist.position.clone();
+  const gripRotation = gripWrist.quaternion.clone();
   const hornetSupport = new THREE.Vector3(-.026, -.094, -.342);
   const hornetSupportTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 1.05)
     .multiply(supportRotation);
   const hornetMagazine = new THREE.Vector3(-.052, -.23, -.17);
+  const forwardAxis = new THREE.Vector3(0, 0, 1);
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  const breacherSupport = new THREE.Vector3(-.016, -.079, -.43);
+  const breacherSupportTurn = new THREE.Quaternion().setFromAxisAngle(forwardAxis, 1.24).multiply(supportRotation);
+  const breacherLoadTurn = new THREE.Quaternion().setFromAxisAngle(forwardAxis, .46).multiply(supportRotation);
+  const breacherGripTurn = new THREE.Quaternion().setFromAxisAngle(forwardAxis, .24).multiply(gripRotation);
+  const shellInHand = new THREE.Vector3(.071, -.002, .029);
+  const shellTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
+  const shellWorldOffset = shellInHand.clone().applyQuaternion(breacherLoadTurn);
+  const supply = new THREE.Vector3(-.22, -.53, .30);
+  const loadWrist = new THREE.Vector3();
+  const armDirection = new THREE.Vector3();
+  const breacherArms = [
+    {elbow: supportElbow, wrist: supportWrist, fit: new THREE.Vector3(-.32, -.36, .25)},
+    {elbow: gripElbow, wrist: gripWrist, fit: new THREE.Vector3(.22, -.32, .50)}
+  ].map(arm => ({
+    ...arm,
+    restPosition: arm.elbow.position.clone(),
+    restRotation: arm.elbow.quaternion.clone(),
+    restAxis: upAxis.clone().applyQuaternion(arm.elbow.quaternion)
+  }));
   const magazineGrip = [];
   supportWrist.traverse(joint => {
     const pose = joint.userData.magazineGripPose;
@@ -86,7 +110,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     pointerEvents: 'none', zIndex: '1', display: 'none'
   });
 
-  let renderer, scene, camera, model, flash, rightHandOccluder, leftHandOccluder;
+  let renderer, scene, camera, model, flash, rightHandOccluder;
   let lost = false, disposed = false, visible = false;
   let width, height;
   const geometries = new Set();
@@ -178,8 +202,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       model.add(gun.flash);
     }
 
-    if (optional.has('pis') || optional.has('sg')) {
-      // Match the legacy placeholder hands' depth.
+    if (optional.has('pis')) {
+      // Match the legacy sidearm hand's depth.
       const handBoxes = [[0, -.045, -.13, .09, .09, .1], [0, -.035, -.17, .095, .03, .03], [0, -.04, -.04, .08, .08, .06],
         [0, -.06, .01, .125, .12, .04], [0, -.06, .03, .12, .12, .2]];
       const occluderMaterial = new THREE.MeshBasicMaterial({colorWrite: false});
@@ -201,10 +225,6 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       };
       rightHandOccluder = makeHandOccluder();
       rightHandOccluder.position.set(0, -.12, .18);
-      if (optional.has('sg')) {
-        leftHandOccluder = makeHandOccluder();
-        leftHandOccluder.position.set(-.02, -.05, -.28);
-      }
     }
 
     canvas.addEventListener('webglcontextlost', onLost);
@@ -213,6 +233,55 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   } catch (error) {
     dispose();
     throw error;
+  }
+
+  function poseBreacher(gun, pose) {
+    const smooth = THREE.MathUtils.smoothstep;
+    const t = pose.reloadProgress;
+    const handlingShells = pose.reloadRounds > 0 && t > 0;
+    let pinch = 0;
+    gripWrist.position.copy(gripRest).addScaledVector(upAxis, -.019);
+    gripWrist.position.x -= .010;
+    gripWrist.position.z += .008;
+    gripWrist.quaternion.copy(breacherGripTurn);
+    supportWrist.position.copy(breacherSupport);
+    supportWrist.quaternion.copy(breacherSupportTurn);
+    gun.shell.visible = false;
+
+    if (handlingShells) {
+      const reach = smooth(t, .02, .18) * (1 - smooth(t, .86, .99));
+      supportWrist.position.lerp(supply, reach);
+      supportWrist.quaternion.slerp(breacherLoadTurn, reach);
+      const loading = (t - .18) / .68;
+      if (loading >= 0 && loading < 1) {
+        const cycle = (loading * pose.reloadRounds) % 1;
+        const press = smooth(cycle, .51, .72);
+        const lift = smooth(cycle, 0, .51) * (1 - smooth(cycle, .72, 1));
+        loadWrist.copy(gun.port).sub(shellWorldOffset);
+        loadWrist.y += THREE.MathUtils.lerp(-.025, .012, press);
+        loadWrist.z += THREE.MathUtils.lerp(.034, -.013, press);
+        supportWrist.position.lerpVectors(supply, loadWrist, lift);
+        // The prop travels with the fingers and disappears only after it enters the receiver.
+        gun.shell.visible = cycle < .72;
+        pinch = (1 - smooth(cycle, .68, .84)) * smooth(lift, 0, .22);
+      }
+    }
+
+    for (const finger of magazineGrip) {
+      finger.joint.position.lerpVectors(finger.restPosition, finger.position, pinch);
+      finger.joint.quaternion.slerpQuaternions(finger.restRotation, finger.rotation, pinch);
+    }
+    if (gun.shell.visible) {
+      gun.shell.position.copy(shellInHand).applyQuaternion(supportWrist.quaternion).add(supportWrist.position);
+      gun.shell.quaternion.copy(supportWrist.quaternion).multiply(shellTurn);
+    }
+
+    // The elbows stay below the camera when the receiver rolls. Point the sleeve ends along the forearms.
+    for (const {elbow, wrist, fit, restAxis, restRotation} of breacherArms) {
+      elbow.position.copy(fit).applyAxisAngle(forwardAxis, -(pose.viewmodelRoll || 0));
+      armDirection.subVectors(elbow.position, wrist.position).normalize();
+      elbow.quaternion.setFromUnitVectors(restAxis, armDirection).multiply(restRotation);
+    }
   }
 
   function render(pose) {
@@ -235,15 +304,22 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
 
     model.matrix.fromArray(pose.matrix);
     // One weapon at a time: the other model and its flash are not drawn.
-    asset.visible = !gun || pose.weapon === 'smg';
+    const breacherActive = pose.weapon === 'sg';
+    asset.visible = !gun || pose.weapon === 'smg' || breacherActive;
     rifle.visible = !gun;
+    if (asset.visible && !breacherActive) {
+      gripWrist.quaternion.copy(gripRotation);
+      for (const {elbow, restPosition, restRotation} of breacherArms) {
+        elbow.position.copy(restPosition);
+        elbow.quaternion.copy(restRotation);
+      }
+    }
     for (const other of guns) {
       other.root.visible = other === gun;
       other.flash.visible = false;
     }
     flash.visible = false;
-    if (rightHandOccluder) rightHandOccluder.visible = pose.weapon === 'pis' || pose.weapon === 'sg';
-    if (leftHandOccluder) leftHandOccluder.visible = pose.weapon === 'sg';
+    if (rightHandOccluder) rightHandOccluder.visible = pose.weapon === 'pis';
 
     if (gun) {
       // The gun-space assets are authored in the legacy gun space, so only the authored sight height needs matching.
@@ -266,20 +342,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
           gun.magazineBody.scale.y = stretch;
           if (gun.magazinePlate) gun.magazinePlate.position.y = -(stretch - 1) * standard;
         }
-      } else {
-        // One visible insertion per round, inside the existing reload window.
-        const loading = (t - .22) / .62;
-        const cycle = (loading * pose.reloadRounds) % 1;
-        gun.shell.visible = pose.reloadRounds > 0 && loading >= 0 && loading < 1 && cycle < .77;
-        if (gun.shell.visible) {
-          const insertion = THREE.MathUtils.smoothstep(cycle, 0, .77);
-          gun.shell.position.copy(gun.port);
-          gun.shell.position.x -= .06 * (1 - insertion);
-          gun.shell.position.y += THREE.MathUtils.lerp(-.075, .012, insertion);
-          gun.shell.position.z += THREE.MathUtils.lerp(.048, -.019, insertion);
-          gun.shell.rotation.x = THREE.MathUtils.lerp(.74, 0, insertion);
-        }
-      }
+      } else poseBreacher(gun, pose);
       gun.flash.visible = pose.flash;
       if (pose.weapon === 'smg') {
         const reach = THREE.MathUtils.smoothstep(t, .05, .3)
