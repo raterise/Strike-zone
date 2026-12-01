@@ -408,3 +408,21 @@ test('Longshot: a malformed asset only disables the Longshot and the Breacher ke
   t.after(() => probe2.dispose());
   assert.equal(probe2.hasLongshot, false);
 });
+
+test('production packaging ships only the Kestrel: the scoped rifles are inside the preview-only block', () => {
+  const script = readFileSync(new URL('../../deploy.sh', import.meta.url), 'utf8');
+  const preview = script.slice(script.indexOf('if [ "${VERCEL_ENV:-}" = preview ]'), script.indexOf('fi\n', script.indexOf('if [ "${VERCEL_ENV:-}" = preview ]')));
+  for (const file of ['szd-longshot-dmr.glb', 'szd-vector-marksman.glb', 'szd-halberd-50.glb']) {
+    assert.ok(preview.includes(file), `${file} is in the preview block`);
+    assert.equal(script.split(file).length - 1, 1, `${file} appears once`);
+  }
+});
+
+test('the live game never loads the scoped rifles', () => {
+  const source = readFileSync(new URL('../../src/e1_viewmodel.js', import.meta.url), 'utf8');
+  const gate = source.slice(source.indexOf('const testWeapons'), source.indexOf('if (testWeapons)'));
+  assert.match(gate, /!live && \(preview \|\| local\) && preference === 'three'/);
+  for (const file of ['szd-longshot-dmr.glb', 'szd-vector-marksman.glb', 'szd-halberd-50.glb']) {
+    assert.ok(source.indexOf(file) > source.indexOf('if (testWeapons)'), `${file} is only requested inside the testWeapons branch`);
+  }
+});
