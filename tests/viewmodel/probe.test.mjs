@@ -173,3 +173,40 @@ test('Hornet asset: required anchors, weapon id, magazine extras, and a light bu
 test('preview packaging copies the Hornet asset', () => {
   assert.match(readFileSync(new URL('../../deploy.sh', import.meta.url), 'utf8'), /szd-hornet-smg\.glb dist\/viewmodel\//);
 });
+
+test('Breacher shows a shell during insertion and resets at the end of the reload', async t => {
+  const {opts, calls} = await setup(t);
+  const bytes = readFileSync(new URL('../../prototype/assets/szd-breacher.glb', import.meta.url));
+  const {scene: shotgun} = await new GLTFLoader().parseAsync(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''
+  );
+  const muzzle = shotgun.getObjectByName('Muzzle');
+  const front = shotgun.getObjectByName('SightFront');
+  const rear = shotgun.getObjectByName('Sight');
+  assert.equal(rear.position.y, front.position.y);
+  assert.ok(muzzle.position.z < front.position.z && front.position.z < rear.position.z);
+  const shell = shotgun.getObjectByName('ShellRig');
+  const probe = createViewmodelProbe({...opts, shotgun});
+  t.after(() => probe.dispose());
+  assert.ok(probe.hasBreacher);
+  const equipped = {...pose, weapon: 'sg', reloadRounds: 2};
+  assert.ok(probe.render(equipped));
+  assert.equal(shell.visible, false);
+  assert.equal(opts.asset.visible, false);
+  probe.render({...equipped, reloadProgress: .25});
+  assert.ok(shell.visible);
+  const start = shell.position.clone();
+  probe.render({...equipped, reloadProgress: .40});
+  assert.ok(shell.visible);
+  assert.ok(shell.position.y > start.y && shell.position.z < start.z);
+  probe.render({...equipped, reloadProgress: .49});
+  assert.equal(shell.visible, false);
+  probe.render({...equipped, reloadProgress: .57});
+  assert.ok(shell.visible);
+  probe.render({...equipped, reloadProgress: .95});
+  assert.equal(shell.visible, false);
+  assert.ok(calls.scene.getObjectByName('Breacher').visible);
+  probe.render({...pose, weapon: 'ar'});
+  assert.equal(shotgun.visible, false);
+  assert.ok(opts.asset.getObjectByName('Rifle').visible);
+});

@@ -1,4 +1,4 @@
-/* Kestrel defaults on for the live game. The P9 and Hornet are opt-in preview models. */
+/* Kestrel defaults on for the live game. The other models are opt-in previews. */
 let threeViewmodel = null;
 let threeVmWeapon = null;
 async function initThreeViewmodel() {
@@ -19,18 +19,19 @@ async function initThreeViewmodel() {
     ]);
     const loader = new GLTFLoader();
     const {scene: asset} = await loader.loadAsync('./viewmodel/szd-kestrel-v7.glb');
-    let sidearm = null, smg = null;
+    let sidearm = null, smg = null, shotgun = null;
     if (testWeapons) {
       const loadOptional = async (filename, name) => {
         try { return (await loader.loadAsync('./viewmodel/' + filename)).scene; }
         catch (error) { console.warn('Three.js ' + name + ' unavailable', error); return null; }
       };
-      [sidearm, smg] = await Promise.all([
+      [sidearm, smg, shotgun] = await Promise.all([
         loadOptional('szd-sidearm-p9.glb', 'sidearm'),
-        loadOptional('szd-hornet-smg.glb', 'Hornet')
+        loadOptional('szd-hornet-smg.glb', 'Hornet'),
+        loadOptional('szd-breacher.glb', 'Breacher')
       ]);
     }
-    threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset, sidearm, smg});
+    threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset, sidearm, smg, shotgun});
   } catch (error) {
     console.warn('Three.js viewmodel unavailable', error);
   }
@@ -45,13 +46,14 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
   // 'ar' is the VK-12 with the default foregrip (optionally the extended magazine); 'pis' is the plain default
   // sidearm; 'smg' is the Hornet, bare or with a magazine-slot attachment (extended, or fast, which looks standard).
   // Every other attachment draws legacy-only meshes, so those configurations stay on the legacy path.
-  const kind = weapon.id === 'ar' ? 'ar' : weapon.id === 'pis' ? 'pis' : weapon.id === 'smg' ? 'smg' : null;
+  const kind = weapon.id;
   const magOnly = !(weapon.att && Object.keys(weapon.att).some(slot => slot !== 'mag' && attOn(weapon, slot)));
   const supported = kind === 'ar'
     ? grip && !(weapon.att && Object.keys(weapon.att).some(slot =>
         !(slot === 'under' && grip) && !(slot === 'mag' && extendedMagazine) && attOn(weapon, slot)))
     : kind === 'pis' ? bare && threeViewmodel.hasSidearm
-      : kind === 'smg' && magOnly && !WS(weapon).akimbo && threeViewmodel.hasHornet;
+      : kind === 'smg' ? magOnly && !WS(weapon).akimbo && threeViewmodel.hasHornet
+        : kind === 'sg' && bare && threeViewmodel.hasBreacher;
   if (!supported || scoped || KC.on) {
     threeViewmodel.hide();
     return false;
@@ -61,6 +63,7 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
     const legacySight = sightW(weapon);
     const drawn = threeViewmodel.render({
       weapon: kind, matrix, aspect, reloadProgress, flash, extendedMagazine,
+      reloadRounds: kind === 'sg' && reloadProgress > 0 ? Math.min(WS(weapon).mag - weapon.mag, weapon.res) : 0,
       ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6
     });
     if (drawn) threeVmWeapon = kind;

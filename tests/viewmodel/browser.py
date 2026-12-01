@@ -76,6 +76,37 @@ async def check(browser, base):
     await page.wait_for_selector(VISIBLE, state="visible")
     await page.evaluate("swapW(me, 0); render()")
     await page.wait_for_selector(VISIBLE, state="visible")
+    breacher = await page.evaluate("""() => {
+      preT = 0;
+      me.w[0] = mkWepL('sg', {}, []);
+      const gun = curW(me);
+      gun.mag = 2;
+      gun.res = 1;
+      reload(me);
+      tickWeapon(me, WS(gun).rl * .5);
+      const original = threeViewmodel.render;
+      let sampled;
+      threeViewmodel.render = pose => {
+        sampled = {rounds: pose.reloadRounds, progress: pose.reloadProgress};
+        return original(pose);
+      };
+      try {
+        render();
+        const overlay = threeVmWeapon;
+        const midReload = gun.mag;
+        tickWeapon(me, WS(gun).rl);
+        render();
+        const afterReload = [gun.mag, gun.res, sampled.rounds];
+        me.w[0] = mkWepL('sg', {optic:'reflex'}, []);
+        render();
+        return {overlay, midReload, afterReload, fallback: threeVmWeapon === null};
+      } finally {
+        threeViewmodel.render = original;
+        me.w[0] = mkWepL('ar', {under:'grip', mag:'ext'}, []);
+        render();
+      }
+    }""")
+    assert breacher == {"overlay": "sg", "midReload": 2, "afterReload": [3, 0, 0], "fallback": True}, breacher
     await page.set_viewport_size({"width": 720, "height": 450})
     await page.evaluate("resize(); render()")
     assert await page.locator(VISIBLE).get_attribute("width") == "1080"
@@ -108,6 +139,16 @@ async def check(browser, base):
     await page.evaluate("render()")
     await page.wait_for_selector(VISIBLE, state="visible")
 
+    await page.route("**/viewmodel/szd-breacher.glb", lambda route: route.abort())
+    await page.goto(base + "?viewmodel=three")
+    await page.wait_for_selector(VISIBLE, state="attached")
+    await page.click("#quickPlay")
+    assert not await page.evaluate("threeViewmodel.hasBreacher")
+    await page.evaluate("me.w[0] = mkWepL('sg', {}, []); render()")
+    assert not await page.locator(VISIBLE).is_visible()
+    await page.evaluate("me.w[0] = mkWepL('ar', {under:'grip',mag:'ext'}, []); render()")
+    assert await page.locator(VISIBLE).is_visible()
+    await page.unroute("**/viewmodel/szd-breacher.glb")
     await page.route("**/viewmodel/szd-kestrel-v7.glb", lambda route: route.abort())
     await page.goto(base + "?viewmodel=three")
     await page.click("#quickPlay")
@@ -132,7 +173,8 @@ async def check(browser, base):
         await page.click("#quickPlay")
         await page.evaluate("render()")
         assert await page.locator(VISIBLE).is_visible()
-        assert not any("szd-sidearm-p9.glb" in requested or "szd-hornet-smg.glb" in requested for requested in requests)
+        assert not any(asset in requested for requested in requests for asset in
+                       ("szd-sidearm-p9.glb", "szd-hornet-smg.glb", "szd-breacher.glb"))
         await page.evaluate("swapW(me, 1); render()")
         assert not await page.locator(VISIBLE).is_visible()
         requests.clear()

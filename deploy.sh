@@ -14,6 +14,7 @@ preview|production)
   if [ "${VERCEL_ENV:-}" = preview ]; then
     cp prototype/assets/szd-sidearm-p9.glb dist/viewmodel/
     cp prototype/assets/szd-hornet-smg.glb dist/viewmodel/
+    cp prototype/assets/szd-breacher.glb dist/viewmodel/
   fi
   mkdir -p dist/viewmodel/loaders dist/viewmodel/utils
   # The static preview uses relative module paths instead of an npm-aware bundler.
