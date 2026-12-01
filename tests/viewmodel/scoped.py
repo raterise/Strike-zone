@@ -14,6 +14,8 @@ from playwright.async_api import async_playwright
 POSE = "me.x=-22;me.z=-3;me.y=0;me.visY=0;me.yaw=0.95;me.pitch=-0.06;me.vx=me.vz=0;me.hp=100;me.dead=false;me.prot=1e9;"
 CFG = {  # weapon id -> asset and the legacy variants that must stay legacy
     'dmr': {'glb': 'szd-longshot-dmr.glb', 'warn': 'Longshot'},
+    'dmr2': {'glb': 'szd-vector-marksman.glb', 'warn': 'Vector Marksman'},
+    'snp2': {'glb': 'szd-halberd-50.glb', 'warn': 'Halberd'},
 }
 R = []
 PW = async_playwright()

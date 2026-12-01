@@ -106,15 +106,16 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   const muzzlePosition = muzzle.getWorldPosition(new THREE.Vector3());
   const optional = new Map();
   // Scoped rifles share the Breacher's straight-forearm arm rig; the scope hides them like the legacy gun.
-  const SCOPED = new Set(['dmr']);
-  for (const [source, id, name] of [[sidearm, 'pis', 'Sidearm'], [smg, 'smg', 'Hornet'], [shotgun, 'sg', 'Breacher'],
-    [scoped.dmr, 'dmr', 'Longshot']]) {
+  const SCOPED = new Set(['dmr', 'dmr2', 'snp2']);
+  for (const [source, id, name, node = name] of [[sidearm, 'pis', 'Sidearm'], [smg, 'smg', 'Hornet'], [shotgun, 'sg', 'Breacher'],
+    [scoped.dmr, 'dmr', 'Longshot'], [scoped.dmr2, 'dmr2', 'Vector Marksman', 'Vector'],
+    [scoped.snp2, 'snp2', 'Halberd']]) {
     if (!source) continue;
     try {
       if ((id === 'sg' || SCOPED.has(id)) && (!supportSleeve?.isSkinnedMesh || !supportCuff?.isSkinnedMesh)) {
         throw new Error('Missing support sleeve or cuff');
       }
-      optional.set(id, prepareGun(THREE, source, id, name));
+      optional.set(id, prepareGun(THREE, source, id, node));
     }
     catch (error) { console.warn(`Three.js ${name} unavailable`, error); }
   }
@@ -362,28 +363,38 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
 
   // Longshot: the support hand rests on the fore-end, then follows the magazine through the reload.
   // The hand is on the magazine whenever the magazine is drawn; while the old one is hidden it fetches the new one.
-  const longshotSupport = new THREE.Vector3(-.018, -.078, -.43);
-  const longshotSupportTurn = new THREE.Quaternion().setFromAxisAngle(forwardAxis, 1.2).multiply(supportRotation);
-  const longshotGrasp = new THREE.Vector3(-.052, -.052, -.012);  // wrist offset from the magazine centre
+  // Per-rifle support-hand fit: wrist on the fore-end, wrist offset from the magazine centre when it holds the magazine,
+  // and where the support elbow sits at idle. Each rifle is measured against its own fore-end and magazine.
+  const scopedFit = {
+    dmr: {support: [-.018, -.078, -.43], turn: 1.2, grasp: [-.052, -.052, -.012], elbow: [-.27, -.075, -.05]},
+    dmr2: {support: [-.018, -.072, -.40], turn: 1.2, grasp: [-.052, -.052, -.012], elbow: [-.27, -.075, -.05]},
+    snp2: {support: [-.02, -.088, -.46], turn: 1.12, grasp: [-.060, -.056, -.012], elbow: [-.29, -.08, -.04]}
+  };
+  for (const fit of Object.values(scopedFit)) {
+    fit.support = new THREE.Vector3(...fit.support);
+    fit.grasp = new THREE.Vector3(...fit.grasp);
+    fit.elbow = new THREE.Vector3(...fit.elbow);
+    fit.turn = new THREE.Quaternion().setFromAxisAngle(forwardAxis, fit.turn).multiply(supportRotation);
+  }
   const longshotPouch = new THREE.Vector3(-.20, -.46, .02);
-  const longshotElbow = new THREE.Vector3(-.27, -.075, -.05);
   const longshotWrist = new THREE.Vector3();
   const longshotMag = new THREE.Vector3();
   function poseLongshot(gun, pose, drop) {
+    const fit = scopedFit[gun.weapon];
     const smooth = THREE.MathUtils.smoothstep;
     const t = pose.reloadProgress;
     gripWrist.position.copy(gripRest).addScaledVector(upAxis, -.019);
     gripWrist.position.x -= .010;
     gripWrist.position.z += .008;
     gripWrist.quaternion.copy(breacherGripTurn);
-    supportWrist.position.copy(longshotSupport);
-    supportWrist.quaternion.copy(longshotSupportTurn);
+    supportWrist.position.copy(fit.support);
+    supportWrist.quaternion.copy(fit.turn);
     let grasp = 0, away = 0;
     if (t > 0) {
       const [standard] = gun.lengths || [.1];
       longshotMag.copy(gun.magazineRest).add(gun.rig.position);
       longshotMag.y -= standard / 2;
-      longshotWrist.copy(longshotMag).add(longshotGrasp);
+      longshotWrist.copy(longshotMag).add(fit.grasp);
       const take = smooth(t, .03, .22) * (1 - smooth(t, .8, .93));
       // Away to the pouch while the old magazine is hidden, back to the rig as the new one appears.
       away = smooth(t, .3, .4) * (1 - smooth(t, .48, .55));
@@ -396,7 +407,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       finger.joint.position.lerpVectors(finger.restPosition, finger.position, grasp);
       finger.joint.quaternion.slerpQuaternions(finger.restRotation, finger.rotation, grasp);
     }
-    fitArms(pose, Math.max(grasp * .35, away), longshotElbow);
+    fitArms(pose, Math.max(grasp * .35, away), fit.elbow);
   }
 
   function render(pose) {
@@ -520,6 +531,6 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
 
   return {
     render, hide: () => show(false), dispose,
-    hasSidearm: optional.has('pis'), hasHornet: optional.has('smg'), hasBreacher: optional.has('sg'), hasLongshot: optional.has('dmr')
+    hasSidearm: optional.has('pis'), hasHornet: optional.has('smg'), hasBreacher: optional.has('sg'), hasLongshot: optional.has('dmr'), hasScoped: id => optional.has(id)
   };
 }

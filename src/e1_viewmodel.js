@@ -26,11 +26,13 @@ async function initThreeViewmodel() {
         try { return (await loader.loadAsync('./viewmodel/' + filename)).scene; }
         catch (error) { console.warn('Three.js ' + name + ' unavailable', error); return null; }
       };
-      [sidearm, smg, shotgun, scopedRifles.dmr] = await Promise.all([
+      [sidearm, smg, shotgun, scopedRifles.dmr, scopedRifles.dmr2, scopedRifles.snp2] = await Promise.all([
         loadOptional('szd-sidearm-p9.glb', 'sidearm'),
         loadOptional('szd-hornet-smg.glb', 'Hornet'),
         loadOptional('szd-breacher.glb', 'Breacher'),
-        loadOptional('szd-longshot-dmr.glb', 'Longshot')
+        loadOptional('szd-longshot-dmr.glb', 'Longshot'),
+        loadOptional('szd-vector-marksman.glb', 'Vector Marksman'),
+        loadOptional('szd-halberd-50.glb', 'Halberd')
       ]);
     }
     threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset, sidearm, smg, shotgun, scoped: scopedRifles});
@@ -58,7 +60,7 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
         : kind === 'sg' ? bare && threeViewmodel.hasBreacher
           // The Longshot's scope is part of the model, so only its own scope (bare or a magazine-slot attachment)
           // is supported; an optic or any other attachment draws legacy meshes that the overlay would cover.
-          : kind === 'dmr' && magOnly && threeViewmodel.hasLongshot;
+          : (kind === 'dmr' || kind === 'dmr2' || kind === 'snp2') && magOnly && threeViewmodel.hasScoped(kind);
   if (!supported || scoped || KC.on) {
     threeViewmodel.hide();
     return false;

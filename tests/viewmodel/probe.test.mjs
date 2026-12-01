@@ -267,6 +267,36 @@ test('Longshot asset: anchors, weapon id, magazine extras, scope on the aiming l
   assert.ok(readFileSync(new URL('../../prototype/assets/szd-longshot-dmr.glb', import.meta.url)).length < 400 * 1024);
 });
 
+for (const [file, id, root, tool, tris] of [['szd-vector-marksman.glb', 'dmr2', 'Vector', 'vector_marksman.py', 6000],
+  ['szd-halberd-50.glb', 'snp2', 'Halberd', 'halberd_50.py', 7000]]) {
+  test(`${root} asset: anchors, weapon id, magazine extras, scope on the aiming line, budget, packaging and generator`, async () => {
+    const scene = await loadScene(file);
+    for (const name of [root, 'Sight', 'SightFront', 'Muzzle', 'MagazineRig', 'Magazine', 'MagazineBody', 'MagazinePlate']) {
+      assert.ok(scene.getObjectByName(name), `missing node ${name}`);
+    }
+    assert.equal(scene.userData.weapon, id);
+    assert.equal(scene.userData.magazine.length, 2);
+    const sight = scene.getObjectByName('Sight'), front = scene.getObjectByName('SightFront'), muzzle = scene.getObjectByName('Muzzle');
+    assert.equal(sight.position.y, front.position.y);
+    assert.ok(muzzle.position.z < front.position.z && front.position.z < sight.position.z);
+    assert.ok(Math.abs(sight.position.y - 0.145) < 1e-6);
+    assert.ok(triangleCount(scene) < tris);
+    assert.match(readFileSync(new URL('../../deploy.sh', import.meta.url), 'utf8'), new RegExp(`${file.replace('.', '\\.')} dist/viewmodel/`));
+    assert.ok(readFileSync(new URL(`../../tools/viewmodel/${tool}`, import.meta.url), 'utf8').includes(file));
+  });
+}
+
+test('each scoped rifle is its own silhouette: distinct bounds and a different scope', async () => {
+  const boxes = [];
+  for (const file of ['szd-longshot-dmr.glb', 'szd-vector-marksman.glb', 'szd-halberd-50.glb']) {
+    const scene = await loadScene(file);
+    boxes.push(new THREE.Box3().setFromObject(scene));
+  }
+  const key = box => [box.min.z, box.max.z, box.min.y, box.max.y].map(v => v.toFixed(2)).join();
+  assert.equal(new Set(boxes.map(key)).size, 3);
+  assert.ok(boxes[2].min.z < boxes[0].min.z - .1, 'the Halberd is longer than the Longshot');
+});
+
 test('preview packaging copies the Longshot asset and the generator is kept with it', () => {
   assert.match(readFileSync(new URL('../../deploy.sh', import.meta.url), 'utf8'), /szd-longshot-dmr\.glb dist\/viewmodel\//);
   assert.ok(readFileSync(new URL('../../tools/viewmodel/longshot_dmr.py', import.meta.url), 'utf8').includes('szd-longshot-dmr.glb'));
@@ -328,6 +358,34 @@ test('Longshot: straight forearm, hand on the fore-end at idle, and on the magaz
   assert.equal(canvas.style.opacity, '0.4');
   probe.render(at(0, {fade: 1}));
   assert.equal(canvas.style.opacity, '');
+});
+
+test('Vector Marksman and Halberd: the shared arm rig keeps a straight forearm and a hand on the magazine', async t => {
+  const {opts, calls} = await setup(t);
+  const vector = await loadScene('szd-vector-marksman.glb');
+  const halberd = await loadScene('szd-halberd-50.glb');
+  const probe = createViewmodelProbe({...opts, scoped: {dmr2: vector, snp2: halberd}});
+  t.after(() => probe.dispose());
+  assert.ok(probe.hasScoped('dmr2') && probe.hasScoped('snp2') && !probe.hasScoped('dmr'));
+  const wrist = opts.asset.getObjectByName('wrist_L'), elbow = opts.asset.getObjectByName('elbow_L');
+  const matrix = new THREE.Matrix4().makeScale(.75, .75, .75).setPosition(.2, -.2, -.62).elements;
+  const up = new THREE.Vector3(0, 1, 0), tmp = new THREE.Vector3();
+  for (const [id, gun] of [['dmr2', vector], ['snp2', halberd]]) {
+    const magazine = gun.getObjectByName('Magazine');
+    for (const p of [0, .12, .27, .42, .56, .7, .86, 0]) {
+      assert.ok(probe.render({...pose, weapon: id, matrix, reloadProgress: p}), `${id} ${p}`);
+      const forearm = calls.scene.getObjectByName('BreacherSupportForearm');
+      assert.ok(forearm.visible);
+      assert.ok(up.clone().applyQuaternion(forearm.quaternion).dot(forearm.position.clone().sub(elbow.position).normalize()) > .999, `${id} ${p}: straight forearm`);
+      assert.equal(gun.visible, true);
+      for (const other of [vector, halberd]) if (other !== gun) assert.equal(other.visible, false);
+      if (p >= .22 && p <= .8 && magazine.visible) {
+        const centre = magazine.getWorldPosition(new THREE.Vector3()).add(tmp.set(0, -.05, 0));
+        assert.ok(wrist.getWorldPosition(new THREE.Vector3()).distanceTo(centre) < .12, `${id} ${p}: hand on magazine`);
+      }
+    }
+    assert.ok(Math.abs(wrist.position.y + .08) < .03, `${id}: back on the fore-end`);
+  }
 });
 
 test('Longshot: a malformed asset only disables the Longshot and the Breacher keeps working', async t => {
