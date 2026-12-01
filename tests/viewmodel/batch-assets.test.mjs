@@ -56,3 +56,34 @@ for (const [id, slug, muzzle] of batch) {
     assert.ok(bytes.length < 125 * 1024, `bytes ${bytes.length}`);
   });
 }
+
+for (const [id, slug] of [['sg2', 'riot-12'], ['sg3', 'scatter']]) {
+  test(`${slug} keeps the reload object separate from the receiver`, async () => {
+    const bytes = readFileSync(new URL(`../../prototype/assets/szd-${slug}.glb`, import.meta.url));
+    const {scene} = await new GLTFLoader().parseAsync(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''
+    );
+    assert.equal(scene.userData.weapon, id);
+    for (const name of ['Sight', 'SightFront', 'Muzzle', 'Grip_L', 'Grip_R', 'Elbow_L', 'Elbow_R', 'ReloadGrip']) {
+      assert.ok(scene.getObjectByName(name), name);
+    }
+    const muzzle = scene.getObjectByName('Muzzle');
+    const originalMuzzle = muzzle.getWorldPosition(new Vector3());
+    assert.equal(originalMuzzle.z, -.82);
+    if (id === 'sg2') {
+      const mag = scene.getObjectByName('MagazineRig');
+      assert.ok(mag.getObjectByName('MagazineBody') && mag.getObjectByName('ReloadGrip'));
+      mag.position.y -= .2;
+      assert.equal(originalMuzzle.distanceTo(muzzle.getWorldPosition(new Vector3())), 0);
+    } else {
+      const hinge = scene.getObjectByName('BreakActionRig');
+      const grip = hinge.getObjectByName('Grip_L');
+      const wristTarget = grip.getWorldPosition(new Vector3());
+      assert.ok(hinge.getObjectByName('Breech_L') && hinge.getObjectByName('Breech_R'));
+      assert.ok(scene.getObjectByName('ShellRig').getObjectByName('ReloadGrip'));
+      hinge.rotation.x = -.42;
+      assert.ok(muzzle.getWorldPosition(new Vector3()).y < originalMuzzle.y - .2);
+      assert.ok(grip.getWorldPosition(new Vector3()).distanceTo(wristTarget) > .06);
+    }
+  });
+}
