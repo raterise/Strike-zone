@@ -198,13 +198,24 @@ test('Breacher carries the shell in the support hand and restores the shared arm
   assert.ok(opts.asset.visible);
   assert.equal(opts.asset.getObjectByName('Rifle').visible, false);
   assert.ok(elbow.position.distanceTo(originalElbow) > .05);
+  const forearm = calls.scene.getObjectByName('BreacherSupportForearm');
+  const originalSleeve = opts.asset.getObjectByName('Woven_sleeve_L');
+  const sleeveAxis = new THREE.Vector3(0, 1, 0);
+  const checkForearm = () => {
+    assert.equal(forearm.visible, true);
+    assert.equal(originalSleeve.visible, false);
+    const axis = sleeveAxis.clone().applyQuaternion(forearm.quaternion);
+    assert.ok(axis.dot(forearm.position.clone().sub(elbow.position).normalize()) > .999);
+  };
+  checkForearm();
   const handSpace = () => shell.position.clone().sub(wrist.position).applyQuaternion(wrist.quaternion.clone().invert());
   probe.render({...equipped, reloadProgress: .25});
   assert.ok(shell.visible);
   const start = shell.position.clone();
   const fingers = handSpace();
-  probe.render({...equipped, reloadProgress: .40});
+  probe.render({...equipped, reloadProgress: .40, viewmodelRoll: -1});
   assert.ok(shell.visible);
+  checkForearm();
   assert.ok(shell.position.y > start.y && shell.position.z < start.z);
   assert.ok(handSpace().distanceTo(fingers) < 1e-6);
   probe.render({...equipped, reloadProgress: .49});
@@ -218,4 +229,6 @@ test('Breacher carries the shell in the support hand and restores the shared arm
   assert.equal(shotgun.visible, false);
   assert.ok(opts.asset.getObjectByName('Rifle').visible);
   assert.ok(elbow.position.distanceTo(originalElbow) < 1e-6);
+  assert.equal(forearm.visible, false);
+  assert.equal(originalSleeve.visible, true);
 });

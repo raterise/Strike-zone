@@ -39,6 +39,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   const gripWrist = asset.getObjectByName('wrist_R');
   const supportElbow = asset.getObjectByName('elbow_L');
   const gripElbow = asset.getObjectByName('elbow_R');
+  const supportSleeve = asset.getObjectByName('Woven_sleeve_L');
+  const supportCuff = asset.getObjectByName('Woven_sleeve_L_1');
   if (!magazine || !supportWrist || !supportGrip || !sight || !muzzle || !rifle || !gripWrist || !supportElbow || !gripElbow) {
     throw new Error('Kestrel viewmodel is missing required nodes');
   }
@@ -64,8 +66,11 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   const supply = new THREE.Vector3(-.22, -.53, .30);
   const loadWrist = new THREE.Vector3();
   const armDirection = new THREE.Vector3();
+  // The glove's cuff extends back from the wrist joint. Keep the forearm end inside it.
+  const cuffOffset = new THREE.Vector3(-.023, -.024, -.021);
+  const cuffCenter = new THREE.Vector3();
   const breacherArms = [
-    {elbow: supportElbow, wrist: supportWrist, fit: new THREE.Vector3(-.32, -.36, .25)},
+    {elbow: supportElbow, wrist: supportWrist, fit: new THREE.Vector3(-.36, -.36, .25)},
     {elbow: gripElbow, wrist: gripWrist, fit: new THREE.Vector3(.22, -.32, .50)}
   ].map(arm => ({
     ...arm,
@@ -98,7 +103,12 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   const optional = new Map();
   for (const [source, id, name] of [[sidearm, 'pis', 'Sidearm'], [smg, 'smg', 'Hornet'], [shotgun, 'sg', 'Breacher']]) {
     if (!source) continue;
-    try { optional.set(id, prepareGun(THREE, source, id, name)); }
+    try {
+      if (id === 'sg' && (!supportSleeve?.isSkinnedMesh || !supportCuff?.isSkinnedMesh)) {
+        throw new Error('Missing support sleeve or cuff');
+      }
+      optional.set(id, prepareGun(THREE, source, id, name));
+    }
     catch (error) { console.warn(`Three.js ${name} unavailable`, error); }
   }
   const guns = [...optional.values()];
@@ -110,7 +120,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     pointerEvents: 'none', zIndex: '1', display: 'none'
   });
 
-  let renderer, scene, camera, model, flash, rightHandOccluder;
+  let renderer, scene, camera, model, flash, rightHandOccluder, breacherForearm, breacherSleeve;
   let lost = false, disposed = false, visible = false;
   let width, height;
   const geometries = new Set();
@@ -169,6 +179,30 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     for (const gun of guns) {
       gun.root.visible = false;
       model.add(gun.root);
+    }
+    if (optional.has('sg')) {
+      // Keep the cuff and sleeve on the same straight segment while the glove rotates at the wrist.
+      const sleeveMaterial = supportSleeve.material.clone();
+      sleeveMaterial.vertexColors = false;
+      sleeveMaterial.color.setRGB(.071, .075, .060);
+      const cuffMaterial = supportCuff.material.clone();
+      cuffMaterial.vertexColors = false;
+      cuffMaterial.color.setRGB(.019, .023, .018);
+      materials.add(sleeveMaterial);
+      materials.add(cuffMaterial);
+      const sleeveGeometry = new THREE.CylinderGeometry(.039, .066, 1, 16);
+      const cuffProfile = [[0, -.055], [.041, -.055], [.042, -.046], [.037, -.005],
+        [.034, .010], [.023, .024], [0, .032]];
+      const cuffGeometry = new THREE.LatheGeometry(cuffProfile.map(([r, y]) => new THREE.Vector2(r, y)), 16);
+      geometries.add(sleeveGeometry);
+      geometries.add(cuffGeometry);
+      breacherForearm = new THREE.Group();
+      breacherForearm.name = 'BreacherSupportForearm';
+      breacherForearm.visible = false;
+      breacherSleeve = new THREE.Mesh(sleeveGeometry, sleeveMaterial);
+      const cuff = new THREE.Mesh(cuffGeometry, cuffMaterial);
+      breacherForearm.add(breacherSleeve, cuff);
+      model.add(breacherForearm);
     }
     scene.add(new THREE.HemisphereLight(0xffeed9, 0x647383, 2));
     const light = new THREE.DirectionalLight(0xffeed9, 2.2);
@@ -282,6 +316,13 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       armDirection.subVectors(elbow.position, wrist.position).normalize();
       elbow.quaternion.setFromUnitVectors(restAxis, armDirection).multiply(restRotation);
     }
+    cuffCenter.copy(cuffOffset).applyQuaternion(supportWrist.quaternion).add(supportWrist.position);
+    armDirection.subVectors(cuffCenter, supportElbow.position);
+    const length = armDirection.length();
+    breacherForearm.position.copy(cuffCenter);
+    breacherForearm.quaternion.setFromUnitVectors(upAxis, armDirection.normalize());
+    breacherSleeve.position.y = -(length + .035) / 2;
+    breacherSleeve.scale.y = length - .035;
   }
 
   function render(pose) {
@@ -307,6 +348,11 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     const breacherActive = pose.weapon === 'sg';
     asset.visible = !gun || pose.weapon === 'smg' || breacherActive;
     rifle.visible = !gun;
+    if (breacherForearm) {
+      supportSleeve.visible = !breacherActive;
+      supportCuff.visible = !breacherActive;
+      breacherForearm.visible = breacherActive;
+    }
     if (asset.visible && !breacherActive) {
       gripWrist.quaternion.copy(gripRotation);
       for (const {elbow, restPosition, restRotation} of breacherArms) {
