@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {Box3, Vector3} from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+
+const batch = [
+  ['ar2', 'rake-7', [0, .035, -1.03]],
+  ['ar3', 'talon-4', [0, .035, -.91]],
+  ['ar4', 'vandal', [0, .020, -.91]],
+  ['smg2', 'wasp-9', [0, .010, -.44]],
+  ['smg3', 'mauler-45', [0, .010, -.66]],
+  ['smg4', 'stinger', [0, 0, -.46]]
+];
+
+for (const [id, slug, muzzle] of batch) {
+  test(`${slug} is an indexed viewmodel with sight, arm and reload anchors`, async () => {
+    const bytes = readFileSync(new URL(`../../prototype/assets/szd-${slug}.glb`, import.meta.url));
+    const {scene} = await new GLTFLoader().parseAsync(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''
+    );
+    assert.equal(scene.userData.weapon, id);
+    const anchor = name => {
+      const node = scene.getObjectByName(name);
+      assert.ok(node, `missing ${name}`);
+      return node;
+    };
+    const rear = anchor('Sight').position;
+    const front = anchor('SightFront').position;
+    assert.deepEqual(anchor('Muzzle').position.toArray(), muzzle);
+    assert.ok(front.z < rear.z && front.z > muzzle[2]);
+    assert.equal(front.x, rear.x);
+    assert.equal(front.y, rear.y);
+
+    const bounds = new Box3().setFromObject(scene);
+    for (const side of ['L', 'R']) {
+      const grip = anchor(`Grip_${side}`).position;
+      const elbow = anchor(`Elbow_${side}`).position;
+      assert.ok(bounds.distanceToPoint(grip) < .01);
+      assert.ok(elbow.z > grip.z && elbow.y < grip.y);
+    }
+    const reloadRig = id === 'smg4' ? anchor('TopCassetteRig') : anchor('MagazineRig');
+    assert.ok(reloadRig.getObjectByName('ReloadGrip'));
+    const reload = anchor('ReloadGrip').getWorldPosition(new Vector3());
+    assert.ok(new Box3().setFromObject(reloadRig).distanceToPoint(reload) < .01);
+
+    let triangles = 0;
+    scene.traverse(object => {
+      if (!object.isMesh) return;
+      const {index, attributes} = object.geometry;
+      assert.ok(index && index.count % 3 === 0);
+      assert.ok(index.array.every(vertex => vertex < attributes.position.count));
+      triangles += index.count / 3;
+    });
+    assert.ok(triangles > 1000 && triangles < 2600, `triangles ${triangles}`);
+    assert.ok(bytes.length < 125 * 1024, `bytes ${bytes.length}`);
+  });
+}
