@@ -10,7 +10,7 @@ import sys
 import numpy as np
 
 import kestrel_v7 as K
-from hornet_smg import beam, box, cyl, sight_ring
+from hornet_smg import beam, box, cyl, sight_ring, poly_ring
 
 
 @dataclass(frozen=True)
@@ -59,7 +59,7 @@ def housing(part, bounds, bevel):
 
 
 def body_parts(weapon):
-    steel, frame, furniture, trim, hardware, optic = [K.Geo() for _ in range(6)]
+    steel, frame, furniture, trim, hardware = [K.Geo() for _ in range(5)]
     back, nose, floor, roof, width = weapon.receiver
     guard_back, guard_nose, guard_floor, guard_roof, guard_width = weapon.guard
     muzzle_y, muzzle_z = weapon.muzzle
@@ -113,10 +113,8 @@ def body_parts(weapon):
         beam(furniture, (0, -.147, -.251), (0, -.134, -.125), .035)
 
     # Keep the sight line inherited from the game. Give each family a readable rear silhouette.
-    if weapon.style in ('rake', 'talon', 'vandal'):
-        rifle_irons(weapon, steel, optic, roof, guard_roof, sight_y, rear_z, front_z)
-    else:
-        smg_irons(weapon, steel, optic, roof, guard_roof, sight_y, rear_z, front_z)
+    glow = K.Geo()
+    irons(weapon.style, steel, glow, roof, guard_roof, sight_y, rear_z, front_z)
     if weapon.style in ('rake', 'talon'):
         for i in range(6):
             box(trim, 0, roof, -.17 - i * .048, .033, .010, .020, .002)
@@ -124,60 +122,78 @@ def body_parts(weapon):
         beam(hardware, (width, roof - .024, nose + .06), (width + .016, roof - .020, nose + .039), .009)
     return (
         ('Receiver', frame, 'frame'), ('SteelFittings', steel, 'steel'), ('Furniture', furniture, 'finish'),
-        ('Insets', trim, 'trim'), ('Hardware', hardware, 'hardware'), ('SightPost', optic, 'hardware'),
+        ('Insets', trim, 'trim'), ('Hardware', hardware, 'hardware'), ('SightGlow', glow, 'glow'),
     )
 
 
-def rifle_irons(weapon, steel, optic, roof, guard_roof, sight_y, rear_z, front_z):
-    """Slim, low irons in the spirit of the Kestrel: a tapered open notch (Rake-7, Vandal) or a thin peep ring on a stem
-    (Talon-4) at the rear; a thin front blade with an amber tip at the sight line, inside slim guard ears (Rake-7) or a
-    hood (Vandal). The notch bottom, peep centre and blade tip all sit on the inherited sight line."""
-    # rear: a narrow base rising from the receiver roof
-    notch_floor = sight_y - .006
-    if weapon.style == 'talon':
-        box(steel, 0, roof - .004, rear_z, .022, .012, .03, .003)
-        box(steel, 0, roof + .006, rear_z, .008, sight_y - .0115 - roof - .006, .008, .002)   # stem
-        sight_ring(steel, sight_y, rear_z, .0125, .0092, .006, 18)
-        for side in (-1, 1):                                                                  # low side guards
-            beam(steel, (side * .010, roof + .004, rear_z), (side * .016, sight_y - .004, rear_z), .006, .004)
-    else:
-        box(steel, 0, roof - .004, rear_z, .03, .014, .028, .003)                              # low foot
-        neck = notch_floor - .012
-        box(steel, 0, roof + .008, rear_z, .012, neck - roof - .008 + .004, .01, .002)          # narrow upright
-        box(steel, 0, neck, rear_z, .026, .006, .01, .0015)                                   # notch bar
-        for side in (-1, 1):                                                                  # tapered wings
-            beam(steel, (side * .0095, neck + .002, rear_z), (side * .0085, sight_y + .006, rear_z), .007, .0045)
-    # front: thin blade on a slim base, amber tip on the sight line
-    front_base = min(sight_y - .040, guard_roof)
-    box(steel, 0, front_base, front_z, .016, sight_y - front_base - .03, .016, .002)
-    beam(steel, (0, sight_y - .031, front_z), (0, sight_y - .006, front_z), .0045, .0035)
-    box(optic, 0, sight_y - .006, front_z, .004, .006, .004, .0008)
-    if weapon.style == 'rake':
-        for side in (-1, 1):                                                                  # guard ears
-            beam(steel, (side * .007, sight_y - .031, front_z), (side * .0125, sight_y + .002, front_z), .0045, .003)
-    elif weapon.style == 'vandal':
-        for side in (-1, 1):                                                                  # hood sides
-            beam(steel, (side * .008, sight_y - .031, front_z), (side * .011, sight_y + .006, front_z), .004, .003)
-        box(steel, 0, sight_y + .006, front_z, .026, .003, .012, .001)                        # hood top
-    else:
-        for side in (-1, 1):
-            beam(steel, (side * .007, sight_y - .031, front_z), (side * .011, sight_y - .004, front_z), .004, .003)
+# Glow colour for each family's sight dots, rings and bars (emissive).
+GLOW = {'rake': (.30, 1.0, .45), 'talon': (1.0, .62, .12), 'vandal': (.92, .94, .90),
+        'wasp': (.20, .90, 1.0), 'mauler': (1.0, .45, .10), 'stinger': (1.0, .16, .14)}
 
 
-def smg_irons(weapon, steel, optic, roof, guard_roof, sight_y, rear_z, front_z):
-    """the original first-pass irons, kept for the SMGs"""
-    box(steel, 0, roof - .004, rear_z, .046, .017, .047, .003)
-    if weapon.style in ('rake', 'vandal', 'wasp'):
+def irons(style, steel, glow, roof, guard_roof, sight_y, rear_z, front_z):
+    """Clean, simple, individual irons; every aperture centre, notch and front tip is on the inherited sight line.
+
+    rake     thin diamond aperture on a stem, two short slanted guards; needle blade in a small claw guard
+    talon    open rectangular window framing a thin glowing ring; needle post with a glowing tip
+    vandal   hexagonal peep on a short stem; square post in a thin round hood
+    wasp     compact V-notch; thin post with a glow dot
+    mauler   wide low bar with a square notch and a glow bar; wide square post with a glow dot
+    stinger  small square aperture; triangular post with a glowing tip
+    """
+    y, zr, zf = sight_y, rear_z, front_z
+    foot_w = .026 if style in ('wasp', 'stinger') else .032
+    box(steel, 0, roof - .004, zr, foot_w, .010, .026, .003)                             # rear foot on the receiver
+    if style == 'rake':
+        poly_ring(steel, y, zr, .0165, .0125, .006, 4, np.pi / 2)                         # diamond
+        box(steel, 0, roof + .006, zr, .007, y - .0165 - roof - .006 + .002, .006, .0015)  # stem
         for side in (-1, 1):
-            box(steel, side * .015, sight_y - .030, rear_z, .014, .036, .017, .003)
-    else:
-        sight_ring(steel, sight_y, rear_z, .016, .011, .009, 14)
-    front_base = min(sight_y - .040, guard_roof)
-    box(steel, 0, front_base, front_z, .028, sight_y - front_base - .013, .023, .002)
-    box(optic, 0, sight_y - .023, front_z, .006, .023, .006, .001)
-    if weapon.style in ('vandal', 'mauler'):
+            beam(steel, (side * .010, roof + .005, zr), (side * .022, y + .004, zr), .0055, .0035)
+    elif style == 'talon':
+        poly_ring(steel, y, zr, .029, .025, .006, 4, np.pi / 4)                           # square window frame
+        half = .029 * np.cos(np.pi / 4)
+        box(steel, 0, roof + .004, zr, .01, y - half - roof - .004 + .002, .006, .0015)      # stem
+        poly_ring(glow, y, zr + .001, .0115, .0098, .0015, 16)                           # glowing ring
+        for side in (-1, 1):                                                             # fine spokes holding it
+            box(steel, side * .0145, y - .0008, zr, .0065, .0016, .0012, .0003)
+    elif style == 'vandal':
+        poly_ring(steel, y, zr, .0145, .0105, .007, 6, np.pi / 6)                         # hexagon, flat top
+        box(steel, 0, roof + .006, zr, .01, y - .013 - roof - .006 + .002, .007, .0015)
+    elif style == 'wasp':
+        floor = y - .003
+        box(steel, 0, roof + .006, zr, .022, floor - .007 - roof - .006, .006, .0015)
+        for side in (-1, 1):                                                             # V-notch blades
+            beam(steel, (side * .0035, floor - .007, zr), (side * .012, floor + .005, zr), .006, .004)
+    elif style == 'mauler':
+        floor = y - .004
+        box(steel, 0, roof + .006, zr, .05, floor - roof - .006, .008, .002)                # wide low bar
         for side in (-1, 1):
-            beam(steel, (side * .010, sight_y - .033, front_z), (side * .018, sight_y + .008, front_z), .007)
+            box(steel, side * .0175, floor, zr, .015, .009, .008, .0015)                    # square notch shoulders
+        box(glow, 0, floor - .006, zr + .0045, .016, .0025, .001, .0004)                     # glow bar under the notch
+    else:                                                                                # stinger
+        poly_ring(steel, y, zr, .0125, .0088, .006, 4, np.pi / 4)                         # square aperture
+        box(steel, 0, roof + .006, zr, .008, y - .0088 - roof - .006, .006, .0015)
+    # front
+    front_base = min(y - .040, guard_roof)
+    box(steel, 0, front_base, zf, .016, y - front_base - .026, .016, .002)
+    top = y - .026
+    if style in ('rake', 'talon', 'wasp'):
+        beam(steel, (0, top, zf), (0, y - .004, zf), .0042, .003)                           # needle / thin post
+        box(glow, 0, y - .004, zf + .0024, .003, .004, .001, .0004)
+        if style == 'rake':
+            for side in (-1, 1):                                                         # claw guard
+                beam(steel, (side * .006, top, zf), (side * .012, y - .002, zf), .004, .003)
+                beam(steel, (side * .012, y - .002, zf), (side * .009, y + .003, zf), .003, .0025)
+    elif style == 'vandal':
+        box(steel, 0, top, zf, .006, y - top, .006, .001)                                    # square post
+        box(glow, 0, y - .003, zf + .0032, .004, .003, .001, .0004)
+        poly_ring(steel, y - .004, zf, .015, .0125, .008, 24)                             # thin round hood
+    elif style == 'mauler':
+        box(steel, 0, top, zf, .011, y - top, .008, .0015)                                   # wide square post
+        box(glow, 0, y - .0045, zf + .0042, .0045, .0045, .001, .0004)
+    else:                                                                                # stinger: triangular post
+        beam(steel, (0, top, zf), (0, y - .001, zf), .012, .001)
+        box(glow, 0, y - .006, zf + .004, .0035, .005, .001, .0004)
 
 
 def magazine_parts(length, width, depth, curve):
@@ -225,6 +241,7 @@ def build(weapon, path):
         'hardware': ((.208, .225, .242), .72, .43),
         'mag': ((.059, .065, .073), .44, .57),
         'cassette': ((.078, .117, .126), .15, .38),
+        'glow': (GLOW[weapon.style], 0.0, .4),
     }
     gltf = {'asset': {'version': '2.0', 'generator': 'Strike Zone rifle_smg_batch.py'},
             'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'name': weapon.name, 'children': []}],
@@ -236,6 +253,8 @@ def build(weapon, path):
         material_indices[name] = len(gltf['materials'])
         gltf['materials'].append({'name': name, 'pbrMetallicRoughness': {
             'baseColorFactor': [*color, 1], 'metallicFactor': metallic, 'roughnessFactor': roughness}})
+        if name == 'glow':
+            gltf['materials'][-1]['emissiveFactor'] = list(color)
     gltf['scenes'][0]['extras'] = {'weapon': weapon.id, 'flash': [.05, .05, .088]}
 
     def node(name, parent=0, **properties):

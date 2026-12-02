@@ -25,6 +25,7 @@ MATS = {  # key: (name, baseColor, metallic, roughness)
     'steel': ('Hornet steel', [.22, .23, .25], .85, .30),
     'mag': ('Hornet magazine', [.032, .033, .038], .30, .50),
     'plate': ('Hornet magazine base plate', [.025, .025, .028], .20, .60),
+    'glow': ('Hornet sight dots', [.25, 1.0, .40], 0.0, .40, [.25, 1.0, .40]),
 }
 
 RAIL_Y = 0.082                      # legacy m.rail[0]: the top of the rail
@@ -88,6 +89,19 @@ def sight_ring(g, y, z, radius, inner, depth, sides=20):
             g.quad(point(a,r,-depth/2),point(b,r,-depth/2),point(b,r,depth/2),point(a,r,depth/2),0,(direction*nx,direction*ny,0))
 
 
+def poly_ring(g, y, z, radius, inner, depth, sides, phase=0.0, x=0.0):
+    """a flat polygon ring in the x-y plane at z (sides=4, phase=pi/2 is a diamond; 6 a hexagon; 64 a circle)"""
+    def point(a, r, dz):
+        return (x + np.cos(a) * r, y + np.sin(a) * r, z + dz)
+    for i in range(sides):
+        a, b = phase + 2*np.pi*i/sides, phase + 2*np.pi*(i+1)/sides
+        for dz, normal in ((-depth/2, (0,0,-1)), (depth/2, (0,0,1))):
+            g.quad(point(a,radius,dz),point(b,radius,dz),point(b,inner,dz),point(a,inner,dz),0,normal)
+        nx, ny = np.cos((a+b)/2), np.sin((a+b)/2)
+        for r, direction in ((radius,1), (inner,-1)):
+            g.quad(point(a,r,-depth/2),point(b,r,-depth/2),point(b,r,depth/2),point(a,r,depth/2),0,(direction*nx,direction*ny,0))
+
+
 def build_parts():
     P = {k: K.Geo() for k in MATS}
     # Rounded stamped-steel upper and stepped lower housing.
@@ -117,16 +131,20 @@ def build_parts():
     beam(P['poly'], (0,-.074,-.069),(0,-.127,-.067),.012)
     beam(P['poly'], (0,-.083,.045),(0,-.125,.029),.012)
     beam(P['steel'], (0,-.08,-.007),(0,-.113,-.024),.008)
-    # Open rear sight frames the hood and plain front blade from the player camera.
+    # Low U-notch rear with a glow dot either side; a thin blade with one glow dot inside an open guard at the front.
     z=SIGHT_Z
-    box(P['iron'],0,.074,z,.061,.012,.046,.003)
-    cyl(P['iron'],(0,.083,z),(0,.097,z),.026,20)
+    box(P['iron'],0,.076,z,.036,.010,.03,.003)                               # foot on the rail
+    floor=SIGHT_Y-.004
+    box(P['iron'],0,.084,z,.026,floor-.084,.008,.002)                         # notch plate below the notch
     for side in (-1,1):
-        box(P['iron'],side*.016,.093,z,.015,.022,.022,.004)
+        box(P['iron'],side*.0095,floor,z,.007,.010,.008,.0015)               # notch shoulders
+        box(P['glow'],side*.0095,floor+.0035,z+.0045,.0035,.0035,.001,.0004)  # glow dots
     zf=FRONT[2]
-    box(P['iron'],0,.050,zf,.026,.048,.025,.003)
-    sight_ring(P['iron'],SIGHT_Y,zf,.025,.020,.015)
-    box(P['iron'],0,.095,zf,.0048,SIGHT_Y-.095,.005,.001)
+    box(P['iron'],0,.050,zf,.016,.044,.016,.003)                              # front base
+    for side in (-1,1):                                                      # open guard
+        beam(P['iron'],(side*.006,.094,zf),(side*.0135,SIGHT_Y+.001,zf),.004,.003)
+    box(P['iron'],0,.094,zf,.0042,SIGHT_Y-.004-.094,.0045,.0008)              # blade
+    box(P['glow'],0,SIGHT_Y-.004,zf+.0026,.0035,.0035,.001,.0004)             # glow dot
     return P
 
 
@@ -159,9 +177,11 @@ def main(dst):
          'nodes': [], 'meshes': [], 'materials': [], 'accessors': [], 'bufferViews': [], 'buffers': []}
     BIN = bytearray()
     mi = {}
-    for key, (name, col, met, rough) in MATS.items():
+    for key, (name, col, met, rough, *emissive) in MATS.items():
         mi[key] = len(J['materials'])
         J['materials'].append({'name': name, 'pbrMetallicRoughness': {'baseColorFactor': col + [1.0], 'metallicFactor': met, 'roughnessFactor': rough}})
+        if emissive:
+            J['materials'][-1]['emissiveFactor'] = emissive[0]
     J['scenes'][0]['extras'] = {'weapon': 'smg', 'legacyModel': 'GUNB.smg', 'flash': [0.062, 0.062, 0.13], 'flashLead': 0.25, 'flashOverHands': True,
                                 'magazine': [MAG_LEN, MAG_LEN_EXT],
                                 'provenance': 'original, built by tools/viewmodel/hornet_smg.py'}
@@ -174,7 +194,7 @@ def main(dst):
     nodes[root]['children'].append(gun)
     kids = nodes[gun]['children']
     parts = build_parts()
-    names = {'body': 'Receiver', 'poly': 'Furniture', 'detail': 'Vents', 'iron': 'IronSights', 'steel': 'SteelParts'}
+    names = {'body': 'Receiver', 'poly': 'Furniture', 'detail': 'Vents', 'iron': 'IronSights', 'steel': 'SteelParts', 'glow': 'SightGlow'}
     for key, label in names.items():
         J['meshes'].append(S.mesh_for(J, BIN, parts[key], mi[key], label))
         kids.append(add({'name': label, 'mesh': len(J['meshes']) - 1}))
