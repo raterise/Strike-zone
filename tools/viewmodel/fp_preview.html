@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<!-- Asset check page for tools/viewmodel/fp_preview.py. Not part of the game build.
+     ?file=prototype/assets/x.glb&kind=gun|melee&view=fp|side|top&state=rest|reload -->
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#3a3e44;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script></head>
+<body><script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from '/node_modules/three/examples/jsm/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search);
+const kind = q.get('kind') || 'gun', view = q.get('view') || 'fp', state = q.get('state') || 'rest';
+const W = 1280, H = 720;
+const renderer = new THREE.WebGLRenderer({antialias: true, preserveDrawingBuffer: true});
+renderer.setSize(W, H); document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x3a3e44);
+scene.add(new THREE.HemisphereLight(0xdde6ff, 0x302820, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(.6, 1, .4); scene.add(sun);
+// src/e_render.js viewmodel camera: persp(60deg, aspect, .02, 10) at the origin looking down -z
+const camera = new THREE.PerspectiveCamera(60, W / H, .02, 10);
+// src/b_engine.js modelM(x, y, z, ry, rx, s), column-major
+function modelM(x, y, z, ry, rx, s) {
+  const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
+  return new THREE.Matrix4().fromArray([cy*s,0,-sy*s,0, sy*sx*s,cx*s,cy*sx*s,0, sy*cx*s,-sx*s,cy*cx*s,0, x,y,z,1]);
+}
+const pose = kind === 'melee' ? modelM(.24, -.24, -.5, .25, .15, .95) : modelM(.2, -.2, -.62, 0, 0, .75);
+const holder = new THREE.Group(); holder.matrixAutoUpdate = false; holder.matrix.copy(pose); scene.add(holder);
+const gltf = await new GLTFLoader().loadAsync('/' + q.get('file'));
+holder.add(gltf.scene);
+const report = {moving: [], props: []};
+gltf.scene.traverse(o => {
+  const e = o.userData || {};
+  if (e.moving) { report.moving.push(o.name); if (state === 'reload') o.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...e.axis), e.open)); }
+  if (e.prop) { report.props.push(o.name); o.visible = state === 'reload' || e.visibleAtRest !== false;
+    if (state === 'reload' && e.prop !== 'speed-loader' && e.prop !== 'two shells') o.position.y -= .06; }
+});
+scene.updateMatrixWorld(true);
+// arm proxies: a glove block at each grip, a straight forearm to the elbow and an upper arm toward the shoulder
+const skin = new THREE.MeshStandardMaterial({color: 0x8a6f58, roughness: .8, transparent: true, opacity: .82});
+const sleeve = new THREE.MeshStandardMaterial({color: 0x3c4a3a, roughness: .9, transparent: true, opacity: .82});
+const unit = 1 / 0.75;  // proxies are sized in gun units; the model matrix scales them like the gun
+function limb(a, b, r, mat) {
+  const d = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 10), mat);
+  m.position.copy(a).add(b).multiplyScalar(.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); scene.add(m);
+  const j = new THREE.Mesh(new THREE.SphereGeometry(r * 1.05, 10, 8), mat); j.position.copy(b); scene.add(j);
+}
+const world = n => { const o = gltf.scene.getObjectByName(n); return o && o.getWorldPosition(new THREE.Vector3()); };
+for (const side of ['R', 'L']) {
+  const g = world('Grip_' + side), e = world('Elbow_' + side);
+  if (!g || !e) continue;
+  const s = pose.elements[0];
+  const fore = e.clone().sub(g).normalize();
+  const hand = new THREE.Mesh(new THREE.BoxGeometry(.085 * s, .1 * s, .11 * s), skin);
+  hand.position.copy(g); hand.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), fore); scene.add(hand);
+  limb(g.clone().addScaledVector(fore, .05 * s), e, .034 * s, sleeve);
+  const shoulder = e.clone().add(new THREE.Vector3(side === 'R' ? .08 : -.08, -.18, .32).multiplyScalar(s));
+  limb(e, shoulder, .045 * s, sleeve);
+}
+const dist = +(q.get('dist') || .8), cz = -.62 + +(q.get('cz') || 0);
+if (view === 'side') { camera.position.set(.2 + dist, -.2, cz); camera.lookAt(.2, -.2, cz); }
+if (view === 'top') { camera.position.set(.2, -.2 + dist, cz); camera.up.set(0, 0, -1); camera.lookAt(.2, -.2, cz); }
+renderer.render(scene, camera);
+window.__ready = report;
+</script></body></html>
