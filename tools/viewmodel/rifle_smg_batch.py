@@ -10,7 +10,7 @@ import sys
 import numpy as np
 
 import kestrel_v7 as K
-from hornet_smg import beam, box, cyl, sight_ring, poly_ring, _prism, _bar
+from hornet_smg import beam, box, cyl, sight_ring, poly_ring, _prism, _bar, _bevel_prism
 
 
 @dataclass(frozen=True)
@@ -192,17 +192,23 @@ def smg_irons(style, face, edge, glow, roof, guard_roof, y, zr, zf):
     def body(outline, half_depth, z, g=None):
         _prism(g or face, outline, z - half_depth, z + half_depth)
     if style == 'wasp':
-        body([(-.014, roof - .002), (.014, roof - .002), (.012, roof + .006), (-.012, roof + .006)], .011, zr)   # clamp
-        for s in (-1, 1):
-            body([(s * .0105, roof + .004), (s * .0072, roof + .004), (s * .0072, y + .0045), (s * .0105, y + .0045)], .005, zr)  # upright
-            body([(s * .0105, y - .013), (0, y - .013), (0, y - .005), (s * .0105, y + .0045)], .005, zr)                       # V plate
-            _bar(face, edge, (0, y - .005), (s * .0105, y + .0045), .0014, .0104, zr, .0004)                  # V edge
+        # Rear: one sculpted blade, wide where it clamps to the receiver, pinched at a waist, flaring into two horns
+        # whose inner edges form the V-notch; bevelled all round. A low bevelled clamp with a slotted screw.
+        _bevel_prism(face, edge, [(-.0150, roof - .002), (.0150, roof - .002), (.0135, roof + .0065), (-.0135, roof + .0065)],
+                     zr - .0105, zr + .0105, .0012)                                                    # clamp
+        cyl(face, (.0150, roof + .002, zr), (.0175, roof + .002, zr), .0034, 10)                       # screw head
+        box(edge, .0176, roof + .0015, zr, .0006, .001, .0046, .0001)                                   # screw slot
+        blade = [(-.0125, roof + .0055), (.0125, roof + .0055), (.0062, roof + .0155), (.0062, y - .0135),
+                 (.0118, y - .0035), (.0118, y + .0032), (.0104, y + .0050), (.0080, y + .0050), (0, y - .0045),
+                 (-.0080, y + .0050), (-.0104, y + .0050), (-.0118, y + .0032), (-.0118, y - .0035), (-.0062, y - .0135),
+                 (-.0062, roof + .0155)]
+        _bevel_prism(face, edge, blade, zr - .0038, zr + .0038, .0011)
+        # Front: a single post with a cyan dot on a slim bevelled tower; no side prongs.
         fb = min(y - .040, guard_roof)
-        body([(-.011, fb - .002), (.011, fb - .002), (.0095, y - .020), (-.0095, y - .020)], .006, zf)          # tower
-        body([(-.0022, y - .0205), (.0022, y - .0205), (.0016, y), (-.0016, y)], .0025, zf)                    # post
-        for s in (-1, 1):
-            body([(s * .0045, y - .0205), (s * .0092, y - .0205), (s * .0092, y - .003), (s * .0064, y + .002)], .0045, zf)
-        box(glow, 0, y - .0050, zf + .0025, .0024, .0034, .0008, .0002)
+        _bevel_prism(face, edge, [(-.0085, fb - .002), (.0085, fb - .002), (.0042, y - .0185), (-.0042, y - .0185)],
+                     zf - .0055, zf + .0055, .0010)                                                    # tower
+        _bevel_prism(face, edge, [(-.0021, y - .0195), (.0021, y - .0195), (.0016, y), (-.0016, y)], zf - .0024, zf + .0024, .0005)
+        box(glow, 0, y - .0050, zf + .0024, .0024, .0034, .0008, .0002)
     elif style == 'mauler':
         body([(-.024, roof - .002), (.024, roof - .002), (.022, roof + .006), (-.022, roof + .006)], .011, zr)   # clamp
         for s in (-1, 1):

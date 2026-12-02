@@ -140,6 +140,64 @@ def _bar(face, edge, p, q, t, d, z, c):
         face.tri(B[0], B[k], B[k + 1], 0.0, np.array([a[0], a[1], 0]))
 
 
+def _ccw(outline):
+    pts = [np.asarray(p, float) for p in outline]
+    area = sum(pts[i][0] * pts[(i + 1) % len(pts)][1] - pts[(i + 1) % len(pts)][0] * pts[i][1] for i in range(len(pts)))
+    return pts if area > 0 else pts[::-1]
+
+
+def _inset_simple(pts, c):
+    """mitred inset of a simple counter-clockwise polygon (convex or not)"""
+    n, out = len(pts), []
+    for i in range(n):
+        p0, p1, p2 = pts[i - 1], pts[i], pts[(i + 1) % n]
+        def inward(a, b):
+            d = (b - a) / np.linalg.norm(b - a)
+            return np.array([-d[1], d[0]])                    # left of the edge is inside for a CCW polygon
+        n1, n2 = inward(p0, p1), inward(p1, p2)
+        m = n1 + n2
+        out.append(p1 + c * m / max(.25, 1 + float(np.dot(n1, n2))))
+    return out
+
+
+def _earcut(pts):
+    """triangulate a simple counter-clockwise polygon by ear clipping; returns index triples"""
+    idx, tris = list(range(len(pts))), []
+    def cross(o, a, b): return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    guard = 0
+    while len(idx) > 3 and guard < 10000:
+        guard += 1
+        for k in range(len(idx)):
+            i0, i1, i2 = idx[k - 1], idx[k], idx[(k + 1) % len(idx)]
+            a, b, c = pts[i0], pts[i1], pts[i2]
+            if cross(a, b, c) <= 1e-12:
+                continue
+            if any(cross(a, b, pts[j]) >= 0 and cross(b, c, pts[j]) >= 0 and cross(c, a, pts[j]) >= 0
+                   for j in idx if j not in (i0, i1, i2)):
+                continue
+            tris.append((i0, i1, i2)); idx.pop(k); break
+    tris.append(tuple(idx))
+    return tris
+
+
+def _bevel_prism(face, edge, outline, z0, z1, c):
+    """an (x, y) outline extruded between z0 and z1 with a chamfer c all round both faces; the chamfers use the edge
+    material so the part reads as one machined piece. Works for non-convex outlines."""
+    P = _ccw(outline)
+    I = _inset_simple(P, c)
+    n = len(P)
+    v = lambda p, z: np.array([p[0], p[1], z])
+    for (a, b, cc) in _earcut(I):
+        face.tri(v(I[a], z1), v(I[b], z1), v(I[cc], z1), 0.0, np.array([0, 0, 1.0]))
+        face.tri(v(I[a], z0), v(I[cc], z0), v(I[b], z0), 0.0, np.array([0, 0, -1.0]))
+    for i in range(n):
+        j = (i + 1) % n
+        d = P[j] - P[i]; out = np.array([d[1], -d[0], 0.0]); out /= np.linalg.norm(out)
+        face.quad(v(P[i], z0 + c), v(P[j], z0 + c), v(P[j], z1 - c), v(P[i], z1 - c), 0.0, out)
+        edge.quad(v(I[i], z1), v(I[j], z1), v(P[j], z1 - c), v(P[i], z1 - c), 1.0, out + np.array([0, 0, 1.0]))
+        edge.quad(v(I[i], z0), v(I[j], z0), v(P[j], z0 + c), v(P[i], z0 + c), 1.0, out - np.array([0, 0, 1.0]))
+
+
 def build_parts():
     P = {k: K.Geo() for k in MATS}
     # Rounded stamped-steel upper and stepped lower housing.
