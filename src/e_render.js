@@ -214,7 +214,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;
       const reloadMatrix=modelM(gx-open*.063,gy+open*.071,gz-open*.025,ry-open*.22,rx-rl*.56,.75);
       overlayMatrix=mul(reloadMatrix,[co,si,0,0,-si,co,0,0,0,0,1,0,0,0,0,1]);
     }
-    const useThree=renderThreeViewmodel(c,scoped,overlayMatrix,W2/H2,rp,flashing,viewmodelRoll);
+    const vmT0=typeof FL!=='undefined'&&FL?performance.now():0;const useThree=renderThreeViewmodel(c,scoped,overlayMatrix,W2/H2,rp,flashing,viewmodelRoll);if(vmT0)FL.vm+=performance.now()-vmT0;
     if(!useThree||threeVmWeapon==='pis'){
       gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,gm);
       if(!useThree){
