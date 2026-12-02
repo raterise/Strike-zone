@@ -113,8 +113,11 @@ def body_parts(weapon):
         beam(furniture, (0, -.147, -.251), (0, -.134, -.125), .035)
 
     # Keep the sight line inherited from the game. Give each family a readable rear silhouette.
-    glow = K.Geo()
-    irons(weapon.style, steel, glow, roof, guard_roof, sight_y, rear_z, front_z)
+    glow, sight_face, sight_edge = K.Geo(), K.Geo(), K.Geo()
+    if weapon.style == 'rake':
+        rake_irons(sight_face, sight_edge, glow, roof, guard_roof, sight_y, rear_z, front_z)
+    else:
+        irons(weapon.style, steel, glow, roof, guard_roof, sight_y, rear_z, front_z)
     if weapon.style in ('rake', 'talon'):
         for i in range(6):
             box(trim, 0, roof, -.17 - i * .048, .033, .010, .020, .002)
@@ -123,12 +126,87 @@ def body_parts(weapon):
     return (
         ('Receiver', frame, 'frame'), ('SteelFittings', steel, 'steel'), ('Furniture', furniture, 'finish'),
         ('Insets', trim, 'trim'), ('Hardware', hardware, 'hardware'), ('SightGlow', glow, 'glow'),
-    )
+    ) + ((('IronSights', sight_face, 'sight'), ('IronSightEdges', sight_edge, 'sightEdge')) if sight_face.P else ())
 
 
 # Glow colour for each family's sight dots, rings and bars (emissive).
 GLOW = {'rake': (.30, 1.0, .45), 'talon': (1.0, .62, .12), 'vandal': (.92, .94, .90),
         'wasp': (.20, .90, 1.0), 'mauler': (1.0, .45, .10), 'stinger': (1.0, .16, .14)}
+
+
+def _prism(g, outline, z0, z1, normal_hint=None):
+    """a straight prism of an (x, y) outline between z0 and z1 (outline counter-clockwise seen from +z)"""
+    n = len(outline)
+    P0 = [np.array([x, y, z0]) for x, y in outline]
+    P1 = [np.array([x, y, z1]) for x, y in outline]
+    c = np.mean(outline, axis=0)
+    for i in range(1, n - 1):
+        g.tri(P1[0], P1[i], P1[i + 1], 0.0, np.array([0, 0, 1.0]))
+        g.tri(P0[0], P0[i + 1], P0[i], 0.0, np.array([0, 0, -1.0]))
+    for i in range(n):
+        j = (i + 1) % n
+        mid = (np.array(outline[i]) + np.array(outline[j])) / 2 - c
+        g.quad(P0[i], P0[j], P1[j], P1[i], 0.0, np.array([mid[0], mid[1], 0.0]))
+
+
+def _bar(face, edge, p, q, t, d, z, c):
+    """a bevelled flat bar in the x-y plane from p to q: width t in the plane, depth d along z, chamfer c on the
+    four long edges (drawn in the edge material so the bevels catch the light). Ends are extended by t/2 so two bars
+    meeting at a right angle close into a clean square tip."""
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    a = q - p; L = np.linalg.norm(a); a /= L
+    p = p - a * t / 2; q = q + a * t / 2
+    u = np.array([-a[1], a[0]])
+    sec = [(t / 2, d / 2 - c), (t / 2 - c, d / 2), (-t / 2 + c, d / 2), (-t / 2, d / 2 - c),
+           (-t / 2, -d / 2 + c), (-t / 2 + c, -d / 2), (t / 2 - c, -d / 2), (t / 2, -d / 2 + c)]
+    def pt(base, s):
+        return np.array([base[0] + u[0] * s[0], base[1] + u[1] * s[0], z + s[1]])
+    A = [pt(p, s) for s in sec]; B = [pt(q, s) for s in sec]
+    for i in range(8):
+        j = (i + 1) % 8
+        mid = np.array([u[0] * (sec[i][0] + sec[j][0]) / 2, u[1] * (sec[i][0] + sec[j][0]) / 2, (sec[i][1] + sec[j][1]) / 2])
+        (edge if i % 2 == 0 else face).quad(A[i], A[j], B[j], B[i], 1.0, mid)
+    for k in range(1, 7):
+        face.tri(A[0], A[k + 1], A[k], 0.0, np.array([-a[0], -a[1], 0]))
+        face.tri(B[0], B[k], B[k + 1], 0.0, np.array([a[0], a[1], 0]))
+
+
+def rake_irons(face, edge, glow, roof, guard_roof, y, zr, zf):
+    """Rake-7: a deliberate diamond pair. Rear, near the hands: a full bevelled diamond aperture on a shaped base,
+    flanked by angled wings, with a windage dial and screws. Front: a diamond with its top two-fifths removed, so a
+    cup with two short raised tips frames a thin post with a green glow tip. The rear diamond centre and the front tip
+    are on the sight line."""
+    # ---- rear
+    R, t, d, c = .0215, .0052, .011, .0012
+    top, right, bottom, left = (0, y + R), (R, y), (0, y - R), (-R, y)
+    for p, q in ((top, right), (right, bottom), (bottom, left), (left, top)):
+        _bar(face, edge, p, q, t, d, zr, c)
+    yb = y - R - t * .3                                                         # base: tapered block up to the bottom tip
+    _prism(face, [(-.034, roof - .002), (.034, roof - .002), (.030, roof + .010), (.012, roof + .014), (.004, yb),
+                  (-.004, yb), (-.012, roof + .014), (-.030, roof + .010)], zr - .011, zr + .011)
+    _prism(edge, [(-.036, roof - .004), (.036, roof - .004), (.036, roof), (-.036, roof)], zr - .013, zr + .013)
+    for s in (-1, 1):                                                           # wings rising from the outer shoulders,
+        _bar(face, edge, (s * .031, roof + .008), (s * .031, y + .004), .0058, .009, zr, .0011)   # clear of the diamond,
+        _bar(face, edge, (s * .031, y + .004), (s * .0255, y + .0125), .0052, .009, zr, .0011)    # bending in at the top
+    dial_x = .036                                                               # windage dial on the right shoulder
+    cyl(face, (dial_x, roof + .005, zr), (dial_x + .009, roof + .005, zr), .0085, 10)
+    cyl(edge, (dial_x + .009, roof + .005, zr), (dial_x + .0105, roof + .005, zr), .0065, 10)
+    # ---- front
+    R2, t2, d2 = .0155, .0042, .009
+    yc = y - .0015
+    fl, fb, fr = (-R2, yc), (0, yc - R2), (R2, yc)
+    keep = .2                                                                    # 3/5 of the height stays: cut at yc + .2 R
+    tip_l = (-R2 + R2 * keep, yc + R2 * keep); tip_r = (R2 - R2 * keep, yc + R2 * keep)
+    _bar(face, edge, fl, fb, t2, d2, zf, .001)
+    _bar(face, edge, fb, fr, t2, d2, zf, .001)
+    _bar(face, edge, fl, tip_l, t2, d2, zf, .001)
+    _bar(face, edge, fr, tip_r, t2, d2, zf, .001)
+    front_base = min(y - .040, guard_roof)
+    yb2 = yc - R2 - t2 * .3
+    _prism(face, [(-.012, front_base), (.012, front_base), (.006, yb2 - .004), (.0035, yb2), (-.0035, yb2), (-.006, yb2 - .004)],
+           zf - .009, zf + .009)
+    _bar(face, edge, (0, yb2), (0, y - .0045), .0034, .0034, zf, .0006)          # the post
+    box(glow, 0, y - .0045, zf, .0034, .0045, .0036, .0004)                    # glow tip on the sight line
 
 
 def irons(style, steel, glow, roof, guard_roof, sight_y, rear_z, front_z):
@@ -243,6 +321,9 @@ def build(weapon, path):
         'cassette': ((.078, .117, .126), .15, .38),
         'glow': (GLOW[weapon.style], 0.0, .4),
     }
+    if weapon.style == 'rake':          # machined sight body and its lighter bevel highlights
+        materials['sight'] = ((.062, .068, .076), .62, .42)
+        materials['sightEdge'] = ((.30, .32, .35), .75, .30)
     gltf = {'asset': {'version': '2.0', 'generator': 'Strike Zone rifle_smg_batch.py'},
             'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'name': weapon.name, 'children': []}],
             'meshes': [], 'materials': [], 'accessors': [], 'bufferViews': [], 'buffers': []}
