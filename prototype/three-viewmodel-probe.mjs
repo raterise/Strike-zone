@@ -510,6 +510,12 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     if (gun) {
       // The gun-space assets are authored in the legacy gun space, so only the authored sight height needs matching.
       if (gun.mode !== 'melee') model.matrix.elements[13] += 0.75 * (pose.legacySightY - gun.sightY) * pose.ads;
+      if (gun.weapon === 'lmg') {
+        // Give the stock camera clearance while keeping the irons on the existing aim line.
+        const reloadLift = .12 * Math.sin(Math.PI * pose.reloadProgress);
+        model.matrix.elements[13] += reloadLift - .045 * (1 - pose.ads);
+        model.matrix.elements[14] -= .11 + .20 * pose.ads;
+      }
       model.matrixWorldNeedsUpdate = true;
       const t = pose.reloadProgress;
       let drop = 0;

@@ -31,8 +31,8 @@ the game, the shared renderer (`prototype/three-viewmodel-probe.mjs`, `src/e1_vi
 | `mpis` Hornet Machine Pistol | `szd-hornet-mp.glb` | 1 | `MagazineRig > Magazine` (.24 long, magTilt -.22 rad, `ReloadGrip` on the base plate) | **Akimbo** capable. Auto fire. |
 | `bpis` Triad | `szd-triad.glb` | 1 | `MagazineRig > Magazine` (.15, magTilt) | **Akimbo** capable. 3-round burst. |
 | `shorty` Stubby | `szd-stubby.glb` | 1 | `Barrels` (barrels + fore-end) on the hinge pin, -0.6 rad about x (muzzle drops). `Shells` (two, hidden at rest, seated position, `ReloadGrip` on the rims) | Legacy has **no magazine**: break-action reload is new. 8 pellets. Two muzzles: `MuzzleLeft` / `MuzzleRight` beside `Muzzle`. **Akimbo** capable. |
-| `lmg` Bulwark | `szd-bulwark-lmg.glb` | 2: `Grip_R`/`Elbow_R`, `Grip_L`/`Elbow_L` (under the handguard) | `FeedCover` hinged at its rear, +1.1 rad about x. `MagazineRig > Magazine` belt box with belt links (`ReloadGrip` on its left side, lengths .16 / .22 ext) | Longest legacy reload (rl 5.2). Folded bipod and carry handle are static. |
-| `lmg2` Hailstorm | `szd-hailstorm-lmg.glb` | 2 | `FeedCover` as above. `Drum` (radius .09, .11 ext in legacy; `ReloadGrip` on the left face) | Legacy `GUNM.lmg2.drum`: the drum replaces the box, and the `drum`/`belt` attachments are refused for it. |
+| `lmg` Bulwark | `szd-bulwark-lmg.glb` | 2: `Grip_R`/`Elbow_R`, `Grip_L`/`Elbow_L` (under the handguard) | `MagazineRig > Magazine` belt box (`ReloadGrip` on its left side, lengths .16 / .22 ext). `TopCover` stays closed. | Longest legacy reload (rl 5.2). Folded bipod and carry handle are static. |
+| `lmg2` Hailstorm | `szd-hailstorm-lmg.glb` | 2 | `FeedCover` hinged at its rear, +1.1 rad about x. `Drum` (radius .09, .11 ext in legacy; `ReloadGrip` on the left face) | Legacy `GUNM.lmg2.drum`: the drum replaces the box, and the `drum`/`belt` attachments are refused for it. |
 
 Pistols: the legacy viewmodel draws one hand (they are in `SIDEARMS`). With akimbo the legacy second gun is the same
 mesh at `modelM(-gx-.03, gy, gz+.02, -ry, ...)`: use a second instance and put the left arm on its `Grip_R`.

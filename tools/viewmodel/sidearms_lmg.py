@@ -18,6 +18,7 @@ import numpy as np
 sys.path.insert(0, __file__.rsplit('/', 1)[0])
 import assetkit as A
 from assetkit import box, cyl, beam, Geo
+from hornet_smg import sight_ring
 
 SRC = 'tools/viewmodel/sidearms_lmg.py'
 
@@ -235,16 +236,26 @@ def build_lmg(dst, variant):
     box(P['detail'], 0, -.085, .445, .075, .18, .02, .006)
     beam(P['furniture'], (0, -.07, .13), (0, -.22, .17), .056, .05)              # pistol grip
     A.tguard(P, 'frame', 'steel', -.05, -.0, .1)
-    box(P['detail'], 0, .118, .12, .03, .03, .012, .002)                         # rear sight
-    # top cover: hinged at its rear edge, the front lifts for a belt change (positive rotation about +x)
+    if tan:
+        box(P['detail'], 0, .118, .12, .03, .03, .012, .002)
+        box(P['detail'], 0, .118, -.55, .012, .03, .012, .001)
+    else:
+        # Keep the center of the sight picture open between the rear guards.
+        box(P['detail'], 0, .120, .12, .075, .014, .034, .004)
+        for side in (-1, 1):
+            beam(P['frame'], (side * .027, .123, .12), (side * .038, .144, .12), .016)
+            beam(P['frame'], (side * .038, .144, .12), (side * .033, .166, .12), .014)
+        sight_ring(P['frame'], .142, -.55, .027, .022, .015)
+        box(P['detail'], 0, .125, -.55, .006, .034, .012, .001)
+    # Only the Hailstorm animates its cover during reload.
     hinge = np.array([0, .06, .13])
     cv = {'cover': Geo(), 'frame': Geo(), 'detail': Geo()}
     hh = lambda p: tuple(np.asarray(p) - hinge)
     box(cv['cover'], *hh((0, .06, -.02)), .088, .05, .3, .014)
     box(cv['frame'], *hh((0, .11, -.02)), .07, .008, .26, .002)
-    nodes = [{'name': 'FeedCover', 'translation': hinge, 'geo': cv,
-              'extras': {'moving': 'hinged cover', 'axis': [1, 0, 0], 'open': 1.1, 'pivot': 'rear hinge'}}]
-    box(P['detail'], 0, .118, -.55, .012, .03, .012, .001)                       # front post on the riser
+    cover = {'name': 'FeedCover' if tan else 'TopCover', 'translation': hinge, 'geo': cv}
+    if tan:
+        cover['extras'] = {'moving': 'hinged cover', 'axis': [1, 0, 0], 'open': 1.1, 'pivot': 'rear hinge'}
     mag_at = (0, -.06, -.04)
     if tan:
         g = {'mag': Geo(), 'detail': Geo(), 'steel': Geo()}
@@ -266,12 +277,12 @@ def build_lmg(dst, variant):
         prop = {'name': 'MagazineRig', 'children': [{
             'name': 'Magazine', 'translation': mag_at, 'geo': g, 'anchors': {'ReloadGrip': (-.04, -.09, 0)},
             'extras': {'prop': 'belt box', 'length': .16, 'extendedLength': .22, 'legacy': 'GUNM.lmg mag/mg'}}]}
-        mag_note = {'reload': 'belt box (cover up, box swap, belt laid on tray)', 'magazine': [.16, .22]}
+        mag_note = {'reload': 'belt box swap with closed cover', 'magazine': [.16, .22]}
     grip_r, grip_l = (0, -.145, .15), (0, -.052, -.42)
     A.write_asset(dst, generator=SRC, weapon=variant, root_name=name, mats=M, body=P,
                   anchors={'Sight': (0, .142, .12), 'SightFront': (0, .142, -.55), 'Muzzle': (0, .03, -1.11),
                            **hand_anchors(grip_r, grip_l)},
-                  nodes=nodes + [prop],
+                  nodes=[cover, prop],
                   extras={'legacyModel': f'GUNB.lmg {variant}', 'hands': 2, 'akimbo': False, 'legacySightY': .142,
                           'flash': [.05, .05, .1], **mag_note})
 

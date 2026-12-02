@@ -27,7 +27,7 @@ SPEC = {  # id: (file, root, kind, hands, props needing ReloadGrip, moving parts
     'mpis': ('szd-hornet-mp.glb', 'HornetMP', GUN, 1, ['Magazine'], [], -.2),
     'bpis': ('szd-triad.glb', 'Triad', GUN, 1, ['Magazine'], [], -.16),
     'shorty': ('szd-stubby.glb', 'Stubby', GUN, 1, ['Shells'], ['Barrels'], -.27),
-    'lmg': ('szd-bulwark-lmg.glb', 'Bulwark', GUN, 2, ['Magazine'], ['FeedCover'], -1.11),
+    'lmg': ('szd-bulwark-lmg.glb', 'Bulwark', GUN, 2, ['Magazine'], [], -1.11),
     'lmg2': ('szd-hailstorm-lmg.glb', 'Hailstorm', GUN, 2, ['Drum'], ['FeedCover'], -1.11),
     'xbow': ('szd-nightshade-xbow.glb', 'Nightshade', GUN, 2, ['Bolt'], ['String'], -.56),
     'rpg': ('szd-warhammer.glb', 'Warhammer', GUN, 2, ['Rocket'], [], -.62),
