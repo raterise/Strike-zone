@@ -77,7 +77,8 @@ async def verify(browser, url):
         });
       } finally { draw = originalDraw; renderThreeViewmodel = originalThree; }
     }""")
-    assert len(report) == 29, report
+    assert len(report) == 28, report
+    assert all(row["id"] != "knux" for row in report), report
     for row in report:
         expected = {"id": row["id"], "legacy": 0}
         assert row["idle"] == row["recovered"] == expected, row
@@ -85,7 +86,19 @@ async def verify(browser, url):
         if not row["meleeWeapon"]:
             assert row["aimIn"] == expected, row
             assert row["settled"] == ({"id": None, "legacy": 0} if row["scoped"] else expected), row
-    warden = await page.evaluate("""() => {
+    saved_melee = await page.evaluate("""() => {
+      const previous = {cls: S.cls, classes: S.classes};
+      try {
+        S.cls = 'c0';
+        S.classes = [{...DEF_CLASSES[0], mel:'knux'}];
+        applyLoadout(me);
+        return {equipped: me.w[2].id, selectable: MELEES.includes('knux')};
+      } finally {
+        Object.assign(S, previous);
+      }
+    }""")
+    assert saved_melee == {"equipped": "kn", "selectable": False}, saved_melee
+    pistols = await page.evaluate("""() => {
       const originalRender = renderThreeViewmodel;
       const originalRandom = Math.random;
       let matrix;
@@ -99,8 +112,8 @@ async def verify(browser, url):
       };
       Math.random = () => .75;
       try {
-        return [0, 1].map(aim => {
-          const gun = me.w[0] = mkWepL('rev', {}, []);
+        return ['pis','rev','mpis','bpis','smg2'].flatMap(id => [0, 1].map(aim => {
+          const gun = me.w[0] = mkWepL(id, {}, []);
           adsK = aim;
           recoil = 0;
           const before = frame();
@@ -111,15 +124,15 @@ async def verify(browser, url):
           gun.cd = 0;
           const settled = frame();
           const second = fire(me);
-          return {first, second, before, kicked, settled, firstImpact,
+          return {id, aim, first, second, before, kicked, settled, firstImpact,
                   secondImpact: tracers.at(-1).b, recoil};
-        });
+        }));
       } finally {
         renderThreeViewmodel = originalRender;
         Math.random = originalRandom;
       }
     }""")
-    for shot in warden:
+    for shot in pistols:
         assert shot["first"] and shot["second"], shot
         assert shot["kicked"]["camera"] == shot["before"]["camera"], shot
         assert shot["kicked"]["model"] != shot["before"]["model"], shot
@@ -174,7 +187,7 @@ async def main():
                 await browser.close()
         finally:
             server.shutdown()
-    print("All 29 selectable viewmodels passed the local browser check")
+    print("All 28 selectable viewmodels, pistol recoil, and old melee loadouts passed the local browser check")
 
 
 if __name__ == "__main__":

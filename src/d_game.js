@@ -21,6 +21,7 @@ const WEP={
   kn:{n:'COMBAT KNIFE',base:'kn',melee:1,dmg:0,dr:[[1e9,0]],hs:1,rps:2,mag:0,res:0,rl:0,hip:0,ads:0,rec:0,auto:1,range:2,pel:1,zoom:1,spd:1.12},
   pis:{n:'SIDEARM P9',dmg:34,dr:[[10,34],[20,25],[1e9,20]],hs:1.5,rps:6,mag:12,res:60,rl:1.4,hip:.03,ads:.01,rec:.03,auto:0,range:10,pel:1,zoom:1.15,spd:1.08}};
 const BASE=id=>(WEP[id]&&WEP[id].base)||id,CLS={ar:'ar',smg:'smg',sg:'sg',dmr:'snp'},clsOf=id=>CLS[BASE(id)];
+const usesVisualOnlyRecoil=id=>(BASE(id)==='pis'&&id!=='shorty')||id==='smg2';
 const PRIMS=['ar','ar2','ar3','smg','smg2','smg3','sg','sg2','sg3','dmr','dmr2','snp2'];
 const DIFF0={easy:{react:.75,aim:.09,burst:.35,acc:.6,nade:.2},normal:{react:.45,aim:.05,burst:.55,acc:.85,nade:.4},hard:{react:.25,aim:.025,burst:.8,acc:1,nade:.6}};
 /* each level made harder: easy +10%, normal +15%, hard +20% (faster reactions, tighter aim, longer bursts, quicker tracking, more grenades) */
@@ -67,7 +68,7 @@ function hitPlayer(o,d,q,maxT){const rh=.38;let best=null;/* body box and head b
   const ch=q.crouch?.32:0,parts2=[{x0:q.x-rh,x1:q.x+rh,y0:q.y,y1:q.y+1.42-ch,z0:q.z-rh,z1:q.z+rh,h:false},{x0:q.x-.2,x1:q.x+.2,y0:q.y+1.42-ch,y1:q.y+1.8-ch,z0:q.z-.2,z1:q.z+.2,h:true}];
   for(const b of parts2){const t=rayBox(o,d,b,maxT);if(t>=0&&(!best||t<best.t)){const hl=Math.hypot(d[0],d[2])||1,lat=Math.abs((d[0]*(q.z-o[2])-d[2]*(q.x-o[0]))/hl),hy=o[1]+d[1]*t;best={t,h:b.h,leg:!b.h&&(hy<q.y+(q.crouch?.42:.78)||lat>.24)}}}return best}
 function fire(p){const c=curW(p),W=WS(c);if(W.melee){if(c.cd>0||p.dead)return false;c.cd=1/W.rps;melee(p,true);return true}if(c.cd>0||c.rl>0||p.dead||(p===me&&(T<(p.sprintOut||0)||meleeT>0)))return false;if(c.mag<=0){reload(p);if(p===me)sfx('dry');return false}
-  c.mag--;c.cd=1/W.rps;p.prot=0;const ads=p===me?adsK:(p.ai.tgt?1:0),moving=Math.hypot(p.vx,p.vz)>1,spr=lerp(W.hip,W.ads,ads)*(moving?1.5:1)*(p.ground?1:2)*(p.crouch?.8:1)+(p.bot?diffOf(p).aim*(1-p.ai.react*0):0)+(p===me&&c.id!=='rev'?recoil*.4:0);
+  c.mag--;c.cd=1/W.rps;p.prot=0;const visualOnly=usesVisualOnlyRecoil(c.id),ads=p===me?adsK:(p.ai.tgt?1:0),moving=Math.hypot(p.vx,p.vz)>1,spr=lerp(W.hip,W.ads,ads)*(moving?1.5:1)*(p.ground?1:2)*(p.crouch?.8:1)+(p.bot?diffOf(p).aim*(1-p.ai.react*0):0)+(p===me&&!visualOnly?recoil*.4:0);
   const o=eyeOf(p);let any=false,kill=false;if(W.proj)fireProj(p,W,o,spr);
   for(let k=0;k<(W.proj?0:W.pel);k++){const yaw=p.yaw+(p.bot?p.ai.aimE[0]:0)+R(-spr,spr),pitch=p.pitch+(p.bot?p.ai.aimE[1]:0)+R(-spr,spr),d=dirOf(yaw,pitch),w=rayWorld(o,d,200);let tB=w.t,who=null,hs=false,leg=false;
     for(const q of players){if(q===p||q.dead||!foe(p,q))continue;const h=hitPlayer(o,d,q,tB);if(h&&h.t<tB){tB=h.t;who=q;hs=h.h;leg=h.leg}}
@@ -78,7 +79,7 @@ function fire(p){const c=curW(p),W=WS(c);if(W.melee){if(c.cd>0||p.dead)return fa
     else if(who){const dmg=dmgAt(W,tB)*(hs?W.hs:leg?(W.limb||.85):1);any=true;if(damage(who,dmg,p,hs))kill=true;for(let i=0;i<4;i++)parts.push({x:end[0],y:end[1],z:end[2],vx:R(-2,2),vy:R(0,3),vz:R(-2,2),t:.4,c:[.6,.05,.05],s:.12})}
     else if(w.b){if(w.b.tur)damageTurret(w.b.tur,dmgAt(W,tB),p);decalHit(w.b,end);for(let i=0;i<3;i++)parts.push({x:end[0]-d[0]*.05,y:end[1]-d[1]*.05,z:end[2]-d[2]*.05,vx:R(-1.5,1.5),vy:R(.5,2.5),vz:R(-1.5,1.5),t:.5,c:[.55,.5,.42],s:.1})}}
   if(p===me){
-    if(c.id==='rev')c.visualKickAt=T;
+    if(visualOnly)c.visualKickAt=T;
     else{const bk=W.bipod&&me.crouch?.4:1;recoil=Math.min(.12,recoil+W.rec*bk);me.pitch+=W.rec*bk*.55*(1-adsK*.35);me.yaw+=R(-W.rec,W.rec)*.25}
     flashT=W.quiet||W.noflash?0:.05;me.shotT=T;sfx(W.quiet?'qshot':'shot',c.id);if(any){hitT=.18;hitK=kill;sfx(kill?'kill':'hit')}}
   else{const d=Math.hypot(p.x-me.x,p.z-me.z);sfx('far',c.id,W.quiet?d*3:d,Math.atan2(p.x-me.x,p.z-me.z)-me.yaw);if(!W.quiet)p.lastShot=T}

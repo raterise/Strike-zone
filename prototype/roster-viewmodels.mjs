@@ -20,8 +20,7 @@ export const ROSTER_VIEWMODELS = Object.freeze({
   mach: ['brush-machete', 'melee'],
   bat: ['slugger-bat', 'melee'],
   axe: ['fire-axe', 'melee'],
-  katana: ['ronin-blade', 'melee'],
-  knux: ['iron-knuckles', 'melee']
+  katana: ['ronin-blade', 'melee']
 });
 
 const reloadNodes = {

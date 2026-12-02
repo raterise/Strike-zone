@@ -36,7 +36,6 @@ SPEC = {  # id: (file, root, kind, hands, props needing ReloadGrip, moving parts
     'bat': ('szd-slugger-bat.glb', 'SluggerBat', MELEE, 1, [], [], -.68),
     'axe': ('szd-fire-axe.glb', 'FireAxe', MELEE, 1, [], [], -.58),
     'katana': ('szd-ronin-blade.glb', 'RoninBlade', MELEE, 1, [], [], -.7),
-    'knux': ('szd-iron-knuckles.glb', 'IronKnuckles', MELEE, 1, [], [], -.082),
 }
 TRI_BUDGET = {GUN: 6000, MELEE: 2500}
 BYTE_BUDGET = 400 * 1024

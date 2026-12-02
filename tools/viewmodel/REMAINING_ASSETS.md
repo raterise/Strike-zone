@@ -63,7 +63,6 @@ All melee assets: one hand (`Grip_R`, `Elbow_R`), `SwingPivot` at (0,0,0) becaus
 | `bat` Slugger Bat | `szd-slugger-bat.glb` | handle (0,-.03,.04) | `HitCentre` on the barrel axis. Optional second hand noted in extras (`twoHandOption`); the legacy uses one. |
 | `axe` Fire Axe | `szd-fire-axe.glb` | haft (0,-.03,.07) | `Tip` is the middle of the cutting edge (below the haft), not the far end. Optional second hand in extras. |
 | `katana` Ronin Blade | `szd-ronin-blade.glb` | handle (0,-.03,.06) | Guard is a disc square to the blade (the legacy one is a cylinder across x). Optional second hand in extras. |
-| `knux` Iron Knuckles | `szd-iron-knuckles.glb` | fist on the palm grip (0,-.075,0) | One set, right hand, as in the legacy. A mirrored left set would be new. |
 
 ## Roster status
 

@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """Batch 3 viewmodel assets: melee.
 
-  python3 tools/viewmodel/melee_weapons.py [OUTDIR] [kn mach bat axe katana knux]
+  python3 tools/viewmodel/melee_weapons.py [OUTDIR] [kn mach bat axe katana]
 
   kn      Combat Knife     szd-combat-knife.glb
   mach    Brush Machete    szd-brush-machete.glb
   bat     Slugger Bat      szd-slugger-bat.glb
   axe     Fire Axe         szd-fire-axe.glb
   katana  Ronin Blade      szd-ronin-blade.glb
-  knux    Iron Knuckles    szd-iron-knuckles.glb
 
 Silhouettes follow knifeGeo (src/e_render.js) and MELEE_GEO (src/d18_perks_melee.js) in their own coordinates.
 The game rotates the model about its origin, so every asset has SwingPivot at (0,0,0).
@@ -109,25 +108,12 @@ def build_katana(dst):
            'twoHandOption': 'a left hand could sit on the handle at (0,-.03,.13); the legacy uses one hand'})
 
 
-def build_knux(dst):
-    P = {k: Geo() for k in mats()}
-    for k in range(4):
-        z = -.06 + k * .04
-        cyl(P['brass'], (-.018, -.03, z), (.018, -.03, z), .022, 12)            # finger rings
-        cyl(P['dark'], (-.0185, -.03, z), (.0185, -.03, z), .012, 8)
-    box(P['brass'], 0, -.062, -.0, .036, .016, .18, .003)                       # bar
-    box(P['brass'], 0, -.11, 0, .03, .05, .11, .012)                            # palm grip
-    write(dst, 'knux', 'IronKnuckles', P, (0, -.075, 0), (0, -.03, -.082), (0, -.008, -.02),
-          {'legacy': 'MELEE_GEO.knux', 'note': 'one hand in the legacy; a mirrored second set for the left fist would be new'})
-
-
 BUILDERS = {
     'kn': (build_kn, 'szd-combat-knife.glb'),
     'mach': (build_mach, 'szd-brush-machete.glb'),
     'bat': (build_bat, 'szd-slugger-bat.glb'),
     'axe': (build_axe, 'szd-fire-axe.glb'),
     'katana': (build_katana, 'szd-ronin-blade.glb'),
-    'knux': (build_knux, 'szd-iron-knuckles.glb'),
 }
 
 if __name__ == '__main__':

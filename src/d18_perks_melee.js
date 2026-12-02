@@ -27,10 +27,9 @@ const MELEE_NEW={
   mach:{n:'BRUSH MACHETE',rps:1.6,reach:2.95,spd:1.1,md:'A bit slower than the knife, with a longer reach.'},
   bat:{n:'SLUGGER BAT',rps:1.15,reach:3.25,spd:1.08,md:'Slow, heavy swings that reach a long way.'},
   axe:{n:'FIRE AXE',rps:.95,reach:3.45,spd:1.05,md:'The slowest swing, with the longest reach.'},
-  katana:{n:'RONIN BLADE',rps:1.9,reach:3.1,spd:1.0,md:'Quick and long, but you move a little slower carrying it.'},
-  knux:{n:'IRON KNUCKLES',rps:3.2,reach:2.05,spd:1.18,mdmg:55,md:'Fastest swings and fastest movement. Takes two hits.'}};
+  katana:{n:'RONIN BLADE',rps:1.9,reach:3.1,spd:1.0,md:'Quick and long, but you move a little slower carrying it.'}};
 for(const[id,o]of Object.entries(MELEE_NEW))WEP[id]=Object.assign({base:'kn',melee:1,dmg:0,dr:[[1e9,0]],hs:1,mag:0,res:0,rl:0,hip:0,ads:0,rec:0,auto:1,range:2,pel:1,zoom:1,mdmg:150},o);
-const MELEES=['kn','mach','bat','axe','katana','knux'];
+const MELEES=['kn',...Object.keys(MELEE_NEW)];
 const MG={steel:[.72,.74,.78],edge:[.9,.92,.95],grip:[.1,.09,.08],wood:[.5,.33,.18],red:[.62,.1,.08],brass:[.7,.55,.25],dark:[.2,.2,.22]};
 const MELEE_GEO={
   mach:a=>{cbox(a,0,-.06,.05,.034,.05,.14,MG.grip,.01);box(a,0,-.07,-.03,.04,.08,.016,MG.dark);
@@ -40,6 +39,5 @@ const MELEE_GEO={
     box(a,0,-.06,-.58,.04,.08,.09,MG.red);for(let k=0;k<4;k++)box(a,0,-.08-k*.025,-.58,.034-k*.003,.026,.1+k*.035,MG.red);box(a,0,-.19,-.58,.02,.022,.24,MG.edge);
     box(a,0,.02,-.58,.03,.05,.05,MG.red);box(a,0,.07,-.58,.02,.02,.03,MG.dark)},
   katana:a=>{cbox(a,0,-.05,.06,.03,.04,.2,MG.grip,.008);for(let k=0;k<5;k++)box(a,0,-.05,.0+k*.035,.032,.042,.008,[.35,.3,.22]);ncyl(a,[-.03,-.03,-.045],[.03,-.03,-.045],.045,.045,MG.brass,14);
-    box(a,0,-.045,-.32,.008,.032,.5,MG.steel);box(a,0,-.06,-.32,.005,.006,.5,MG.edge);beam(a,[0,-.045,-.57],[0,-.035,-.7],.016,MG.steel,.004)},
-  knux:a=>{for(let k=0;k<4;k++){const z=-.06+k*.04;ncyl(a,[-.018,-.03,z],[.018,-.03,z],.022,.022,MG.brass,12);ncyl(a,[-.02,-.03,z],[.02,-.03,z],.012,.012,MG.dark,8)}box(a,0,-.062,-.0,.036,.016,.18,MG.brass);cbox(a,0,-.11,0,.03,.05,.11,MG.brass,.012)}};
+    box(a,0,-.045,-.32,.008,.032,.5,MG.steel);box(a,0,-.06,-.32,.005,.006,.5,MG.edge);beam(a,[0,-.045,-.57],[0,-.035,-.7],.016,MG.steel,.004)}};
 const melOf=C=>C&&WEP[C.mel]&&WEP[C.mel].melee?C.mel:'kn';
