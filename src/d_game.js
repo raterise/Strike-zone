@@ -148,10 +148,11 @@ function pushFeed(k,v,hs){feed.unshift({w:STREAK_DMG||(k&&k!==v?WS(curW(k)).n.sp
 function renderFeed(){$('feed').innerHTML=feed.map(f=>`<div class="${f.me?'me':''}"><span style="color:${f.kc||'inherit'}">${f.k}</span> <em>${f.w||''}${f.hs?' · HEADSHOT':''}</em> <span style="color:${f.vc||'inherit'}">${f.v}</span></div>`).join('')}
 let msgT=0;function msg(a,b,t,small){$('msg').textContent=a;$('msg').style.fontSize=small?'22px':'34px';$('sub').textContent=b||'';msgT=t}
 /* ================= CoD-style extras: slide, melee, grenades, ammo drops, score popups ================= */
+const MELEE_ANIMATION_TIME=.35;
 let nades=[],picks=[],pops=[],meleeT=0,shake=0;
 function pop(txt,c){pops.unshift({txt,c:c||'#fff',t:1.6});pops=pops.slice(0,7)}
 function startSlide(p){const f=dirOf(p.yaw,0);p.slX=f[0];p.slZ=f[2];p.slideT=.9;p.slideV=Math.max(9,Math.hypot(p.vx,p.vz)+2.2);p.vx=p.slX*p.slideV;p.vz=p.slZ*p.slideV;p.sprint=false;p.crouch=true;sfx('slide')}
-function melee(p,knife){if(p.dead||(!knife&&p.meleeCd>T))return;const MW=knife?WEP[curW(p).id]||WEP.kn:null,reach=knife?(MW.reach||2.6):2.3,mdmg=knife?(MW.mdmg||150):150;p.prot=0;p.meleeCd=T+(knife?.9/(MW.rps||2):.8);if(p===me){meleeT=.35;sfx('swap')}const f=dirOf(p.yaw,0);
+function melee(p,knife){if(p.dead||(!knife&&p.meleeCd>T))return;const MW=knife?WEP[curW(p).id]||WEP.kn:null,reach=knife?(MW.reach||2.6):2.3,mdmg=knife?(MW.mdmg||150):150;p.prot=0;p.meleeCd=T+(knife?.9/(MW.rps||2):.8);if(p===me){meleeT=MELEE_ANIMATION_TIME;sfx('swap')}const f=dirOf(p.yaw,0);
   for(const q of players){if(q===p||q.dead||!foe(p,q))continue;const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);if(d<reach&&(dx*f[0]+dz*f[2])/Math.max(d,.01)>.55&&Math.abs(q.y-p.y)<1.2){KILL_MELEE=true;damage(q,mdmg,p,false);KILL_MELEE=false;if(p===me){hitT=.2;hitK=q.dead;sfx('hit')}break}}}
 const SPAWN_PROT=2;
 /* bot grenades: lob one at an enemy who just ducked behind cover, if no team-mate is near them */

@@ -149,6 +149,25 @@ function worldPass(vpX,eye,yaw,pitch,sv){
   partPass(eye,yaw,pitch);}
 function clearWorldTarget(r,g,b){gl.clearColor(r,g,b,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
 function clearDefaultWorldTarget(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,C.width,C.height);clearWorldTarget(...SKY)}
+function meleeViewmodelMatrix(id,bx,by,sprint,thrust){
+  const pitch=.15-sprint*.3;
+  if(meleeT<=0||(id!=='mach'&&id!=='axe')){
+    return modelM(.24+bx-thrust*.1,-.24-by,-.5-thrust*.32,.25-thrust*.5,pitch+thrust*.4,.95);
+  }
+  // Carry the grip through the same arc as the blade, then ease back into the idle pose.
+  const axe=id==='axe',phase=1-meleeT/MELEE_ANIMATION_TIME;
+  const windEnd=axe?.32:.21,cutEnd=axe?.65:.56;
+  const ease=(from,to)=>{const u=cl((phase-from)/(to-from),0,1);return u*u*(3-2*u)};
+  const cut=ease(windEnd,cutEnd);
+  const wind=ease(0,windEnd)*(1-cut),follow=cut*(1-ease(cutEnd,1));
+  const matrix=modelM(.24+bx+.13*wind-.32*follow,-.24-by+(axe?.17:.09)*wind-.04*follow,
+    -.5-.06*wind-.11*follow,.25-.74*wind+.58*follow,
+    pitch+(axe?.60:.25)*wind-(axe?.26:.08)*follow,.95);
+  const bank=axe?-.15*wind-.52*follow:.16*wind+.65*follow;
+  const co=Math.cos(bank),si=Math.sin(bank);
+  return mul(matrix,[co,si,0,0,-si,co,0,0,0,0,1,0,0,0,0,1]);
+}
+
 function render(){specP=null;const W2=C.width,H2=C.height;
   if(!staticMesh){clearDefaultWorldTarget();threeVmWeapon=null;threeViewmodel?.hide();return}let eye,yaw,pitch;
   if(state==='play'&&me){const rdt=Math.min(.05,(performance.now()-(window._rT||0))/1000);window._rT=performance.now();const cr=me.slideT>0?.92:me.crouch?1.05:1.6;me.eyeH=lerp(me.eyeH||1.6,cr,1-Math.exp(-rdt*16));const sp=Math.hypot(me.vx,me.vz);me.visY=!(me.visY>-1e6)||Math.abs(me.y-me.visY)>1.4||me.dead?me.y:lerp(me.visY,me.y,1-Math.exp(-rdt*20));eye=[me.x+R(-shake,shake)*.15,me.visY+me.eyeH-landK*.13+R(-shake,shake)*.1+(me.ground?Math.sin(bob*2)*.035*Math.min(1,sp/5)*(1-adsK*.8):0),me.z];yaw=me.yaw;pitch=me.pitch;if(me.dead){eye=[me.x,me.y+.6,me.z];pitch=-.3;if(MODE.snd){const sp=specTarget();if(sp){specP=sp;const e2=eyeOf(sp);eye=[e2[0],e2[1]+.05,e2[2]];yaw=sp.yaw;pitch=sp.pitch}}}}
@@ -168,8 +187,8 @@ function render(){specP=null;const W2=C.width,H2=C.height;
     const c=curW(me),sp=Math.hypot(me.vx,me.vz),sprint=(me.sprintK=lerp(me.sprintK||0,me.sprint&&!(T-(me.shotT||-9)<.45)&&!mouse.l?1:0,.25)),bx=Math.sin(bob)*.012*Math.min(1,sp/4)*(1-adsK),by=Math.abs(Math.cos(bob))*.012*Math.min(1,sp/4)*(1-adsK),rl=c.rl>0?Math.sin(Math.min(1,(WS(c).rl-c.rl)/WS(c).rl)*Math.PI):0;
     // The Warden's kick settles before the next shot and only moves the viewmodel.
     const viewmodelKick=c.id==='rev'&&!KC.on?WS(c).rec*cl(1-(T-(c.visualKickAt??-1))/.24,0,1)**2:recoil;
-    const ml=meleeT>0?Math.sin(meleeT/.35*Math.PI):0,gx=lerp(.2,0,adsK)+bx-ml*.12,gy=lerp(-.2,-.75*sightW(c).y,adsK)-by-rl*.1-sprint*.05,gz=lerp(-.62,sightW(c).ez||-.6,adsK)+viewmodelKick*.5-ml*.25,rx=viewmodelKick*1.4+rl*.6-sprint*.35,ry=sprint*.5;
-    const kn=!!WEP[c.id].melee,gm=kn?modelM(.24+bx-ml*.1,-.24-by,-.5-ml*.32,.25-ml*.5,.15+ml*.4-sprint*.3,.95):modelM(gx,gy,gz,ry,rx,.75);const scoped=sightW(c).scope&&adsK>.82;
+    const ml=meleeT>0?Math.sin(meleeT/MELEE_ANIMATION_TIME*Math.PI):0,gx=lerp(.2,0,adsK)+bx-ml*.12,gy=lerp(-.2,-.75*sightW(c).y,adsK)-by-rl*.1-sprint*.05,gz=lerp(-.62,sightW(c).ez||-.6,adsK)+viewmodelKick*.5-ml*.25,rx=viewmodelKick*1.4+rl*.6-sprint*.35,ry=sprint*.5;
+    const kn=!!WEP[c.id].melee,gm=kn?meleeViewmodelMatrix(c.id,bx,by,sprint,ml):modelM(gx,gy,gz,ry,rx,.75);const scoped=sightW(c).scope&&adsK>.82;
     const rp=c.rl>0?1-c.rl/WS(c).rl:0,mo=rp<=0||BASE(c.id)==='sg'&&c.id!=='sg2'?0:rp<.3?-((rp/.3)**2)*.5:rp<.55?-.5:rp<.8?-.5*(1-(rp-.55)/.25):0,hasMag=magMeshFor(c)&&!(rp>.3&&rp<.55);
     const lh=rp>.05&&rp<.85&&(BASE(c.id)!=='sg'||c.id==='sg2')?Math.sin((rp-.05)/.8*Math.PI):0;
     const flashing=flashT>0&&!kn;

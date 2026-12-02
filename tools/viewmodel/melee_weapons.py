@@ -11,8 +11,8 @@
   knux    Iron Knuckles    szd-iron-knuckles.glb
 
 Silhouettes follow knifeGeo (src/e_render.js) and MELEE_GEO (src/d18_perks_melee.js) in their own coordinates.
-The game draws melee with modelM(.24+bx-ml*.1, -.24-by, -.5-ml*.32, .25-ml*.5, .15+ml*.4-sprint*.3, .95): the swing
-rotates the model about its origin, so every asset has SwingPivot at (0,0,0). One hand (the legacy draws only the
+The game rotates the model about its origin, so every asset has SwingPivot at (0,0,0).
+One hand (the legacy draws only the
 right hand for melee). Original designs.
 """
 import sys
