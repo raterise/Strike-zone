@@ -112,7 +112,17 @@ GUNB.xbow=function(a,o){const W=[.22,.2,.19],L=[.12,.12,.13];
   beam(a,[0,.07,-.08],[0,.07,-.5],.01,[.75,.4,.2]);beam(a,[0,.07,-.5],[0,.07,-.56],.012,GSTEEL);
   if(!o.noStock){cbox(a,0,-.08,.3,.05,.13,.24,W,.016);cbox(a,0,-.1,.43,.06,.15,.02,GK,.006)}
   beam(a,[0,-.03,.12],[0,-.17,.16],.048,W,.044);tguard(a,-.02,-.0,.1,W);
-  if(!o.noSight){for(const z of[-.16,.02])cbox(a,0,.062,z,.026,.03,.022,GK,.006);gcyl(a,[0,.12,.08],[0,.12,-.24],.022,GG1);gcyl(a,[0,.12,-.22],[0,.12,-.3],.03,GG1);box(a,0,.093,-.3,.05,.054,.002,GGLASS)}
+  if(!o.noSight){
+    cbox(a,0,.056,.08,.047,.038,.028,GG1,.004);
+    cbox(a,0,.094,.08,.037,.016,.018,GK,.003);
+    for(const s of[-1,1]){
+      cbox(a,s*.019,.094,.08,.010,.034,.021,GK,.003);
+      beam(a,[s*.012,.082,-.39],[s*.021,.127,-.39],.005,GG1);
+    }
+    cbox(a,0,.056,-.39,.033,.027,.025,GG1,.004);
+    cbox(a,0,.082,-.39,.007,.034,.011,GK,.001);
+    box(a,0,.116,-.39,.005,.004,.009,[1,.55,.19]);
+  }
   return{muzzle:[0,.07,-.56],rail:[.062,-.08],under:[0,-.02,-.3],side:[.03,.0,-.3],stock:[0,0,.18],sightY:.12}};
 const ATT2={
  supp:a=>{gcyl(a,[0,0,.0],[0,0,-.26],.032,GG1);for(let k=0;k<3;k++)gcyl(a,[0,0,-.02-k*.1],[0,0,-.03-k*.1],.0335,GK);gcyl(a,[0,0,-.26],[0,0,-.27],.024,GK)},
@@ -158,7 +168,7 @@ function drawAtts(c,gm){if(!c||!c.att||WEP[c.id].melee)return;const m=GUNM[c.id]
 function muzzleZ(c){const m=GUNM[c.id];if(!m||!m.muzzle)return-.7;const d=attOn(c,'muzzle');return m.muzzle[2]-(d==='supp'?.27:d==='hbar'?.24:d==='brake'?.12:d==='flash'?.1:d==='comp'?.09:0)}
 const OPTIC_SIGHT={iron:[.045,0,0],reflex:[.052,0,'dot'],holo:[.064,0,'holo'],scope3:[.068,1,'acog'],scope4:[.075,1,'cross']};
 function sightOfW(c){const op=c&&attOn(c,'optic');if(op){const m=GUNM[c.id],q=OPTIC_SIGHT[op]||OPTIC_SIGHT.scope4;return{y:(m&&m.rail?m.rail[0]:.09)+q[0],ret:q[2],scope:q[1]}}
-  const s=sightOf(c?c.id:'ar');if(!c)return s;const B=BASE(c.id);return Object.assign({},s,{ret:(B==='dmr'||B==='xbow')?'snp':(B==='ar'||B==='smg')?'dot':0})}
+  const s=sightOf(c?c.id:'ar');if(!c)return s;const B=BASE(c.id);return Object.assign({},s,{ret:B==='dmr'?'snp':(B==='ar'||B==='smg')?'dot':0})}
 /* scope style: zoomed picture in the lens (pip) or the whole screen zoomed (full) */
 const pipMode=()=>state==='play'&&me&&!me.dead&&(S.scopeMode||'pip')==='pip'&&sightW(curW(me)).scope;
 function pipState(fov){if(!pipMode()||adsK<.82||streakView())return null;const W=WS(curW(me)),base=S.fov*Math.PI/180;return{r:.34,fov:base/W.zoom}}

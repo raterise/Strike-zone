@@ -107,7 +107,7 @@ function hud(){updLockUI();if(state!=='play'||!me)return;{const now=performance.
   $('hpBar').style.width=Math.max(0,me.hp)+'%';$('hpBar').style.background=me.hp<35?'#ff4b3a':'linear-gradient(90deg,#d8d0c4,#fff)';$('hpN').textContent=Math.ceil(Math.max(0,me.hp));$('hpN').style.color=me.hp<35?'#ff6b5a':'#fff';
   const spr=lerp(W.hip,W.ads,adsK)*(Math.hypot(me.vx,me.vz)>1?1.5:1)+(c.id==='rev'?0:recoil*.4),g0=Math.max(3,spr/Math.tan(S.fov*Math.PI/360)*innerHeight*.5),hidden=me.dead||me.sprint;
   const xdt=Math.min(.1,(performance.now()-(window._xT||0))/1000);window._xT=performance.now();xk+=(adsK-xk)*Math.min(1,xdt*(adsK>xk?16:5));
-  const L=Math.max(0,10*(1-xk)),g=g0*(1-xk),op=hidden?0:Math.min(1,(1-xk)*1.6);$('cdot').style.opacity=S.centerDot&&!me.dead?1:0;const d=$('c0');d.style.opacity=hidden||threeVmWeapon==='smg'||sightW(c).ret?0:Math.min(1,xk*1.6);
+  const L=Math.max(0,10*(1-xk)),g=g0*(1-xk),op=hidden?0:Math.min(1,(1-xk)*1.6);$('cdot').style.opacity=S.centerDot&&!me.dead?1:0;const d=$('c0');d.style.opacity=hidden||threeVmWeapon==='smg'||c.id==='xbow'||sightW(c).ret?0:Math.min(1,xk*1.6);
   const cs=[[0,-g-L,2,L],[0,g,2,L],[-g-L,0,L,2],[g,0,L,2]];['c1','c2','c3','c4'].forEach((id,i)=>{const e=$(id),[x,y,w,h]=cs[i];e.style.left=(x-w/2+(i>1?w/2:0))+'px';e.style.top=(y-h/2+(i<2?h/2:0))+'px';e.style.width=w+'px';e.style.height=h+'px';e.style.opacity=op});
   const hm=$('hitm');hm.style.opacity=hitT>0?Math.min(1,hitT*8):0;hm.classList.toggle('k',hitK);
   $('msg').style.opacity=msgT>0&&!me.dead?Math.min(1,msgT*2):0;$('sub').style.opacity=$('msg').style.opacity;$('pops').style.opacity=me.dead?0:1;

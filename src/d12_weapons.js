@@ -4,12 +4,12 @@ Object.assign(WEP,{
   lmg2:{n:'HAILSTORM LMG',base:'lmg',dmg:24,dr:[[30,24],[50,20],[1e9,17]],hs:1.3,rps:14,mag:75,res:150,rl:4.2,hip:.045,ads:.009,rec:.019,auto:1,range:30,pel:1,zoom:1.38,spd:.9,adsMul:.8},
   ar4:{n:'VANDAL RIFLE',base:'ar',dmg:34,dr:[[25,34],[45,28],[1e9,22]],hs:1.4,rps:9,mag:30,res:120,rl:2.4,hip:.038,ads:.007,rec:.032,auto:1,range:25,pel:1,zoom:1.35,spd:.97},
   smg4:{n:'STINGER SMG',base:'smg',dmg:18,dr:[[10,18],[20,15],[1e9,12]],hs:1.3,rps:15,mag:50,res:150,rl:3,hip:.03,ads:.012,rec:.012,auto:1,range:10,pel:1,zoom:1.25,spd:1.02},
-  xbow:{n:'NIGHTSHADE CROSSBOW',dmg:85,dr:[[1e9,85]],hs:2,rps:1.1,mag:1,res:12,rl:1.4,hip:.06,ads:.002,rec:.03,auto:0,range:60,pel:1,zoom:3.2,spd:.97,quiet:1,proj:'bolt',pspd:75},
+  xbow:{n:'NIGHTSHADE CROSSBOW',dmg:85,dr:[[1e9,85]],hs:2,rps:1.1,mag:1,res:12,rl:1.4,hip:.06,ads:.002,rec:.03,auto:0,range:60,pel:1,zoom:1.3,spd:.97,quiet:1,proj:'bolt',pspd:75},
   rpg:{n:'WARHAMMER LAUNCHER',dmg:150,dr:[[1e9,150]],hs:1,rps:1,mag:1,res:2,rl:3.2,hip:.03,ads:.004,rec:.09,auto:0,range:80,pel:1,zoom:1.3,spd:.92,proj:'rocket',pspd:46}});
 CLS.lmg='lmg';CLS.xbow='snp';CLS.rpg='sec';
 for(const id of['lmg','lmg2','ar4','smg4','xbow'])if(!PRIMS.includes(id))PRIMS.push(id);
 if(!SIDEARMS.includes('rpg'))SIDEARMS.push('rpg');
-Object.assign(SIGHT,{lmg:{y:.142},rpg:{y:.125},xbow:{y:.12,ret:1,scope:1}});
+Object.assign(SIGHT,{lmg:{y:.142},rpg:{y:.125},xbow:{y:.12}});
 for(const k of Object.keys(ATTS.optic)){const o=ATTS.optic[k];if(o.only&&!o.only.includes('lmg'))o.only.push('lmg')}
 /* the crossbow only takes a grip, a laser and a stock */
 const _attOk=attOk;

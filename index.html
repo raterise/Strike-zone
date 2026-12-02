@@ -2641,7 +2641,17 @@ GUNB.xbow=function(a,o){const W=[.22,.2,.19],L=[.12,.12,.13];
   beam(a,[0,.07,-.08],[0,.07,-.5],.01,[.75,.4,.2]);beam(a,[0,.07,-.5],[0,.07,-.56],.012,GSTEEL);
   if(!o.noStock){cbox(a,0,-.08,.3,.05,.13,.24,W,.016);cbox(a,0,-.1,.43,.06,.15,.02,GK,.006)}
   beam(a,[0,-.03,.12],[0,-.17,.16],.048,W,.044);tguard(a,-.02,-.0,.1,W);
-  if(!o.noSight){for(const z of[-.16,.02])cbox(a,0,.062,z,.026,.03,.022,GK,.006);gcyl(a,[0,.12,.08],[0,.12,-.24],.022,GG1);gcyl(a,[0,.12,-.22],[0,.12,-.3],.03,GG1);box(a,0,.093,-.3,.05,.054,.002,GGLASS)}
+  if(!o.noSight){
+    cbox(a,0,.056,.08,.047,.038,.028,GG1,.004);
+    cbox(a,0,.094,.08,.037,.016,.018,GK,.003);
+    for(const s of[-1,1]){
+      cbox(a,s*.019,.094,.08,.010,.034,.021,GK,.003);
+      beam(a,[s*.012,.082,-.39],[s*.021,.127,-.39],.005,GG1);
+    }
+    cbox(a,0,.056,-.39,.033,.027,.025,GG1,.004);
+    cbox(a,0,.082,-.39,.007,.034,.011,GK,.001);
+    box(a,0,.116,-.39,.005,.004,.009,[1,.55,.19]);
+  }
   return{muzzle:[0,.07,-.56],rail:[.062,-.08],under:[0,-.02,-.3],side:[.03,.0,-.3],stock:[0,0,.18],sightY:.12}};
 const ATT2={
  supp:a=>{gcyl(a,[0,0,.0],[0,0,-.26],.032,GG1);for(let k=0;k<3;k++)gcyl(a,[0,0,-.02-k*.1],[0,0,-.03-k*.1],.0335,GK);gcyl(a,[0,0,-.26],[0,0,-.27],.024,GK)},
@@ -2687,7 +2697,7 @@ function drawAtts(c,gm){if(!c||!c.att||WEP[c.id].melee)return;const m=GUNM[c.id]
 function muzzleZ(c){const m=GUNM[c.id];if(!m||!m.muzzle)return-.7;const d=attOn(c,'muzzle');return m.muzzle[2]-(d==='supp'?.27:d==='hbar'?.24:d==='brake'?.12:d==='flash'?.1:d==='comp'?.09:0)}
 const OPTIC_SIGHT={iron:[.045,0,0],reflex:[.052,0,'dot'],holo:[.064,0,'holo'],scope3:[.068,1,'acog'],scope4:[.075,1,'cross']};
 function sightOfW(c){const op=c&&attOn(c,'optic');if(op){const m=GUNM[c.id],q=OPTIC_SIGHT[op]||OPTIC_SIGHT.scope4;return{y:(m&&m.rail?m.rail[0]:.09)+q[0],ret:q[2],scope:q[1]}}
-  const s=sightOf(c?c.id:'ar');if(!c)return s;const B=BASE(c.id);return Object.assign({},s,{ret:(B==='dmr'||B==='xbow')?'snp':(B==='ar'||B==='smg')?'dot':0})}
+  const s=sightOf(c?c.id:'ar');if(!c)return s;const B=BASE(c.id);return Object.assign({},s,{ret:B==='dmr'?'snp':(B==='ar'||B==='smg')?'dot':0})}
 /* scope style: zoomed picture in the lens (pip) or the whole screen zoomed (full) */
 const pipMode=()=>state==='play'&&me&&!me.dead&&(S.scopeMode||'pip')==='pip'&&sightW(curW(me)).scope;
 function pipState(fov){if(!pipMode()||adsK<.82||streakView())return null;const W=WS(curW(me)),base=S.fov*Math.PI/180;return{r:.34,fov:base/W.zoom}}
@@ -2707,12 +2717,12 @@ Object.assign(WEP,{
   lmg2:{n:'HAILSTORM LMG',base:'lmg',dmg:24,dr:[[30,24],[50,20],[1e9,17]],hs:1.3,rps:14,mag:75,res:150,rl:4.2,hip:.045,ads:.009,rec:.019,auto:1,range:30,pel:1,zoom:1.38,spd:.9,adsMul:.8},
   ar4:{n:'VANDAL RIFLE',base:'ar',dmg:34,dr:[[25,34],[45,28],[1e9,22]],hs:1.4,rps:9,mag:30,res:120,rl:2.4,hip:.038,ads:.007,rec:.032,auto:1,range:25,pel:1,zoom:1.35,spd:.97},
   smg4:{n:'STINGER SMG',base:'smg',dmg:18,dr:[[10,18],[20,15],[1e9,12]],hs:1.3,rps:15,mag:50,res:150,rl:3,hip:.03,ads:.012,rec:.012,auto:1,range:10,pel:1,zoom:1.25,spd:1.02},
-  xbow:{n:'NIGHTSHADE CROSSBOW',dmg:85,dr:[[1e9,85]],hs:2,rps:1.1,mag:1,res:12,rl:1.4,hip:.06,ads:.002,rec:.03,auto:0,range:60,pel:1,zoom:3.2,spd:.97,quiet:1,proj:'bolt',pspd:75},
+  xbow:{n:'NIGHTSHADE CROSSBOW',dmg:85,dr:[[1e9,85]],hs:2,rps:1.1,mag:1,res:12,rl:1.4,hip:.06,ads:.002,rec:.03,auto:0,range:60,pel:1,zoom:1.3,spd:.97,quiet:1,proj:'bolt',pspd:75},
   rpg:{n:'WARHAMMER LAUNCHER',dmg:150,dr:[[1e9,150]],hs:1,rps:1,mag:1,res:2,rl:3.2,hip:.03,ads:.004,rec:.09,auto:0,range:80,pel:1,zoom:1.3,spd:.92,proj:'rocket',pspd:46}});
 CLS.lmg='lmg';CLS.xbow='snp';CLS.rpg='sec';
 for(const id of['lmg','lmg2','ar4','smg4','xbow'])if(!PRIMS.includes(id))PRIMS.push(id);
 if(!SIDEARMS.includes('rpg'))SIDEARMS.push('rpg');
-Object.assign(SIGHT,{lmg:{y:.142},rpg:{y:.125},xbow:{y:.12,ret:1,scope:1}});
+Object.assign(SIGHT,{lmg:{y:.142},rpg:{y:.125},xbow:{y:.12}});
 for(const k of Object.keys(ATTS.optic)){const o=ATTS.optic[k];if(o.only&&!o.only.includes('lmg'))o.only.push('lmg')}
 /* the crossbow only takes a grip, a laser and a stock */
 const _attOk=attOk;
@@ -3575,7 +3585,7 @@ function hud(){updLockUI();if(state!=='play'||!me)return;{const now=performance.
   $('hpBar').style.width=Math.max(0,me.hp)+'%';$('hpBar').style.background=me.hp<35?'#ff4b3a':'linear-gradient(90deg,#d8d0c4,#fff)';$('hpN').textContent=Math.ceil(Math.max(0,me.hp));$('hpN').style.color=me.hp<35?'#ff6b5a':'#fff';
   const spr=lerp(W.hip,W.ads,adsK)*(Math.hypot(me.vx,me.vz)>1?1.5:1)+(c.id==='rev'?0:recoil*.4),g0=Math.max(3,spr/Math.tan(S.fov*Math.PI/360)*innerHeight*.5),hidden=me.dead||me.sprint;
   const xdt=Math.min(.1,(performance.now()-(window._xT||0))/1000);window._xT=performance.now();xk+=(adsK-xk)*Math.min(1,xdt*(adsK>xk?16:5));
-  const L=Math.max(0,10*(1-xk)),g=g0*(1-xk),op=hidden?0:Math.min(1,(1-xk)*1.6);$('cdot').style.opacity=S.centerDot&&!me.dead?1:0;const d=$('c0');d.style.opacity=hidden||threeVmWeapon==='smg'||sightW(c).ret?0:Math.min(1,xk*1.6);
+  const L=Math.max(0,10*(1-xk)),g=g0*(1-xk),op=hidden?0:Math.min(1,(1-xk)*1.6);$('cdot').style.opacity=S.centerDot&&!me.dead?1:0;const d=$('c0');d.style.opacity=hidden||threeVmWeapon==='smg'||c.id==='xbow'||sightW(c).ret?0:Math.min(1,xk*1.6);
   const cs=[[0,-g-L,2,L],[0,g,2,L],[-g-L,0,L,2],[g,0,L,2]];['c1','c2','c3','c4'].forEach((id,i)=>{const e=$(id),[x,y,w,h]=cs[i];e.style.left=(x-w/2+(i>1?w/2:0))+'px';e.style.top=(y-h/2+(i<2?h/2:0))+'px';e.style.width=w+'px';e.style.height=h+'px';e.style.opacity=op});
   const hm=$('hitm');hm.style.opacity=hitT>0?Math.min(1,hitT*8):0;hm.classList.toggle('k',hitK);
   $('msg').style.opacity=msgT>0&&!me.dead?Math.min(1,msgT*2):0;$('sub').style.opacity=$('msg').style.opacity;$('pops').style.opacity=me.dead?0:1;

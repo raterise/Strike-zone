@@ -20,7 +20,7 @@ SRC = 'tools/viewmodel/special_weapons.py'
 
 def build_xbow(dst):
     M = mats(wood=('Nightshade stock', lin([.22, .2, .19]), 0.0, .7), limb=('Nightshade limbs', lin([.12, .12, .13]), .2, .55),
-             glass=('Nightshade lens', [.05, .12, .16], .1, .08, [.01, .03, .04]), string=('Nightshade string', [.6, .6, .55], 0.0, .8),
+             bead=('Nightshade amber sight tip', [1.0, .45, .08], 0.0, .55, [.17, .05, .004]), string=('Nightshade string', [.6, .6, .55], 0.0, .8),
              bolt=('Nightshade bolt shaft', [.45, .14, .04], 0.0, .6))
     P = geos(M)
     box(P['wood'], 0, -.02, -.12, .05, .07, .62, .014)                           # stock body
@@ -35,12 +35,14 @@ def build_xbow(dst):
     beam(P['wood'], (0, -.03, .12), (0, -.17, .16), .048, .044)                  # grip
     A.tguard(P, 'wood', 'steel', -.02, -.0, .1)
     box(P['detail'], 0, .07, -.03, .02, .012, .03, .002)                         # latch
-    for z in (-.16, .02):                                                        # scope (hidden by the game when scoped)
-        box(P['detail'], 0, .062, z, .026, .03, .022, .006)
-    cyl(P['frame'], (0, .12, .08), (0, .12, -.24), .022, 14)
-    cyl(P['frame'], (0, .12, -.22), (0, .12, -.3), .03, 14)
-    cyl(P['glass'], (0, .12, -.3005), (0, .12, -.302), .027, 14)
-    cyl(P['glass'], (0, .12, .0805), (0, .12, .082), .02, 14)
+    box(P['frame'], 0, .056, .08, .047, .038, .028, .004)
+    box(P['detail'], 0, .094, .08, .037, .016, .018, .003)
+    for sx in (-1, 1):
+        box(P['detail'], sx * .019, .094, .08, .010, .034, .021, .003)
+        beam(P['frame'], (sx * .012, .082, -.39), (sx * .021, .127, -.39), .005)
+    box(P['frame'], 0, .056, -.39, .033, .027, .025, .004)
+    box(P['detail'], 0, .082, -.39, .007, .034, .011, .001)
+    box(P['bead'], 0, .116, -.39, .005, .004, .009, .001)
     def strings(nock_z):
         g = {'string': Geo()}
         for sx in (-1, 1):
@@ -53,14 +55,14 @@ def build_xbow(dst):
         d = np.array([np.cos(an), np.sin(an), 0]) * .012
         beam(bolt['red'], tuple(d * .5), tuple(d * 1.4 + (0, 0, -.05)), .004)
     A.write_asset(dst, generator=SRC, weapon='xbow', root_name='Nightshade', mats=M, body=P,
-                  anchors={'Sight': (0, .12, .08), 'SightFront': (0, .12, -.3), 'Muzzle': (0, .07, -.56),
+                  anchors={'Sight': (0, .12, .08), 'SightFront': (0, .12, -.39), 'Muzzle': (0, .07, -.56),
                            **hand_anchors((0, -.1, .14), (0, -.045, -.36))},
                   nodes=[{'name': 'String', 'geo': strings(-.08), 'extras': {'moving': 'swap', 'with': 'StringReleased', 'state': 'drawn (rest)'}},
                          {'name': 'StringReleased', 'geo': strings(-.3), 'extras': {'moving': 'swap', 'with': 'String', 'visibleAtRest': False, 'state': 'after the shot'}},
                          {'name': 'Bolt', 'translation': (0, .07, -.08), 'geo': bolt, 'anchors': {'ReloadGrip': (0, -.006, -.06)},
                           'extras': {'prop': 'bolt', 'note': 'nocked at rest; leaves with the shot, laid on the rail on reload'}}],
                   extras={'legacyModel': 'GUNB.xbow', 'hands': 2, 'akimbo': False, 'reload': 'bolt (legacy: no magazine mesh)',
-                          'projectile': 'bolt, pspd 75', 'scope': 'built-in; the game hides the weapon when scoped (SIGHT.xbow.scope)',
+                          'projectile': 'bolt, pspd 75',
                           'legacySightY': .12, 'flash': None})
 
 

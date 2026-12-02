@@ -125,6 +125,29 @@ async def verify(browser, url):
         assert shot["kicked"]["model"] != shot["before"]["model"], shot
         assert shot["settled"] == shot["before"], shot
         assert shot["firstImpact"] == shot["secondImpact"] and shot["recoil"] == 0, shot
+    crossbow = await page.evaluate("""() => {
+      const previousMode = S.scopeMode;
+      try {
+        adsK = 1;
+        return [{}, {laser:'tac'}].flatMap(attachments => {
+          const weapon = me.w[0] = mkWepL('xbow', attachments, []);
+          return ['pip', 'full'].map(mode => {
+            S.scopeMode = mode;
+            render();
+            return {overlay: threeVmWeapon, laser: attOn(weapon, 'laser'),
+                    scoped: !!sightW(weapon).scope, reticle: sightW(weapon).ret,
+                    pip: !!pipState(1), zoom: WS(weapon).zoom};
+          });
+        });
+      } finally {
+        S.scopeMode = previousMode;
+      }
+    }""")
+    for row in crossbow:
+        assert not row["scoped"] and not row["pip"] and row["reticle"] == 0, row
+        assert row["zoom"] == 1.3, row
+    assert [row["overlay"] for row in crossbow] == ["xbow", "xbow", None, None], crossbow
+    assert [row["laser"] for row in crossbow] == [None, None, "tac", "tac"], crossbow
     await page.evaluate("me.w[0] = mkWepL('ar2', {optic:'reflex'}, []); adsK=0; render()")
     assert await page.evaluate("threeVmWeapon === null")
     await page.route("**/viewmodel/szd-wasp-9.glb", lambda route: route.abort())
