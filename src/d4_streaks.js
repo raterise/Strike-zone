@@ -307,7 +307,7 @@ function streakCards(cardCls,sel){return `<p class="skpick" style="grid-column:1
   return `<div class="${cardCls} skc ${on?'on':''}" data-sk="${id}"><h3>${s.n}</h3><p style="margin:2px 0 6px;color:var(--y);font-weight:700;letter-spacing:1px">${s.c} POINTS</p><p>${s.d}</p>${on?`<p class="skn" style="color:var(--y);font-weight:700">✓ KEY ${keyName(B('s'+(pickStreaks(sel).indexOf(id)+1)))}</p>`:''}</div>`}).join('')}
 function toggleStreak(id){let L=(S.streaks&&S.streaks.length?S.streaks:DEF_STREAKS).slice();if(L.includes(id))L=L.filter(x=>x!==id);else{if(L.length>=3)L.shift();L.push(id)}S.streaks=L;save()}
 /* ---------- bombing run map: aim with the mouse, rotate with the wheel or Q/E, click to call it in ---------- */
-function openBombMap(){bmapOpen=true;keys={};bmapSel={x:me.x,z:me.z,a:me.yaw*-1};mouse.l=mouse.r=false;$('bmap').hidden=false;try{if(isLocked())document.exitPointerLock()}catch(e){}drawBombMap()}
+function openBombMap(){bmapOpen=true;clearPlayInput();bmapSel={x:me.x,z:me.z,a:me.yaw*-1};$('bmap').hidden=false;try{if(isLocked())document.exitPointerLock()}catch(e){}drawBombMap()}
 function closeBombMap(fire){$('bmap').hidden=true;bmapOpen=false;if(fire&&bmapUse&&!me.dead){bmapUse();callBombRun(me,bmapSel.x,bmapSel.z,bmapSel.a,null,true)}bmapUse=null;lockMouse()}
 function bmapXY(e){const c=$('bmapC'),r=c.getBoundingClientRect(),s=r.width/(2*MAP);return{x:(e.clientX-r.left)/s-MAP,z:(e.clientY-r.top)/s-MAP}}
 function drawBombMap(){if(!bmapOpen)return;const c=$('bmapC'),sz=Math.min(innerWidth*.7,innerHeight*.72)|0,dp=devicePixelRatio||1;if(c.width!==sz*dp){c.width=c.height=sz*dp;c.style.width=c.style.height=sz+'px'}
