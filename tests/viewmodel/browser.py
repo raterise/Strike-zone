@@ -107,6 +107,12 @@ async def check(browser, base):
       }
     }""")
     assert breacher == {"overlay": "sg", "midReload": 2, "afterReload": [3, 0, 0], "fallback": True}, breacher
+    # Preview: the VK-12 also draws in Three.js without its grip (foregrip hidden) and with the fast magazine.
+    vk12 = await page.evaluate("""() => Object.fromEntries([['bare', {}], ['fast', {mag:'fast'}], ['grip+fast', {under:'grip', mag:'fast'}],
+        ['ext', {mag:'ext'}], ['reflex', {optic:'reflex'}], ['grip', {under:'grip'}]].map(([k, att]) => {
+      me.w[0] = mkWepL('ar', att, []); me.wi = 0; render(); return [k, threeVmWeapon];
+    }))""")
+    assert vk12 == {"bare": "ar", "fast": "ar", "grip+fast": "ar", "ext": "ar", "reflex": None, "grip": "ar"}, vk12
     await page.set_viewport_size({"width": 720, "height": 450})
     await page.evaluate("resize(); render()")
     assert await page.locator(VISIBLE).get_attribute("width") == "1080"
@@ -177,6 +183,12 @@ async def check(browser, base):
                        ("szd-sidearm-p9.glb", "szd-hornet-smg.glb", "szd-breacher.glb"))
         await page.evaluate("swapW(me, 1); render()")
         assert not await page.locator(VISIBLE).is_visible()
+        # Production keeps the original Kestrel rule: the VK-12 needs its vertical grip and takes no fast magazine.
+        for att in ("{}", "{mag:'fast'}", "{under:'grip',mag:'fast'}"):
+            await page.evaluate(f"me.w[0] = mkWepL('ar', {att}, []); me.wi = 0; render()")
+            assert not await page.locator(VISIBLE).is_visible(), att
+        await page.evaluate("me.w[0] = mkWepL('ar', {under:'grip'}, []); me.wi = 0; render()")
+        assert await page.locator(VISIBLE).is_visible()
         requests.clear()
         await page.goto(url + "?viewmodel=legacy")
         await page.wait_for_selector("#quickPlay")

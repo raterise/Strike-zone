@@ -59,6 +59,13 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   const hornetSupportTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), 1.05)
     .multiply(supportRotation);
   const hornetMagazine = new THREE.Vector3(-.052, -.23, -.17);
+  // VK-12 without its vertical grip: hide the foregrip (with its rail block) and hold the handguard underside (y .04)
+  // with the same turned hand as the Hornet, about as far below its handguard.
+  const kestrelForegrip = asset.getObjectByName('Foregrip');
+  const kestrelHandguard = new THREE.Vector3(-.026, -.026, -.42);
+  const kestrelSupport = new THREE.Vector3();
+  const kestrelSupportTurn = new THREE.Quaternion();
+  const magazineTarget = new THREE.Vector3();
   const forwardAxis = new THREE.Vector3(0, 0, 1);
   const upAxis = new THREE.Vector3(0, 1, 0);
   const breacherSupport = new THREE.Vector3(-.016, -.079, -.43);
@@ -567,11 +574,15 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       magazine.position.copy(magazineRest).addScaledVector(magazineDrop, pull);
       magazine.rotation.x = startRotation - pull * 0.28;
       magazine.visible = t < 0.46 || t > 0.55;
+      const handguardHold = pose.foregrip === false;
+      if (kestrelForegrip) kestrelForegrip.visible = !handguardHold;
       // Translate the wrist joint so the sleeve deforms back to the fixed elbow.
       gripWrist.position.copy(gripRest);
-      supportWrist.quaternion.copy(supportRotation);
-      supportWrist.position.copy(wristRest)
-        .addScaledVector(moveToMagazine, reach)
+      kestrelSupport.copy(handguardHold ? kestrelHandguard : wristRest);
+      kestrelSupportTurn.copy(handguardHold ? hornetSupportTurn : supportRotation);
+      supportWrist.quaternion.slerpQuaternions(kestrelSupportTurn, supportRotation, reach);
+      supportWrist.position.copy(kestrelSupport)
+        .lerp(magazineTarget.copy(wristRest).add(moveToMagazine), reach)
         .addScaledVector(magazineDrop, pull);
       for (const grip of magazineGrip) {
         grip.joint.position.lerpVectors(grip.restPosition, grip.position, reach);

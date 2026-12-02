@@ -1,6 +1,8 @@
 /* Kestrel defaults on for the live game. The other models are opt-in previews. */
 let threeViewmodel = null;
 let threeVmWeapon = null;
+// Preview-only support rules (?viewmodel=three on preview/localhost). Production keeps its original Kestrel rule.
+let threeVmPreview = false;
 async function initThreeViewmodel() {
   const host = location.hostname;
   const local = host === 'localhost' || host === '127.0.0.1';
@@ -38,6 +40,7 @@ async function initThreeViewmodel() {
           [id, await loadOptional('szd-' + file + '.glb', file)])).then(Object.fromEntries)
       ]);
     }
+    threeVmPreview = testWeapons;
     threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset, sidearm, smg, shotgun, scoped: scopedRifles, roster});
   } catch (error) {
     console.warn('Three.js viewmodel unavailable', error);
@@ -55,9 +58,12 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
   // The Longshot ('dmr') is the same, with its own built-in scope. Every other attachment draws legacy-only meshes, so those configurations stay on the legacy path.
   const kind = weapon.id;
   const magOnly = !(weapon.att && Object.keys(weapon.att).some(slot => slot !== 'mag' && attOn(weapon, slot)));
+  // Production: the VK-12 with its vertical grip, optionally the extended magazine. Preview also takes it without the
+  // grip (the model hides its foregrip and the left hand holds the handguard) and with the fast magazine, which looks standard.
+  const fastMagazine = attOn(weapon, 'mag') === 'fast';
   const supported = kind === 'ar'
-    ? grip && !(weapon.att && Object.keys(weapon.att).some(slot =>
-        !(slot === 'under' && grip) && !(slot === 'mag' && extendedMagazine) && attOn(weapon, slot)))
+    ? (grip || threeVmPreview) && !(weapon.att && Object.keys(weapon.att).some(slot =>
+        !(slot === 'under' && grip) && !(slot === 'mag' && (extendedMagazine || (threeVmPreview && fastMagazine))) && attOn(weapon, slot)))
     : kind === 'pis' ? bare && threeViewmodel.hasSidearm
       : kind === 'smg' ? magOnly && threeViewmodel.hasHornet
         : kind === 'sg' ? bare && threeViewmodel.hasBreacher
@@ -76,7 +82,7 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
     // scoped weapon's model fades out over the same stretch (the legacy gun is hidden at .82) instead of drawing over the lens.
     const fade = legacySight.scope && (S.scopeMode || 'pip') === 'full' ? Math.max(0, Math.min(1, 1 - (adsK - .7) / .12)) : 1;
     const drawn = threeViewmodel.render({
-      weapon: kind, matrix, aspect, reloadProgress, flash, extendedMagazine, viewmodelRoll, fade,
+      weapon: kind, matrix, aspect, reloadProgress, flash, extendedMagazine, viewmodelRoll, fade, foregrip: grip,
       reloadRounds: reloadProgress > 0 ? Math.min(weaponStats.mag - weapon.mag, weapon.res) : 0,
       loaded: weapon.mag > 0,
       ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6

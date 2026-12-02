@@ -426,3 +426,32 @@ test('the live game never loads the scoped rifles', () => {
     assert.ok(source.indexOf(file) > source.indexOf('if (testWeapons)'), `${file} is only requested inside the testWeapons branch`);
   }
 });
+
+test('VK-12 without its grip hides the foregrip and holds the handguard; with the grip nothing changes', async t => {
+  const {opts} = await setup(t);
+  const probe = createViewmodelProbe(opts);
+  t.after(() => probe.dispose());
+  const foregrip = opts.asset.getObjectByName('Foregrip');
+  const wrist = opts.asset.getObjectByName('wrist_L');
+  probe.render({...pose, weapon: 'ar'});
+  const gripPosition = wrist.position.clone(), gripTurn = wrist.quaternion.clone();
+  assert.equal(foregrip.visible, true);
+  probe.render({...pose, weapon: 'ar', foregrip: true});
+  assert.equal(foregrip.visible, true);
+  assert.ok(wrist.position.distanceTo(gripPosition) < 1e-6, 'position ' + wrist.position.distanceTo(gripPosition));
+  assert.ok(wrist.quaternion.angleTo(gripTurn) < 1e-3, 'turn ' + wrist.quaternion.angleTo(gripTurn));
+  probe.render({...pose, weapon: 'ar', foregrip: false});
+  assert.equal(foregrip.visible, false);
+  assert.ok(wrist.position.y > gripPosition.y + .06, 'the hand rises to the handguard underside');
+  assert.ok(wrist.position.y < .04, 'and stays below the handguard (y .04)');
+  assert.ok(wrist.quaternion.angleTo(gripTurn) > .5, 'turned flat under the handguard');
+  const idle = wrist.position.clone();
+  probe.render({...pose, weapon: 'ar', foregrip: false, reloadProgress: .3});
+  const reaching = wrist.position.clone();
+  probe.render({...pose, weapon: 'ar', foregrip: true, reloadProgress: .3});
+  assert.ok(reaching.distanceTo(idle) > .1, 'the hand leaves the handguard for the magazine');
+  probe.render({...pose, weapon: 'ar', foregrip: false, reloadProgress: 0});
+  assert.ok(wrist.position.distanceTo(idle) < 1e-6, 'and comes back to it');
+  probe.render({...pose, weapon: 'ar', foregrip: true});
+  assert.equal(foregrip.visible, true, 'switching back to the grip shows it again');
+});
