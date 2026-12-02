@@ -174,7 +174,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;
     // A short ADS lift moves both Hornet sights. The legacy pivot pitches the rear much more than the hood.
     const hornetKick=c.id==='smg'?recoil*adsK:0;
     let overlayMatrix=hornetKick?modelM(gx,gy+hornetKick*.23,gz,ry,rx-hornetKick*.75,.75):gm, viewmodelRoll=0;
-    if(c.id==='sg'&&rp>0){
+    if(rp>0&&(c.id==='sg'||c.id==='sg3'||c.id==='shorty'||c.id==='rev')){
       // Roll the receiver so the loading port stays visible during insertion.
       const open=Math.sin(rp*Math.PI)**.7;
       viewmodelRoll=-open*1.05;

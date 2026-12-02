@@ -10,6 +10,7 @@ case "${VERCEL_ENV:-}" in
 preview|production)
   mkdir -p dist/viewmodel
   cp prototype/three-viewmodel-probe.mjs dist/viewmodel/
+  cp prototype/roster-viewmodels.mjs dist/viewmodel/
   cp prototype/assets/szd-kestrel-v7.glb dist/viewmodel/
   if [ "${VERCEL_ENV:-}" = preview ]; then
     cp prototype/assets/szd-sidearm-p9.glb dist/viewmodel/
@@ -18,6 +19,9 @@ preview|production)
     cp prototype/assets/szd-longshot-dmr.glb dist/viewmodel/
     cp prototype/assets/szd-vector-marksman.glb dist/viewmodel/
     cp prototype/assets/szd-halberd-50.glb dist/viewmodel/
+    for model in prototype/assets/szd-*.glb; do
+      if [ ! -f "dist/viewmodel/${model##*/}" ]; then cp "$model" dist/viewmodel/; fi
+    done
   fi
   mkdir -p dist/viewmodel/loaders dist/viewmodel/utils
   # The static preview uses relative module paths instead of an npm-aware bundler.

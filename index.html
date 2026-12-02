@@ -2283,7 +2283,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;
     // A short ADS lift moves both Hornet sights. The legacy pivot pitches the rear much more than the hood.
     const hornetKick=c.id==='smg'?recoil*adsK:0;
     let overlayMatrix=hornetKick?modelM(gx,gy+hornetKick*.23,gz,ry,rx-hornetKick*.75,.75):gm, viewmodelRoll=0;
-    if(c.id==='sg'&&rp>0){
+    if(rp>0&&(c.id==='sg'||c.id==='sg3'||c.id==='shorty'||c.id==='rev')){
       // Roll the receiver so the loading port stays visible during insertion.
       const open=Math.sin(rp*Math.PI)**.7;
       viewmodelRoll=-open*1.05;
@@ -2331,7 +2331,7 @@ async function initThreeViewmodel() {
   if (preference === 'legacy' || !(live || testWeapons)) return;
 
   try {
-    const [THREE, {createViewmodelProbe}, {GLTFLoader}] = await Promise.all([
+    const [THREE, {createViewmodelProbe, ROSTER_VIEWMODELS}, {GLTFLoader}] = await Promise.all([
       import('./viewmodel/three.module.min.js'),
       import('./viewmodel/three-viewmodel-probe.mjs'),
       import('./viewmodel/loaders/GLTFLoader.js')
@@ -2340,21 +2340,24 @@ async function initThreeViewmodel() {
     const {scene: asset} = await loader.loadAsync('./viewmodel/szd-kestrel-v7.glb');
     let sidearm = null, smg = null, shotgun = null;
     const scopedRifles = {};
+    let roster = {};
     if (testWeapons) {
       const loadOptional = async (filename, name) => {
         try { return (await loader.loadAsync('./viewmodel/' + filename)).scene; }
         catch (error) { console.warn('Three.js ' + name + ' unavailable', error); return null; }
       };
-      [sidearm, smg, shotgun, scopedRifles.dmr, scopedRifles.dmr2, scopedRifles.snp2] = await Promise.all([
+      [sidearm, smg, shotgun, scopedRifles.dmr, scopedRifles.dmr2, scopedRifles.snp2, roster] = await Promise.all([
         loadOptional('szd-sidearm-p9.glb', 'sidearm'),
         loadOptional('szd-hornet-smg.glb', 'Hornet'),
         loadOptional('szd-breacher.glb', 'Breacher'),
         loadOptional('szd-longshot-dmr.glb', 'Longshot'),
         loadOptional('szd-vector-marksman.glb', 'Vector Marksman'),
-        loadOptional('szd-halberd-50.glb', 'Halberd')
+        loadOptional('szd-halberd-50.glb', 'Halberd'),
+        Promise.all(Object.entries(ROSTER_VIEWMODELS).map(async ([id, [file]]) =>
+          [id, await loadOptional('szd-' + file + '.glb', file)])).then(Object.fromEntries)
       ]);
     }
-    threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset, sidearm, smg, shotgun, scoped: scopedRifles});
+    threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset, sidearm, smg, shotgun, scoped: scopedRifles, roster});
   } catch (error) {
     console.warn('Three.js viewmodel unavailable', error);
   }
@@ -2379,20 +2382,22 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
         : kind === 'sg' ? bare && threeViewmodel.hasBreacher
           // The Longshot's scope is part of the model, so only its own scope (bare or a magazine-slot attachment)
           // is supported; an optic or any other attachment draws legacy meshes that the overlay would cover.
-          : (kind === 'dmr' || kind === 'dmr2' || kind === 'snp2') && magOnly && threeViewmodel.hasScoped(kind);
+          : (kind === 'dmr' || kind === 'dmr2' || kind === 'snp2') ? magOnly && threeViewmodel.hasScoped(kind)
+            : threeViewmodel.hasRoster(kind) && !WS(weapon).akimbo && (bare || (magOnly && threeViewmodel.hasRosterMagazine(kind)));
   if (!supported || scoped || KC.on) {
     threeViewmodel.hide();
     return false;
   }
 
   try {
-    const legacySight = sightW(weapon);
+    const legacySight = sightW(weapon), weaponStats = WS(weapon);
     // The full-screen scope overlay fades in from ads .7 and sits above the world canvas but below this one, so a
     // scoped weapon's model fades out over the same stretch (the legacy gun is hidden at .82) instead of drawing over the lens.
     const fade = legacySight.scope && (S.scopeMode || 'pip') === 'full' ? Math.max(0, Math.min(1, 1 - (adsK - .7) / .12)) : 1;
     const drawn = threeViewmodel.render({
       weapon: kind, matrix, aspect, reloadProgress, flash, extendedMagazine, viewmodelRoll, fade,
-      reloadRounds: kind === 'sg' && reloadProgress > 0 ? Math.min(WS(weapon).mag - weapon.mag, weapon.res) : 0,
+      reloadRounds: reloadProgress > 0 ? Math.min(weaponStats.mag - weapon.mag, weapon.res) : 0,
+      loaded: weapon.mag > 0,
       ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6
     });
     if (drawn) threeVmWeapon = kind;
