@@ -148,13 +148,20 @@ def validate(path, wid):
     for m in moving:
         i = byname.get(m)
         e = (J['nodes'][i].get('extras') or {}) if i is not None else {}
-        check(f'moving part {m} has a pivot node, axis and open angle', i is not None and 'axis' in e and 'open' in e, e)
+        swap = e.get('moving') == 'swap' and e.get('with') in byname
+        check(f'moving part {m} has a pivot node, axis and open angle (or a swap partner)', i is not None and (('axis' in e and 'open' in e) or swap), e)
     # geometry
-    T_all, n_tris, bad = [], 0, 0
+    T_all, T_fixed, n_tris, bad = [], [], 0, 0
+    in_prop = set()
+    for i, n in enumerate(J['nodes']):
+        if (n.get('extras') or {}).get('prop'):
+            in_prop.update(descendants(i))
     for i in range(len(J['nodes'])):
         T = tris_of(J, BIN, world, i)
         if len(T):
             T_all.append(T); n_tris += len(T)
+            if i not in in_prop:
+                T_fixed.append(T)
             bad += int((np.linalg.norm(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]), axis=1) < 1e-10).sum())
     T_all = np.concatenate(T_all)
     finite = np.isfinite(T_all).all()
@@ -166,9 +173,10 @@ def validate(path, wid):
     check('finite positions, unit normals, no degenerate triangles', finite and normals_ok and bad == 0, f'degenerate {bad}')
     check(f'budget: < {TRI_BUDGET[kind]} triangles, < {BYTE_BUDGET // 1024} KB', n_tris < TRI_BUDGET[kind] and size < BYTE_BUDGET, f'{n_tris} tris, {size // 1024} KB')
     lo, hi = T_all.reshape(-1, 3).min(0), T_all.reshape(-1, 3).max(0)
+    lo_fixed = np.concatenate(T_fixed).reshape(-1, 3).min(0)
     if kind == GUN:
         mz = pos('Muzzle')[2]
-        check('muzzle at the front of the model, near the legacy muzzle', mz <= lo[2] + .03 and abs(mz - front) < .03, f'muzzle z {mz:.3f}, front {lo[2]:.3f}, legacy {front}')
+        check('muzzle at the front of the weapon (props such as a seated rocket may protrude), near the legacy muzzle', mz <= lo_fixed[2] + .03 and abs(mz - front) < .03, f'muzzle z {mz:.3f}, front {lo_fixed[2]:.3f}, legacy {front}')
         s, sf = pos('Sight'), pos('SightFront')
         check('sight line runs forward and level within 1 degree', sf[2] < s[2] and abs(math.atan2(s[1] - sf[1], s[2] - sf[2])) < math.radians(1.0), f'{s.round(3).tolist()} -> {sf.round(3).tolist()}')
     else:

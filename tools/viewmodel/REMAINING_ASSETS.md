@@ -40,3 +40,12 @@ mesh at `modelM(-gx-.03, gy, gz+.02, -ry, ...)`: use a second instance and put t
 Fit checked from the viewmodel camera with arm proxies (captures `sheet_rev-lmg2.png`): no hand gaps, straight
 forearms, elbows behind/below/outboard. Elbows of the one-handed weapons are off screen at the hip (NDC y < -1), as
 on the Kestrel; that is reported numerically by the validator, not visible.
+
+## Batch 2: special weapons (`special_weapons.py`) — complete
+
+| id | file | hands / grips | moving parts and props | special cases |
+|---|---|---|---|---|
+| `xbow` Nightshade crossbow | `szd-nightshade-xbow.glb` | 2: `Grip_R` on the grip, `Grip_L` under the fore-stock | `String` (drawn, rest) swaps with `StringReleased` (hidden at rest) after the shot; extras `moving: 'swap'`. `Bolt` node with its nock at the origin, nocked at rest, `ReloadGrip` on the shaft | **Projectile path** `proj: 'bolt'` (pspd 75): hide `Bolt` on fire, show it again during reload. **Scoped**: `SIGHT.xbow.scope` — the game hides the weapon when scoped, like the scoped rifles. No muzzle flash (`flash: null`); `Muzzle` is the bolt tip. Legacy has no magazine. |
+| `rpg` Warhammer launcher | `szd-warhammer.glb` | 2: `Grip_R` rear grip, `Grip_L` front grip | `Rocket` node at the tube mouth: warhead out front, motor inside the tube; `ReloadGrip` on the warhead | **Projectile path** `proj: 'rocket'` (pspd 46): hide `Rocket` on fire, load it from the front on reload. **Legacy draws one hand**: `rpg` is pushed into `SIDEARMS`, so the legacy viewmodel skips the support hand; this asset provides `Grip_L`, so Codex decides whether to show it. Backblast point in extras. The tube runs to z .5, close to the camera at the hip. |
+
+Validator note: the muzzle-at-front check ignores props, because the seated rocket protrudes past the tube mouth.

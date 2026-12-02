@@ -29,9 +29,10 @@ holder.add(gltf.scene);
 const report = {moving: [], props: []};
 gltf.scene.traverse(o => {
   const e = o.userData || {};
+  if (e.moving === 'swap') { report.moving.push(o.name); o.visible = state === 'reload' ? e.visibleAtRest === false : e.visibleAtRest !== false; return; }
   if (e.moving) { report.moving.push(o.name); if (state === 'reload') o.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(...e.axis), e.open)); }
   if (e.prop) { report.props.push(o.name); o.visible = state === 'reload' || e.visibleAtRest !== false;
-    if (state === 'reload' && e.prop !== 'speed-loader' && e.prop !== 'two shells') o.position.y -= .06; }
+    if (state === 'reload' && e.prop !== 'speed-loader' && e.prop !== 'two shells') o.position.y += e.prop === 'rocket' || e.prop === 'bolt' ? .1 : -.06; }
 });
 scene.updateMatrixWorld(true);
 // arm proxies: a glove block at each grip, a straight forearm to the elbow and an upper arm toward the shoulder
