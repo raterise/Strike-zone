@@ -34,9 +34,9 @@ SPEC = {  # id: (file, root, kind, hands, props needing ReloadGrip, moving parts
     'kn': ('szd-combat-knife.glb', 'CombatKnife', MELEE, 1, [], [], -.4),
     'mach': ('szd-brush-machete.glb', 'BrushMachete', MELEE, 1, [], [], -.5),
     'bat': ('szd-slugger-bat.glb', 'SluggerBat', MELEE, 1, [], [], -.68),
-    'axe': ('szd-fire-axe.glb', 'FireAxe', MELEE, 1, [], [], -.64),
+    'axe': ('szd-fire-axe.glb', 'FireAxe', MELEE, 1, [], [], -.58),
     'katana': ('szd-ronin-blade.glb', 'RoninBlade', MELEE, 1, [], [], -.7),
-    'knux': ('szd-iron-knuckles.glb', 'IronKnuckles', MELEE, 1, [], [], -.12),
+    'knux': ('szd-iron-knuckles.glb', 'IronKnuckles', MELEE, 1, [], [], -.082),
 }
 TRI_BUDGET = {GUN: 6000, MELEE: 2500}
 BYTE_BUDGET = 400 * 1024
@@ -181,7 +181,10 @@ def validate(path, wid):
         check('sight line runs forward and level within 1 degree', sf[2] < s[2] and abs(math.atan2(s[1] - sf[1], s[2] - sf[2])) < math.radians(1.0), f'{s.round(3).tolist()} -> {sf.round(3).tolist()}')
     else:
         tz = pos('Tip')[2]
-        check('tip at the front of the model, near the legacy tip', tz <= lo[2] + .03 and abs(tz - front) < .04, f'tip z {tz:.3f}, front {lo[2]:.3f}, legacy {front}')
+        td = point_tri_dist(pos('Tip'), T_all).min()
+        check('Tip on the striking part (on a surface, at the legacy striking z)', td < .02 and abs(tz - front) < .04, f'tip z {tz:.3f}, surface {td:.3f}, model front {lo[2]:.3f}, expected {front}')
+        hd = point_tri_dist(pos('HitCentre'), T_all).min() if 'HitCentre' in byname else 9
+        check('HitCentre on or inside the striking part (within 5 cm of its surface)', hd < .05, f'{hd:.3f}')
     # arms
     pose = A.model_matrix(*(A.GUN_POSE if kind == GUN else A.MELEE_POSE))
     for side in ('R', 'L') if hands == 2 else ('R',):

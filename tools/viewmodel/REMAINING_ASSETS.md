@@ -49,3 +49,29 @@ on the Kestrel; that is reported numerically by the validator, not visible.
 | `rpg` Warhammer launcher | `szd-warhammer.glb` | 2: `Grip_R` rear grip, `Grip_L` front grip | `Rocket` node at the tube mouth: warhead out front, motor inside the tube; `ReloadGrip` on the warhead | **Projectile path** `proj: 'rocket'` (pspd 46): hide `Rocket` on fire, load it from the front on reload. **Legacy draws one hand**: `rpg` is pushed into `SIDEARMS`, so the legacy viewmodel skips the support hand; this asset provides `Grip_L`, so Codex decides whether to show it. Backblast point in extras. The tube runs to z .5, close to the camera at the hip. |
 
 Validator note: the muzzle-at-front check ignores props, because the seated rocket protrudes past the tube mouth.
+
+## Batch 3: melee (`melee_weapons.py`) — complete
+
+All melee assets: one hand (`Grip_R`, `Elbow_R`), `SwingPivot` at (0,0,0) because the legacy swing rotates
+`modelM(.24+bx-ml*.1, -.24-by, -.5-ml*.32, .25-ml*.5, .15+ml*.4-sprint*.3, .95)` about the model origin,
+`Tip` on the striking end and `HitCentre` on the striking part (for trails and hit effects). No moving parts, no reload.
+
+| id | file | grip anchor | special cases |
+|---|---|---|---|
+| `kn` Combat Knife | `szd-combat-knife.glb` | handle (0,-.015,.04) | Also the default melee (`melOf` falls back to `kn`) and the quick-knife path (`melee(p, knife)`). |
+| `mach` Brush Machete | `szd-brush-machete.glb` | handle (0,-.035,.05) | Edge on the top of the blade, as in the legacy mesh. |
+| `bat` Slugger Bat | `szd-slugger-bat.glb` | handle (0,-.03,.04) | `HitCentre` on the barrel axis. Optional second hand noted in extras (`twoHandOption`); the legacy uses one. |
+| `axe` Fire Axe | `szd-fire-axe.glb` | haft (0,-.03,.07) | `Tip` is the middle of the cutting edge (below the haft), not the far end. Optional second hand in extras. |
+| `katana` Ronin Blade | `szd-ronin-blade.glb` | handle (0,-.03,.06) | Guard is a disc square to the blade (the legacy one is a cylinder across x). Optional second hand in extras. |
+| `knux` Iron Knuckles | `szd-iron-knuckles.glb` | fist on the palm grip (0,-.075,0) | One set, right hand, as in the legacy. A mirrored left set would be new. |
+
+## Roster status
+
+All 14 assets are complete first passes and pass `validate_assets.py`. Nothing is left incomplete.
+
+Fit checks: every asset was rendered from the viewmodel camera with arm proxies (`fp_preview.py`) at rest and in the
+reload state, plus side views; no hand gaps, backwards elbows or visible clipping were found. Checked only numerically
+(validator, not visible from the hip camera): elbow positions (all elbows sit below the bottom of the frame at the hip,
+NDC y < -1; the support elbows of the LMGs, crossbow and launcher sit right at the bottom edge), forearm lengths, and
+`ReloadGrip` contact on props during an actual reload animation (the preview only offsets props, it does not animate
+the hand). Metal parts look dark in the preview because it has no environment map.
