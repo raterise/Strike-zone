@@ -85,6 +85,46 @@ async def verify(browser, url):
         if not row["meleeWeapon"]:
             assert row["aimIn"] == expected, row
             assert row["settled"] == ({"id": None, "legacy": 0} if row["scoped"] else expected), row
+    warden = await page.evaluate("""() => {
+      const originalRender = renderThreeViewmodel;
+      const originalRandom = Math.random;
+      let matrix;
+      const frame = () => {
+        render();
+        return {camera: [camY, camP], model: matrix};
+      };
+      renderThreeViewmodel = (weapon, scoped, pose, ...args) => {
+        matrix = Array.from(pose);
+        return originalRender(weapon, scoped, pose, ...args);
+      };
+      Math.random = () => .75;
+      try {
+        return [0, 1].map(aim => {
+          const gun = me.w[0] = mkWepL('rev', {}, []);
+          adsK = aim;
+          recoil = 0;
+          const before = frame();
+          const first = fire(me);
+          const firstImpact = tracers.at(-1).b;
+          const kicked = frame();
+          T += gun.cd;
+          gun.cd = 0;
+          const settled = frame();
+          const second = fire(me);
+          return {first, second, before, kicked, settled, firstImpact,
+                  secondImpact: tracers.at(-1).b, recoil};
+        });
+      } finally {
+        renderThreeViewmodel = originalRender;
+        Math.random = originalRandom;
+      }
+    }""")
+    for shot in warden:
+        assert shot["first"] and shot["second"], shot
+        assert shot["kicked"]["camera"] == shot["before"]["camera"], shot
+        assert shot["kicked"]["model"] != shot["before"]["model"], shot
+        assert shot["settled"] == shot["before"], shot
+        assert shot["firstImpact"] == shot["secondImpact"] and shot["recoil"] == 0, shot
     await page.evaluate("me.w[0] = mkWepL('ar2', {optic:'reflex'}, []); adsK=0; render()")
     assert await page.evaluate("threeVmWeapon === null")
     await page.route("**/viewmodel/szd-wasp-9.glb", lambda route: route.abort())
