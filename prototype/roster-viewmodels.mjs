@@ -66,7 +66,6 @@ export function prepareRosterWeapon(THREE, root, weapon) {
     magazineBody: reloadProp?.getObjectByName('MagazineBody'),
     magazinePlate: reloadProp?.getObjectByName('MagazinePlate'),
     lengths: root.userData.magazine,
-    cover: root.getObjectByName('FeedCover'),
     string: root.getObjectByName('String'), releasedString: root.getObjectByName('StringReleased'),
     breeches: mode === 'scatter' ? [required('Breech_L'), required('Breech_R')] : null
   };
@@ -82,7 +81,7 @@ export function animateRosterWeapon(THREE, gun, pose, pointFor) {
   const take = smooth(t, .03, .21) * (1 - smooth(t, .78, .95));
   prop.position.copy(gun.propRest);
   prop.quaternion.copy(gun.propTurn);
-  const moving = gun.cover || (mode === 'magazine' ? null : pivot);
+  const moving = mode === 'magazine' ? null : pivot;
   if (moving) {
     const axis = moving.userData.axis || [1, 0, 0];
     const angle = moving.userData.open ?? -.65;

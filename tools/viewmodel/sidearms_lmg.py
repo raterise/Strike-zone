@@ -237,8 +237,14 @@ def build_lmg(dst, variant):
     beam(P['furniture'], (0, -.07, .13), (0, -.22, .17), .056, .05)              # pistol grip
     A.tguard(P, 'frame', 'steel', -.05, -.0, .1)
     if tan:
-        box(P['detail'], 0, .118, .12, .03, .03, .012, .002)
-        box(P['detail'], 0, .118, -.55, .012, .03, .012, .001)
+        # A low rear ring frames the squared front guards and narrow center post.
+        box(P['detail'], 0, .114, .12, .059, .016, .034, .004)
+        sight_ring(P['frame'], .142, .12, .029, .023, .018, sides=24)
+        box(P['detail'], 0, .117, -.55, .063, .012, .023, .003)
+        for side in (-1, 1):
+            beam(P['frame'], (side * .025, .118, -.55), (side * .032, .151, -.55), .009)
+            box(P['frame'], side * .029, .155, -.55, .015, .009, .016, .002)
+        box(P['detail'], 0, .130, -.55, .007, .024, .012, .001)
     else:
         # Keep the center of the sight picture open between the rear guards.
         box(P['detail'], 0, .120, .12, .075, .014, .034, .004)
@@ -247,15 +253,12 @@ def build_lmg(dst, variant):
             beam(P['frame'], (side * .038, .144, .12), (side * .033, .166, .12), .014)
         sight_ring(P['frame'], .142, -.55, .027, .022, .015)
         box(P['detail'], 0, .125, -.55, .006, .034, .012, .001)
-    # Only the Hailstorm animates its cover during reload.
-    hinge = np.array([0, .06, .13])
+    cover_origin = np.array([0, .06, .13])
     cv = {'cover': Geo(), 'frame': Geo(), 'detail': Geo()}
-    hh = lambda p: tuple(np.asarray(p) - hinge)
+    hh = lambda p: tuple(np.asarray(p) - cover_origin)
     box(cv['cover'], *hh((0, .06, -.02)), .088, .05, .3, .014)
     box(cv['frame'], *hh((0, .11, -.02)), .07, .008, .26, .002)
-    cover = {'name': 'FeedCover' if tan else 'TopCover', 'translation': hinge, 'geo': cv}
-    if tan:
-        cover['extras'] = {'moving': 'hinged cover', 'axis': [1, 0, 0], 'open': 1.1, 'pivot': 'rear hinge'}
+    cover = {'name': 'TopCover', 'translation': cover_origin, 'geo': cv}
     mag_at = (0, -.06, -.04)
     if tan:
         g = {'mag': Geo(), 'detail': Geo(), 'steel': Geo()}
@@ -266,7 +269,7 @@ def build_lmg(dst, variant):
         cyl(g['steel'], (.047, -.02 - rr, -.04), (.056, -.02 - rr, -.04), .014, 8)  # winding key
         prop = {'name': 'Drum', 'translation': mag_at, 'geo': g, 'anchors': {'ReloadGrip': (-.05, -.02 - rr, -.04)},
                 'extras': {'prop': 'drum', 'radius': [.09, .11], 'legacy': 'GUNM.lmg drum (lmg2)'}}
-        mag_note = {'reload': 'drum (detach, swap, reattach)', 'magazine': [.09, .11], 'drum': True}
+        mag_note = {'reload': 'drum swap with closed cover', 'magazine': [.09, .11], 'drum': True}
     else:
         g = {'mag': Geo(), 'detail': Geo(), 'steel': Geo()}
         box(g['mag'], 0, -.16, 0, .075, .16, .12, .008)                          # ammo box
