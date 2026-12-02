@@ -113,6 +113,59 @@ def body_parts(weapon):
         beam(furniture, (0, -.147, -.251), (0, -.134, -.125), .035)
 
     # Keep the sight line inherited from the game. Give each family a readable rear silhouette.
+    if weapon.style in ('rake', 'talon', 'vandal'):
+        rifle_irons(weapon, steel, optic, roof, guard_roof, sight_y, rear_z, front_z)
+    else:
+        smg_irons(weapon, steel, optic, roof, guard_roof, sight_y, rear_z, front_z)
+    if weapon.style in ('rake', 'talon'):
+        for i in range(6):
+            box(trim, 0, roof, -.17 - i * .048, .033, .010, .020, .002)
+    if weapon.style in ('vandal', 'wasp'):
+        beam(hardware, (width, roof - .024, nose + .06), (width + .016, roof - .020, nose + .039), .009)
+    return (
+        ('Receiver', frame, 'frame'), ('SteelFittings', steel, 'steel'), ('Furniture', furniture, 'finish'),
+        ('Insets', trim, 'trim'), ('Hardware', hardware, 'hardware'), ('SightPost', optic, 'hardware'),
+    )
+
+
+def rifle_irons(weapon, steel, optic, roof, guard_roof, sight_y, rear_z, front_z):
+    """Slim, low irons in the spirit of the Kestrel: a tapered open notch (Rake-7, Vandal) or a thin peep ring on a stem
+    (Talon-4) at the rear; a thin front blade with an amber tip at the sight line, inside slim guard ears (Rake-7) or a
+    hood (Vandal). The notch bottom, peep centre and blade tip all sit on the inherited sight line."""
+    # rear: a narrow base rising from the receiver roof
+    notch_floor = sight_y - .006
+    if weapon.style == 'talon':
+        box(steel, 0, roof - .004, rear_z, .022, .012, .03, .003)
+        box(steel, 0, roof + .006, rear_z, .008, sight_y - .0115 - roof - .006, .008, .002)   # stem
+        sight_ring(steel, sight_y, rear_z, .0125, .0092, .006, 18)
+        for side in (-1, 1):                                                                  # low side guards
+            beam(steel, (side * .010, roof + .004, rear_z), (side * .016, sight_y - .004, rear_z), .006, .004)
+    else:
+        box(steel, 0, roof - .004, rear_z, .03, .014, .028, .003)                              # low foot
+        neck = notch_floor - .012
+        box(steel, 0, roof + .008, rear_z, .012, neck - roof - .008 + .004, .01, .002)          # narrow upright
+        box(steel, 0, neck, rear_z, .026, .006, .01, .0015)                                   # notch bar
+        for side in (-1, 1):                                                                  # tapered wings
+            beam(steel, (side * .0095, neck + .002, rear_z), (side * .0085, sight_y + .006, rear_z), .007, .0045)
+    # front: thin blade on a slim base, amber tip on the sight line
+    front_base = min(sight_y - .040, guard_roof)
+    box(steel, 0, front_base, front_z, .016, sight_y - front_base - .03, .016, .002)
+    beam(steel, (0, sight_y - .031, front_z), (0, sight_y - .006, front_z), .0045, .0035)
+    box(optic, 0, sight_y - .006, front_z, .004, .006, .004, .0008)
+    if weapon.style == 'rake':
+        for side in (-1, 1):                                                                  # guard ears
+            beam(steel, (side * .007, sight_y - .031, front_z), (side * .0125, sight_y + .002, front_z), .0045, .003)
+    elif weapon.style == 'vandal':
+        for side in (-1, 1):                                                                  # hood sides
+            beam(steel, (side * .008, sight_y - .031, front_z), (side * .011, sight_y + .006, front_z), .004, .003)
+        box(steel, 0, sight_y + .006, front_z, .026, .003, .012, .001)                        # hood top
+    else:
+        for side in (-1, 1):
+            beam(steel, (side * .007, sight_y - .031, front_z), (side * .011, sight_y - .004, front_z), .004, .003)
+
+
+def smg_irons(weapon, steel, optic, roof, guard_roof, sight_y, rear_z, front_z):
+    """the original first-pass irons, kept for the SMGs"""
     box(steel, 0, roof - .004, rear_z, .046, .017, .047, .003)
     if weapon.style in ('rake', 'vandal', 'wasp'):
         for side in (-1, 1):
@@ -125,15 +178,6 @@ def body_parts(weapon):
     if weapon.style in ('vandal', 'mauler'):
         for side in (-1, 1):
             beam(steel, (side * .010, sight_y - .033, front_z), (side * .018, sight_y + .008, front_z), .007)
-    if weapon.style in ('rake', 'talon'):
-        for i in range(6):
-            box(trim, 0, roof, -.17 - i * .048, .033, .010, .020, .002)
-    if weapon.style in ('vandal', 'wasp'):
-        beam(hardware, (width, roof - .024, nose + .06), (width + .016, roof - .020, nose + .039), .009)
-    return (
-        ('Receiver', frame, 'frame'), ('SteelFittings', steel, 'steel'), ('Furniture', furniture, 'finish'),
-        ('Insets', trim, 'trim'), ('Hardware', hardware, 'hardware'), ('SightPost', optic, 'hardware'),
-    )
 
 
 def magazine_parts(length, width, depth, curve):
