@@ -24,9 +24,9 @@ const COMPAT={
   laser:{tac:'ar smg sg lmg xbow',steady:'ar smg sg lmg xbow'},
   stock:{light:'ar smg sg lmg xbow',heavy:'ar smg sg lmg dmr',none:'smg sg xbow',wire:'smg'},
   ammo:{ap:'ar',hp:'smg',hv:'lmg',slug:'sg',hcal:'dmr',xexp:'xbow'}};
-{const _ok=attOk,MNT={optic:'rail',muzzle:'muzzle',under:'under',laser:'side',stock:'stock',mag:'mag'};
+{const MNT={optic:'rail',muzzle:'muzzle',under:'under',laser:'side',stock:'stock',mag:'mag'};
   attOk=(wid,slot,a)=>{const A=ATTS[slot]&&ATTS[slot][a],W=WEP[wid];if(!A||!W||W.melee)return false;
-    if(a==='akimbo')return _ok(wid,slot,a);if(SIDEARMS.includes(wid))return false;
+    if(SIDEARMS.includes(wid))return false;
     const B=BASE(wid),L=COMPAT[slot]&&COMPAT[slot][a];if(!L||!L.split(' ').includes(B))return false;
     const m=typeof GUNM!=='undefined'&&GUNM[wid];if(m&&MNT[slot]&&!m[MNT[slot]])return false;
     if((a==='drum'||a==='belt')&&m&&m.drum)return false;return true}}

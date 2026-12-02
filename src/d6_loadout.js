@@ -56,7 +56,10 @@ function deriveWS(id,att,perks){const W=WEP[id];if(!W)return W;att=att||{};perks
   if(att.optic&&attOk(id,'optic',att.optic))o.optic=att.optic;
   if(perks.includes('fasthands'))o.rl*=.7;if(perks.includes('light'))o.spd*=1.07;return o}
 const WS=c=>c?(c.ws&&c.wsId===c.id?c.ws:WEP[c.id]):WEP.ar;
-function mkWepL(id,att,perks){const W=WEP[id];const ws=deriveWS(id,att,perks);return{id,att:att||{},ws,wsId:id,mag:ws.mag,res:ws.res,cd:0,rl:0}}
+function mkWepL(id,att,perks){
+  // Discard the retired dual-wield attachment when reading an older loadout.
+  if(att?.under==='akimbo'){att={...att};delete att.under}
+  const ws=deriveWS(id,att,perks);return{id,att:att||{},ws,wsId:id,mag:ws.mag,res:ws.res,cd:0,rl:0}}
 /* what a player spawns with */
 function applyLoadout(p){let C;if(p.bot){if(!p.botCls)p.botCls={...DEF_CLASSES[Math.floor(Math.random()*DEF_CLASSES.length)],prim:p.prim||'ar'};C=p.botCls;if(p.prim)C.prim=p.prim}else if(p===me)C=curClass();else C=p.cls||DEF_CLASSES[0];
   p.perks=(C.perks||[]).slice();const pk=p.perks;p.w=[mkWepL(C.prim||'ar',C.att,pk),mkWepL(SIDEARMS.includes(C.sec)?C.sec:'pis',C.secAtt||{},pk),mkWepL(melOf(C),{},pk)];p.wi=0;

@@ -70,8 +70,26 @@ async def main():
     rec('sidearm flash frame: drawn by Three, legacy gun not drawn', fl['over']==fl['frames'] and fl['gunAfter']==0 and fl['gunLegacy']==0, fl)
     rl = await frame('adsK=0;curW(me).mag=10;curW(me).rl=WS(curW(me)).rl*0.5')
     rec('sidearm mid-reload: Three draws, legacy mag not drawn', rl['over']==rl['frames'] and rl['magAfter']==0 and rl['gunAfter']==0 and rl['handAfter']==rl['frames'], rl)
-    # attachments / akimbo fallback: a variant id must use the legacy path
-    await pg.evaluate("swapW(me,1)")
+    restored = await pg.evaluate("""() => {
+      S.classes[0].sec = 'pis';
+      S.classes[0].secAtt = {under:'akimbo'};
+      S.classes[0].prim = 'smg';
+      S.classes[0].att = {under:'akimbo', optic:'reflex'};
+      S.cls = 'c0';
+      applyLoadout(me);
+      swapW(me,1);
+      const underSlot = ATT_SLOTS.findIndex(([slot]) => slot === 'under');
+      return {
+        single: !WS(curW(me)).akimbo && curW(me).mag === WEP.pis.mag,
+        removed: !curW(me).att.under && !attCode(curW(me)).includes('akimbo'),
+        incomingIgnored: !attFromCode(underSlot + 'akimbo').under,
+        opticKept: attOn(me.w[0], 'optic') === 'reflex'
+      };
+    }""")
+    rec('saved akimbo loads as a single sidearm and preserves the other attachment', all(restored.values()), restored)
+    f = await frame('adsK=1')
+    rec('saved akimbo sidearm draws once and can aim in Three',
+        f['over']==f['frames'] and f['gunAfter']==0 and f['gunLegacy']==0 and f['handAfter']==f['frames'], f)
     rec('no page errors (flag on)', not errs, errs[:2])
     rec('no sidearm warnings (flag on)', not any('sidearm' in w for w in warns), warns[:2])
     await br.close()
@@ -85,7 +103,8 @@ async def main():
         rec(f'{weapon}: one legacy hand while single-wielded', f['w']==weapon and f['handLegacy']==f['frames'], f)
     await pg.evaluate("me.w[1]=mkWepL('pis',{under:'akimbo'},[])")
     f = await frame('adsK=0')
-    rec('akimbo P9: existing dual-wield rendering', f['over']==0 and f['gunLegacy']==2*f['frames'] and f['handLegacy']==3*f['frames'], f)
+    rec('retired akimbo also falls back to one legacy P9 and one hand with Three disabled',
+        f['over']==0 and f['gunLegacy']==f['frames'] and f['handLegacy']==f['frames'], f)
     await br.close()
     # 3. sidearm asset fails to load
     pg, frame, errs, warns, br = await run(dist, '?viewmodel=three', block='szd-sidearm-p9.glb')

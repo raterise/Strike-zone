@@ -66,7 +66,7 @@ function update(dt){if(state!=='play')return;if(preT>0){preTick(dt);netTick(dt);
   const frozen=MODE.snd&&(snd.phase==='freeze'||snd.phase==='post'),busy=MODE.snd&&me&&me.plantP>0;
   if(me&&!me.dead&&(me.drone||me.msl)){moveBody(me,dt,0,0,0,false);tickWeapon(me,dt);adsK=0}
   else if(me&&!me.dead){const input=playInputActive(),ak=input?2.2*(1-adsK*.5)*dt*(S.sens/7):0;me.yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*ak;me.pitch=cl(me.pitch+((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*ak*.7,-1.45,1.45);
-    const f=input?(K('fwd')?1:0)-(K('back')?1:0):0,s=input?(K('right')?1:0)-(K('left')?1:0):0;adsK+=((input&&mouse.r&&!(me.slideT>0)&&!WS(curW(me)).melee&&!WS(curW(me)).akimbo?1:0)-adsK)*Math.min(1,dt*11*(WS(curW(me)).adsMul||1));
+    const f=input?(K('fwd')?1:0)-(K('back')?1:0):0,s=input?(K('right')?1:0)-(K('left')?1:0):0;adsK+=((input&&mouse.r&&!(me.slideT>0)&&!WS(curW(me)).melee?1:0)-adsK)*Math.min(1,dt*11*(WS(curW(me)).adsMul||1));
     const wasSp=me.sprint;me.sprint=(me.dsprint||S.sprintMode==='auto'?true:S.sprintMode==='toggle'?!!me.sprintT:(K('sprint')||(B('sprint')==='ShiftLeft'&&keys.ShiftRight)))&&f>0&&!mouse.r&&adsK<.2&&(!mouse.l||hasPerk(me,'firesprint'))&&curW(me).rl<=0&&!(me.slideT>0);
     if(me.sprint&&me.crouch){if(canStand(me))me.crouch=false;else me.sprint=false}if(wasSp&&!me.sprint)me.sprintOut=T+.12;if(f<=0){me.sprintT=false;me.dsprint=false}
     const fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw),rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw);let wx=fx*f+rx*s,wz=fz*f+rz*s;const L=Math.hypot(wx,wz);if(L>0){wx/=L;wz/=L}
@@ -190,7 +190,7 @@ let loCls=null;
 const loTabsHtml=cls=>[['cl','CLASSES'],['ks','SCORESTREAKS']].map(([c,n])=>`<button class="chip" data-cls="${c}" aria-pressed="${c===cls}">${n}</button>`).join('');
 /* in-game class select: a list down the left side */
 function loDetail(C){const at=clsAtts(C),L=LETHALS[C.lethal]||LETHALS.frag,Tc=TACTICALS[C.tac]||TACTICALS.flash;
-  return `<div class="det">${at.length?at.join(' · '):'No attachments'}<br>${C.secAtt&&C.secAtt.under==='akimbo'?'AKIMBO ':''}${WEP[C.sec]?WEP[C.sec].n:'P9'} · <em>${L.s}</em> · <em>${Tc.s}</em><br>${WEP[melOf(C)].n}<div class="dpk">${(C.perks||[]).map(k=>`<span>${icon(k,'sm')}${perkName(k)}</span>`).join('')}</div></div>`}
+  return `<div class="det">${at.length?at.join(' · '):'No attachments'}<br>${WEP[C.sec]?WEP[C.sec].n:'P9'} · <em>${L.s}</em> · <em>${Tc.s}</em><br>${WEP[melOf(C)].n}<div class="dpk">${(C.perks||[]).map(k=>`<span>${icon(k,'sm')}${perkName(k)}</span>`).join('')}</div></div>`}
 function loCards(){const cur=loadoutPick||S.cls,ks=loCls==='ks';$('loKs').classList.toggle('on',ks);$('loTitle').innerHTML=ks?'SCORE<span>STREAKS</span>':'SELECT <span>CLASS</span>';
   if(ks){const sel=S.streaks||DEF_STREAKS;$('loNote').textContent=`PICK 3 · ${sel.length}/3 CHOSEN`;
     $('loGrid').innerHTML=SK_IDS.map(id=>`<div class="it ${sel.includes(id)?'on':''}" data-sk="${id}"><b>${SK[id].n}</b><i>${skCost(me,id)} POINTS</i></div>`).join('')}

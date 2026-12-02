@@ -59,12 +59,12 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
     ? grip && !(weapon.att && Object.keys(weapon.att).some(slot =>
         !(slot === 'under' && grip) && !(slot === 'mag' && extendedMagazine) && attOn(weapon, slot)))
     : kind === 'pis' ? bare && threeViewmodel.hasSidearm
-      : kind === 'smg' ? magOnly && !WS(weapon).akimbo && threeViewmodel.hasHornet
+      : kind === 'smg' ? magOnly && threeViewmodel.hasHornet
         : kind === 'sg' ? bare && threeViewmodel.hasBreacher
           // The Longshot's scope is part of the model, so only its own scope (bare or a magazine-slot attachment)
           // is supported; an optic or any other attachment draws legacy meshes that the overlay would cover.
           : (kind === 'dmr' || kind === 'dmr2' || kind === 'snp2') ? magOnly && threeViewmodel.hasScoped(kind)
-            : threeViewmodel.hasRoster(kind) && !WS(weapon).akimbo && (bare || (magOnly && threeViewmodel.hasRosterMagazine(kind)));
+            : threeViewmodel.hasRoster(kind) && (bare || (magOnly && threeViewmodel.hasRosterMagazine(kind)));
   if (!supported || scoped || KC.on) {
     threeViewmodel.hide();
     return false;
