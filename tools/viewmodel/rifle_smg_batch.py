@@ -176,18 +176,20 @@ def rake_irons(face, edge, glow, roof, guard_roof, y, zr, zf):
     flanked by angled wings, with a windage dial and screws. Front: a diamond with its top two-fifths removed, so a
     cup with two short raised tips frames a thin post with a green glow tip. The rear diamond centre and the front tip
     are on the sight line."""
-    # ---- rear: small, compact and matte, low on a short block with short ears hugging it
+    # ---- rear (from the owner's sketch): a small matte diamond held up between two straight posts that meet its lower
+    # edges; outside each post an angled wing rises outward to a flat cap that hooks back in. All on a low foot.
     R, t, d, c = .0125, .0040, .008, .0008
     top, right, bottom, left = (0, y + R), (R, y), (0, y - R), (-R, y)
     for p, q in ((top, right), (right, bottom), (bottom, left), (left, top)):
         _bar(face, edge, p, q, t, d, zr, c)
-    yb = y - R - t * .3
-    _prism(face, [(-.019, roof - .002), (.019, roof - .002), (.017, roof + .008), (.0035, yb), (-.0035, yb),
-                  (-.017, roof + .008)], zr - .009, zr + .009)
-    for s in (-1, 1):                                                           # short ears beside the diamond
-        _bar(face, edge, (s * .0185, roof + .006), (s * .0185, y - .001), .0045, .008, zr, .0008)
-        _bar(face, edge, (s * .0185, y - .001), (s * .0158, y + .0055), .004, .008, zr, .0008)
-    cyl(face, (.019, roof + .004, zr), (.026, roof + .004, zr), .0055, 10)     # small windage dial
+    _prism(face, [(-.029, roof - .002), (.029, roof - .002), (.026, roof + .006), (-.026, roof + .006)], zr - .009, zr + .009)
+    post_x = .0085                                                              # the diamond's lower edge passes x .0085
+    post_top = y - R + post_x - .0005                                           # where the posts meet that edge
+    for s in (-1, 1):
+        _bar(face, edge, (s * post_x, roof + .005), (s * post_x, post_top), .0038, .008, zr, .0007)      # post
+        _bar(face, edge, (s * .011, roof + .006), (s * .0255, y + .001), .0046, .008, zr, .0008)         # wing, rising out
+        _bar(face, edge, (s * .0275, y + .0045), (s * .0175, y + .0045), .004, .008, zr, .0008)          # flat cap
+        _bar(face, edge, (s * .0175, y + .0045), (s * .0195, y - .0005), .0034, .008, zr, .0007)         # hook back in
     # ---- front
     R2, t2, d2 = .0155, .0042, .009
     yc = y - .0015
