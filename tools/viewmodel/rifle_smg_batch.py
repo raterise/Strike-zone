@@ -176,20 +176,24 @@ def rake_irons(face, edge, glow, roof, guard_roof, y, zr, zf):
     flanked by angled wings, with a windage dial and screws. Front: a diamond with its top two-fifths removed, so a
     cup with two short raised tips frames a thin post with a green glow tip. The rear diamond centre and the front tip
     are on the sight line."""
-    # ---- rear (from the owner's sketch): a small matte diamond held up between two straight posts that meet its lower
-    # edges; outside each post an angled wing rises outward to a flat cap that hooks back in. All on a low foot.
+    # ---- rear (from the owner's second sketch, player's view): a small matte diamond whose lower half sits on a solid
+    # centre block (the block's sides run straight up into the diamond's lower edges); two tall thin ears stand apart
+    # on either side, their tops cut on a slant, higher on the side facing the diamond; a wide sloped base mound rises
+    # about halfway up the ears.
     R, t, d, c = .0125, .0040, .008, .0008
     top, right, bottom, left = (0, y + R), (R, y), (0, y - R), (-R, y)
     for p, q in ((top, right), (right, bottom), (bottom, left), (left, top)):
         _bar(face, edge, p, q, t, d, zr, c)
-    _prism(face, [(-.029, roof - .002), (.029, roof - .002), (.026, roof + .006), (-.026, roof + .006)], zr - .009, zr + .009)
-    post_x = .0085                                                              # the diamond's lower edge passes x .0085
-    post_top = y - R + post_x - .0005                                           # where the posts meet that edge
-    for s in (-1, 1):
-        _bar(face, edge, (s * post_x, roof + .005), (s * post_x, post_top), .0038, .008, zr, .0007)      # post
-        _bar(face, edge, (s * .011, roof + .006), (s * .0255, y + .001), .0046, .008, zr, .0008)         # wing, rising out
-        _bar(face, edge, (s * .0275, y + .0045), (s * .0175, y + .0045), .004, .008, zr, .0008)          # flat cap
-        _bar(face, edge, (s * .0175, y + .0045), (s * .0195, y - .0005), .0034, .008, zr, .0007)         # hook back in
+    base_top = roof + .014
+    _prism(face, [(-.032, roof - .002), (.032, roof - .002), (.021, base_top), (-.021, base_top)], zr - .010, zr + .010)
+    w = .0072                                                                   # centre block half-width
+    for s in (-1, 1):                                                           # two convex halves of the block
+        half = [(0, base_top - .002), (s * w, base_top - .002), (s * w, y - R + w), (0, y - R)]
+        _prism(face, half if s > 0 else half[::-1], zr - .0045, zr + .0045)
+    for s in (-1, 1):                                                           # tall thin ears with slanted tops
+        xi, xo = s * .0195, s * .0240
+        ear = [(xo, roof + .004), (xi, roof + .004), (xi, y + .0045), (xo, y - .0005)]
+        _prism(face, ear if s < 0 else ear[::-1], zr - .004, zr + .004)
     # ---- front
     R2, t2, d2 = .0155, .0042, .009
     yc = y - .0015
