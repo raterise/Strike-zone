@@ -105,7 +105,8 @@ async def main():
         rec(f'Hornet {json.dumps(att)}: {"Three" if three else "legacy"}', ok, f)
     for variant in ('smg2', 'smg3', 'smg4'):
         await equip(pg, variant); f = await frame('adsK=0')
-        rec(f'{variant}: other SMG variants stay legacy', f['over']==0 and f['gunLegacy']>0, f)
+        rec(f'{variant}: base SMG draws once via Three with its own rig',
+            f['over']==f['frames'] and f['gunLegacy']==0 and f['gunAfter']==0 and f['handAfter']==0, f)
     rec('no page errors (flag on)', not errs, errs[:2])
     rec('no Hornet warnings (flag on)', not any('Hornet' in w for w in warns), warns[:2])
     await br.close()
