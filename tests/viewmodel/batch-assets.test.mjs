@@ -40,7 +40,7 @@ const batch = [
   ['ar2', 'rake-7', [0, .035, -1.03]],
   ['ar3', 'talon-4', [0, .035, -.91]],
   ['ar4', 'vandal', [0, .020, -.91]],
-  ['smg2', 'wasp-9', [0, .010, -.44]],
+  ['smg2', 'wasp-9', [0, .027, -.44]],   // barrel centred on the flat nose
   ['smg3', 'mauler-45', [0, .010, -.66]],
   ['smg4', 'stinger', [0, 0, -.46]]
 ];

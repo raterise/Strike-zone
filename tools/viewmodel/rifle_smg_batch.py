@@ -44,7 +44,7 @@ WEAPONS = (
     # Wasp-9: a compact machine pistol with the magazine through the grip (see wasp_parts); the receiver and guard
     # tuples here only place the sights (rail top .086) and the support hand (under the front rail).
     Weapon('smg2', 'Wasp9', 'wasp-9', (.170, -.293, .004, .086, .026), (-.10, -.24, -.022, .086, .022),
-           (.010, -.44), (.116, .14, -.20), 'wire', (.027, .038, .049), (-.049, .105),
+           (.027, -.44), (.116, .14, -.20), 'wire', (.027, .038, .049), (-.049, .105),
            ((0, -.015, .108), .30, .42, .036, .050, 0), 'wasp'),
     Weapon('smg3', 'Mauler45', 'mauler-45', (.176, -.215, -.066, .080, .039), (-.180, -.445, -.045, .064, .041),
            (.010, -.66), (.116, .14, -.20), 'wire', (.126, .064, .037), (-.083, .10),
@@ -85,57 +85,91 @@ def _sbox(g, x, y0, z, sx, sy, sz):
         g.quad(*quad, 0.0, np.array(n, float))
 
 
+def _xcyl(g, x0, x1, y, z, radius, sides=8):
+    """a short pin or button along x"""
+    cyl(g, (x0, y, z), (x1, y, z), radius, sides)
+
+
 def wasp_parts(weapon):
-    """Wasp-9 body: an original compact machine pistol. A boxy metal upper with a slanted nose, side vents, an
-    ejection port and a full-length top rail; a polymer lower with an integrated trigger guard and a short under-rail
-    with a sling loop; the magazine runs through the slightly raked pistol grip; a short barrel with a ringed muzzle
-    device; a thin folding wire stock with a butt plate. All parts are bevelled side profiles."""
+    """Wasp-9 body: an original compact machine pistol, detailed for a realistic read.
+
+    Upper: bevelled metal receiver with a flat nose (the barrel exits its centre), top-cover seam, rear end plate,
+    T charging handle, ejection port with the bolt showing, nose vents, cross pins and a full-length top rail.
+    Lower: polymer frame with the trigger guard, curved trigger, selector, magazine release, a finger-grooved grip with
+    ribbed panels and a beavertail, an under-rail with a hand stop and a sling loop. The magazine runs through the grip.
+    Barrel: nut on the nose, threads and a ported muzzle device. Stock: hinge block with pivot pin and latch, a flat
+    strut straight back, and a butt plate with a rubber pad.
+    """
     frame, frame_e, steel, finish, finish_e, trim, hardware = [K.Geo() for _ in range(7)]
     glow, sight_face, sight_edge = K.Geo(), K.Geo(), K.Geo()
-    # upper receiver
-    _profile(frame, frame_e, [(.170, .008), (.170, .068), (.158, .078), (-.228, .078), (-.286, .048), (-.293, .040),
-                              (-.293, .014), (-.270, .004)], -.026, .026, .004)
+    muzzle_y, muzzle_z = weapon.muzzle                                           # .027: the middle of the flat nose
+    # ---------------- upper receiver
+    _profile(frame, frame_e, [(.170, .008), (.170, .068), (.158, .078), (-.228, .078), (-.284, .050), (-.293, .044),
+                              (-.293, .010), (-.270, .004)], -.026, .026, .004)
     for side in (-1, 1):
-        for k in range(3):                                                       # vents near the nose
-            _sbox(trim, side * .0262, .050, -.150 - k * .030, .002, .016, .013)
-        _sbox(trim, side * .0262, .022, -.010, .002, .006, .25)              # body line
-    _sbox(trim, .0262, .034, .055, .002, .022, .06)                          # ejection port (right)
-    beam(steel, (.031, .045, .03), (.041, .045, .04), .007)                       # charging knob
+        _sbox(trim, side * .0262, .0655, -.030, .0012, .0018, .385)              # top-cover seam
+        _sbox(trim, side * .0262, .0105, -.040, .0012, .0018, .40)               # upper/lower seam
+        for k in range(4):                                                       # vents near the nose
+            _sbox(trim, side * .0262, .046, -.150 - k * .026, .0016, .020, .011)
+        for z in (-.255, .135):                                                  # cross pins
+            _xcyl(hardware, side * .0255, side * .0275, .022, z, .0030, 8)
+    _sbox(trim, .0262, .030, .052, .0016, .024, .064)                              # ejection port (right)
+    _sbox(hardware, .0268, .036, .052, .0012, .012, .052)                          # bolt showing in the port
+    _sbox(hardware, 0, .012, .1735, .050, .056, .007)                              # rear end plate
+    _sbox(steel, 0, .060, .185, .008, .008, .026)                                  # charging handle stem
+    _sbox(steel, 0, .057, .199, .040, .012, .008)                                  # T handle
     # top rail
     A_rail = (.160, -.226)
     box(hardware, 0, .078, (A_rail[0] + A_rail[1]) / 2, .022, .008, A_rail[0] - A_rail[1], .002)
     z = A_rail[0] - .016
     while z > A_rail[1] + .010:
         _sbox(hardware, 0, .0855, z, .024, .0035, .007)
-        z -= .034
-    # polymer lower with the trigger guard and a short under-rail
+        z -= .030
+    # ---------------- barrel, nut, threads, ported muzzle device
+    cyl(hardware, (0, muzzle_y, -.293), (0, muzzle_y, -.304), .0150, 12)           # barrel nut on the nose
+    cyl(steel, (0, muzzle_y, -.304), (0, muzzle_y, muzzle_z + .044), .0092, 10)
+    for k in range(3):                                                            # threads
+        cyl(hardware, (0, muzzle_y, muzzle_z + .044 + k * .004), (0, muzzle_y, muzzle_z + .046 + k * .004), .0102, 10)
+    cyl(trim, (0, muzzle_y, muzzle_z + .040), (0, muzzle_y, muzzle_z), .0140, 12)
+    for side in (-1, 1):                                                          # ports
+        for k in range(2):
+            _sbox(hardware, side * .0136, muzzle_y - .004, muzzle_z + .010 + k * .014, .0012, .008, .007)
+    cyl(hardware, (0, muzzle_y, muzzle_z + .001), (0, muzzle_y, muzzle_z - .0006), .0065, 10)
+    # ---------------- polymer lower, trigger group, controls
     _profile(finish, finish_e, [(.150, .009), (.150, -.008), (.122, -.022), (-.058, -.022), (-.105, -.014),
                                 (-.272, -.014), (-.278, .006)], -.022, .022, .003)
-    beam(finish, (0, -.020, -.020), (0, -.072, -.006), .009, .008)                  # guard front
-    beam(finish, (0, -.072, -.006), (0, -.074, .060), .009, .008)                   # guard bottom
+    beam(finish, (0, -.020, -.022), (0, -.070, -.010), .008, .007)                  # guard front
+    beam(finish, (0, -.070, -.010), (0, -.076, .020), .008, .008)                   # guard bottom, curving
+    beam(finish, (0, -.076, .020), (0, -.068, .064), .008, .008)                    # into the grip
+    beam(steel, (0, -.020, -.002), (0, -.036, -.010), .006, .005)                  # trigger, curved
+    beam(steel, (0, -.036, -.010), (0, -.050, -.004), .005, .004)
+    for side in (-1, 1):
+        _xcyl(hardware, side * .0222, side * .0240, -.010, .092, .0045, 10)       # selector pivot
+    _sbox(hardware, -.0238, -.016, .078, .0016, .006, .030)                        # selector lever (left)
+    _xcyl(hardware, .0232, .0246, -.034, .068, .0042, 10)                          # magazine release (right)
     box(hardware, 0, -.026, -.175, .018, .006, .17, .0015)                         # under-rail
-    for k in range(3):
-        _sbox(hardware, 0, -.0285, -.110 - k * .040, .020, .003, .007)
+    for k in range(4):
+        _sbox(hardware, 0, -.0285, -.110 - k * .036, .020, .003, .007)
+    _profile(finish, finish_e, [(-.232, -.028), (-.214, -.028), (-.219, -.050), (-.236, -.050)], -.009, .009, .0015)  # hand stop
     beam(steel, (0, -.032, -.264), (0, -.046, -.258), .006)                       # sling loop
     beam(steel, (0, -.046, -.258), (0, -.044, -.238), .006)
-    beam(steel, (0, -.022, -.010), (0, -.050, -.020), .007, .005)                  # trigger
-    # pistol grip (the magazine runs through it)
-    _profile(finish, finish_e, [(.058, -.020), (.128, -.020), (.147, -.158), (.141, -.170), (.081, -.170), (.071, -.158)],
-             -.0235, .0235, .004)
-    for side in (-1, 1):                                                          # grip texture panel
-        _sbox(trim, side * .0237, -.135, .110, .0016, .085, .042)
-    # barrel and ringed muzzle device
-    muzzle_y, muzzle_z = weapon.muzzle
-    cyl(steel, (0, muzzle_y, -.288), (0, muzzle_y, muzzle_z + .040), .0105, 12)
-    cyl(trim, (0, muzzle_y, muzzle_z + .040), (0, muzzle_y, muzzle_z), .0150, 12)
-    for k in range(3):
-        cyl(hardware, (0, muzzle_y, muzzle_z + .010 + k * .010), (0, muzzle_y, muzzle_z + .014 + k * .010), .0158, 12)
-    cyl(trim, (0, muzzle_y, muzzle_z + .001), (0, muzzle_y, muzzle_z - .0006), .007, 10)
-    # folding wire stock: hinge block, one bar, butt plate
-    box(hardware, 0, .028, .182, .024, .034, .024, .004)
-    beam(steel, (0, .052, .190), (0, .036, .425), .011, .009)
-    _profile(finish, finish_e, [(.418, .072), (.438, .074), (.446, -.056), (.432, -.066), (.424, -.050)], -.016, .016, .003)
-    # sights (the approved Wasp-9 irons)
+    # ---------------- pistol grip with finger grooves, beavertail and ribbed panels (the magazine runs through it)
+    _profile(finish, finish_e, [(.058, -.020), (.150, -.016), (.152, -.030), (.130, -.034), (.147, -.158), (.141, -.170),
+                                (.081, -.170), (.074, -.150), (.067, -.128), (.072, -.110), (.065, -.088), (.070, -.068),
+                                (.062, -.046)], -.0235, .0235, .0035)
+    for side in (-1, 1):
+        for k in range(5):
+            _sbox(trim, side * .0238, -.146 + k * .019, .108 + k * .002, .0014, .006, .044)
+    # ---------------- folding stock: hinge, flat strut, butt plate with pad
+    box(hardware, 0, .018, .188, .026, .046, .026, .004)                          # hinge block
+    _xcyl(steel, -.0155, .0155, .040, .196, .0055, 10)                           # pivot pin
+    _sbox(steel, .0135, .026, .182, .004, .010, .010)                              # latch
+    _sbox(steel, 0, .046, .310, .010, .012, .236)                                  # flat strut, straight back
+    _sbox(trim, 0, .0485, .310, .0104, .002, .200)                                 # strut groove
+    _profile(finish, finish_e, [(.424, .068), (.440, .070), (.442, -.052), (.432, -.060), (.424, -.050)], -.017, .017, .0025)
+    _profile(trim, trim, [(.442, .066), (.450, .066), (.452, -.050), (.443, -.052)], -.0175, .0175, .0012)   # rubber pad
+    _sbox(steel, 0, .044, .421, .012, .016, .010)                                  # strut-to-plate block
+    # ---------------- sights (the approved Wasp-9 irons)
     sight_y, rear_z, front_z = weapon.irons
     smg_irons('wasp', sight_face, sight_edge, glow, weapon.receiver[3], weapon.guard[3], sight_y, rear_z, front_z)
     return (('Receiver', frame, 'frame'), ('ReceiverEdges', frame_e, 'hardware'), ('SteelFittings', steel, 'steel'),
