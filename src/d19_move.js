@@ -24,5 +24,5 @@ function mantleTick(p,dt){const m=p.mantle;m.t+=dt;const k=Math.min(1,m.t/m.dur)
   if(k>=1){p.y=m.y1;p.ground=true;const dx=m.x1-m.x0,dz=m.z1-m.z0,L=Math.hypot(dx,dz)||1,carry=m.vault?4.2:2.4;p.vx=dx/L*carry;p.vz=dz/L*carry;if(m.crouch)p.crouch=true;p.mantle=null;if(p===me)sfx('step');return false}
   return true}
 /* double-tap forward to sprint (stays on until you let go of forward) */
-let fwdTapT=0;
-addEventListener('keydown',e=>{if(e.repeat||state!=='play'||!me||typeof isK!=='function'||!isK(e,'fwd'))return;const now=performance.now();if(now-fwdTapT<280)me.dsprint=true;fwdTapT=now},true);
+let fwdTapT=-Infinity;
+addEventListener('keydown',e=>{if(e.repeat||!playInputActive()||!me||!isK(e,'fwd'))return;const now=performance.now();if(now-fwdTapT<280)me.dsprint=true;fwdTapT=now},true);
