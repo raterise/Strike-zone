@@ -56,8 +56,9 @@ for (const side of ['R', 'L']) {
   const shoulder = e.clone().add(new THREE.Vector3(side === 'R' ? .08 : -.08, -.18, .32).multiplyScalar(s));
   limb(e, shoulder, .045 * s, sleeve);
 }
-const dist = +(q.get('dist') || .8), cz = -.62 + +(q.get('cz') || 0);
-if (view === 'side') { camera.position.set(.2 + dist, -.2, cz); camera.lookAt(.2, -.2, cz); }
+const dist = +(q.get('dist') || .8), cz = -.62 + +(q.get('cz') || 0), cy = -.2 + +(q.get('cy') || 0);
+if (view === 'side') { camera.position.set(.2 + dist, cy, cz); camera.lookAt(.2, cy, cz); }
+if (view === 'rear3q') { camera.position.set(.2 + dist * .55, cy + dist * .35, cz + dist * .75); camera.lookAt(.2, cy, cz); }
 if (view === 'top') { camera.position.set(.2, -.2 + dist, cz); camera.up.set(0, 0, -1); camera.lookAt(.2, -.2, cz); }
 renderer.render(scene, camera);
 window.__ready = report;

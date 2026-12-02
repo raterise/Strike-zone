@@ -21,7 +21,8 @@ MATS = {  # key: (name, baseColor, metallic, roughness)
     'body': ('Hornet receiver', [.050, .054, .062], .55, .46),
     'poly': ('Hornet polymer furniture', [.020, .021, .024], 0.0, .78),
     'detail': ('Hornet exterior details', [.018, .018, .020], .30, .55),
-    'iron': ('Hornet iron sights', [.025, .025, .028], .60, .45),
+    'iron': ('Hornet iron sights', [.050, .054, .060], .18, .82),
+    'ironEdge': ('Hornet iron sight edges', [.105, .112, .122], .22, .70),
     'steel': ('Hornet steel', [.22, .23, .25], .85, .30),
     'mag': ('Hornet magazine', [.032, .033, .038], .30, .50),
     'plate': ('Hornet magazine base plate', [.025, .025, .028], .20, .60),
@@ -102,6 +103,43 @@ def poly_ring(g, y, z, radius, inner, depth, sides, phase=0.0, x=0.0):
             g.quad(point(a,r,-depth/2),point(b,r,-depth/2),point(b,r,depth/2),point(a,r,depth/2),0,(direction*nx,direction*ny,0))
 
 
+def _prism(g, outline, z0, z1, normal_hint=None):
+    """a straight prism of an (x, y) outline between z0 and z1 (outline counter-clockwise seen from +z)"""
+    n = len(outline)
+    P0 = [np.array([x, y, z0]) for x, y in outline]
+    P1 = [np.array([x, y, z1]) for x, y in outline]
+    c = np.mean(outline, axis=0)
+    for i in range(1, n - 1):
+        g.tri(P1[0], P1[i], P1[i + 1], 0.0, np.array([0, 0, 1.0]))
+        g.tri(P0[0], P0[i + 1], P0[i], 0.0, np.array([0, 0, -1.0]))
+    for i in range(n):
+        j = (i + 1) % n
+        mid = (np.array(outline[i]) + np.array(outline[j])) / 2 - c
+        g.quad(P0[i], P0[j], P1[j], P1[i], 0.0, np.array([mid[0], mid[1], 0.0]))
+
+
+def _bar(face, edge, p, q, t, d, z, c):
+    """a bevelled flat bar in the x-y plane from p to q: width t in the plane, depth d along z, chamfer c on the
+    four long edges (drawn in the edge material so the bevels catch the light). Ends are extended by t/2 so two bars
+    meeting at a right angle close into a clean square tip."""
+    p, q = np.asarray(p, float), np.asarray(q, float)
+    a = q - p; L = np.linalg.norm(a); a /= L
+    p = p - a * t / 2; q = q + a * t / 2
+    u = np.array([-a[1], a[0]])
+    sec = [(t / 2, d / 2 - c), (t / 2 - c, d / 2), (-t / 2 + c, d / 2), (-t / 2, d / 2 - c),
+           (-t / 2, -d / 2 + c), (-t / 2 + c, -d / 2), (t / 2 - c, -d / 2), (t / 2, -d / 2 + c)]
+    def pt(base, s):
+        return np.array([base[0] + u[0] * s[0], base[1] + u[1] * s[0], z + s[1]])
+    A = [pt(p, s) for s in sec]; B = [pt(q, s) for s in sec]
+    for i in range(8):
+        j = (i + 1) % 8
+        mid = np.array([u[0] * (sec[i][0] + sec[j][0]) / 2, u[1] * (sec[i][0] + sec[j][0]) / 2, (sec[i][1] + sec[j][1]) / 2])
+        (edge if i % 2 == 0 else face).quad(A[i], A[j], B[j], B[i], 1.0, mid)
+    for k in range(1, 7):
+        face.tri(A[0], A[k + 1], A[k], 0.0, np.array([-a[0], -a[1], 0]))
+        face.tri(B[0], B[k], B[k + 1], 0.0, np.array([a[0], a[1], 0]))
+
+
 def build_parts():
     P = {k: K.Geo() for k in MATS}
     # Rounded stamped-steel upper and stepped lower housing.
@@ -131,20 +169,24 @@ def build_parts():
     beam(P['poly'], (0,-.074,-.069),(0,-.127,-.067),.012)
     beam(P['poly'], (0,-.083,.045),(0,-.125,.029),.012)
     beam(P['steel'], (0,-.08,-.007),(0,-.113,-.024),.008)
-    # Low U-notch rear with a glow dot either side; a thin blade with one glow dot inside an open guard at the front.
-    z=SIGHT_Z
-    box(P['iron'],0,.076,z,.036,.010,.03,.003)                               # foot on the rail
-    floor=SIGHT_Y-.004
-    box(P['iron'],0,.084,z,.026,floor-.084,.008,.002)                         # notch plate below the notch
-    for side in (-1,1):
-        box(P['iron'],side*.0095,floor,z,.007,.010,.008,.0015)               # notch shoulders
-        box(P['glow'],side*.0095,floor+.0035,z+.0045,.0035,.0035,.001,.0004)  # glow dots
-    zf=FRONT[2]
-    box(P['iron'],0,.050,zf,.016,.044,.016,.003)                              # front base
-    for side in (-1,1):                                                      # open guard
-        beam(P['iron'],(side*.006,.094,zf),(side*.0135,SIGHT_Y+.001,zf),.004,.003)
-    box(P['iron'],0,.094,zf,.0042,SIGHT_Y-.004-.094,.0045,.0008)              # blade
-    box(P['glow'],0,SIGHT_Y-.004,zf+.0026,.0035,.0035,.001,.0004)             # glow dot
+    # Refined U-notch: a clamp on the rail; two shoulder bodies and a bridge under the notch, bevelled shoulder tops,
+    # green dots set into the shoulders' rear faces. Front: a tapered tower on the handguard, a thin post, two guard
+    # ears standing on the tower top, a green dot set into the post. Everything is supported.
+    F, E, z, y = P['iron'], P['ironEdge'], SIGHT_Z, SIGHT_Y
+    _prism(F, [(-.018, .076), (.018, .076), (.016, .0865), (-.016, .0865)], z - .012, z + .012)        # rail clamp
+    cyl(E, (.018, .0805, z), (.023, .0805, z), .0040, 8)                                         # clamp screw
+    for s in (-1, 1):
+        _prism(F, [(s * .0125, .084), (s * .0088, .084), (s * .0088, y + .003), (s * .0125, y + .003)], z - .005, z + .005)   # upright
+        _prism(F, [(s * .0125, y - .006), (s * .0045, y - .006), (s * .0045, y + .003), (s * .0125, y + .003)], z - .005, z + .005)  # shoulder
+        _bar(F, E, (s * .0125, y + .003), (s * .0045, y + .003), .0015, .0105, z, .0004)            # shoulder edge
+        box(P['glow'], s * .0085, y - .0025, z + .005, .0030, .0030, .0008, .0002)                # set-in dot
+    _prism(F, [(-.0045, y - .013), (.0045, y - .013), (.0045, y - .006), (-.0045, y - .006)], z - .005, z + .005)   # bridge
+    zf = FRONT[2]
+    _prism(F, [(-.012, .048), (.012, .048), (.009, y - .018), (-.009, y - .018)], zf - .008, zf + .008)        # tower
+    _prism(F, [(-.002, y - .0185), (.002, y - .0185), (.0016, y), (-.0016, y)], zf - .0025, zf + .0025)       # post
+    for s in (-1, 1):
+        _prism(F, [(s * .0045, y - .0185), (s * .0088, y - .0185), (s * .0088, y - .003), (s * .0062, y + .002)], zf - .0045, zf + .0045)
+    box(P['glow'], 0, y - .0050, zf + .0025, .0024, .0034, .0008, .0002)                       # set-in dot
     return P
 
 
@@ -194,7 +236,7 @@ def main(dst):
     nodes[root]['children'].append(gun)
     kids = nodes[gun]['children']
     parts = build_parts()
-    names = {'body': 'Receiver', 'poly': 'Furniture', 'detail': 'Vents', 'iron': 'IronSights', 'steel': 'SteelParts', 'glow': 'SightGlow'}
+    names = {'body': 'Receiver', 'poly': 'Furniture', 'detail': 'Vents', 'iron': 'IronSights', 'ironEdge': 'IronSightEdges', 'steel': 'SteelParts', 'glow': 'SightGlow'}
     for key, label in names.items():
         J['meshes'].append(S.mesh_for(J, BIN, parts[key], mi[key], label))
         kids.append(add({'name': label, 'mesh': len(J['meshes']) - 1}))

@@ -10,7 +10,7 @@ import sys
 import numpy as np
 
 import kestrel_v7 as K
-from hornet_smg import beam, box, cyl, sight_ring, poly_ring
+from hornet_smg import beam, box, cyl, sight_ring, poly_ring, _prism, _bar
 
 
 @dataclass(frozen=True)
@@ -48,7 +48,7 @@ WEAPONS = (
            (.010, -.66), (.116, .14, -.20), 'wire', (.126, .064, .037), (-.083, .10),
            ((0, -.060, -.16), .24, .36, .042, .060, 0), 'mauler'),
     Weapon('smg4', 'Stinger', 'stinger', (.245, -.218, -.084, .073, .040), (-.190, -.350, -.105, .052, .043),
-           (.0, -.46), (.149, .08, -.30), 'integrated', (.049, .059, .068), (-.083, -.060),
+           (.0, -.46), (.149, .205, -.30), 'integrated', (.049, .059, .068), (-.083, -.060),
            None, 'stinger'),
 )
 
@@ -116,6 +116,8 @@ def body_parts(weapon):
     glow, sight_face, sight_edge = K.Geo(), K.Geo(), K.Geo()
     if weapon.style == 'rake':
         rake_irons(sight_face, sight_edge, glow, roof, guard_roof, sight_y, rear_z, front_z)
+    elif weapon.style in ('wasp', 'mauler', 'stinger'):
+        smg_irons(weapon.style, sight_face, sight_edge, glow, roof, guard_roof, sight_y, rear_z, front_z)
     else:
         irons(weapon.style, steel, glow, roof, guard_roof, sight_y, rear_z, front_z)
     if weapon.style in ('rake', 'talon'):
@@ -132,43 +134,6 @@ def body_parts(weapon):
 # Glow colour for each family's sight dots, rings and bars (emissive).
 GLOW = {'rake': (.30, 1.0, .45), 'talon': (1.0, .62, .12), 'vandal': (.92, .94, .90),
         'wasp': (.20, .90, 1.0), 'mauler': (1.0, .45, .10), 'stinger': (1.0, .16, .14)}
-
-
-def _prism(g, outline, z0, z1, normal_hint=None):
-    """a straight prism of an (x, y) outline between z0 and z1 (outline counter-clockwise seen from +z)"""
-    n = len(outline)
-    P0 = [np.array([x, y, z0]) for x, y in outline]
-    P1 = [np.array([x, y, z1]) for x, y in outline]
-    c = np.mean(outline, axis=0)
-    for i in range(1, n - 1):
-        g.tri(P1[0], P1[i], P1[i + 1], 0.0, np.array([0, 0, 1.0]))
-        g.tri(P0[0], P0[i + 1], P0[i], 0.0, np.array([0, 0, -1.0]))
-    for i in range(n):
-        j = (i + 1) % n
-        mid = (np.array(outline[i]) + np.array(outline[j])) / 2 - c
-        g.quad(P0[i], P0[j], P1[j], P1[i], 0.0, np.array([mid[0], mid[1], 0.0]))
-
-
-def _bar(face, edge, p, q, t, d, z, c):
-    """a bevelled flat bar in the x-y plane from p to q: width t in the plane, depth d along z, chamfer c on the
-    four long edges (drawn in the edge material so the bevels catch the light). Ends are extended by t/2 so two bars
-    meeting at a right angle close into a clean square tip."""
-    p, q = np.asarray(p, float), np.asarray(q, float)
-    a = q - p; L = np.linalg.norm(a); a /= L
-    p = p - a * t / 2; q = q + a * t / 2
-    u = np.array([-a[1], a[0]])
-    sec = [(t / 2, d / 2 - c), (t / 2 - c, d / 2), (-t / 2 + c, d / 2), (-t / 2, d / 2 - c),
-           (-t / 2, -d / 2 + c), (-t / 2 + c, -d / 2), (t / 2 - c, -d / 2), (t / 2, -d / 2 + c)]
-    def pt(base, s):
-        return np.array([base[0] + u[0] * s[0], base[1] + u[1] * s[0], z + s[1]])
-    A = [pt(p, s) for s in sec]; B = [pt(q, s) for s in sec]
-    for i in range(8):
-        j = (i + 1) % 8
-        mid = np.array([u[0] * (sec[i][0] + sec[j][0]) / 2, u[1] * (sec[i][0] + sec[j][0]) / 2, (sec[i][1] + sec[j][1]) / 2])
-        (edge if i % 2 == 0 else face).quad(A[i], A[j], B[j], B[i], 1.0, mid)
-    for k in range(1, 7):
-        face.tri(A[0], A[k + 1], A[k], 0.0, np.array([-a[0], -a[1], 0]))
-        face.tri(B[0], B[k], B[k + 1], 0.0, np.array([a[0], a[1], 0]))
 
 
 def rake_irons(face, edge, glow, roof, guard_roof, y, zr, zf):
@@ -210,6 +175,59 @@ def rake_irons(face, edge, glow, roof, guard_roof, y, zr, zf):
            zf - .009, zf + .009)
     _bar(face, edge, (0, yb2), (0, y - .0045), .0034, .0034, zf, .0006)          # the post
     box(glow, 0, y - .0045, zf, .0034, .0045, .0036, .0004)                    # glow tip on the sight line
+
+
+def smg_irons(style, face, edge, glow, roof, guard_roof, y, zr, zf):
+    """Refined SMG irons. Every part is supported: each sight body stands on a clamp or base on the receiver or
+    handguard, posts stand on towers, ears stand on the tower tops, and glow dots are set into the rear faces of solid
+    parts. The notch floor, aperture centre and post tip are on the inherited sight line y.
+
+    wasp     V-notch: two half-bodies on a clamp, bright bevelled V edges; tapered tower, thin post with ears (cyan dot)
+    mauler   wide square notch: two blocks and a bridge on a wide clamp with screws, glow bar set in the bridge;
+             wide tower and square post (orange)
+    stinger  the top cassette comes off on reload, so the rear sight is a bridge whose legs stand on the receiver either
+             side of it; the square aperture hangs from the bridge and is braced to both legs; tall tower and a
+             triangular post (red)
+    """
+    def body(outline, half_depth, z, g=None):
+        _prism(g or face, outline, z - half_depth, z + half_depth)
+    if style == 'wasp':
+        body([(-.014, roof - .002), (.014, roof - .002), (.012, roof + .006), (-.012, roof + .006)], .011, zr)   # clamp
+        for s in (-1, 1):
+            body([(s * .0105, roof + .004), (s * .0072, roof + .004), (s * .0072, y + .0045), (s * .0105, y + .0045)], .005, zr)  # upright
+            body([(s * .0105, y - .013), (0, y - .013), (0, y - .005), (s * .0105, y + .0045)], .005, zr)                       # V plate
+            _bar(face, edge, (0, y - .005), (s * .0105, y + .0045), .0014, .0104, zr, .0004)                  # V edge
+        fb = min(y - .040, guard_roof)
+        body([(-.011, fb - .002), (.011, fb - .002), (.0095, y - .020), (-.0095, y - .020)], .006, zf)          # tower
+        body([(-.0022, y - .0205), (.0022, y - .0205), (.0016, y), (-.0016, y)], .0025, zf)                    # post
+        for s in (-1, 1):
+            body([(s * .0045, y - .0205), (s * .0092, y - .0205), (s * .0092, y - .003), (s * .0064, y + .002)], .0045, zf)
+        box(glow, 0, y - .0050, zf + .0025, .0024, .0034, .0008, .0002)
+    elif style == 'mauler':
+        body([(-.024, roof - .002), (.024, roof - .002), (.022, roof + .006), (-.022, roof + .006)], .011, zr)   # clamp
+        for s in (-1, 1):
+            cyl(edge, (s * .017, roof + .002, zr + .011), (s * .017, roof + .002, zr + .0125), .0026, 8)        # screws
+            body([(s * .0195, roof + .004), (s * .0145, roof + .004), (s * .0145, y + .004), (s * .0195, y + .004)], .005, zr)    # upright
+            body([(s * .0195, y - .006), (s * .005, y - .006), (s * .005, y + .004), (s * .0195, y + .004)], .005, zr)          # shoulder
+            _bar(face, edge, (s * .0195, y + .004), (s * .005, y + .004), .0016, .0104, zr, .0004)            # top edge
+        body([(-.005, y - .015), (.005, y - .015), (.005, y - .006), (-.005, y - .006)], .005, zr)               # bridge
+        body([(-.0145, y - .017), (.0145, y - .017), (.0145, y - .014), (-.0145, y - .014)], .005, zr)           # cross bar
+        box(glow, 0, y - .0105, zr + .005, .008, .002, .0008, .0002)                                         # glow bar
+        fb = min(y - .040, guard_roof)
+        body([(-.012, fb - .002), (.012, fb - .002), (.008, y - .016), (-.008, y - .016)], .007, zf)            # tower
+        body([(-.0045, y - .0165), (.0045, y - .0165), (.0045, y), (-.0045, y)], .003, zf)                     # square post
+        box(glow, 0, y - .0045, zf + .003, .0040, .0040, .0008, .0002)
+    else:                                                                                   # stinger
+        # behind the top cassette, on the back of the receiver: a braced tower carrying a square aperture
+        body([(-.016, roof - .002), (.016, roof - .002), (.014, roof + .006), (-.014, roof + .006)], .011, zr)   # clamp
+        body([(-.011, roof + .004), (.011, roof + .004), (.0035, y - .0075), (-.0035, y - .0075)], .005, zr)     # tapered tower
+        poly_ring(face, y, zr, .0090, .0064, .006, 4, np.pi / 4)                                            # square aperture
+        for s in (-1, 1):                                                                               # braces to the ring
+            _bar(face, edge, (s * .0035, y - .008), (s * .0064, y - .0032), .0018, .0096, zr, .0004)
+        fb = min(y - .040, guard_roof)
+        body([(-.011, fb - .002), (.011, fb - .002), (.006, y - .022), (-.006, y - .022)], .007, zf)             # tall tower
+        body([(-.0045, y - .0225), (.0045, y - .0225), (0, y)], .0025, zf)                                     # triangular post
+        box(glow, 0, y - .0095, zf + .0025, .0024, .0040, .0008, .0002)
 
 
 def irons(style, steel, glow, roof, guard_roof, sight_y, rear_z, front_z):
@@ -324,7 +342,7 @@ def build(weapon, path):
         'cassette': ((.078, .117, .126), .15, .38),
         'glow': (GLOW[weapon.style], 0.0, .4),
     }
-    if weapon.style == 'rake':          # machined sight body and its lighter bevel highlights
+    if weapon.style in ('rake', 'wasp', 'mauler', 'stinger'):   # machined sight body and its lighter bevel highlights
         materials['sight'] = ((.050, .054, .060), .18, .82)       # matte
         materials['sightEdge'] = ((.105, .112, .122), .22, .70)   # a soft, matte edge break, not a shine
     gltf = {'asset': {'version': '2.0', 'generator': 'Strike Zone rifle_smg_batch.py'},
