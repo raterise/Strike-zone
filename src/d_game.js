@@ -21,7 +21,11 @@ const WEP={
   kn:{n:'COMBAT KNIFE',base:'kn',melee:1,dmg:0,dr:[[1e9,0]],hs:1,rps:2,mag:0,res:0,rl:0,hip:0,ads:0,rec:0,auto:1,range:2,pel:1,zoom:1,spd:1.12},
   pis:{n:'SIDEARM P9',dmg:34,dr:[[10,34],[20,25],[1e9,20]],hs:1.5,rps:6,mag:12,res:60,rl:1.4,hip:.03,ads:.01,rec:.03,auto:0,range:10,pel:1,zoom:1.15,spd:1.08}};
 const BASE=id=>(WEP[id]&&WEP[id].base)||id,CLS={ar:'ar',smg:'smg',sg:'sg',dmr:'snp'},clsOf=id=>CLS[BASE(id)];
-const usesVisualOnlyRecoil=id=>(BASE(id)==='pis'&&id!=='shorty')||id==='smg2';
+const usesVisualOnlyRecoil=id=>(BASE(id)==='pis'&&id!=='shorty')||id==='smg2'||BASE(id)==='dmr';
+/* Sniper rifles: a slow figure-8 drift while aiming (shots follow it, so the lens centre is always true) and a
+   scope kick that snaps up and settles back to the same point instead of moving the aim. Local player only. */
+const scopeSway=p=>{if(p!==me||!me||BASE(curW(me).id)!=='dmr'||adsK<=0)return[0,0];const k=adsK*adsK*(me.crouch?.6:1);return[Math.sin(T*.9)*.0032*k,Math.sin(T*1.8)*.0022*k]};
+const scopeKick=()=>{if(!me||BASE(curW(me).id)!=='dmr')return 0;const c=curW(me),t=T-(c.visualKickAt??-9);if(t<0||t>.45)return 0;return WS(c).rec*.5*(t<.04?t/.04:(1-(t-.04)/.41)**2)};
 const PRIMS=['ar','ar2','ar3','smg','smg2','smg3','sg','sg2','sg3','dmr','dmr2','snp2'];
 const DIFF0={easy:{react:.75,aim:.09,burst:.35,acc:.6,nade:.2},normal:{react:.45,aim:.05,burst:.55,acc:.85,nade:.4},hard:{react:.25,aim:.025,burst:.8,acc:1,nade:.6}};
 /* each level made harder: easy +10%, normal +15%, hard +20% (faster reactions, tighter aim, longer bursts, quicker tracking, more grenades) */
@@ -70,7 +74,7 @@ function hitPlayer(o,d,q,maxT){const rh=.38;let best=null;/* body box and head b
 function fire(p){const c=curW(p),W=WS(c);if(W.melee){if(c.cd>0||p.dead)return false;c.cd=1/W.rps;melee(p,true);return true}if(c.cd>0||c.rl>0||p.dead||(p===me&&(T<(p.sprintOut||0)||meleeT>0)))return false;if(c.mag<=0){reload(p);if(p===me)sfx('dry');return false}
   c.mag--;c.cd=1/W.rps;p.prot=0;const visualOnly=usesVisualOnlyRecoil(c.id),ads=p===me?adsK:(p.ai.tgt?1:0),moving=Math.hypot(p.vx,p.vz)>1,spr=lerp(W.hip,W.ads,ads)*(moving?1.5:1)*(p.ground?1:2)*(p.crouch?.8:1)+(p.bot?diffOf(p).aim*(1-p.ai.react*0):0)+(p===me&&!visualOnly?recoil*.4:0);
   const o=eyeOf(p);let any=false,kill=false;if(W.proj)fireProj(p,W,o,spr);
-  for(let k=0;k<(W.proj?0:W.pel);k++){const yaw=p.yaw+(p.bot?p.ai.aimE[0]:0)+R(-spr,spr),pitch=p.pitch+(p.bot?p.ai.aimE[1]:0)+R(-spr,spr),d=dirOf(yaw,pitch),w=rayWorld(o,d,200);let tB=w.t,who=null,hs=false,leg=false;
+  for(let k=0;k<(W.proj?0:W.pel);k++){const sw=scopeSway(p),yaw=p.yaw+sw[0]+(p.bot?p.ai.aimE[0]:0)+R(-spr,spr),pitch=p.pitch+sw[1]+(p.bot?p.ai.aimE[1]:0)+R(-spr,spr),d=dirOf(yaw,pitch),w=rayWorld(o,d,200);let tB=w.t,who=null,hs=false,leg=false;
     for(const q of players){if(q===p||q.dead||!foe(p,q))continue;const h=hitPlayer(o,d,q,tB);if(h&&h.t<tB){tB=h.t;who=q;hs=h.h;leg=h.leg}}
     {const sk=rayStreaks(o,d,tB);if(sk){tB=sk.t;who=null;w.b=null;if(sk.h)damageHeli(sk.h,dmgAt(W,tB),p);else damageDrone(sk.dr,dmgAt(W,tB),p)}}
     const end=[o[0]+d[0]*tB,o[1]+d[1]*tB,o[2]+d[2]*tB];
