@@ -149,21 +149,28 @@ function worldPass(vpX,eye,yaw,pitch,sv){
   partPass(eye,yaw,pitch);}
 function clearWorldTarget(r,g,b){gl.clearColor(r,g,b,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
 function clearDefaultWorldTarget(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,C.width,C.height);clearWorldTarget(...SKY)}
+const MELEE_SWINGS={
+  mach:{windEnd:.21,cutEnd:.56,raise:.09,windPitch:.25,followPitch:-.08,windBank:.16,followBank:.65},
+  axe:{windEnd:.32,cutEnd:.65,raise:.17,windPitch:.60,followPitch:-.26,windBank:-.15,followBank:-.52},
+  bat:{windEnd:.29,cutEnd:.64,raise:.08,windPitch:.33,followPitch:.22,windBank:.06,followBank:.24},
+  katana:{windEnd:.16,cutEnd:.48,raise:.15,windPitch:.52,followPitch:-.19,windBank:-.22,followBank:-.72}
+};
 function meleeViewmodelMatrix(id,bx,by,sprint,thrust){
   const pitch=.15-sprint*.3;
-  if(meleeT<=0||(id!=='mach'&&id!=='axe')){
+  const swing=MELEE_SWINGS[id];
+  if(meleeT<=0||!swing){
     return modelM(.24+bx-thrust*.1,-.24-by,-.5-thrust*.32,.25-thrust*.5,pitch+thrust*.4,.95);
   }
   // Carry the grip through the same arc as the blade, then ease back into the idle pose.
-  const axe=id==='axe',phase=1-meleeT/MELEE_ANIMATION_TIME;
-  const windEnd=axe?.32:.21,cutEnd=axe?.65:.56;
+  const phase=1-meleeT/MELEE_ANIMATION_TIME;
+  const {windEnd,cutEnd,raise,windPitch,followPitch,windBank,followBank}=swing;
   const ease=(from,to)=>{const u=cl((phase-from)/(to-from),0,1);return u*u*(3-2*u)};
   const cut=ease(windEnd,cutEnd);
   const wind=ease(0,windEnd)*(1-cut),follow=cut*(1-ease(cutEnd,1));
-  const matrix=modelM(.24+bx+.13*wind-.32*follow,-.24-by+(axe?.17:.09)*wind-.04*follow,
+  const matrix=modelM(.24+bx+.13*wind-.32*follow,-.24-by+raise*wind-.04*follow,
     -.5-.06*wind-.11*follow,.25-.74*wind+.58*follow,
-    pitch+(axe?.60:.25)*wind-(axe?.26:.08)*follow,.95);
-  const bank=axe?-.15*wind-.52*follow:.16*wind+.65*follow;
+    pitch+windPitch*wind+followPitch*follow,.95);
+  const bank=windBank*wind+followBank*follow;
   const co=Math.cos(bank),si=Math.sin(bank);
   return mul(matrix,[co,si,0,0,-si,co,0,0,0,0,1,0,0,0,0,1]);
 }
