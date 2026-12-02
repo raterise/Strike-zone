@@ -90,28 +90,32 @@ def build_rev(dst):
     hinge = np.array([0, -.026, -.02])
     cg = {'steel': Geo(), 'detail': Geo()}
     c = lambda p: tuple(np.asarray(p) - hinge)
-    cyl(cg['steel'], c((0, .02, -.06)), c((0, .02, .02)), .042, 12)
+    cylinder_rear = (0, .02, .02)
+    cyl(cg['steel'], c((0, .02, -.06)), c(cylinder_rear), .042, 12)
     for k in range(6):
         an = k / 6 * 2 * np.pi
         box(cg['detail'], *c((np.cos(an) * .036, .02 + np.sin(an) * .036 - .006, -.02)), .012, .012, .085, .002)
     cyl(cg['steel'], c((0, .02, -.064)), c((0, .02, -.1)), .006, 8)               # ejector rod
     beam(cg['steel'], c((0, .02, -.04)), c((0, -.026, -.04)), .012)              # crane arm
     # speed loader: six rounds and a knurled knob, parked behind the cylinder, hidden at rest
-    sl = {'brass': Geo(), 'detail': Geo()}
+    sl = {'detail': Geo()}
+    rounds = Geo()
     for k in range(6):
         an = k / 6 * 2 * np.pi
         p = np.array([np.cos(an) * .036, np.sin(an) * .036, 0])
-        cyl(sl['brass'], p + (0, 0, .002), p + (0, 0, -.05), .0055, 6)
+        cyl(rounds, p + (0, 0, .002), p + (0, 0, -.05), .0055, 6)
     cyl(sl['detail'], (0, 0, .0), (0, 0, .03), .03, 10)
     cyl(sl['detail'], (0, 0, .03), (0, 0, .05), .014, 8)
     A.write_asset(dst, generator=SRC, weapon='rev', root_name='Warden', mats=M, body=P,
                   anchors={'Sight': (0, .072, .06), 'SightFront': (0, .069, -.235), 'Muzzle': (0, .03, -.25),
                            **hand_anchors(PISTOL_GRIP_R)},
                   nodes=[{'name': 'Cylinder', 'translation': hinge, 'geo': cg,
+                          'anchors': {'SpeedLoaderSeat': c(np.asarray(cylinder_rear) + (0, 0, .003))},
                           'extras': {'moving': 'swing-out', 'axis': [0, 0, 1], 'open': 1.3, 'pivot': 'crane'}},
                          {'name': 'SpeedLoader', 'translation': (0, .02, .085), 'geo': sl,
                           'anchors': {'ReloadGrip': (0, 0, .05)},
-                          'extras': {'prop': 'speed-loader', 'visibleAtRest': False, 'insertAt': [0, .02, .02]}}],
+                          'children': [{'name': 'SpeedLoaderRounds', 'geo': {'brass': rounds}}],
+                          'extras': {'prop': 'speed-loader', 'visibleAtRest': False}}],
                   extras={'legacyModel': 'GUNB.pis rev', 'hands': 1, 'akimbo': True, 'reload': 'cylinder (legacy: no magazine mesh)',
                           'legacySightY': .068, 'flash': [.03, .03, .05]})
 

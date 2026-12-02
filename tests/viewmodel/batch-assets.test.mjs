@@ -1,8 +1,40 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import * as THREE from 'three';
 import {Box3, Vector3} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {animateRosterWeapon, prepareRosterWeapon} from '../../prototype/roster-viewmodels.mjs';
+
+test('Warden seats its speedloader against the open cylinder and withdraws it empty', async () => {
+  const bytes = readFileSync(new URL('../../prototype/assets/szd-warden-44.glb', import.meta.url));
+  const {scene} = await new GLTFLoader().parseAsync(
+    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), ''
+  );
+  const gun = prepareRosterWeapon(THREE, scene, 'rev');
+  const poseAt = reloadProgress => animateRosterWeapon(THREE, gun, {reloadProgress});
+  const at = node => node.getWorldPosition(new Vector3());
+  const closed = at(gun.cylinderSeat);
+  assert.equal(gun.cylinderSeat.parent, gun.pivot);
+  poseAt(0);
+  assert.equal(gun.prop.visible, false);
+  poseAt(.42);
+  assert.equal(gun.prop.visible, true);
+  assert.equal(gun.loaderRounds.visible, true);
+  assert.ok(at(gun.prop).z > at(gun.cylinderSeat).z + .1);
+  assert.equal(poseAt(.60), 1);
+  const seat = at(gun.cylinderSeat);
+  assert.ok(seat.x < closed.x - .04);
+  assert.ok(seat.distanceTo(at(gun.prop)) < 1e-6);
+  assert.ok(gun.prop.quaternion.angleTo(gun.pivot.quaternion) < 1e-6);
+  poseAt(.70);
+  assert.equal(gun.prop.visible, true);
+  assert.equal(gun.loaderRounds.visible, false);
+  assert.ok(at(gun.prop).z > seat.z);
+  poseAt(1);
+  assert.equal(gun.prop.visible, false);
+  assert.ok(at(gun.cylinderSeat).distanceTo(closed) < 1e-6);
+});
 
 const batch = [
   ['ar2', 'rake-7', [0, .035, -1.03]],

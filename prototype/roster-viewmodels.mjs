@@ -61,6 +61,8 @@ export function prepareRosterWeapon(THREE, root, weapon) {
     muzzle: muzzle?.getWorldPosition(new THREE.Vector3()),
     flashSize: root.userData.flash || [.04, .04, .07], flashLead: .5,
     prop, propRest: prop?.position.clone(), propTurn: prop?.quaternion.clone(), pivot, reloadGrip,
+    cylinderSeat: mode === 'cylinder' ? required('SpeedLoaderSeat') : null,
+    loaderRounds: mode === 'cylinder' ? required('SpeedLoaderRounds') : null,
     magazineBody: reloadProp?.getObjectByName('MagazineBody'),
     magazinePlate: reloadProp?.getObjectByName('MagazinePlate'),
     lengths: root.userData.magazine,
@@ -135,6 +137,22 @@ export function animateRosterWeapon(THREE, gun, pose, pointFor) {
       prop.quaternion.copy(pivot.quaternion);
     }
     return loading ? smooth(phase, 0, .23) * (1 - smooth(phase, .84, 1)) : 0;
+  }
+
+  if (mode === 'cylinder') {
+    prop.visible = t > .25 && t < .77;
+    gun.loaderRounds.visible = t < .63;
+    if (prop.visible) {
+      const approach = 1 - smooth(t, .25, .42);
+      const gap = 1 - smooth(t, .42, .59) + smooth(t, .63, .77);
+      gun.cylinderSeat.getWorldPosition(prop.position);
+      prop.parent.worldToLocal(prop.position);
+      prop.position.x -= .09 * approach;
+      prop.position.y -= .10 * approach + .08 * smooth(t, .70, .77);
+      prop.position.z += .14 * gap;
+      prop.quaternion.copy(pivot.quaternion).multiply(gun.propTurn);
+    }
+    return take;
   }
 
   prop.visible = t > .25 && t < .77;
