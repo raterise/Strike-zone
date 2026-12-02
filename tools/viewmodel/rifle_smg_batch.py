@@ -176,21 +176,18 @@ def rake_irons(face, edge, glow, roof, guard_roof, y, zr, zf):
     flanked by angled wings, with a windage dial and screws. Front: a diamond with its top two-fifths removed, so a
     cup with two short raised tips frames a thin post with a green glow tip. The rear diamond centre and the front tip
     are on the sight line."""
-    # ---- rear
-    R, t, d, c = .0215, .0052, .011, .0012
+    # ---- rear: small, compact and matte, low on a short block with short ears hugging it
+    R, t, d, c = .0125, .0040, .008, .0008
     top, right, bottom, left = (0, y + R), (R, y), (0, y - R), (-R, y)
     for p, q in ((top, right), (right, bottom), (bottom, left), (left, top)):
         _bar(face, edge, p, q, t, d, zr, c)
-    yb = y - R - t * .3                                                         # base: tapered block up to the bottom tip
-    _prism(face, [(-.034, roof - .002), (.034, roof - .002), (.030, roof + .010), (.012, roof + .014), (.004, yb),
-                  (-.004, yb), (-.012, roof + .014), (-.030, roof + .010)], zr - .011, zr + .011)
-    _prism(edge, [(-.036, roof - .004), (.036, roof - .004), (.036, roof), (-.036, roof)], zr - .013, zr + .013)
-    for s in (-1, 1):                                                           # wings rising from the outer shoulders,
-        _bar(face, edge, (s * .031, roof + .008), (s * .031, y + .004), .0058, .009, zr, .0011)   # clear of the diamond,
-        _bar(face, edge, (s * .031, y + .004), (s * .0255, y + .0125), .0052, .009, zr, .0011)    # bending in at the top
-    dial_x = .036                                                               # windage dial on the right shoulder
-    cyl(face, (dial_x, roof + .005, zr), (dial_x + .009, roof + .005, zr), .0085, 10)
-    cyl(edge, (dial_x + .009, roof + .005, zr), (dial_x + .0105, roof + .005, zr), .0065, 10)
+    yb = y - R - t * .3
+    _prism(face, [(-.019, roof - .002), (.019, roof - .002), (.017, roof + .008), (.0035, yb), (-.0035, yb),
+                  (-.017, roof + .008)], zr - .009, zr + .009)
+    for s in (-1, 1):                                                           # short ears beside the diamond
+        _bar(face, edge, (s * .0185, roof + .006), (s * .0185, y - .001), .0045, .008, zr, .0008)
+        _bar(face, edge, (s * .0185, y - .001), (s * .0158, y + .0055), .004, .008, zr, .0008)
+    cyl(face, (.019, roof + .004, zr), (.026, roof + .004, zr), .0055, 10)     # small windage dial
     # ---- front
     R2, t2, d2 = .0155, .0042, .009
     yc = y - .0015
@@ -322,8 +319,8 @@ def build(weapon, path):
         'glow': (GLOW[weapon.style], 0.0, .4),
     }
     if weapon.style == 'rake':          # machined sight body and its lighter bevel highlights
-        materials['sight'] = ((.062, .068, .076), .62, .42)
-        materials['sightEdge'] = ((.30, .32, .35), .75, .30)
+        materials['sight'] = ((.050, .054, .060), .18, .82)       # matte
+        materials['sightEdge'] = ((.105, .112, .122), .22, .70)   # a soft, matte edge break, not a shine
     gltf = {'asset': {'version': '2.0', 'generator': 'Strike Zone rifle_smg_batch.py'},
             'scene': 0, 'scenes': [{'nodes': [0]}], 'nodes': [{'name': weapon.name, 'children': []}],
             'meshes': [], 'materials': [], 'accessors': [], 'bufferViews': [], 'buffers': []}
