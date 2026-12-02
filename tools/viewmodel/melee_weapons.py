@@ -32,8 +32,8 @@ def mats():
             'red': ('paint', lin(MG['red']), .2, .45), 'brass': ('brass', [.55, .38, .12], .9, .32), 'dark': ('dark metal', lin(MG['dark']), .6, .45)}
 
 
-def write(dst, wid, root, P, grip, tip, hit, notes):
-    A.write_asset(dst, generator=SRC, weapon=wid, root_name=root, mats=mats(), body=P,
+def write(dst, wid, root, P, grip, tip, hit, notes, M=None):
+    A.write_asset(dst, generator=SRC, weapon=wid, root_name=root, mats=M or mats(), body=P,
                   anchors={'SwingPivot': (0, 0, 0), 'Tip': tip, 'HitCentre': hit, 'Grip_R': grip, 'Elbow_R': A.elbow_for(grip, 'R')},
                   extras={'legacyModel': notes.pop('legacy'), 'hands': 1, 'melee': True, 'reload': None,
                           'swing': 'legacy modelM about SwingPivot; reach, rps from WEP', **notes})
@@ -93,19 +93,89 @@ def build_axe(dst):
            'twoHandOption': 'a left hand could sit on the haft at (0,-.03,-.08); the legacy uses one hand'})
 
 
+def katana_mats():
+    def lin(c): return [round(v ** 1.9, 4) for v in c]
+    M = mats()
+    # Low metalness on purpose: the game's Three.js scene has no environment map, so a fully metallic blade renders
+    # nearly black. These values read as polished steel under its hemisphere and directional lights.
+    M.update({'steel': ('Ronin blade', lin([.74, .76, .8]), .35, .3), 'edge': ('Ronin temper line', lin([.95, .96, .97]), .2, .22),
+              'ray': ('Ronin ray skin', lin([.86, .83, .74]), 0.0, .7), 'wrap': ('Ronin cord wrap', lin([.10, .11, .16]), 0.0, .9),
+              'iron': ('Ronin guard', lin([.17, .16, .15]), .75, .5), 'brass': ('Ronin fittings', [.55, .38, .12], .9, .32)})
+    return M
+
+
 def build_katana(dst):
-    P = {k: Geo() for k in mats()}
-    box(P['grip'], 0, -.05, .06, .03, .04, .2, .008)
-    for k in range(5):
-        box(P['wood'], 0, -.05, .0 + k * .035, .032, .042, .008, .002)          # wrap bands
-    cyl(P['brass'], (0, -.03, -.04), (0, -.03, -.05), .045, 16)                 # guard disc, square to the blade
-    cyl(P['brass'], (0, -.03, .16), (0, -.03, .17), .018, 10)                   # pommel cap
-    box(P['steel'], 0, -.045, -.32, .008, .032, .5, .002)
-    box(P['edge'], 0, -.06, -.32, .005, .006, .5, .001)
-    beam(P['steel'], (0, -.029, -.57), (0, -.035, -.7), .016, .004)
-    write(dst, 'katana', 'RoninBlade', P, (0, -.03, .06), (0, -.035, -.7), (0, -.035, -.45),
-          {'legacy': 'MELEE_GEO.katana', 'note': 'the legacy guard is a cylinder across x; here it is a disc square to the blade',
-           'twoHandOption': 'a left hand could sit on the handle at (0,-.03,.13); the legacy uses one hand'})
+    """A slim curved blade with an angled point, round iron guard, brass collar and fittings, and a diamond-wrapped
+    handle. Edge down (-y), as in the legacy mesh and the tuned diagonal slash; the blade curves up toward the point."""
+    M = katana_mats()
+    P = {k: Geo() for k in M}
+    yb = -.032                                                    # blade and handle axis
+    # handle: oval ray-skin core, cord wrap crossing in diamonds, brass collar and end cap, a small ornament
+    box(P['ray'], 0, yb - .018, .065, .026, .036, .22, .006)
+    n = 6
+    for k in range(n):
+        z0 = -.03 + k * .034; z1 = z0 + .034
+        for sx in (-1, 1):                                        # X on each side face
+            x = sx * .0135
+            beam(P['wrap'], (x, yb + .017, z0), (x, yb - .017, z1), .007)
+            beam(P['wrap'], (x, yb - .017, z0), (x, yb + .017, z1), .007)
+        beam(P['wrap'], (-.012, yb + .019, z0), (.012, yb + .019, z1), .007)   # and over the top
+        beam(P['wrap'], (.012, yb + .019, z0), (-.012, yb + .019, z1), .007)
+    box(P['brass'], .0145, yb - .006, .075, .004, .012, .03, .002)              # ornament under the wrap
+    box(P['brass'], 0, yb - .02, -.043, .03, .04, .014, .004)                   # collar at the guard
+    box(P['iron'], 0, yb - .021, .18, .03, .042, .016, .007)                    # end cap
+    # guard: round iron disc with a raised rim, thin brass washers either side
+    cyl(P['iron'], (0, yb, -.05), (0, yb, -.056), .04, 20)
+    cyl(P['iron'], (0, yb, -.0495), (0, yb, -.0565), .041, 20, .041)
+    cyl(P['brass'], (0, yb, -.05), (0, yb, -.047), .024, 14)
+    cyl(P['brass'], (0, yb, -.056), (0, yb, -.059), .022, 14)
+    # blade collar
+    box(P['brass'], 0, yb - .016, -.07, .011, .032, .022, .002)
+    # blade: lofted along a curve, five-sided section (narrow back, ridge line, edge); the lower faces carry the
+    # brighter temper line. The point sweeps the edge up to meet the back.
+    z0, z1, ztip, sori = -.081, -.64, -.705, .032
+    h0, h1 = .03, .024
+    def centre(t): return np.array([0.0, yb + sori * t * t, z0 + (z1 - z0) * t])
+    def section(t, h):
+        return [(-.0032, h / 2), (.0032, h / 2), (.0042, h * .12), (0.0, -h / 2), (-.0042, h * .12)]
+    def ring(t, h, u=0.0, tip=None):
+        c = centre(t)
+        d = np.array([0.0, 2 * sori * t, z1 - z0]); d /= np.linalg.norm(d)
+        up = np.array([0.0, d[2], -d[1]]) * -1                     # in the yz plane, pointing to the back of the blade
+        if up[1] < 0: up = -up
+        pts = []
+        for i, (x, v) in enumerate(section(t, h)):
+            p = c + np.array([x, 0, 0]) + up * v
+            if tip is not None:
+                w = u ** (.55 if i == 3 else 1.5 if i in (0, 1) else .9)
+                p = p + (tip - p) * w
+            pts.append(p)
+        return pts
+    rings = [ring(i / 24, h0 + (h1 - h0) * i / 24) for i in range(25)]
+    c1 = centre(1.0)
+    tip = np.array([0.0, c1[1] + h1 * .3, ztip])
+    for j in range(1, 7):                                         # the point
+        u = j / 7
+        c = centre(1.0) + np.array([0, 0, (ztip - z1) * u])
+        r = ring(1.0, h1)
+        r = [p + (c - centre(1.0)) for p in r]
+        rings.append([p + (tip - p) * (u ** (.55 if i == 3 else 1.5 if i in (0, 1) else .9)) for i, p in enumerate(r)])
+    rings.append([tip] * 5)
+    for a, b in zip(rings[:-1], rings[1:]):
+        for i in range(5):
+            j = (i + 1) % 5
+            key = 'edge' if i in (2, 3) else 'steel'              # faces from the ridge down to the edge
+            mid = (a[i] + a[j] + b[i] + b[j]) / 4
+            ctr = (sum(a) + sum(b)) / 10
+            P[key].quad(a[i], a[j], b[j], b[i], 1.0, mid - ctr)
+    base = rings[0]
+    P['steel'].tri(base[0], base[1], base[2], 0.0, np.array([0, 0, 1.0]))
+    P['steel'].tri(base[0], base[2], base[3], 0.0, np.array([0, 0, 1.0]))
+    P['steel'].tri(base[0], base[3], base[4], 0.0, np.array([0, 0, 1.0]))
+    hit = centre(.62)
+    write(dst, 'katana', 'RoninBlade', P, (0, -.03, .06), tuple(float(v) for v in tip), tuple(float(v) for v in hit),
+          {'legacy': 'MELEE_GEO.katana', 'note': 'curved katana blade, edge down as in the legacy mesh; the tuned slash is unchanged',
+           'twoHandOption': 'a left hand could sit on the handle at (0,-.03,.13); the legacy uses one hand'}, M)
 
 
 BUILDERS = {
