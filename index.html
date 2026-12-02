@@ -2855,7 +2855,7 @@ const SNP_OPT={iron:[1.45,1.4],scope3:[3,1.15],scope4:[4,1],thermal:[3.5,.95]};
 
 /* explosive bolts */
 {const _fp=fireProj;fireProj=function(p,W,o,spr){const n0=nades.length;_fp(p,W,o,spr);const n=nades[n0];if(n&&n.kind==='bolt'){n.small=1;if(W.expl)n.exp=1}}}
-{const _eh=equipHit;equipHit=function(n,ax){const v=[n.vx,n.vy,n.vz],r=_eh(n,ax);if(n.kind==='bolt'&&n.stuck&&!n.backed){n.backed=1;n.boom=1;n.t=Math.min(n.t,n.exp?.04:1.5);if(!n.exp)sfx('beep',null,Math.hypot(n.x-camE[0],n.z-camE[2]));const L=Math.hypot(...v)||1;n.x-=v[0]/L*.3;n.y-=v[1]/L*.3;n.z-=v[2]/L*.3}return r}}
+{const _eh=equipHit;equipHit=function(n,ax){const v=[n.vx,n.vy,n.vz],r=_eh(n,ax);if(n.kind==='bolt'&&n.stuck&&!n.backed){n.backed=1;n.boom=1;n.t=Math.min(n.t,n.exp?.04:.65);if(!n.exp)sfx('beep',null,Math.hypot(n.x-camE[0],n.z-camE[2]));const L=Math.hypot(...v)||1;n.x-=v[0]/L*.3;n.y-=v[1]/L*.3;n.z-=v[2]/L*.3}return r}}
 {const _ef=equipFuse;equipFuse=function(n){if(n.kind==='bolt'&&n.boom){explode(n);return}return _ef(n)}}
 
 /* models */
