@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Kestrel review</title>
+<style>html,body{margin:0;background:#2b2d30}canvas{display:block}</style></head>
+<body><canvas id="c" width="1600" height="900"></canvas>
+<script type="module">
+/* Rifle-only review renders: ?glb=<path>&view=side|top|rear34|front34|left34 . Same lights as the in-game probe. */
+import * as THREE from '../../dist/viewmodel/three.module.min.js';
+import {GLTFLoader} from '../../dist/viewmodel/loaders/GLTFLoader.js';
+const q = new URLSearchParams(location.search);
+const canvas = document.getElementById('c');
+const r = new THREE.WebGLRenderer({canvas, antialias: true});
+r.setClearColor(0x2b2d30, 1);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffeed9, 0x647383, 2));
+const d = new THREE.DirectionalLight(0xffeed9, 2.2); d.position.set(-1, 2, 1); scene.add(d);
+const gltf = await new GLTFLoader().loadAsync(q.get('glb'));
+const rifle = gltf.scene.getObjectByName('Rifle');
+for (const n of ['HandRig_L', 'HandRig_R']) { const h = gltf.scene.getObjectByName(n); if (h && q.get('hands') !== '1') h.visible = false; }
+scene.add(gltf.scene);
+const view = q.get('view') || 'side';
+const cam = new THREE.PerspectiveCamera(view.includes('34') ? 30 : 18, 16 / 9, 0.01, 20);
+const P = {side: [-2.6, 0.02, -0.25], right: [2.6, 0.02, -0.25], top: [0, 2.6, -0.25], rear34: [-0.55, 0.32, 0.75], front34: [-0.8, 0.25, -1.3], left34: [-1.2, 0.35, 0.2]}[view];
+const T = {rear34: [0, 0.05, -0.15], front34: [0, 0.02, -0.4], left34: [0, 0.03, -0.2]}[view] || [0, 0.0, -0.25];
+cam.position.fromArray(P); cam.lookAt(new THREE.Vector3().fromArray(T));
+if (view === 'top') cam.up.set(0, 0, -1), cam.lookAt(0, 0, -0.25);
+r.render(scene, cam);
+window.done = true;
+</script></body></html>
