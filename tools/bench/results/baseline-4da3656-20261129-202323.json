@@ -1,0 +1,7521 @@
+{
+ "when": "2026-11-29 20:00:05 +1000",
+ "browser": "Chrome 153.0.8010.12",
+ "host": {
+  "os": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+  "cpu": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cores": 2,
+  "mem_gb": 7.8,
+  "python": "3.13.18"
+ },
+ "gpu_mode": "software rendering requested (SwiftShader/ANGLE flags)",
+ "seed": 1337,
+ "resolution": "1280x720",
+ "frames": {
+  "ashfall/high_nobots_hip": {
+   "total": {
+    "median": 265.0,
+    "p95": 331.905,
+    "min": 243.2,
+    "max": 398.1,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.1,
+    "p95": 0.3,
+    "min": 0,
+    "max": 2.5,
+    "n": 90
+   },
+   "render": {
+    "median": 263.75,
+    "p95": 330.03,
+    "min": 241.9,
+    "max": 396.7,
+    "n": 90
+   },
+   "hud": {
+    "median": 0.9,
+    "p95": 1.455,
+    "min": 0.6,
+    "max": 10.6,
+    "n": 90
+   },
+   "draws": {
+    "median": 25.0,
+    "p95": 25.0,
+    "min": 25,
+    "max": 25,
+    "n": 90
+   },
+   "tris": {
+    "median": 60146.0,
+    "p95": 60183.1,
+    "min": 60098,
+    "max": 60196,
+    "n": 90
+   },
+   "uploads": {
+    "median": 4.0,
+    "p95": 4.0,
+    "min": 4,
+    "max": 4,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 192.656,
+    "p95": 197.004,
+    "min": 187.031,
+    "max": 198.516,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.3,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 263.45,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/particles": {
+     "ms_median": 2.0,
+     "draws_median": 4.0,
+     "tris_median": 1644.0
+    }
+   },
+   "setup": {
+    "players": 1,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "ashfall/high_bots_hip": {
+   "total": {
+    "median": 279.8,
+    "p95": 381.885,
+    "min": 238.7,
+    "max": 399.3,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.6,
+    "p95": 1.155,
+    "min": 0.3,
+    "max": 3.6,
+    "n": 90
+   },
+   "render": {
+    "median": 278.4,
+    "p95": 380.275,
+    "min": 237.6,
+    "max": 396.5,
+    "n": 90
+   },
+   "hud": {
+    "median": 0.9,
+    "p95": 1.4,
+    "min": 0.6,
+    "max": 2.2,
+    "n": 90
+   },
+   "draws": {
+    "median": 98.0,
+    "p95": 109.0,
+    "min": 98,
+    "max": 109,
+    "n": 90
+   },
+   "tris": {
+    "median": 80643.0,
+    "p95": 84378.0,
+    "min": 80548,
+    "max": 84412,
+    "n": 90
+   },
+   "uploads": {
+    "median": 4.0,
+    "p95": 4.0,
+    "min": 4,
+    "max": 4,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 193.945,
+    "p95": 203.461,
+    "min": 182.812,
+    "max": 204.609,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.55,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.3,
+     "draws_median": 16.0,
+     "tris_median": 5056.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 120.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 278.0,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/chars": {
+     "ms_median": 0.2,
+     "draws_median": 54.0,
+     "tris_median": 17304.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 9.0,
+     "tris_median": 1044.0
+    },
+    "world/particles": {
+     "ms_median": 1.3,
+     "draws_median": 4.0,
+     "tris_median": 1655.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "ashfall/low_bots_hip": {
+   "total": {
+    "median": 105.45,
+    "p95": 148.025,
+    "min": 92.9,
+    "max": 170.4,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.5,
+    "p95": 0.9,
+    "min": 0.3,
+    "max": 1.4,
+    "n": 90
+   },
+   "render": {
+    "median": 104.2,
+    "p95": 146.445,
+    "min": 91.7,
+    "max": 168,
+    "n": 90
+   },
+   "hud": {
+    "median": 0.9,
+    "p95": 1.3,
+    "min": 0.6,
+    "max": 1.5,
+    "n": 90
+   },
+   "draws": {
+    "median": 71.0,
+    "p95": 71.0,
+    "min": 71,
+    "max": 71,
+    "n": 90
+   },
+   "tris": {
+    "median": 74256.0,
+    "p95": 74266.0,
+    "min": 74242,
+    "max": 74272,
+    "n": 90
+   },
+   "uploads": {
+    "median": 3.0,
+    "p95": 3.0,
+    "min": 3,
+    "max": 3,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 74.766,
+    "p95": 75.938,
+    "min": 73.125,
+    "max": 76.641,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "unwrapped": {
+     "ms_median": 104.15,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/chars": {
+     "ms_median": 0.2,
+     "draws_median": 54.0,
+     "tris_median": 17356.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 8.0,
+     "tris_median": 812.0
+    },
+    "world/particles": {
+     "ms_median": 0.5,
+     "draws_median": 3.0,
+     "tris_median": 638.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "low",
+    "fx": true
+   }
+  },
+  "ashfall/high_bots_ads_iron": {
+   "total": {
+    "median": 332.1,
+    "p95": 414.875,
+    "min": 277.9,
+    "max": 460.6,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.6,
+    "p95": 0.9,
+    "min": 0.3,
+    "max": 2.8,
+    "n": 90
+   },
+   "render": {
+    "median": 330.7,
+    "p95": 413.355,
+    "min": 276.7,
+    "max": 458.9,
+    "n": 90
+   },
+   "hud": {
+    "median": 0.9,
+    "p95": 1.2,
+    "min": 0.6,
+    "max": 1.6,
+    "n": 90
+   },
+   "draws": {
+    "median": 85.0,
+    "p95": 85.0,
+    "min": 85,
+    "max": 85,
+    "n": 90
+   },
+   "tris": {
+    "median": 76482.0,
+    "p95": 76547.1,
+    "min": 76442,
+    "max": 76554,
+    "n": 90
+   },
+   "uploads": {
+    "median": 4.0,
+    "p95": 4.0,
+    "min": 4,
+    "max": 4,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 192.656,
+    "p95": 200.285,
+    "min": 187.969,
+    "max": 201.094,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.1,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.1,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 330.45,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/chars": {
+     "ms_median": 0.1,
+     "draws_median": 53.0,
+     "tris_median": 15560.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 7.0,
+     "tris_median": 776.0
+    },
+    "world/particles": {
+     "ms_median": 1.3,
+     "draws_median": 4.0,
+     "tris_median": 1644.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "ashfall/high_bots_scope_pip": {
+   "total": {
+    "median": 442.5,
+    "p95": 607.275,
+    "min": 344.7,
+    "max": 705.6,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.5,
+    "p95": 1.0,
+    "min": 0.3,
+    "max": 4.9,
+    "n": 90
+   },
+   "render": {
+    "median": 440.8,
+    "p95": 605.765,
+    "min": 343.2,
+    "max": 703.8,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.0,
+    "p95": 1.355,
+    "min": 0.7,
+    "max": 6.6,
+    "n": 90
+   },
+   "draws": {
+    "median": 181.0,
+    "p95": 181.0,
+    "min": 171,
+    "max": 181,
+    "n": 90
+   },
+   "tris": {
+    "median": 156440.0,
+    "p95": 156528.0,
+    "min": 153284,
+    "max": 156572,
+    "n": 90
+   },
+   "uploads": {
+    "median": 8.0,
+    "p95": 8.0,
+    "min": 8,
+    "max": 8,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 385.43,
+    "p95": 398.484,
+    "min": 371.719,
+    "max": 400.547,
+    "n": 90
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 0.05,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "scope/chars": {
+     "ms_median": 0.2,
+     "draws_median": 55.0,
+     "tris_median": 17950.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 11.0,
+     "tris_median": 1236.0
+    },
+    "scope/particles": {
+     "ms_median": 1.2,
+     "draws_median": 4.0,
+     "tris_median": 1644.0
+    },
+    "scope2d": {
+     "ms_median": 0.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.1,
+     "draws_median": 24.0,
+     "tris_median": 7140.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 5.0,
+     "tris_median": 588.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "skyScope": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 440.65,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/chars": {
+     "ms_median": 0.1,
+     "draws_median": 55.0,
+     "tris_median": 17950.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 11.0,
+     "tris_median": 1236.0
+    },
+    "world/particles": {
+     "ms_median": 1.3,
+     "draws_median": 4.0,
+     "tris_median": 1645.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "ashfall/high_bots_thermal_pip": {
+   "total": {
+    "median": 455.65,
+    "p95": 585.265,
+    "min": 396.1,
+    "max": 619.2,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.5,
+    "p95": 0.9,
+    "min": 0.3,
+    "max": 1.3,
+    "n": 90
+   },
+   "render": {
+    "median": 453.85,
+    "p95": 583.32,
+    "min": 394.4,
+    "max": 617.5,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.1,
+    "p95": 1.5,
+    "min": 0.7,
+    "max": 4,
+    "n": 90
+   },
+   "draws": {
+    "median": 171.0,
+    "p95": 171.0,
+    "min": 163,
+    "max": 171,
+    "n": 90
+   },
+   "tris": {
+    "median": 151536.0,
+    "p95": 151687.5,
+    "min": 149066,
+    "max": 151716,
+    "n": 90
+   },
+   "uploads": {
+    "median": 8.0,
+    "p95": 8.0,
+    "min": 8,
+    "max": 8,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 389.062,
+    "p95": 399.809,
+    "min": 361.406,
+    "max": 401.719,
+    "n": 90
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.1,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "scope/chars": {
+     "ms_median": 0.2,
+     "draws_median": 54.0,
+     "tris_median": 16116.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 9.0,
+     "tris_median": 1036.0
+    },
+    "scope/particles": {
+     "ms_median": 1.2,
+     "draws_median": 4.0,
+     "tris_median": 1660.0
+    },
+    "scope2d": {
+     "ms_median": 0.2,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.1,
+     "draws_median": 24.0,
+     "tris_median": 6586.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 272.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 453.7,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/chars": {
+     "ms_median": 0.2,
+     "draws_median": 54.0,
+     "tris_median": 16116.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 9.0,
+     "tris_median": 1036.0
+    },
+    "world/particles": {
+     "ms_median": 1.4,
+     "draws_median": 4.0,
+     "tris_median": 1660.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "ashfall/high_bots_thermal_full": {
+   "total": {
+    "median": 425.7,
+    "p95": 553.025,
+    "min": 371.9,
+    "max": 661.5,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.5,
+    "p95": 0.855,
+    "min": 0.3,
+    "max": 1.3,
+    "n": 90
+   },
+   "render": {
+    "median": 423.85,
+    "p95": 551.45,
+    "min": 370.9,
+    "max": 658.7,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.0,
+    "p95": 1.355,
+    "min": 0.6,
+    "max": 2.4,
+    "n": 90
+   },
+   "draws": {
+    "median": 92.0,
+    "p95": 92.0,
+    "min": 82,
+    "max": 92,
+    "n": 90
+   },
+   "tris": {
+    "median": 77562.0,
+    "p95": 77642.2,
+    "min": 74180,
+    "max": 77664,
+    "n": 90
+   },
+   "uploads": {
+    "median": 4.0,
+    "p95": 4.0,
+    "min": 4,
+    "max": 4,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 191.367,
+    "p95": 200.859,
+    "min": 184.453,
+    "max": 204.609,
+    "n": 90
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.1,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.1,
+     "draws_median": 16.0,
+     "tris_median": 5132.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 3.0,
+     "tris_median": 360.0
+    },
+    "unwrapped": {
+     "ms_median": 423.75,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/chars": {
+     "ms_median": 0.2,
+     "draws_median": 53.0,
+     "tris_median": 16036.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 8.0,
+     "tris_median": 864.0
+    },
+    "world/particles": {
+     "ms_median": 1.3,
+     "draws_median": 4.0,
+     "tris_median": 1633.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "yard/high_nobots_hip": {
+   "total": {
+    "median": 260.65,
+    "p95": 362.495,
+    "min": 236.8,
+    "max": 400.8,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.1,
+    "p95": 0.2,
+    "min": 0,
+    "max": 0.2,
+    "n": 90
+   },
+   "render": {
+    "median": 259.7,
+    "p95": 361.37,
+    "min": 235.9,
+    "max": 400,
+    "n": 90
+   },
+   "hud": {
+    "median": 0.9,
+    "p95": 1.565,
+    "min": 0.6,
+    "max": 3.5,
+    "n": 90
+   },
+   "draws": {
+    "median": 23.0,
+    "p95": 23.0,
+    "min": 23,
+    "max": 23,
+    "n": 90
+   },
+   "tris": {
+    "median": 132686.0,
+    "p95": 132699.1,
+    "min": 132660,
+    "max": 132706,
+    "n": 90
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 46.172,
+    "p95": 47.707,
+    "min": 43.125,
+    "max": 48.516,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.1,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 259.5,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/particles": {
+     "ms_median": 0.3,
+     "draws_median": 2.0,
+     "tris_median": 394.0
+    }
+   },
+   "setup": {
+    "players": 1,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "yard/high_bots_hip": {
+   "total": {
+    "median": 277.75,
+    "p95": 381.465,
+    "min": 242.4,
+    "max": 425.4,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.2,
+    "p95": 0.5,
+    "min": 0.1,
+    "max": 0.8,
+    "n": 90
+   },
+   "render": {
+    "median": 276.4,
+    "p95": 380.185,
+    "min": 241.4,
+    "max": 423.9,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.0,
+    "p95": 1.4,
+    "min": 0.7,
+    "max": 1.9,
+    "n": 90
+   },
+   "draws": {
+    "median": 135.0,
+    "p95": 135.0,
+    "min": 135,
+    "max": 135,
+    "n": 90
+   },
+   "tris": {
+    "median": 161378.0,
+    "p95": 161390.0,
+    "min": 161352,
+    "max": 161398,
+    "n": 90
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 46.172,
+    "p95": 47.578,
+    "min": 43.125,
+    "max": 48.516,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.6,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.2,
+     "draws_median": 47.0,
+     "tris_median": 14242.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 7.0,
+     "tris_median": 844.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 276.25,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.05,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/chars": {
+     "ms_median": 0.1,
+     "draws_median": 55.0,
+     "tris_median": 15172.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 11.0,
+     "tris_median": 1472.0
+    },
+    "world/particles": {
+     "ms_median": 0.3,
+     "draws_median": 2.0,
+     "tris_median": 394.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "yard/low_bots_hip": {
+   "total": {
+    "median": 132.3,
+    "p95": 184.27,
+    "min": 118,
+    "max": 198.1,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.655,
+    "min": 0.1,
+    "max": 1.2,
+    "n": 90
+   },
+   "render": {
+    "median": 130.95,
+    "p95": 183.115,
+    "min": 116.5,
+    "max": 196.4,
+    "n": 90
+   },
+   "hud": {
+    "median": 0.9,
+    "p95": 1.355,
+    "min": 0.7,
+    "max": 2.2,
+    "n": 90
+   },
+   "draws": {
+    "median": 71.0,
+    "p95": 71.0,
+    "min": 71,
+    "max": 71,
+    "n": 90
+   },
+   "tris": {
+    "median": 147852.0,
+    "p95": 147868.0,
+    "min": 147840,
+    "max": 147872,
+    "n": 90
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 25.312,
+    "p95": 27.188,
+    "min": 23.906,
+    "max": 27.656,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.6,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "unwrapped": {
+     "ms_median": 130.8,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/chars": {
+     "ms_median": 0.2,
+     "draws_median": 54.0,
+     "tris_median": 17540.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 9.0,
+     "tris_median": 856.0
+    },
+    "world/particles": {
+     "ms_median": 0.2,
+     "draws_median": 2.0,
+     "tris_median": 216.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "low",
+    "fx": true
+   }
+  },
+  "yard/high_bots_ads_iron": {
+   "total": {
+    "median": 276.45,
+    "p95": 400.795,
+    "min": 239.5,
+    "max": 515.8,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.2,
+    "p95": 0.5,
+    "min": 0,
+    "max": 0.8,
+    "n": 90
+   },
+   "render": {
+    "median": 275.6,
+    "p95": 389.1,
+    "min": 238.6,
+    "max": 514.3,
+    "n": 90
+   },
+   "hud": {
+    "median": 0.8,
+    "p95": 1.4,
+    "min": 0.6,
+    "max": 26.9,
+    "n": 90
+   },
+   "draws": {
+    "median": 121.0,
+    "p95": 130.0,
+    "min": 121,
+    "max": 130,
+    "n": 90
+   },
+   "tris": {
+    "median": 160826.0,
+    "p95": 164012.0,
+    "min": 160802,
+    "max": 164022,
+    "n": 90
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 45.938,
+    "p95": 47.707,
+    "min": 43.125,
+    "max": 48.516,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.2,
+     "draws_median": 39.0,
+     "tris_median": 13068.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 4.0,
+     "tris_median": 328.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 275.3,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/chars": {
+     "ms_median": 0.1,
+     "draws_median": 55.0,
+     "tris_median": 17114.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 8.0,
+     "tris_median": 656.0
+    },
+    "world/particles": {
+     "ms_median": 0.4,
+     "draws_median": 2.0,
+     "tris_median": 392.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "yard/high_bots_scope_pip": {
+   "total": {
+    "median": 336.5,
+    "p95": 462.875,
+    "min": 293,
+    "max": 479.7,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.5,
+    "min": 0.1,
+    "max": 0.6,
+    "n": 90
+   },
+   "render": {
+    "median": 335.35,
+    "p95": 461.565,
+    "min": 290.8,
+    "max": 478.2,
+    "n": 90
+   },
+   "hud": {
+    "median": 0.9,
+    "p95": 1.2,
+    "min": 0.6,
+    "max": 1.9,
+    "n": 90
+   },
+   "draws": {
+    "median": 196.0,
+    "p95": 196.0,
+    "min": 196,
+    "max": 196,
+    "n": 90
+   },
+   "tris": {
+    "median": 303566.0,
+    "p95": 303592.2,
+    "min": 303514,
+    "max": 303602,
+    "n": 90
+   },
+   "uploads": {
+    "median": 4.0,
+    "p95": 4.0,
+    "min": 4,
+    "max": 4,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 92.344,
+    "p95": 95.414,
+    "min": 86.25,
+    "max": 96.562,
+    "n": 90
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "scope/chars": {
+     "ms_median": 0.1,
+     "draws_median": 54.0,
+     "tris_median": 15998.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 9.0,
+     "tris_median": 980.0
+    },
+    "scope/particles": {
+     "ms_median": 0.3,
+     "draws_median": 2.0,
+     "tris_median": 394.0
+    },
+    "scope2d": {
+     "ms_median": 0.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.2,
+     "draws_median": 47.0,
+     "tris_median": 13082.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 7.0,
+     "tris_median": 1032.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "skyScope": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 335.25,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/chars": {
+     "ms_median": 0.1,
+     "draws_median": 54.0,
+     "tris_median": 15998.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 9.0,
+     "tris_median": 980.0
+    },
+    "world/particles": {
+     "ms_median": 0.4,
+     "draws_median": 2.0,
+     "tris_median": 394.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "yard/high_bots_thermal_pip": {
+   "total": {
+    "median": 375.05,
+    "p95": 487.365,
+    "min": 315.4,
+    "max": 567.9,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.5,
+    "min": 0.1,
+    "max": 0.9,
+    "n": 90
+   },
+   "render": {
+    "median": 373.65,
+    "p95": 486.175,
+    "min": 314,
+    "max": 566.4,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.0,
+    "p95": 1.4,
+    "min": 0.7,
+    "max": 1.8,
+    "n": 90
+   },
+   "draws": {
+    "median": 192.0,
+    "p95": 192.0,
+    "min": 192,
+    "max": 192,
+    "n": 90
+   },
+   "tris": {
+    "median": 301290.0,
+    "p95": 301320.2,
+    "min": 301246,
+    "max": 301330,
+    "n": 90
+   },
+   "uploads": {
+    "median": 4.0,
+    "p95": 4.0,
+    "min": 4,
+    "max": 4,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 91.406,
+    "p95": 94.945,
+    "min": 86.25,
+    "max": 96.094,
+    "n": 90
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "scope/chars": {
+     "ms_median": 0.1,
+     "draws_median": 56.0,
+     "tris_median": 16598.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 13.0,
+     "tris_median": 1452.0
+    },
+    "scope/particles": {
+     "ms_median": 0.3,
+     "draws_median": 2.0,
+     "tris_median": 390.0
+    },
+    "scope2d": {
+     "ms_median": 0.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.2,
+     "draws_median": 32.0,
+     "tris_median": 8920.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 7.0,
+     "tris_median": 784.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 373.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/chars": {
+     "ms_median": 0.1,
+     "draws_median": 56.0,
+     "tris_median": 16598.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 13.0,
+     "tris_median": 1452.0
+    },
+    "world/particles": {
+     "ms_median": 0.4,
+     "draws_median": 2.0,
+     "tris_median": 390.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "yard/high_bots_thermal_full": {
+   "total": {
+    "median": 277.0,
+    "p95": 355.14,
+    "min": 233.4,
+    "max": 500.5,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.5,
+    "min": 0.1,
+    "max": 2.1,
+    "n": 90
+   },
+   "render": {
+    "median": 275.9,
+    "p95": 353.73,
+    "min": 232.2,
+    "max": 499.2,
+    "n": 90
+   },
+   "hud": {
+    "median": 0.9,
+    "p95": 1.2,
+    "min": 0.7,
+    "max": 1.4,
+    "n": 90
+   },
+   "draws": {
+    "median": 133.0,
+    "p95": 133.0,
+    "min": 133,
+    "max": 133,
+    "n": 90
+   },
+   "tris": {
+    "median": 161629.0,
+    "p95": 161642.0,
+    "min": 161604,
+    "max": 161650,
+    "n": 90
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 46.055,
+    "p95": 47.578,
+    "min": 43.125,
+    "max": 48.516,
+    "n": 90
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.1,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.2,
+     "draws_median": 48.0,
+     "tris_median": 14708.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 8.0,
+     "tris_median": 716.0
+    },
+    "unwrapped": {
+     "ms_median": 275.65,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/chars": {
+     "ms_median": 0.1,
+     "draws_median": 56.0,
+     "tris_median": 17214.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 11.0,
+     "tris_median": 1240.0
+    },
+    "world/particles": {
+     "ms_median": 0.4,
+     "draws_median": 2.0,
+     "tris_median": 393.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "neon/high_nobots_hip": {
+   "total": {
+    "median": 298.45,
+    "p95": 368.615,
+    "min": 232.1,
+    "max": 394.5,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.1,
+    "p95": 0.255,
+    "min": 0,
+    "max": 0.5,
+    "n": 90
+   },
+   "render": {
+    "median": 297.4,
+    "p95": 367.335,
+    "min": 231.3,
+    "max": 393.4,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.0,
+    "p95": 1.455,
+    "min": 0.7,
+    "max": 2.4,
+    "n": 90
+   },
+   "draws": {
+    "median": 22.0,
+    "p95": 22.0,
+    "min": 22,
+    "max": 22,
+    "n": 90
+   },
+   "tris": {
+    "median": 24657.0,
+    "p95": 24673.1,
+    "min": 24634,
+    "max": 24680,
+    "n": 90
+   },
+   "uploads": {
+    "median": 1.0,
+    "p95": 1.0,
+    "min": 1,
+    "max": 1,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 30.82,
+    "p95": 32.707,
+    "min": 28.125,
+    "max": 33.516,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.6,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.1,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 297.35,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/particles": {
+     "ms_median": 0.3,
+     "draws_median": 1.0,
+     "tris_median": 263.0
+    }
+   },
+   "setup": {
+    "players": 1,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "neon/high_bots_hip": {
+   "total": {
+    "median": 267.15,
+    "p95": 350.5,
+    "min": 230.7,
+    "max": 390,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.4,
+    "p95": 0.8,
+    "min": 0.2,
+    "max": 1,
+    "n": 90
+   },
+   "render": {
+    "median": 265.7,
+    "p95": 348.895,
+    "min": 229.5,
+    "max": 388.5,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.0,
+    "p95": 1.4,
+    "min": 0.7,
+    "max": 2.1,
+    "n": 90
+   },
+   "draws": {
+    "median": 124.0,
+    "p95": 133.0,
+    "min": 124,
+    "max": 133,
+    "n": 90
+   },
+   "tris": {
+    "median": 53030.0,
+    "p95": 56011.1,
+    "min": 53008,
+    "max": 56020,
+    "n": 90
+   },
+   "uploads": {
+    "median": 1.0,
+    "p95": 1.0,
+    "min": 1,
+    "max": 1,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 30.703,
+    "p95": 32.578,
+    "min": 28.125,
+    "max": 33.281,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.6,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.2,
+     "draws_median": 39.0,
+     "tris_median": 12064.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 820.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 265.6,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/chars": {
+     "ms_median": 0.1,
+     "draws_median": 54.0,
+     "tris_median": 16962.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 11.0,
+     "tris_median": 1552.0
+    },
+    "world/particles": {
+     "ms_median": 0.3,
+     "draws_median": 1.0,
+     "tris_median": 262.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "neon/low_bots_hip": {
+   "total": {
+    "median": 80.85,
+    "p95": 114.22,
+    "min": 62.4,
+    "max": 123.6,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.8,
+    "min": 0.1,
+    "max": 2.1,
+    "n": 90
+   },
+   "render": {
+    "median": 79.25,
+    "p95": 112.72,
+    "min": 61.1,
+    "max": 122.2,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.0,
+    "p95": 1.51,
+    "min": 0.7,
+    "max": 2.5,
+    "n": 90
+   },
+   "draws": {
+    "median": 68.0,
+    "p95": 68.0,
+    "min": 68,
+    "max": 68,
+    "n": 90
+   },
+   "tris": {
+    "median": 38254.0,
+    "p95": 38261.1,
+    "min": 38250,
+    "max": 38268,
+    "n": 90
+   },
+   "uploads": {
+    "median": 1.0,
+    "p95": 1.0,
+    "min": 1,
+    "max": 1,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 10.312,
+    "p95": 11.145,
+    "min": 9.844,
+    "max": 11.953,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.6,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "unwrapped": {
+     "ms_median": 79.15,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/chars": {
+     "ms_median": 0.2,
+     "draws_median": 53.0,
+     "tris_median": 15804.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 8.0,
+     "tris_median": 1020.0
+    },
+    "world/particles": {
+     "ms_median": 0.15,
+     "draws_median": 1.0,
+     "tris_median": 88.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "low",
+    "fx": true
+   }
+  },
+  "neon/high_bots_ads_iron": {
+   "total": {
+    "median": 297.1,
+    "p95": 372.605,
+    "min": 234.5,
+    "max": 506.5,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.4,
+    "p95": 1.1,
+    "min": 0.1,
+    "max": 4.5,
+    "n": 90
+   },
+   "render": {
+    "median": 295.95,
+    "p95": 371.295,
+    "min": 232.8,
+    "max": 505.2,
+    "n": 90
+   },
+   "hud": {
+    "median": 0.85,
+    "p95": 1.3,
+    "min": 0.6,
+    "max": 3.9,
+    "n": 90
+   },
+   "draws": {
+    "median": 121.0,
+    "p95": 129.0,
+    "min": 121,
+    "max": 129,
+    "n": 90
+   },
+   "tris": {
+    "median": 53806.0,
+    "p95": 55814.0,
+    "min": 53778,
+    "max": 55820,
+    "n": 90
+   },
+   "uploads": {
+    "median": 1.0,
+    "p95": 1.0,
+    "min": 1,
+    "max": 1,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 31.289,
+    "p95": 32.812,
+    "min": 28.125,
+    "max": 33.516,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.2,
+     "draws_median": 40.0,
+     "tris_median": 13292.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 3.0,
+     "tris_median": 324.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 295.7,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/chars": {
+     "ms_median": 0.2,
+     "draws_median": 55.0,
+     "tris_median": 17494.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 9.0,
+     "tris_median": 1072.0
+    },
+    "world/particles": {
+     "ms_median": 0.3,
+     "draws_median": 1.0,
+     "tris_median": 267.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "neon/high_bots_scope_pip": {
+   "total": {
+    "median": 329.25,
+    "p95": 419.68,
+    "min": 278.8,
+    "max": 493.8,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.6,
+    "min": 0.1,
+    "max": 0.8,
+    "n": 90
+   },
+   "render": {
+    "median": 328.0,
+    "p95": 418.31,
+    "min": 277.4,
+    "max": 492.1,
+    "n": 90
+   },
+   "hud": {
+    "median": 0.9,
+    "p95": 1.355,
+    "min": 0.6,
+    "max": 6.2,
+    "n": 90
+   },
+   "draws": {
+    "median": 169.0,
+    "p95": 178.0,
+    "min": 169,
+    "max": 178,
+    "n": 90
+   },
+   "tris": {
+    "median": 81182.0,
+    "p95": 83542.0,
+    "min": 81116,
+    "max": 83554,
+    "n": 90
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 61.875,
+    "p95": 65.156,
+    "min": 56.25,
+    "max": 66.562,
+    "n": 90
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "scope/chars": {
+     "ms_median": 0.1,
+     "draws_median": 54.0,
+     "tris_median": 15674.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 7.0,
+     "tris_median": 692.0
+    },
+    "scope/particles": {
+     "ms_median": 0.2,
+     "draws_median": 1.0,
+     "tris_median": 264.0
+    },
+    "scope2d": {
+     "ms_median": 0.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.2,
+     "draws_median": 30.0,
+     "tris_median": 8596.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 3.0,
+     "tris_median": 396.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "skyScope": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 327.8,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/chars": {
+     "ms_median": 0.1,
+     "draws_median": 54.0,
+     "tris_median": 15674.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 7.0,
+     "tris_median": 692.0
+    },
+    "world/particles": {
+     "ms_median": 0.3,
+     "draws_median": 1.0,
+     "tris_median": 264.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "neon/high_bots_thermal_pip": {
+   "total": {
+    "median": 343.05,
+    "p95": 469.19,
+    "min": 289.7,
+    "max": 495.7,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.6,
+    "min": 0.1,
+    "max": 7,
+    "n": 90
+   },
+   "render": {
+    "median": 341.9,
+    "p95": 467.67,
+    "min": 288.5,
+    "max": 494.5,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.0,
+    "p95": 1.4,
+    "min": 0.7,
+    "max": 1.7,
+    "n": 90
+   },
+   "draws": {
+    "median": 187.0,
+    "p95": 198.0,
+    "min": 187,
+    "max": 198,
+    "n": 90
+   },
+   "tris": {
+    "median": 84730.0,
+    "p95": 87600.0,
+    "min": 84682,
+    "max": 87620,
+    "n": 90
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 61.875,
+    "p95": 64.816,
+    "min": 56.25,
+    "max": 66.328,
+    "n": 90
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "scope/chars": {
+     "ms_median": 0.1,
+     "draws_median": 55.0,
+     "tris_median": 16000.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 10.0,
+     "tris_median": 1076.0
+    },
+    "scope/particles": {
+     "ms_median": 0.2,
+     "draws_median": 1.0,
+     "tris_median": 264.0
+    },
+    "scope2d": {
+     "ms_median": 0.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.2,
+     "draws_median": 39.0,
+     "tris_median": 10620.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 5.0,
+     "tris_median": 496.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 341.75,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/chars": {
+     "ms_median": 0.1,
+     "draws_median": 55.0,
+     "tris_median": 16000.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 10.0,
+     "tris_median": 1076.0
+    },
+    "world/particles": {
+     "ms_median": 0.3,
+     "draws_median": 1.0,
+     "tris_median": 264.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "neon/high_bots_thermal_full": {
+   "total": {
+    "median": 242.55,
+    "p95": 317.025,
+    "min": 202.7,
+    "max": 438.1,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.5,
+    "min": 0.1,
+    "max": 4.8,
+    "n": 90
+   },
+   "render": {
+    "median": 241.45,
+    "p95": 313.34,
+    "min": 201.5,
+    "max": 436.4,
+    "n": 90
+   },
+   "hud": {
+    "median": 0.9,
+    "p95": 1.3,
+    "min": 0.6,
+    "max": 2.7,
+    "n": 90
+   },
+   "draws": {
+    "median": 113.0,
+    "p95": 113.0,
+    "min": 113,
+    "max": 113,
+    "n": 90
+   },
+   "tris": {
+    "median": 48625.0,
+    "p95": 48641.1,
+    "min": 48602,
+    "max": 48648,
+    "n": 90
+   },
+   "uploads": {
+    "median": 1.0,
+    "p95": 1.0,
+    "min": 1,
+    "max": 1,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 30.82,
+    "p95": 32.707,
+    "min": 28.125,
+    "max": 33.516,
+    "n": 90
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.2,
+     "draws_median": 38.0,
+     "tris_median": 11434.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 612.0
+    },
+    "unwrapped": {
+     "ms_median": 241.35,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/chars": {
+     "ms_median": 0.1,
+     "draws_median": 53.0,
+     "tris_median": 16204.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 7.0,
+     "tris_median": 652.0
+    },
+    "world/particles": {
+     "ms_median": 0.3,
+     "draws_median": 1.0,
+     "tris_median": 263.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "aegean/high_nobots_hip": {
+   "total": {
+    "median": 344.85,
+    "p95": 461.065,
+    "min": 275.5,
+    "max": 509.1,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.2,
+    "p95": 0.3,
+    "min": 0,
+    "max": 1,
+    "n": 90
+   },
+   "render": {
+    "median": 343.4,
+    "p95": 459.71,
+    "min": 274.4,
+    "max": 507.9,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.0,
+    "p95": 1.455,
+    "min": 0.8,
+    "max": 1.9,
+    "n": 90
+   },
+   "draws": {
+    "median": 21.0,
+    "p95": 21.0,
+    "min": 21,
+    "max": 21,
+    "n": 90
+   },
+   "tris": {
+    "median": 199768.0,
+    "p95": 199768.0,
+    "min": 199768,
+    "max": 199768,
+    "n": 90
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.65,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.1,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 343.3,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/particles": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 1,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "aegean/high_bots_hip": {
+   "total": {
+    "median": 324.75,
+    "p95": 445.285,
+    "min": 282.1,
+    "max": 466.3,
+    "n": 90
+   },
+   "sim": {
+    "median": 1.1,
+    "p95": 1.855,
+    "min": 0.5,
+    "max": 2.2,
+    "n": 90
+   },
+   "render": {
+    "median": 322.8,
+    "p95": 442.475,
+    "min": 280.4,
+    "max": 463,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.1,
+    "p95": 1.955,
+    "min": 0.7,
+    "max": 3.2,
+    "n": 90
+   },
+   "draws": {
+    "median": 81.0,
+    "p95": 81.0,
+    "min": 81,
+    "max": 81,
+    "n": 90
+   },
+   "tris": {
+    "median": 216858.0,
+    "p95": 216858.0,
+    "min": 216858,
+    "max": 216858,
+    "n": 90
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.7,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.1,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 322.6,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/chars": {
+     "ms_median": 0.2,
+     "draws_median": 55.0,
+     "tris_median": 16570.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 5.0,
+     "tris_median": 520.0
+    },
+    "world/particles": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "aegean/low_bots_hip": {
+   "total": {
+    "median": 131.35,
+    "p95": 175.86,
+    "min": 117.1,
+    "max": 230.1,
+    "n": 90
+   },
+   "sim": {
+    "median": 1.1,
+    "p95": 1.855,
+    "min": 0.5,
+    "max": 2.4,
+    "n": 90
+   },
+   "render": {
+    "median": 128.85,
+    "p95": 172.72,
+    "min": 115.6,
+    "max": 227.6,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.1,
+    "p95": 1.82,
+    "min": 0.7,
+    "max": 3.5,
+    "n": 90
+   },
+   "draws": {
+    "median": 71.0,
+    "p95": 71.0,
+    "min": 71,
+    "max": 71,
+    "n": 90
+   },
+   "tris": {
+    "median": 213472.0,
+    "p95": 213472.0,
+    "min": 213472,
+    "max": 213472,
+    "n": 90
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.7,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "unwrapped": {
+     "ms_median": 128.65,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/chars": {
+     "ms_median": 0.2,
+     "draws_median": 54.0,
+     "tris_median": 15636.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.1,
+     "draws_median": 11.0,
+     "tris_median": 1120.0
+    },
+    "world/particles": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "low",
+    "fx": true
+   }
+  },
+  "aegean/high_bots_ads_iron": {
+   "total": {
+    "median": 361.25,
+    "p95": 450.6,
+    "min": 303,
+    "max": 503.3,
+    "n": 90
+   },
+   "sim": {
+    "median": 1.0,
+    "p95": 2.01,
+    "min": 0.5,
+    "max": 3.6,
+    "n": 90
+   },
+   "render": {
+    "median": 359.25,
+    "p95": 448.39,
+    "min": 300.8,
+    "max": 501.7,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.0,
+    "p95": 1.3,
+    "min": 0.7,
+    "max": 3.8,
+    "n": 90
+   },
+   "draws": {
+    "median": 84.0,
+    "p95": 84.0,
+    "min": 84,
+    "max": 84,
+    "n": 90
+   },
+   "tris": {
+    "median": 215308.0,
+    "p95": 215308.0,
+    "min": 215308,
+    "max": 215308,
+    "n": 90
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.6,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.1,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 359.15,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/chars": {
+     "ms_median": 0.2,
+     "draws_median": 53.0,
+     "tris_median": 14216.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.1,
+     "draws_median": 10.0,
+     "tris_median": 1324.0
+    },
+    "world/particles": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "aegean/high_bots_scope_pip": {
+   "total": {
+    "median": 439.65,
+    "p95": 567.71,
+    "min": 377.9,
+    "max": 713.2,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.8,
+    "p95": 1.7,
+    "min": 0.5,
+    "max": 5.9,
+    "n": 90
+   },
+   "render": {
+    "median": 437.3,
+    "p95": 565.055,
+    "min": 376.4,
+    "max": 710.5,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.05,
+    "p95": 1.6,
+    "min": 0.7,
+    "max": 4.3,
+    "n": 90
+   },
+   "draws": {
+    "median": 155.0,
+    "p95": 155.0,
+    "min": 155,
+    "max": 155,
+    "n": 90
+   },
+   "tris": {
+    "median": 427694.0,
+    "p95": 427694.0,
+    "min": 427694,
+    "max": 427694,
+    "n": 90
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.6,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "scope/chars": {
+     "ms_median": 0.1,
+     "draws_median": 54.0,
+     "tris_median": 16646.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 13.0,
+     "tris_median": 1248.0
+    },
+    "scope/particles": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "scope2d": {
+     "ms_median": 0.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.1,
+     "draws_median": 8.0,
+     "tris_median": 1970.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 276.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "skyScope": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 437.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/chars": {
+     "ms_median": 0.2,
+     "draws_median": 54.0,
+     "tris_median": 16646.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 13.0,
+     "tris_median": 1248.0
+    },
+    "world/particles": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "aegean/high_bots_thermal_pip": {
+   "total": {
+    "median": 476.75,
+    "p95": 583.215,
+    "min": 420.7,
+    "max": 678.2,
+    "n": 90
+   },
+   "sim": {
+    "median": 0.9,
+    "p95": 1.855,
+    "min": 0.5,
+    "max": 2.5,
+    "n": 90
+   },
+   "render": {
+    "median": 474.35,
+    "p95": 580.85,
+    "min": 419.1,
+    "max": 676.2,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.1,
+    "p95": 1.555,
+    "min": 0.9,
+    "max": 5.5,
+    "n": 90
+   },
+   "draws": {
+    "median": 150.0,
+    "p95": 150.0,
+    "min": 150,
+    "max": 150,
+    "n": 90
+   },
+   "tris": {
+    "median": 427872.0,
+    "p95": 427872.0,
+    "min": 427872,
+    "max": 427872,
+    "n": 90
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.6,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "scope/chars": {
+     "ms_median": 0.1,
+     "draws_median": 53.0,
+     "tris_median": 16226.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 12.0,
+     "tris_median": 1812.0
+    },
+    "scope/particles": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "scope2d": {
+     "ms_median": 0.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.1,
+     "draws_median": 8.0,
+     "tris_median": 1970.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 168.0
+    },
+    "sky": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 474.15,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 0.0,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/chars": {
+     "ms_median": 0.1,
+     "draws_median": 53.0,
+     "tris_median": 16226.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 12.0,
+     "tris_median": 1812.0
+    },
+    "world/particles": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "aegean/high_bots_thermal_full": {
+   "total": {
+    "median": 412.95,
+    "p95": 536.615,
+    "min": 354.5,
+    "max": 564.8,
+    "n": 90
+   },
+   "sim": {
+    "median": 1.0,
+    "p95": 1.9,
+    "min": 0.5,
+    "max": 5.5,
+    "n": 90
+   },
+   "render": {
+    "median": 410.25,
+    "p95": 533.765,
+    "min": 351.9,
+    "max": 561.6,
+    "n": 90
+   },
+   "hud": {
+    "median": 1.1,
+    "p95": 2.355,
+    "min": 0.8,
+    "max": 5.8,
+    "n": 90
+   },
+   "draws": {
+    "median": 79.0,
+    "p95": 79.0,
+    "min": 79,
+    "max": 79,
+    "n": 90
+   },
+   "tris": {
+    "median": 215476.0,
+    "p95": 215476.0,
+    "min": 215476,
+    "max": 215476,
+    "n": 90
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 90
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.7,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 0.1,
+     "draws_median": 8.0,
+     "tris_median": 1970.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 1.0,
+     "tris_median": 168.0
+    },
+    "unwrapped": {
+     "ms_median": 410.05,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 0.1,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/chars": {
+     "ms_median": 0.2,
+     "draws_median": 54.0,
+     "tris_median": 17356.0
+    },
+    "world/chars/atts": {
+     "ms_median": 0.0,
+     "draws_median": 8.0,
+     "tris_median": 1148.0
+    },
+    "world/particles": {
+     "ms_median": 0.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  }
+ },
+ "phases": {
+  "ashfall/high_nobots_hip": {
+   "total": {
+    "median": 281.9,
+    "p95": 326.89,
+    "min": 261.9,
+    "max": 346.6,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.2,
+    "p95": 0.3,
+    "min": 0.1,
+    "max": 0.6,
+    "n": 30
+   },
+   "render": {
+    "median": 278.0,
+    "p95": 322.67,
+    "min": 259.4,
+    "max": 343.9,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.4,
+    "p95": 4.38,
+    "min": 1.9,
+    "max": 10.4,
+    "n": 30
+   },
+   "draws": {
+    "median": 25.0,
+    "p95": 25.0,
+    "min": 25,
+    "max": 25,
+    "n": 30
+   },
+   "tris": {
+    "median": 60182.0,
+    "p95": 60214.4,
+    "min": 60150,
+    "max": 60222,
+    "n": 30
+   },
+   "uploads": {
+    "median": 4.0,
+    "p95": 4.0,
+    "min": 4,
+    "max": 4,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 196.875,
+    "p95": 200.672,
+    "min": 193.125,
+    "max": 201.562,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 1.15,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 63.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.2,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 1.9,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 1.7,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 9.55,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 20.1,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 178.8,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/particles": {
+     "ms_median": 3.6,
+     "draws_median": 4.0,
+     "tris_median": 1680.0
+    }
+   },
+   "setup": {
+    "players": 1,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "ashfall/high_bots_hip": {
+   "total": {
+    "median": 299.45,
+    "p95": 360.855,
+    "min": 278.3,
+    "max": 385.3,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.5,
+    "p95": 0.855,
+    "min": 0.3,
+    "max": 1.6,
+    "n": 30
+   },
+   "render": {
+    "median": 296.05,
+    "p95": 357.85,
+    "min": 275.9,
+    "max": 382.6,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.4,
+    "p95": 2.955,
+    "min": 1.8,
+    "max": 8.1,
+    "n": 30
+   },
+   "draws": {
+    "median": 88.0,
+    "p95": 88.0,
+    "min": 88,
+    "max": 88,
+    "n": 30
+   },
+   "tris": {
+    "median": 78421.0,
+    "p95": 78457.5,
+    "min": 78384,
+    "max": 78464,
+    "n": 30
+   },
+   "uploads": {
+    "median": 4.0,
+    "p95": 4.0,
+    "min": 4,
+    "max": 4,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 188.086,
+    "p95": 192.363,
+    "min": 183.75,
+    "max": 193.125,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 1.05,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 63.15,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 1.95,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 1.8,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.35,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 9.85,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 31.0,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 181.9,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/chars": {
+     "ms_median": 7.7,
+     "draws_median": 54.0,
+     "tris_median": 17418.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.2,
+     "draws_median": 9.0,
+     "tris_median": 896.0
+    },
+    "world/particles": {
+     "ms_median": 2.7,
+     "draws_median": 4.0,
+     "tris_median": 1605.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "ashfall/low_bots_hip": {
+   "total": {
+    "median": 130.4,
+    "p95": 160.485,
+    "min": 121.1,
+    "max": 179.4,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.5,
+    "p95": 0.655,
+    "min": 0.3,
+    "max": 0.8,
+    "n": 30
+   },
+   "render": {
+    "median": 127.3,
+    "p95": 157.22,
+    "min": 117.6,
+    "max": 176.5,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.25,
+    "p95": 4.06,
+    "min": 1.6,
+    "max": 5.5,
+    "n": 30
+   },
+   "draws": {
+    "median": 76.0,
+    "p95": 76.0,
+    "min": 76,
+    "max": 76,
+    "n": 30
+   },
+   "tris": {
+    "median": 74897.0,
+    "p95": 74903.1,
+    "min": 74878,
+    "max": 74912,
+    "n": 30
+   },
+   "uploads": {
+    "median": 3.0,
+    "p95": 3.0,
+    "min": 3,
+    "max": 3,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 77.695,
+    "p95": 78.41,
+    "min": 75.469,
+    "max": 79.453,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 1.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.35,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "scope2d": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "unwrapped": {
+     "ms_median": 41.95,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 83.55,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/chars": {
+     "ms_median": 14.9,
+     "draws_median": 55.0,
+     "tris_median": 16992.0
+    },
+    "world/chars/atts": {
+     "ms_median": 10.05,
+     "draws_median": 12.0,
+     "tris_median": 1792.0
+    },
+    "world/particles": {
+     "ms_median": 2.5,
+     "draws_median": 3.0,
+     "tris_median": 663.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "low",
+    "fx": true
+   }
+  },
+  "ashfall/high_bots_ads_iron": {
+   "total": {
+    "median": 338.65,
+    "p95": 419.85,
+    "min": 315.4,
+    "max": 475.7,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.5,
+    "p95": 0.7,
+    "min": 0.4,
+    "max": 1,
+    "n": 30
+   },
+   "render": {
+    "median": 335.85,
+    "p95": 416.805,
+    "min": 313,
+    "max": 471.7,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.3,
+    "p95": 3.565,
+    "min": 1.7,
+    "max": 7,
+    "n": 30
+   },
+   "draws": {
+    "median": 88.0,
+    "p95": 88.0,
+    "min": 88,
+    "max": 88,
+    "n": 30
+   },
+   "tris": {
+    "median": 78840.0,
+    "p95": 78864.0,
+    "min": 78808,
+    "max": 78870,
+    "n": 30
+   },
+   "uploads": {
+    "median": 4.0,
+    "p95": 4.0,
+    "min": 4,
+    "max": 4,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 194.062,
+    "p95": 196.875,
+    "min": 190.312,
+    "max": 197.578,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 1.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 65.55,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 2.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 1.8,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 9.8,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 32.25,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 223.0,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/chars": {
+     "ms_median": 8.25,
+     "draws_median": 54.0,
+     "tris_median": 17510.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.35,
+     "draws_median": 9.0,
+     "tris_median": 1172.0
+    },
+    "world/particles": {
+     "ms_median": 2.9,
+     "draws_median": 4.0,
+     "tris_median": 1656.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "ashfall/high_bots_scope_pip": {
+   "total": {
+    "median": 422.6,
+    "p95": 496.885,
+    "min": 386.1,
+    "max": 551.1,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.5,
+    "p95": 0.7,
+    "min": 0.3,
+    "max": 0.8,
+    "n": 30
+   },
+   "render": {
+    "median": 419.95,
+    "p95": 493.93,
+    "min": 383.8,
+    "max": 548.1,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.3,
+    "p95": 2.955,
+    "min": 1.7,
+    "max": 5.4,
+    "n": 30
+   },
+   "draws": {
+    "median": 161.0,
+    "p95": 161.0,
+    "min": 161,
+    "max": 161,
+    "n": 30
+   },
+   "tris": {
+    "median": 149543.0,
+    "p95": 149631.9,
+    "min": 149482,
+    "max": 149658,
+    "n": 30
+   },
+   "uploads": {
+    "median": 8.0,
+    "p95": 8.0,
+    "min": 8,
+    "max": 8,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 386.367,
+    "p95": 396.785,
+    "min": 379.219,
+    "max": 399.844,
+    "n": 30
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.9,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 62.25,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 86.15,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "scope/chars": {
+     "ms_median": 7.4,
+     "draws_median": 55.0,
+     "tris_median": 17244.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 3.1,
+     "draws_median": 11.0,
+     "tris_median": 1192.0
+    },
+    "scope/particles": {
+     "ms_median": 2.1,
+     "draws_median": 4.0,
+     "tris_median": 1646.0
+    },
+    "scope2d": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 1.9,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 1.6,
+     "draws_median": 8.0,
+     "tris_median": 1970.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.6,
+     "draws_median": 1.0,
+     "tris_median": 276.0
+    },
+    "sky": {
+     "ms_median": 9.85,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "skyScope": {
+     "ms_median": 3.2,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 39.6,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 210.4,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/chars": {
+     "ms_median": 8.05,
+     "draws_median": 55.0,
+     "tris_median": 17244.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.6,
+     "draws_median": 11.0,
+     "tris_median": 1192.0
+    },
+    "world/particles": {
+     "ms_median": 2.8,
+     "draws_median": 4.0,
+     "tris_median": 1651.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "ashfall/high_bots_thermal_pip": {
+   "total": {
+    "median": 450.75,
+    "p95": 509.17,
+    "min": 418.2,
+    "max": 568.1,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.5,
+    "p95": 0.8,
+    "min": 0.4,
+    "max": 1.5,
+    "n": 30
+   },
+   "render": {
+    "median": 447.2,
+    "p95": 506.095,
+    "min": 415.3,
+    "max": 564.5,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.6,
+    "p95": 3.565,
+    "min": 2.2,
+    "max": 3.8,
+    "n": 30
+   },
+   "draws": {
+    "median": 169.0,
+    "p95": 169.0,
+    "min": 169,
+    "max": 169,
+    "n": 30
+   },
+   "tris": {
+    "median": 150190.0,
+    "p95": 150233.5,
+    "min": 150116,
+    "max": 150242,
+    "n": 30
+   },
+   "uploads": {
+    "median": 8.0,
+    "p95": 8.0,
+    "min": 8,
+    "max": 8,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 388.125,
+    "p95": 393.223,
+    "min": 379.453,
+    "max": 394.219,
+    "n": 30
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 1.05,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 62.8,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 124.1,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "scope/chars": {
+     "ms_median": 7.35,
+     "draws_median": 54.0,
+     "tris_median": 15824.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 3.2,
+     "draws_median": 12.0,
+     "tris_median": 1860.0
+    },
+    "scope/particles": {
+     "ms_median": 2.2,
+     "draws_median": 4.0,
+     "tris_median": 1654.0
+    },
+    "scope2d": {
+     "ms_median": 0.45,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 2.2,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 2.7,
+     "draws_median": 16.0,
+     "tris_median": 4100.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 1.2,
+     "draws_median": 2.0,
+     "tris_median": 284.0
+    },
+    "sky": {
+     "ms_median": 9.5,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 40.85,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 202.35,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/chars": {
+     "ms_median": 7.3,
+     "draws_median": 54.0,
+     "tris_median": 15824.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.2,
+     "draws_median": 12.0,
+     "tris_median": 1860.0
+    },
+    "world/particles": {
+     "ms_median": 2.6,
+     "draws_median": 4.0,
+     "tris_median": 1657.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "ashfall/high_bots_thermal_full": {
+   "total": {
+    "median": 408.2,
+    "p95": 454.11,
+    "min": 387.9,
+    "max": 484.1,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.5,
+    "p95": 0.955,
+    "min": 0.3,
+    "max": 1.6,
+    "n": 30
+   },
+   "render": {
+    "median": 405.25,
+    "p95": 451.3,
+    "min": 384.9,
+    "max": 481.3,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.3,
+    "p95": 3.675,
+    "min": 2,
+    "max": 6.4,
+    "n": 30
+   },
+   "draws": {
+    "median": 82.0,
+    "p95": 82.0,
+    "min": 82,
+    "max": 82,
+    "n": 30
+   },
+   "tris": {
+    "median": 73720.0,
+    "p95": 73739.1,
+    "min": 73688,
+    "max": 73740,
+    "n": 30
+   },
+   "uploads": {
+    "median": 4.0,
+    "p95": 4.0,
+    "min": 4,
+    "max": 4,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 191.484,
+    "p95": 193.723,
+    "min": 187.734,
+    "max": 193.828,
+    "n": 30
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.95,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 62.05,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.45,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 1.85,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 1.55,
+     "draws_median": 8.0,
+     "tris_median": 1970.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.6,
+     "draws_median": 1.0,
+     "tris_median": 168.0
+    },
+    "unwrapped": {
+     "ms_median": 23.25,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 314.8,
+     "draws_median": 2.0,
+     "tris_median": 53556.0
+    },
+    "world/chars": {
+     "ms_median": 7.1,
+     "draws_median": 53.0,
+     "tris_median": 15516.0
+    },
+    "world/chars/atts": {
+     "ms_median": 2.95,
+     "draws_median": 8.0,
+     "tris_median": 864.0
+    },
+    "world/particles": {
+     "ms_median": 2.4,
+     "draws_median": 4.0,
+     "tris_median": 1634.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "yard/high_nobots_hip": {
+   "total": {
+    "median": 262.4,
+    "p95": 315.25,
+    "min": 245.5,
+    "max": 346.1,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.1,
+    "p95": 0.2,
+    "min": 0,
+    "max": 0.3,
+    "n": 30
+   },
+   "render": {
+    "median": 259.8,
+    "p95": 312.535,
+    "min": 243.1,
+    "max": 344.2,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.2,
+    "p95": 3.055,
+    "min": 1.7,
+    "max": 3.2,
+    "n": 30
+   },
+   "draws": {
+    "median": 23.0,
+    "p95": 23.0,
+    "min": 23,
+    "max": 23,
+    "n": 30
+   },
+   "tris": {
+    "median": 132692.0,
+    "p95": 132702.2,
+    "min": 132682,
+    "max": 132706,
+    "n": 30
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 46.875,
+    "p95": 48.07,
+    "min": 45.703,
+    "max": 48.516,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.9,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 62.1,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 1.9,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 1.65,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 9.6,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 19.0,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 164.55,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/particles": {
+     "ms_median": 3.15,
+     "draws_median": 2.0,
+     "tris_median": 400.0
+    }
+   },
+   "setup": {
+    "players": 1,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "yard/high_bots_hip": {
+   "total": {
+    "median": 296.35,
+    "p95": 352.35,
+    "min": 272.6,
+    "max": 368.7,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.455,
+    "min": 0.1,
+    "max": 0.6,
+    "n": 30
+   },
+   "render": {
+    "median": 293.85,
+    "p95": 350.13,
+    "min": 269.8,
+    "max": 366.2,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.3,
+    "p95": 3.185,
+    "min": 1.7,
+    "max": 3.5,
+    "n": 30
+   },
+   "draws": {
+    "median": 136.0,
+    "p95": 136.0,
+    "min": 136,
+    "max": 136,
+    "n": 30
+   },
+   "tris": {
+    "median": 163157.0,
+    "p95": 163167.1,
+    "min": 163142,
+    "max": 163172,
+    "n": 30
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 44.883,
+    "p95": 46.066,
+    "min": 43.125,
+    "max": 46.641,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 1.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 63.05,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 3.05,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 8.25,
+     "draws_median": 48.0,
+     "tris_median": 15598.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 2.9,
+     "draws_median": 8.0,
+     "tris_median": 652.0
+    },
+    "sky": {
+     "ms_median": 9.45,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 40.2,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 173.15,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/chars": {
+     "ms_median": 7.7,
+     "draws_median": 55.0,
+     "tris_median": 16426.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.4,
+     "draws_median": 10.0,
+     "tris_median": 844.0
+    },
+    "world/particles": {
+     "ms_median": 2.8,
+     "draws_median": 2.0,
+     "tris_median": 383.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "yard/low_bots_hip": {
+   "total": {
+    "median": 158.75,
+    "p95": 218.895,
+    "min": 149.7,
+    "max": 220.9,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.555,
+    "min": 0.1,
+    "max": 0.6,
+    "n": 30
+   },
+   "render": {
+    "median": 155.8,
+    "p95": 216.285,
+    "min": 147.4,
+    "max": 218.1,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.15,
+    "p95": 2.955,
+    "min": 1.6,
+    "max": 3.8,
+    "n": 30
+   },
+   "draws": {
+    "median": 69.0,
+    "p95": 69.0,
+    "min": 69,
+    "max": 69,
+    "n": 30
+   },
+   "tris": {
+    "median": 146818.0,
+    "p95": 146823.1,
+    "min": 146814,
+    "max": 146826,
+    "n": 30
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 25.312,
+    "p95": 25.91,
+    "min": 24.844,
+    "max": 26.25,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 1.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "scope2d": {
+     "ms_median": 0.2,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "unwrapped": {
+     "ms_median": 45.15,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 108.35,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/chars": {
+     "ms_median": 16.25,
+     "draws_median": 54.0,
+     "tris_median": 16798.0
+    },
+    "world/chars/atts": {
+     "ms_median": 9.1,
+     "draws_median": 7.0,
+     "tris_median": 564.0
+    },
+    "world/particles": {
+     "ms_median": 5.8,
+     "draws_median": 2.0,
+     "tris_median": 216.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "low",
+    "fx": true
+   }
+  },
+  "yard/high_bots_ads_iron": {
+   "total": {
+    "median": 295.8,
+    "p95": 350.525,
+    "min": 271.6,
+    "max": 370.8,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.2,
+    "p95": 0.755,
+    "min": 0.1,
+    "max": 2.9,
+    "n": 30
+   },
+   "render": {
+    "median": 293.25,
+    "p95": 347.785,
+    "min": 269.3,
+    "max": 367.5,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.2,
+    "p95": 3.22,
+    "min": 1.6,
+    "max": 4,
+    "n": 30
+   },
+   "draws": {
+    "median": 132.0,
+    "p95": 132.0,
+    "min": 132,
+    "max": 132,
+    "n": 30
+   },
+   "tris": {
+    "median": 160299.0,
+    "p95": 160308.0,
+    "min": 160282,
+    "max": 160312,
+    "n": 30
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 45.586,
+    "p95": 46.641,
+    "min": 43.594,
+    "max": 47.109,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.9,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 62.25,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.2,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 3.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 7.75,
+     "draws_median": 47.0,
+     "tris_median": 14062.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 2.7,
+     "draws_median": 6.0,
+     "tris_median": 532.0
+    },
+    "sky": {
+     "ms_median": 9.6,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 37.0,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 177.25,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/chars": {
+     "ms_median": 7.35,
+     "draws_median": 54.0,
+     "tris_median": 15162.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.1,
+     "draws_median": 10.0,
+     "tris_median": 900.0
+    },
+    "world/particles": {
+     "ms_median": 2.2,
+     "draws_median": 2.0,
+     "tris_median": 389.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "yard/high_bots_scope_pip": {
+   "total": {
+    "median": 370.15,
+    "p95": 467.505,
+    "min": 340.7,
+    "max": 494,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.5,
+    "min": 0.1,
+    "max": 0.8,
+    "n": 30
+   },
+   "render": {
+    "median": 367.3,
+    "p95": 464.575,
+    "min": 337.7,
+    "max": 490.6,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.4,
+    "p95": 4.105,
+    "min": 2,
+    "max": 5.3,
+    "n": 30
+   },
+   "draws": {
+    "median": 195.0,
+    "p95": 195.0,
+    "min": 195,
+    "max": 195,
+    "n": 30
+   },
+   "tris": {
+    "median": 305937.0,
+    "p95": 305952.2,
+    "min": 305912,
+    "max": 305960,
+    "n": 30
+   },
+   "uploads": {
+    "median": 4.0,
+    "p95": 4.0,
+    "min": 4,
+    "max": 4,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 93.164,
+    "p95": 94.945,
+    "min": 90.234,
+    "max": 95.859,
+    "n": 30
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.9,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 64.1,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 51.0,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "scope/chars": {
+     "ms_median": 8.2,
+     "draws_median": 55.0,
+     "tris_median": 17116.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 3.3,
+     "draws_median": 11.0,
+     "tris_median": 1452.0
+    },
+    "scope/particles": {
+     "ms_median": 0.9,
+     "draws_median": 2.0,
+     "tris_median": 397.0
+    },
+    "scope2d": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 3.05,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 7.0,
+     "draws_median": 40.0,
+     "tris_median": 12262.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 2.7,
+     "draws_median": 7.0,
+     "tris_median": 1036.0
+    },
+    "sky": {
+     "ms_median": 10.1,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "skyScope": {
+     "ms_median": 3.3,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 46.65,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 178.4,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/chars": {
+     "ms_median": 8.4,
+     "draws_median": 55.0,
+     "tris_median": 17116.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.6,
+     "draws_median": 11.0,
+     "tris_median": 1452.0
+    },
+    "world/particles": {
+     "ms_median": 2.45,
+     "draws_median": 2.0,
+     "tris_median": 398.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "yard/high_bots_thermal_pip": {
+   "total": {
+    "median": 384.0,
+    "p95": 438.47,
+    "min": 344.4,
+    "max": 462.1,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.25,
+    "p95": 0.4,
+    "min": 0.1,
+    "max": 0.8,
+    "n": 30
+   },
+   "render": {
+    "median": 381.65,
+    "p95": 435.585,
+    "min": 341.4,
+    "max": 459.8,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.45,
+    "p95": 3.2,
+    "min": 1.8,
+    "max": 4,
+    "n": 30
+   },
+   "draws": {
+    "median": 209.0,
+    "p95": 209.0,
+    "min": 209,
+    "max": 209,
+    "n": 30
+   },
+   "tris": {
+    "median": 309612.0,
+    "p95": 309629.3,
+    "min": 309582,
+    "max": 309642,
+    "n": 30
+   },
+   "uploads": {
+    "median": 4.0,
+    "p95": 4.0,
+    "min": 4,
+    "max": 4,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 90.0,
+    "p95": 92.027,
+    "min": 86.484,
+    "max": 93.516,
+    "n": 30
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.9,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 62.8,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 71.75,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "scope/chars": {
+     "ms_median": 7.3,
+     "draws_median": 55.0,
+     "tris_median": 16840.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 3.1,
+     "draws_median": 9.0,
+     "tris_median": 1116.0
+    },
+    "scope/particles": {
+     "ms_median": 1.1,
+     "draws_median": 2.0,
+     "tris_median": 385.0
+    },
+    "scope2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 3.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 9.3,
+     "draws_median": 56.0,
+     "tris_median": 16942.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 3.65,
+     "draws_median": 10.0,
+     "tris_median": 1284.0
+    },
+    "sky": {
+     "ms_median": 9.75,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 47.6,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 173.7,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/chars": {
+     "ms_median": 7.7,
+     "draws_median": 55.0,
+     "tris_median": 16840.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.2,
+     "draws_median": 9.0,
+     "tris_median": 1116.0
+    },
+    "world/particles": {
+     "ms_median": 2.3,
+     "draws_median": 2.0,
+     "tris_median": 384.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "yard/high_bots_thermal_full": {
+   "total": {
+    "median": 296.15,
+    "p95": 363.175,
+    "min": 267.7,
+    "max": 391,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.5,
+    "min": 0.1,
+    "max": 0.5,
+    "n": 30
+   },
+   "render": {
+    "median": 293.1,
+    "p95": 360.1,
+    "min": 265.4,
+    "max": 387.6,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.65,
+    "p95": 3.5,
+    "min": 2,
+    "max": 3.5,
+    "n": 30
+   },
+   "draws": {
+    "median": 129.0,
+    "p95": 129.0,
+    "min": 129,
+    "max": 129,
+    "n": 30
+   },
+   "tris": {
+    "median": 165820.0,
+    "p95": 165827.1,
+    "min": 165810,
+    "max": 165830,
+    "n": 30
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 47.109,
+    "p95": 47.941,
+    "min": 45.938,
+    "max": 48.281,
+    "n": 30
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 1.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 68.9,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 3.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 8.95,
+     "draws_median": 46.0,
+     "tris_median": 16408.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 3.6,
+     "draws_median": 9.0,
+     "tris_median": 992.0
+    },
+    "unwrapped": {
+     "ms_median": 35.65,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 180.95,
+     "draws_median": 2.0,
+     "tris_median": 127346.0
+    },
+    "world/chars": {
+     "ms_median": 8.75,
+     "draws_median": 53.0,
+     "tris_median": 19528.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.7,
+     "draws_median": 11.0,
+     "tris_median": 1132.0
+    },
+    "world/particles": {
+     "ms_median": 1.7,
+     "draws_median": 2.0,
+     "tris_median": 402.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "neon/high_nobots_hip": {
+   "total": {
+    "median": 271.5,
+    "p95": 358.5,
+    "min": 254.7,
+    "max": 392.3,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.1,
+    "p95": 0.255,
+    "min": 0,
+    "max": 0.4,
+    "n": 30
+   },
+   "render": {
+    "median": 268.15,
+    "p95": 355.635,
+    "min": 252.2,
+    "max": 389.4,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.55,
+    "p95": 3.11,
+    "min": 1.8,
+    "max": 5.9,
+    "n": 30
+   },
+   "draws": {
+    "median": 22.0,
+    "p95": 22.0,
+    "min": 22,
+    "max": 22,
+    "n": 30
+   },
+   "tris": {
+    "median": 24649.0,
+    "p95": 24654.0,
+    "min": 24634,
+    "max": 24662,
+    "n": 30
+   },
+   "uploads": {
+    "median": 1.0,
+    "p95": 1.0,
+    "min": 1,
+    "max": 1,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 29.883,
+    "p95": 30.469,
+    "min": 28.125,
+    "max": 31.406,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 1.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 64.05,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 2.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 1.85,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 9.85,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 19.3,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 172.55,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/particles": {
+     "ms_median": 1.5,
+     "draws_median": 1.0,
+     "tris_median": 255.0
+    }
+   },
+   "setup": {
+    "players": 1,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "neon/high_bots_hip": {
+   "total": {
+    "median": 312.6,
+    "p95": 375.19,
+    "min": 272.6,
+    "max": 393.7,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.35,
+    "p95": 0.755,
+    "min": 0.2,
+    "max": 0.9,
+    "n": 30
+   },
+   "render": {
+    "median": 309.9,
+    "p95": 371.98,
+    "min": 269.3,
+    "max": 391.1,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.6,
+    "p95": 3.155,
+    "min": 2,
+    "max": 3.6,
+    "n": 30
+   },
+   "draws": {
+    "median": 117.0,
+    "p95": 117.0,
+    "min": 117,
+    "max": 117,
+    "n": 30
+   },
+   "tris": {
+    "median": 50984.0,
+    "p95": 50995.3,
+    "min": 50974,
+    "max": 50998,
+    "n": 30
+   },
+   "uploads": {
+    "median": 1.0,
+    "p95": 1.0,
+    "min": 1,
+    "max": 1,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 31.875,
+    "p95": 33.199,
+    "min": 30.703,
+    "max": 33.516,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 1.2,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 71.75,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 3.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 6.4,
+     "draws_median": 31.0,
+     "tris_median": 10122.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 2.3,
+     "draws_median": 6.0,
+     "tris_median": 748.0
+    },
+    "sky": {
+     "ms_median": 11.0,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 39.2,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 186.5,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/chars": {
+     "ms_median": 8.35,
+     "draws_median": 54.0,
+     "tris_median": 16918.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.55,
+     "draws_median": 12.0,
+     "tris_median": 1568.0
+    },
+    "world/particles": {
+     "ms_median": 1.1,
+     "draws_median": 1.0,
+     "tris_median": 272.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "neon/low_bots_hip": {
+   "total": {
+    "median": 110.35,
+    "p95": 144.965,
+    "min": 88.9,
+    "max": 149.8,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.4,
+    "p95": 0.6,
+    "min": 0.1,
+    "max": 0.8,
+    "n": 30
+   },
+   "render": {
+    "median": 107.6,
+    "p95": 141.145,
+    "min": 84.9,
+    "max": 147.1,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.5,
+    "p95": 3.71,
+    "min": 1.7,
+    "max": 4.7,
+    "n": 30
+   },
+   "draws": {
+    "median": 68.0,
+    "p95": 68.0,
+    "min": 68,
+    "max": 68,
+    "n": 30
+   },
+   "tris": {
+    "median": 38058.0,
+    "p95": 38060.0,
+    "min": 38052,
+    "max": 38060,
+    "n": 30
+   },
+   "uploads": {
+    "median": 1.0,
+    "p95": 1.0,
+    "min": 1,
+    "max": 1,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 10.781,
+    "p95": 11.016,
+    "min": 10.078,
+    "max": 11.016,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 1.15,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "scope2d": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "unwrapped": {
+     "ms_median": 40.55,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 64.35,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/chars": {
+     "ms_median": 15.65,
+     "draws_median": 53.0,
+     "tris_median": 16072.0
+    },
+    "world/chars/atts": {
+     "ms_median": 7.2,
+     "draws_median": 8.0,
+     "tris_median": 552.0
+    },
+    "world/particles": {
+     "ms_median": 1.6,
+     "draws_median": 1.0,
+     "tris_median": 92.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "low",
+    "fx": true
+   }
+  },
+  "neon/high_bots_ads_iron": {
+   "total": {
+    "median": 291.25,
+    "p95": 358.415,
+    "min": 263.7,
+    "max": 363.9,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.555,
+    "min": 0.2,
+    "max": 0.8,
+    "n": 30
+   },
+   "render": {
+    "median": 287.65,
+    "p95": 355.715,
+    "min": 261.1,
+    "max": 360.9,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.2,
+    "p95": 3.0,
+    "min": 1.7,
+    "max": 8.7,
+    "n": 30
+   },
+   "draws": {
+    "median": 113.0,
+    "p95": 113.0,
+    "min": 113,
+    "max": 113,
+    "n": 30
+   },
+   "tris": {
+    "median": 49106.0,
+    "p95": 49120.2,
+    "min": 49090,
+    "max": 49122,
+    "n": 30
+   },
+   "uploads": {
+    "median": 1.0,
+    "p95": 1.0,
+    "min": 1,
+    "max": 1,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 30.0,
+    "p95": 31.664,
+    "min": 28.125,
+    "max": 31.875,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 0.9,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 63.15,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 2.7,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 5.65,
+     "draws_median": 30.0,
+     "tris_median": 9664.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 1.95,
+     "draws_median": 6.0,
+     "tris_median": 488.0
+    },
+    "sky": {
+     "ms_median": 9.75,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 36.1,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 166.9,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/chars": {
+     "ms_median": 8.55,
+     "draws_median": 54.0,
+     "tris_median": 16530.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.35,
+     "draws_median": 9.0,
+     "tris_median": 812.0
+    },
+    "world/particles": {
+     "ms_median": 1.0,
+     "draws_median": 1.0,
+     "tris_median": 256.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "neon/high_bots_scope_pip": {
+   "total": {
+    "median": 340.0,
+    "p95": 403.18,
+    "min": 308.6,
+    "max": 415.7,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.655,
+    "min": 0.2,
+    "max": 0.7,
+    "n": 30
+   },
+   "render": {
+    "median": 337.4,
+    "p95": 400.65,
+    "min": 306.6,
+    "max": 412.8,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.1,
+    "p95": 2.955,
+    "min": 1.7,
+    "max": 5.1,
+    "n": 30
+   },
+   "draws": {
+    "median": 171.0,
+    "p95": 171.0,
+    "min": 171,
+    "max": 171,
+    "n": 30
+   },
+   "tris": {
+    "median": 82196.0,
+    "p95": 82216.0,
+    "min": 82176,
+    "max": 82222,
+    "n": 30
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 63.281,
+    "p95": 65.625,
+    "min": 60.938,
+    "max": 66.328,
+    "n": 30
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.8,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 63.05,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 36.25,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "scope/chars": {
+     "ms_median": 7.0,
+     "draws_median": 54.0,
+     "tris_median": 15528.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 2.5,
+     "draws_median": 4.0,
+     "tris_median": 452.0
+    },
+    "scope/particles": {
+     "ms_median": 0.8,
+     "draws_median": 1.0,
+     "tris_median": 270.0
+    },
+    "scope2d": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 2.9,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 6.55,
+     "draws_median": 39.0,
+     "tris_median": 10392.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 2.05,
+     "draws_median": 2.0,
+     "tris_median": 392.0
+    },
+    "sky": {
+     "ms_median": 9.65,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "skyScope": {
+     "ms_median": 3.1,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 41.85,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 171.7,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/chars": {
+     "ms_median": 7.75,
+     "draws_median": 54.0,
+     "tris_median": 15528.0
+    },
+    "world/chars/atts": {
+     "ms_median": 2.85,
+     "draws_median": 4.0,
+     "tris_median": 452.0
+    },
+    "world/particles": {
+     "ms_median": 1.0,
+     "draws_median": 1.0,
+     "tris_median": 270.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "neon/high_bots_thermal_pip": {
+   "total": {
+    "median": 359.95,
+    "p95": 418.58,
+    "min": 327.5,
+    "max": 462,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.4,
+    "min": 0.1,
+    "max": 0.7,
+    "n": 30
+   },
+   "render": {
+    "median": 357.3,
+    "p95": 416.16,
+    "min": 325.1,
+    "max": 459.2,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.3,
+    "p95": 2.955,
+    "min": 2,
+    "max": 3,
+    "n": 30
+   },
+   "draws": {
+    "median": 187.0,
+    "p95": 187.0,
+    "min": 187,
+    "max": 187,
+    "n": 30
+   },
+   "tris": {
+    "median": 88125.0,
+    "p95": 88151.3,
+    "min": 88086,
+    "max": 88162,
+    "n": 30
+   },
+   "uploads": {
+    "median": 2.0,
+    "p95": 2.0,
+    "min": 2,
+    "max": 2,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 61.523,
+    "p95": 64.605,
+    "min": 56.953,
+    "max": 65.859,
+    "n": 30
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.8,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 62.35,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 59.7,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "scope/chars": {
+     "ms_median": 7.95,
+     "draws_median": 54.0,
+     "tris_median": 17262.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 3.35,
+     "draws_median": 11.0,
+     "tris_median": 1156.0
+    },
+    "scope/particles": {
+     "ms_median": 0.9,
+     "draws_median": 1.0,
+     "tris_median": 263.0
+    },
+    "scope2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 3.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 6.55,
+     "draws_median": 38.0,
+     "tris_median": 11270.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 2.4,
+     "draws_median": 6.0,
+     "tris_median": 584.0
+    },
+    "sky": {
+     "ms_median": 9.5,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 46.95,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 172.05,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/chars": {
+     "ms_median": 10.0,
+     "draws_median": 54.0,
+     "tris_median": 17262.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.7,
+     "draws_median": 11.0,
+     "tris_median": 1156.0
+    },
+    "world/particles": {
+     "ms_median": 0.85,
+     "draws_median": 1.0,
+     "tris_median": 262.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "neon/high_bots_thermal_full": {
+   "total": {
+    "median": 269.8,
+    "p95": 328.585,
+    "min": 233.3,
+    "max": 390,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.3,
+    "p95": 0.4,
+    "min": 0.2,
+    "max": 0.5,
+    "n": 30
+   },
+   "render": {
+    "median": 267.2,
+    "p95": 325.835,
+    "min": 231,
+    "max": 384.7,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.35,
+    "p95": 2.9,
+    "min": 1.9,
+    "max": 4.9,
+    "n": 30
+   },
+   "draws": {
+    "median": 128.0,
+    "p95": 128.0,
+    "min": 128,
+    "max": 128,
+    "n": 30
+   },
+   "tris": {
+    "median": 51087.0,
+    "p95": 51098.0,
+    "min": 51072,
+    "max": 51100,
+    "n": 30
+   },
+   "uploads": {
+    "median": 1.0,
+    "p95": 1.0,
+    "min": 1,
+    "max": 1,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 31.523,
+    "p95": 32.812,
+    "min": 29.766,
+    "max": 33.047,
+    "n": 30
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 0.9,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 64.3,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 3.45,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 8.25,
+     "draws_median": 45.0,
+     "tris_median": 13492.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 3.6,
+     "draws_median": 10.0,
+     "tris_median": 976.0
+    },
+    "unwrapped": {
+     "ms_median": 33.05,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 169.0,
+     "draws_median": 2.0,
+     "tris_median": 19448.0
+    },
+    "world/chars": {
+     "ms_median": 8.3,
+     "draws_median": 53.0,
+     "tris_median": 15834.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.55,
+     "draws_median": 11.0,
+     "tris_median": 1056.0
+    },
+    "world/particles": {
+     "ms_median": 0.9,
+     "draws_median": 1.0,
+     "tris_median": 269.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "aegean/high_nobots_hip": {
+   "total": {
+    "median": 322.35,
+    "p95": 387.325,
+    "min": 309.4,
+    "max": 415.3,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.2,
+    "p95": 0.3,
+    "min": 0.1,
+    "max": 0.3,
+    "n": 30
+   },
+   "render": {
+    "median": 319.8,
+    "p95": 384.565,
+    "min": 306.6,
+    "max": 412.5,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.45,
+    "p95": 3.055,
+    "min": 1.7,
+    "max": 3.4,
+    "n": 30
+   },
+   "draws": {
+    "median": 21.0,
+    "p95": 21.0,
+    "min": 21,
+    "max": 21,
+    "n": 30
+   },
+   "tris": {
+    "median": 199768.0,
+    "p95": 199768.0,
+    "min": 199768,
+    "max": 199768,
+    "n": 30
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 1.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 62.1,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 2.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 1.7,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 44.8,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 17.5,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 188.7,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/particles": {
+     "ms_median": 0.6,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 1,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "aegean/high_bots_hip": {
+   "total": {
+    "median": 354.95,
+    "p95": 453.43,
+    "min": 326,
+    "max": 480.4,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.95,
+    "p95": 3.17,
+    "min": 0.6,
+    "max": 6.3,
+    "n": 30
+   },
+   "render": {
+    "median": 350.25,
+    "p95": 449.465,
+    "min": 321.7,
+    "max": 476.9,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.75,
+    "p95": 4.485,
+    "min": 2.2,
+    "max": 7.7,
+    "n": 30
+   },
+   "draws": {
+    "median": 85.0,
+    "p95": 85.0,
+    "min": 85,
+    "max": 85,
+    "n": 30
+   },
+   "tris": {
+    "median": 216796.0,
+    "p95": 216796.0,
+    "min": 216796,
+    "max": 216796,
+    "n": 30
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.35,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 1.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 64.65,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 1.9,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 1.85,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 45.8,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 29.55,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 201.95,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/chars": {
+     "ms_median": 8.9,
+     "draws_median": 55.0,
+     "tris_median": 15912.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.5,
+     "draws_median": 9.0,
+     "tris_median": 1116.0
+    },
+    "world/particles": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "aegean/low_bots_hip": {
+   "total": {
+    "median": 157.25,
+    "p95": 187.635,
+    "min": 144.5,
+    "max": 221.3,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.8,
+    "p95": 1.51,
+    "min": 0.5,
+    "max": 1.6,
+    "n": 30
+   },
+   "render": {
+    "median": 153.25,
+    "p95": 184.01,
+    "min": 141.1,
+    "max": 217.1,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.75,
+    "p95": 3.52,
+    "min": 2,
+    "max": 6.6,
+    "n": 30
+   },
+   "draws": {
+    "median": 74.0,
+    "p95": 74.0,
+    "min": 74,
+    "max": 74,
+    "n": 30
+   },
+   "tris": {
+    "median": 215758.0,
+    "p95": 215758.0,
+    "min": 215758,
+    "max": 215758,
+    "n": 30
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 1.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "scope2d": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "unwrapped": {
+     "ms_median": 44.05,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 106.05,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/chars": {
+     "ms_median": 18.6,
+     "draws_median": 55.0,
+     "tris_median": 17078.0
+    },
+    "world/chars/atts": {
+     "ms_median": 10.25,
+     "draws_median": 13.0,
+     "tris_median": 1964.0
+    },
+    "world/particles": {
+     "ms_median": 0.2,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "low",
+    "fx": true
+   }
+  },
+  "aegean/high_bots_ads_iron": {
+   "total": {
+    "median": 360.75,
+    "p95": 436.865,
+    "min": 344,
+    "max": 439.5,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.75,
+    "p95": 1.41,
+    "min": 0.6,
+    "max": 2,
+    "n": 30
+   },
+   "render": {
+    "median": 357.3,
+    "p95": 432.815,
+    "min": 341.2,
+    "max": 436.2,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.3,
+    "p95": 3.4,
+    "min": 2,
+    "max": 6.3,
+    "n": 30
+   },
+   "draws": {
+    "median": 82.0,
+    "p95": 82.0,
+    "min": 82,
+    "max": 82,
+    "n": 30
+   },
+   "tris": {
+    "median": 216202.0,
+    "p95": 216202.0,
+    "min": 216202,
+    "max": 216202,
+    "n": 30
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "phases": {
+    "atts": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "hud2d": {
+     "ms_median": 1.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 62.9,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 2.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 1.8,
+     "draws_median": 8.0,
+     "tris_median": 3038.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.35,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "sky": {
+     "ms_median": 45.65,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 28.15,
+     "draws_median": 4.0,
+     "tris_median": 1894.0
+    },
+    "world": {
+     "ms_median": 215.75,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/chars": {
+     "ms_median": 8.6,
+     "draws_median": 54.0,
+     "tris_median": 15714.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.05,
+     "draws_median": 7.0,
+     "tris_median": 720.0
+    },
+    "world/particles": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "aegean/high_bots_scope_pip": {
+   "total": {
+    "median": 453.65,
+    "p95": 504.64,
+    "min": 425.2,
+    "max": 563.6,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.95,
+    "p95": 1.7,
+    "min": 0.6,
+    "max": 1.8,
+    "n": 30
+   },
+   "render": {
+    "median": 450.3,
+    "p95": 501.315,
+    "min": 421.8,
+    "max": 560.4,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.3,
+    "p95": 2.8,
+    "min": 1.7,
+    "max": 3.5,
+    "n": 30
+   },
+   "draws": {
+    "median": 157.0,
+    "p95": 157.0,
+    "min": 157,
+    "max": 157,
+    "n": 30
+   },
+   "tris": {
+    "median": 431318.0,
+    "p95": 431318.0,
+    "min": 431318,
+    "max": 431318,
+    "n": 30
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 1.1,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 62.7,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 82.75,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "scope/chars": {
+     "ms_median": 7.35,
+     "draws_median": 56.0,
+     "tris_median": 18002.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 3.2,
+     "draws_median": 12.0,
+     "tris_median": 1704.0
+    },
+    "scope/particles": {
+     "ms_median": 0.2,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "scope2d": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 2.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 1.6,
+     "draws_median": 8.0,
+     "tris_median": 1970.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.6,
+     "draws_median": 1.0,
+     "tris_median": 276.0
+    },
+    "sky": {
+     "ms_median": 44.55,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "skyScope": {
+     "ms_median": 12.6,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 36.25,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 204.7,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/chars": {
+     "ms_median": 8.6,
+     "draws_median": 56.0,
+     "tris_median": 18002.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.6,
+     "draws_median": 12.0,
+     "tris_median": 1704.0
+    },
+    "world/particles": {
+     "ms_median": 0.25,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "aegean/high_bots_thermal_pip": {
+   "total": {
+    "median": 519.2,
+    "p95": 601.495,
+    "min": 483.8,
+    "max": 636.1,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.8,
+    "p95": 1.5,
+    "min": 0.6,
+    "max": 1.7,
+    "n": 30
+   },
+   "render": {
+    "median": 515.3,
+    "p95": 597.02,
+    "min": 480.9,
+    "max": 632.4,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.6,
+    "p95": 3.31,
+    "min": 2,
+    "max": 4.7,
+    "n": 30
+   },
+   "draws": {
+    "median": 152.0,
+    "p95": 152.0,
+    "min": 152,
+    "max": 152,
+    "n": 30
+   },
+   "tris": {
+    "median": 427856.0,
+    "p95": 427856.0,
+    "min": 427856,
+    "max": 427856,
+    "n": 30
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 1.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 62.85,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope": {
+     "ms_median": 137.85,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "scope/chars": {
+     "ms_median": 7.45,
+     "draws_median": 56.0,
+     "tris_median": 16890.0
+    },
+    "scope/chars/atts": {
+     "ms_median": 3.0,
+     "draws_median": 10.0,
+     "tris_median": 1140.0
+    },
+    "scope/particles": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "scope2d": {
+     "ms_median": 0.5,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 2.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 1.6,
+     "draws_median": 8.0,
+     "tris_median": 1970.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.6,
+     "draws_median": 1.0,
+     "tris_median": 168.0
+    },
+    "sky": {
+     "ms_median": 45.45,
+     "draws_median": 1.0,
+     "tris_median": 2.0
+    },
+    "unwrapped": {
+     "ms_median": 35.95,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 214.5,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/chars": {
+     "ms_median": 8.5,
+     "draws_median": 56.0,
+     "tris_median": 16890.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.6,
+     "draws_median": 10.0,
+     "tris_median": 1140.0
+    },
+    "world/particles": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  },
+  "aegean/high_bots_thermal_full": {
+   "total": {
+    "median": 428.2,
+    "p95": 565.53,
+    "min": 411,
+    "max": 634.6,
+    "n": 30
+   },
+   "sim": {
+    "median": 0.7,
+    "p95": 1.555,
+    "min": 0.5,
+    "max": 2.4,
+    "n": 30
+   },
+   "render": {
+    "median": 424.55,
+    "p95": 562.215,
+    "min": 408,
+    "max": 630.4,
+    "n": 30
+   },
+   "hud": {
+    "median": 2.45,
+    "p95": 3.0,
+    "min": 2,
+    "max": 3.1,
+    "n": 30
+   },
+   "draws": {
+    "median": 81.0,
+    "p95": 81.0,
+    "min": 81,
+    "max": 81,
+    "n": 30
+   },
+   "tris": {
+    "median": 215354.0,
+    "p95": 215354.0,
+    "min": 215354,
+    "max": 215354,
+    "n": 30
+   },
+   "uploads": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "uploadKB": {
+    "median": 0.0,
+    "p95": 0.0,
+    "min": 0,
+    "max": 0,
+    "n": 30
+   },
+   "phases": {
+    "hud2d": {
+     "ms_median": 1.0,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "post": {
+     "ms_median": 61.0,
+     "draws_median": 6.0,
+     "tris_median": 12.0
+    },
+    "scope2d": {
+     "ms_median": 0.4,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn": {
+     "ms_median": 1.95,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "shadowDyn/chars": {
+     "ms_median": 1.6,
+     "draws_median": 8.0,
+     "tris_median": 1970.0
+    },
+    "shadowDyn/chars/atts": {
+     "ms_median": 0.6,
+     "draws_median": 1.0,
+     "tris_median": 168.0
+    },
+    "unwrapped": {
+     "ms_median": 21.85,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    },
+    "world": {
+     "ms_median": 334.8,
+     "draws_median": 2.0,
+     "tris_median": 194822.0
+    },
+    "world/chars": {
+     "ms_median": 7.9,
+     "draws_median": 54.0,
+     "tris_median": 16786.0
+    },
+    "world/chars/atts": {
+     "ms_median": 3.15,
+     "draws_median": 10.0,
+     "tris_median": 1596.0
+    },
+    "world/particles": {
+     "ms_median": 0.3,
+     "draws_median": 0.0,
+     "tris_median": 0.0
+    }
+   },
+   "setup": {
+    "players": 8,
+    "gfx": "high",
+    "fx": true
+   }
+  }
+ },
+ "commit": "4da36562470d6f12bc0cf060b56daf21ab5d173d",
+ "startup": [
+  {
+   "responseEnd": 21.900000000023283,
+   "domContentLoaded": 2930.8000000000466,
+   "load": 2933.100000000093,
+   "firstRaf": 1786,
+   "transferKB": 498,
+   "decodedKB": 498,
+   "uploadsAtStart": 311,
+   "uploadMBAtStart": 64.7,
+   "wallToFirstRafMs": 4378.4,
+   "sampledInclusiveMs": {
+    "buildMeshes": 161.6,
+    "buildGuns2": 114.1,
+    "mapPreviews": 1012.9,
+    "genMap": 982.1,
+    "genAshfall2": 250.2,
+    "genYard": 222.7,
+    "genNeon": 36.9,
+    "genAegean": 465.5,
+    "buildNav": 53.5,
+    "mkVBO": 764.7,
+    "fxBakeStatic": 54.8,
+    "fxBakeAO": 31.2,
+    "lobbyInit": 4.6,
+    "applySettings": 3.4,
+    "resize": 48.1
+   },
+   "errors": []
+  },
+  {
+   "responseEnd": 10.900000000023283,
+   "domContentLoaded": 3561.9000000000233,
+   "load": 3563.9000000000233,
+   "firstRaf": 2504.4000000000233,
+   "transferKB": 498,
+   "decodedKB": 498,
+   "uploadsAtStart": 311,
+   "uploadMBAtStart": 64.7,
+   "wallToFirstRafMs": 4942.8,
+   "sampledInclusiveMs": {
+    "buildMeshes": 126.2,
+    "buildGuns2": 92.0,
+    "mapPreviews": 1263.4,
+    "genMap": 1228.2,
+    "genAshfall2": 330.2,
+    "genYard": 315.4,
+    "genNeon": 84.7,
+    "genAegean": 488.4,
+    "buildNav": 70.9,
+    "mkVBO": 910.9,
+    "fxBakeStatic": 59.5,
+    "fxBakeAO": 33.4,
+    "lobbyInit": 7.8,
+    "applySettings": 0.6,
+    "resize": 22.2
+   },
+   "errors": []
+  },
+  {
+   "responseEnd": 13.5,
+   "domContentLoaded": 2720.9000000000233,
+   "load": 2722.70000000007,
+   "firstRaf": 1577.7000000000698,
+   "transferKB": 498,
+   "decodedKB": 498,
+   "uploadsAtStart": 311,
+   "uploadMBAtStart": 64.7,
+   "wallToFirstRafMs": 4084.5,
+   "sampledInclusiveMs": {
+    "buildMeshes": 125.1,
+    "buildGuns2": 100.3,
+    "mapPreviews": 1042.2,
+    "genMap": 1005.0,
+    "genAshfall2": 228.9,
+    "genYard": 257.0,
+    "genNeon": 36.2,
+    "genAegean": 468.0,
+    "buildNav": 62.2,
+    "mkVBO": 770.4,
+    "fxBakeStatic": 47.2,
+    "fxBakeAO": 21.7,
+    "lobbyInit": 4.9,
+    "applySettings": 0.0,
+    "resize": 40.8
+   },
+   "errors": []
+  }
+ ],
+ "env": {
+  "ua": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.0.0 Safari/537.36",
+  "vendor": "Google Inc. (Mesa)",
+  "renderer": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+  "webgl2": true,
+  "maxTex": 16384,
+  "dpr": 1,
+  "canvas": [
+   1280,
+   720
+  ],
+  "derivatives": true
+ },
+ "attached": {
+  "world": true,
+  "shadow": true,
+  "shadowBake": true,
+  "aoBake": true,
+  "sky": true,
+  "post": true,
+  "particles": true,
+  "chars": true,
+  "atts": true,
+  "akimbo": true,
+  "overlay": true,
+  "scopeOv": true
+ },
+ "mapLoad": {
+  "ashfall": {
+   "gen": {
+    "median": 63.1,
+    "p95": 109.0,
+    "min": 57.7,
+    "max": 114.1,
+    "n": 3
+   },
+   "shadowBake": {
+    "median": 164.8,
+    "p95": 170.02,
+    "min": 126.1,
+    "max": 170.6,
+    "n": 3
+   },
+   "aoBake": {
+    "median": 11,
+    "p95": 37.46,
+    "min": 4.8,
+    "max": 40.4,
+    "n": 3
+   },
+   "startMatch": {
+    "median": 75.2,
+    "p95": 120.38,
+    "min": 67.4,
+    "max": 125.4,
+    "n": 3
+   },
+   "coll": 659,
+   "staticVerts": 158796,
+   "staticTris": 52932,
+   "glowVerts": 1872
+  },
+  "yard": {
+   "gen": {
+    "median": 204,
+    "p95": 237.57,
+    "min": 175.7,
+    "max": 241.3,
+    "n": 3
+   },
+   "shadowBake": {
+    "median": 144.7,
+    "p95": 151.54,
+    "min": 140.6,
+    "max": 152.3,
+    "n": 3
+   },
+   "aoBake": {
+    "median": 1.3,
+    "p95": 2.02,
+    "min": 1.2,
+    "max": 2.1,
+    "n": 3
+   },
+   "startMatch": {
+    "median": 182.4,
+    "p95": 239.28,
+    "min": 167.2,
+    "max": 245.6,
+    "n": 3
+   },
+   "coll": 190,
+   "staticVerts": 380454,
+   "staticTris": 126818,
+   "glowVerts": 1584
+  },
+  "neon": {
+   "gen": {
+    "median": 29.7,
+    "p95": 38.61,
+    "min": 25.2,
+    "max": 39.6,
+    "n": 3
+   },
+   "shadowBake": {
+    "median": 69.5,
+    "p95": 69.77,
+    "min": 68.1,
+    "max": 69.8,
+    "n": 3
+   },
+   "aoBake": {
+    "median": 2.8,
+    "p95": 3.16,
+    "min": 2.6,
+    "max": 3.2,
+    "n": 3
+   },
+   "startMatch": {
+    "median": 29.1,
+    "p95": 31.8,
+    "min": 24.7,
+    "max": 32.1,
+    "n": 3
+   },
+   "coll": 256,
+   "staticVerts": 27288,
+   "staticTris": 9096,
+   "glowVerts": 31056
+  },
+  "aegean": {
+   "gen": {
+    "median": 305.7,
+    "p95": 382.65,
+    "min": 296.5,
+    "max": 391.2,
+    "n": 3
+   },
+   "shadowBake": {
+    "median": 212.6,
+    "p95": 253.19,
+    "min": 165.4,
+    "max": 257.7,
+    "n": 3
+   },
+   "aoBake": {
+    "median": 8.9,
+    "p95": 11.6,
+    "min": 7.4,
+    "max": 11.9,
+    "n": 3
+   },
+   "startMatch": {
+    "median": 360.7,
+    "p95": 428.74,
+    "min": 282.6,
+    "max": 436.3,
+    "n": 3
+   },
+   "coll": 1149,
+   "staticVerts": 583806,
+   "staticTris": 194602,
+   "glowVerts": 660
+  }
+ },
+ "errors": [],
+ "unverified": [
+  "Real-GPU frame times: this run used software rendering requested (SwiftShader/ANGLE flags); rerun with --gpu on a machine with a graphics card.",
+  "Present/compositor latency and vsync pacing: frames are driven manually and synced with readPixels, not timed from requestAnimationFrame.",
+  "GPU memory use: WebGL does not expose it.",
+  "Network play and real input latency: measured in the online tests, not here.",
+  "Audio cost: music/sound ticks are skipped in driven frames."
+ ]
+}
