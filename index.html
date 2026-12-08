@@ -2340,7 +2340,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;
       const reloadMatrix=modelM(gx-open*.063,gy+open*.071,gz-open*.025,ry-open*.22,rx-rl*.56,.75);
       overlayMatrix=mul(reloadMatrix,[co,si,0,0,-si,co,0,0,0,0,1,0,0,0,0,1]);
     }
-    const vmT0=typeof FL!=='undefined'&&FL?performance.now():0;const useThree=renderThreeViewmodel(c,scoped,overlayMatrix,W2/H2,rp,flashing,viewmodelRoll);if(vmT0)FL.vm+=performance.now()-vmT0;
+    const useThree=renderThreeViewmodel(c,scoped,overlayMatrix,W2/H2,rp,flashing,viewmodelRoll);
     if(!useThree||threeVmWeapon==='pis'){
       gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,gm);
       if(!useThree){
@@ -3822,39 +3822,8 @@ let bgW=null,bgLast=0;
 function bgTick(){if(!document.hidden||!(NET.on&&NET.inMatch)||state!=='play')return;const now=performance.now();let r=Math.min(.5,(now-bgLast)/1000);bgLast=now;while(r>1e-4){const s=Math.min(.025,r);update(s);r-=s}last=now}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=performance.now();return}if(state==='play')clearPlayInput();bgLast=performance.now();
   if(!bgW){try{bgW=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));bgW.onmessage=bgTick}catch(e){bgW={};setInterval(bgTick,50)}}});
-/* Preview-only frame log (?framelog=1, never on production): records every frame slower than 40 ms with the time
-   each part took, so stalls on a player's machine can be traced. F8 copies the log to the clipboard. */
-const FL=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);if(q.get('framelog')!=='1'||PROD_HOSTS.includes(h)||h==='strike-zone-git-main-corvea-os.vercel.app')return null;
-  const el=document.createElement('div');el.style.cssText='position:fixed;right:8px;top:8px;z-index:99;font:11px/1.35 monospace;color:#fff;background:rgba(0,0,0,.6);padding:6px 8px;pointer-events:none;white-space:pre';document.body.appendChild(el);
-  const L={on:true,el,log:[],n:0,vm:0,t0:performance.now(),lastAds:0,adsAt:-1};
-  addEventListener('keydown',e=>{if(e.code!=='F8')return;e.preventDefault();const txt=JSON.stringify({ua:navigator.userAgent,dpr:devicePixelRatio,gfx:S.gfx,size:[C.width,C.height],frames:L.n,now:me&&state==='play'?{keys:Object.keys(keys).filter(k=>keys[k]),fwdHeld:K('fwd')?1:0,v:+Math.hypot(me.vx,me.vz).toFixed(2),ground:me.ground?1:0,slide:me.slideT>0?1:0,mantle:me.mantle?1:0,adsK:+adsK.toFixed(2),mouse:[mouse.l?1:0,mouse.r?1:0],host:NET.on?(NET.host?1:0):-1,inp:playInputActive()?1:0,sprint:me.sprint?1:0,dsprint:me.dsprint?1:0,events:L.ev.slice(-150),fwd:L.fw}:null,stuck:L.stuck,slow:L.log});
-    (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{el.dataset.msg='copied '+L.log.length+' slow frames, '+L.stuck.length+' stuck reports'},()=>{console.log(txt);el.dataset.msg='clipboard blocked: log printed to console'})});
-  L.ev=[];L.stuck=[];L.drift=0;
-  /* every key event in any game state, with modifiers, plus a dedicated record of the forward key */
-  L.fw=[];const mods=e=>(e.shiftKey?'S':'')+(e.ctrlKey?'C':'')+(e.altKey?'A':'')+(e.metaKey?'M':'');
-  const rec=e=>{const t=Math.round(performance.now()),row=[t,e.type==='keydown'?'D':'U',e.code,e.repeat?1:0,playInputActive()?1:0,document.hasFocus()?1:0,e.key,mods(e),state[0]];L.ev.push(row);if(L.ev.length>150)L.ev.shift();
-    if(e.code===B('fwd')&&!e.repeat){L.fw.push([t,row[1],isLocked()?1:0,state[0],mods(e)]);if(L.fw.length>40)L.fw.shift()}};
-  for(const k of['focus','blur','pointerlockchange','visibilitychange'])(k==='pointerlockchange'||k==='visibilitychange'?document:window).addEventListener(k,()=>{L.ev.push([Math.round(performance.now()),k.toUpperCase(),document.hidden?1:0,isLocked()?1:0]);if(L.ev.length>150)L.ev.shift()},true);
-  addEventListener('keydown',rec,true);addEventListener('keyup',rec,true);
-  addEventListener('mousedown',e=>{if(state==='play'){L.ev.push([Math.round(performance.now()),'MD',e.button]);if(L.ev.length>150)L.ev.shift()}},true);
-  addEventListener('mouseup',e=>{if(state==='play'){L.ev.push([Math.round(performance.now()),'MU',e.button]);if(L.ev.length>150)L.ev.shift()}},true);
-  /* stuck-movement watch: on the ground, not sliding or climbing, no movement key registered, yet still moving */
-  L.watch=dt=>{if(!me||me.dead||preT>0)return;const held=K('fwd')||K('back')||K('left')||K('right'),v=Math.hypot(me.vx,me.vz);
-    if(!held&&v>1&&me.ground&&!(me.slideT>0)&&!me.mantle)L.drift+=dt;else L.drift=0;
-    const keyHeldNoInput=(K('fwd')&&!playInputActive());
-    if((L.drift>.3||keyHeldNoInput)&&(!L.stuck.length||performance.now()-L.stuck[L.stuck.length-1].at>2000)){
-      L.stuck.push({at:Math.round(performance.now()),why:L.drift>.3?'moving with no key':'forward held while input off',v:+v.toFixed(2),vx:+me.vx.toFixed(2),vz:+me.vz.toFixed(2),yaw:+me.yaw.toFixed(2),
-        keys:Object.keys(keys).filter(k=>keys[k]),fwdKey:B('fwd'),inp:playInputActive()?1:0,paused:paused?1:0,lo:loadoutOpen?1:0,host:NET.on?(NET.host?1:0):-1,
-        adsK:+adsK.toFixed(2),mouse:[mouse.l?1:0,mouse.r?1:0],sprint:me.sprint?1:0,dsprint:me.dsprint?1:0,sprintT:me.sprintT?1:0,crouch:me.crouch?1:0,stun:me.stunT>T?1:0,
-        kc:KC.on?1:0,drone:me.drone?1:0,w:curW(me).id,locked:isLocked()?1:0,focus:document.hasFocus()?1:0,fwd:L.fw.slice(-10),events:L.ev.slice(-60)});
-      if(L.stuck.length>30)L.stuck.shift()}};
-  return L})();
-let perfN=0,perfS=0;function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;const fl0=FL&&performance.now();let flU=0,flR=0,flH=0;if(FL){FL.n++;FL.vm=0}
-  if(state==='play'&&!paused&&T>1&&T<5&&S.gfx!=='low'&&!S.gfxUser){perfN++;perfS+=raw;if(perfN>=60){if(perfS/perfN>.03){S.gfx='low';save();resize();renderMenu();msg('GRAPHICS SET TO LOW','Your computer was struggling - change it on the main menu',3,true)}perfN=-1e9}}{const a=FL&&performance.now();if(!paused||(NET.on&&NET.inMatch)){update(dt/2);update(dt/2)}if(FL&&state==='play')FL.watch(dt);if(FL)flU=performance.now()-a}kcRecord();kcTick(Math.min(.1,raw));{const kc=kcBegin();lobbyPreview();try{musicTick()}catch(e){}{const a=FL&&performance.now();render();if(FL)flR=performance.now()-a}if(kc)kcEndFrame()}{const a=FL&&performance.now();hud();overlay();scopeOv();if(FL)flH=performance.now()-a}
-  if(FL&&state==='play'&&me){if((adsK>.02)!==(FL.lastAds>.02))FL.adsAt=performance.now();FL.lastAds=adsK;const work=performance.now()-fl0,sinceAds=FL.adsAt<0?null:Math.round(performance.now()-FL.adsAt);
-    if(raw>.04&&FL.n>30){FL.log.push({ms:Math.round(raw*1000),work:+work.toFixed(1),update:+flU.toFixed(1),render:+(flR-FL.vm).toFixed(1),gun:+FL.vm.toFixed(1),hud:+flH.toFixed(1),adsK:+adsK.toFixed(2),sinceAdsChange:sinceAds,fire:mouse.l?1:0,w:curW(me).id});if(FL.log.length>200)FL.log.shift()}
-    if(FL.n%15===0){const last5=FL.log.slice(-5).map(f=>`${f.ms}ms work ${f.work} upd ${f.update} rnd ${f.render} gun ${f.gun} hud ${f.hud} ads ${f.adsK} ${f.w}`).join('\n');FL.el.textContent=`FRAME LOG  slow: ${FL.log.length}  stuck: ${FL.stuck.length}  (F8 copy)${FL.el.dataset.msg?'  '+FL.el.dataset.msg:''}\n`+last5}}
-  requestAnimationFrame(loop)}
+let perfN=0,perfS=0;function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;
+  if(state==='play'&&!paused&&T>1&&T<5&&S.gfx!=='low'&&!S.gfxUser){perfN++;perfS+=raw;if(perfN>=60){if(perfS/perfN>.03){S.gfx='low';save();resize();renderMenu();msg('GRAPHICS SET TO LOW','Your computer was struggling - change it on the main menu',3,true)}perfN=-1e9}}if(!paused||(NET.on&&NET.inMatch)){update(dt/2);update(dt/2)}kcRecord();kcTick(Math.min(.1,raw));{const kc=kcBegin();lobbyPreview();try{musicTick()}catch(e){}render();if(kc)kcEndFrame()}hud();overlay();scopeOv();requestAnimationFrame(loop)}
 resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();initThreeViewmodel();requestAnimationFrame(loop);
 window.__sz={get st(){return state},get me(){return me},get P(){return players},step(n){for(let i=0;i<n;i++)update(1/60)},key(k,v){keys[k]=v},mouse,get COLL(){return COLL},start:startMatch,set pz(v){paused=v},fire:()=>fire(me),melee:()=>melee(me),nade:()=>throwNade(me),get nades(){return nades},get spawns(){return SPAWNS},S};
 </script>
