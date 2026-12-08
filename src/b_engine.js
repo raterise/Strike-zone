@@ -40,11 +40,11 @@ float bh=0.,fq=1.,fq2=1.;
 
 if(m>.5&&em<.5&&uDetail>.5){
  vec2 uv=an.y>.7?vW.xz:(an.x>an.z?vW.zy:vW.xy);bool vert=an.y<.5;
- float k=.84+.28*fb(vW.xz*.11+vW.y*.07);float fine=n2(uv*26.);bh=fq*fine*.0012;
+ float k=.84+.28*fb(vW.xz*.11+vW.y*.07);float fine=fq2>0.?n2(uv*26.):.5;/* the 4 cm grain is sub-pixel past a few metres: use its average there (cheaper, no shimmer) */bh=fq*fine*.0012;
  if(m<1.5){ if(vert){vec2 b=vec2(uv.x*2.8,uv.y*6.5);b.x+=step(1.,mod(floor(b.y),2.))*.5;vec2 f=fract(b);float mort=max(step(f.x,.07),step(f.y,.12));float bv=h(floor(b));k*=mix(.82+.34*bv,1.28,mort);k*=1.-.18*smoothstep(.6,.95,n2(vec2(uv.x*1.5,vW.y*.3)));
    float gx=min(smoothstep(0.,.07,f.x),smoothstep(1.,.93,f.x)),gy=min(smoothstep(0.,.12,f.y),smoothstep(1.,.88,f.y));bh=min(gx,gy)*.008+bv*.0025+fq*fine*.0015;}else k*=.9+.15*fine;}
  else if(m<2.5){k*=.9+.14*fine;bh=fq*fine*.0016+n2(uv*7.)*.0018;if(!vert){vec2 f=fract(uv/1.2+.5);float g=min(min(smoothstep(0.,.02,f.x),smoothstep(1.,.98,f.x)),min(smoothstep(0.,.02,f.y),smoothstep(1.,.98,f.y)));k*=.86+.14*g;bh+=g*.004;k*=.94+.12*h(floor(uv/1.2+.5));}if(vert){vec2 f=fract(vec2(uv.x/3.,uv.y/1.4));float sx=min(smoothstep(0.,.012,f.x),smoothstep(1.,.988,f.x)),sy=min(smoothstep(0.,.025,f.y),smoothstep(1.,.975,f.y));k*=1.-.16*(1.-min(sx,sy));bh+=min(sx,sy)*.006;k*=1.-.28*smoothstep(.5,.92,n2(vec2(uv.x*2.6,vW.y*.22)));k*=1.-.12*smoothstep(.62,.8,fb(uv*.9));}}
- else if(m<3.5){k*=.86+.22*fine;float c1=abs(n2(vW.xz*.32)-.5),c2=abs(n2(vW.xz*.85+5.)-.5);float g1=smoothstep(0.,.022,c1),g2=smoothstep(0.,.018,c2);k*=mix(.5,1.,g1)*mix(.72,1.,g2);k*=mix(1.,.82,step(.7,n2(vW.xz*.07+2.)));bh=g1*g2*.006+fq*fine*.0025+fq*n2(uv*60.)*.001;}
+ else if(m<3.5){k*=.86+.22*fine;float c1=abs(n2(vW.xz*.32)-.5),c2=abs(n2(vW.xz*.85+5.)-.5);float g1=smoothstep(0.,.022,c1),g2=smoothstep(0.,.018,c2);k*=mix(.5,1.,g1)*mix(.72,1.,g2);k*=mix(1.,.82,step(.7,n2(vW.xz*.07+2.)));bh=g1*g2*.006+fq*fine*.0025+(fq>0.?fq*n2(uv*60.)*.001:0.);}
  else if(m<4.5){float lump=fb(vW.xz*1.4);k*=.78+.36*lump+.1*fine;float pb=step(.965,h(floor(vW.xz*11.)));k*=1.+.18*pb;bh=lump*.03+fq*fine*.0015;}
  else if(m<5.5){float r=fb(uv*1.6);c=mix(c,vec3(.42,.2,.09),smoothstep(.42,.78,r)*.8);k*=.84+.22*fine;bh=fq*fine*.0015+r*.002;if(vert){k*=1.-.2*smoothstep(.55,.9,n2(vec2(uv.x*4.,vW.y*.4)));float rib=sin(uv.x*25.13);bh+=rib*.006*fq2;k*=.94+.08*rib;}}
  else if(m>10.5){if(vert){k=.9+.1*fb(uv*.8);}else{vec2 b=vec2(uv.x*1.9,uv.y*2.6);b.x+=h(vec2(floor(b.y),3.))*.9;vec2 f=fract(b);float sv=h(floor(b));float j=1.-min(min(smoothstep(0.,.06,f.x),smoothstep(1.,.94,f.x)),min(smoothstep(0.,.08,f.y),smoothstep(1.,.92,f.y)));k=.82+.24*sv+.08*fine;c=mix(c*k,vec3(.84,.83,.8),j*.85);k=1.;bh=(1.-j)*.006+fq*fine*.002;}}
@@ -61,7 +61,7 @@ if(bh!=0.){float fd=1.-smoothstep(10.,30.,distance(vW,uCam));if(fd>0.){vec3 dpx=
 #endif
 float d=max(dot(n,uSun),0.);float hemi=.5+.5*n.y;float sh=1.,occ=1.;
 if(uShOn>.5&&d>0.){vec3 sp=vW+n*.05;sh=shM(uShS,uLS,sp+n*.05,uShT.x,uShT.y);
-  if(uShOn>1.5)sh=min(sh,shM(uShD,uLD,sp,uShT.z,uShT.w));}
+  if(uShOn>1.5&&sh>0.)sh=min(sh,shM(uShD,uLD,sp,uShT.z,uShT.w));}/* already fully shadowed: the moving-shadow map cannot darken it further */
 if(uAOOn>.5){float w=n.y>.7?step(vW.y,.15):exp(-max(vW.y,0.)*1.25);if(w>.01){vec2 q=(vW.xz+n.xz*.3-uAOM.xy)*uAOM.z;occ=mix(1.,texture2D(uAO,q).r,w);}}
 vec3 lit=c*(uAmb*(.55+.45*hemi)*occ+uSunC*d*sh*mix(1.,occ,.4));
 if(uHF>0.&&em<.5){vec3 v=normalize(uCam-vW);float sp2=pow(max(dot(n,normalize(uSun+v)),0.),m>4.5&&m<5.5?18.:m>7.5?120.:m>6.5?40.:28.);lit+=uSunC*sh*sp2*d*(m>4.5&&m<5.5?.16:m>7.5?1.2:m>6.5?.35:.07);if(m>7.5){vec3 v2=normalize(uCam-vW);lit+=uFog*.35*pow(1.-max(v2.y,0.),3.);}}
