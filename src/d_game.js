@@ -128,7 +128,7 @@ function botThink(b,dt){const A=b.ai,D=diffOf(b);A.t-=dt;A.strT-=dt;
   const L=Math.hypot(mx,mz)||1;moveBody(b,dt,mx/L*(mx||mz?1:0),mz/L*(mx||mz?1:0),sp*WS(curW(b)).spd*(b.stunT>T?.45:1),false)}
 /* ================= Match flow ================= */
 let quickMatch=false;
-function startMatch(quick=false){quickMatch=quick;genMapOnce(S.map);clearDecals();nearReset();KC.buf=[];kcEnd();streakReset();MODE=quick?MODES.ffa:(MODES[S.mode]||MODES.ffa);SCORE_LIM=MODE.lim;MATCH_LEN=MODE.len;tScore=[0,0];hill={i:0,t:HILL_T,own:-1,state:'neutral',contest:false,pt:0};
+function startMatch(quick=false){quickMatch=quick;genMapOnce(S.map);navReady();clearDecals();nearReset();KC.buf=[];kcEnd();streakReset();MODE=quick?MODES.ffa:(MODES[S.mode]||MODES.ffa);SCORE_LIM=MODE.lim;MATCH_LEN=MODE.len;tScore=[0,0];hill={i:0,t:HILL_T,own:-1,state:'neutral',contest:false,pt:0};
   players=[];me=mkPlayer('You',false,[.95,.7,.2],S.prim);me.prim=S.prim;me.team=0;players.push(me);const prims=PRIMS.slice().sort(()=>Math.random()-.5);
   const bots=quick?7:S.bots,mates=MODE.team?Math.floor(bots/2):0;
   for(let i=0;i<bots;i++){const b=mkPlayer(NAMES[i%NAMES.length],true,COLS[i%COLS.length],prims[i%prims.length]);b.prim=b.w[0].id;b.team=MODE.team?(i<mates?0:1):1;b.obj=i%4!==3;players.push(b)}

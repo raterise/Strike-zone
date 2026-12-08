@@ -1,6 +1,6 @@
 /* ================= Audio ================= */
 let ac=null,master,nbuf;
-function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=(S.vol==null?80:S.vol)/100;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
+function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=(S.vol==null?80:S.vol)/100;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;/* the 2.2 s reverb is built here, on the first click, instead of on the first gunshot */audioFx()}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
 function nz(dur,vol,f,type,pan,q){const t=ac.currentTime,s=ac.createBufferSource(),fl=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nbuf;fl.type=type||'lowpass';fl.frequency.value=f;if(q)fl.Q.value=q;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
   let n=s.connect(fl).connect(g);if(pan!=null&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=cl(pan,-1,1);n=n.connect(p)}n.connect(master);s.start(t,Math.random()*.5);s.stop(t+dur)}
 function tn(f,dur,vol,type,slide,pan){const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(f*slide,t+dur);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
@@ -220,7 +220,13 @@ const MODE_CARDS=[['ffa','FREE FOR ALL','Everyone for themselves. First to 25 el
   ['snd','SEARCH & DESTROY','One life per round. Plant the bomb or defuse it. First to 4.',['NO RESPAWNS','BOMB','ROUNDS'],'#ff5a46','S&D']];
 let menuStep=0;const mapImgs={};
 /* top-down preview of a map, drawn once from its collision boxes */
-function mapPreviews(){const cur=MAPID;for(const id of Object.keys(MAPS)){genMap(id);const c=document.createElement('canvas');c.width=480;c.height=300;const g=c.getContext('2d'),s=270/(2*MAP),ox2=240-MAP*s,oz=150-MAP*s,X=x=>ox2+(x+MAP)*s,Z=z=>oz+(z+MAP)*s;
+/* The menu's map pictures only change when the game code changes, so they are saved after the first launch and keyed to
+   a fingerprint of the page's script. A cache hit skips building three extra maps at startup (about 1 s). */
+function mapPreviewKey(){let h=0;for(const sc of document.scripts){if(sc.src)continue;const t=sc.textContent;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0}return 'szd_maps_'+(h>>>0).toString(36)}
+function mapPreviews(){const key=mapPreviewKey(),ids=Object.keys(MAPS);
+  try{const c=JSON.parse(localStorage.getItem('szd_maps')||'null');if(c&&c.k===key&&ids.every(id=>c.img[id])){Object.assign(mapImgs,c.img);return}}catch(e){}
+  mapPreviewsBuild();try{localStorage.setItem('szd_maps',JSON.stringify({k:key,img:Object.fromEntries(ids.map(id=>[id,mapImgs[id]]))}))}catch(e){}}
+function mapPreviewsBuild(){const cur=MAPID;for(const id of Object.keys(MAPS)){genMap(id);const c=document.createElement('canvas');c.width=480;c.height=300;const g=c.getContext('2d'),s=270/(2*MAP),ox2=240-MAP*s,oz=150-MAP*s,X=x=>ox2+(x+MAP)*s,Z=z=>oz+(z+MAP)*s;
     const gr=g.createLinearGradient(0,0,480,300);gr.addColorStop(0,'#2c241c');gr.addColorStop(1,'#16120e');g.fillStyle=gr;g.fillRect(0,0,480,300);g.fillStyle='#3a3229';if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.fill()}else g.fillRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);
     if(id==='ashfall'){g.fillStyle='#2c2723';g.fillRect(X(-7),Z(-MAP),14*s,2*MAP*s);g.fillRect(X(-MAP),Z(-7),2*MAP*s,14*s)}
     for(const b of COLL){if(b.y1<1||b.x1-b.x0>2*MAP)continue;g.fillStyle=b.y1>3.5?'#a08c74':b.y1>2?'#857360':'#5e5246';g.fillRect(X(b.x0),Z(b.z0),Math.max(1,(b.x1-b.x0)*s),Math.max(1,(b.z1-b.z0)*s))}

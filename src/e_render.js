@@ -89,13 +89,17 @@ function setWorld(vp,eye){gl.uniformMatrix4fv(U.uVP,false,vp);gl.uniform3fv(U.uC
   fs.forEach(([f],i)=>{fl[i*4]=f[0];fl[i*4+1]=f[1]+.3;fl[i*4+2]=f[2];fl[i*4+3]=1.5*(.8+.12*Math.sin(rt*17+f[0])+.08*Math.sin(rt*41+f[2]))});gl.uniform4fv(U.uFL,fl);gl.uniform1f(U.uNF,fs.length);gl.uniform1f(U.uFireOn,1)}
 /* ---------- atmosphere: soft camera-facing particles batched into one buffer per colour ---------- */
 const pbuf=gl.createBuffer();let ASH=null,ASHF=null;
+/* particle and tracer vertices go into reusable buffers (cleared each pass) instead of fresh lists every frame: Ashfall
+   alone wrote about 78,000 numbers a frame into throwaway arrays, which the browser then had to clean up */
+const PB={};function pbGet(k){const b=PB[k]||(PB[k]={f:new Float32Array(6000),n:0});b.n=0;return b}
+function pbPush(b,x,y,z,nx,ny,nz,u,v,a){if(b.n+10>b.f.length){const g=new Float32Array(b.f.length*2);g.set(b.f);b.f=g}const f=b.f,n=b.n;f[n]=x;f[n+1]=y;f[n+2]=z;f[n+3]=nx;f[n+4]=ny;f[n+5]=nz;f[n+6]=u;f[n+7]=v;f[n+8]=a;f[n+9]=0;b.n=n+10}
 function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=[-sy*cp,sp,-cy*cp],r=[cy,0,-sy],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]];
   const put=(arr,x,y,z,s,al,ang)=>{const ca=Math.cos(ang||0)*s,sa=Math.sin(ang||0)*s,R1=[r[0]*ca+u[0]*sa,r[1]*ca+u[1]*sa,r[2]*ca+u[2]*sa],U1=[u[0]*ca-r[0]*sa,u[1]*ca-r[1]*sa,u[2]*ca-r[2]*sa];
-    const v=(i,j)=>{arr.push(x+R1[0]*i+U1[0]*j,y+R1[1]*i+U1[1]*j,z+R1[2]*i+U1[2]*j,-f[0],-f[1],-f[2],(i+1)/2,(j+1)/2,al,0)};v(-1,-1);v(1,-1);v(1,1);v(-1,-1);v(1,1);v(-1,1)};
-  const smoke=[],ash=[];
+    const v=(i,j)=>{pbPush(arr,x+R1[0]*i+U1[0]*j,y+R1[1]*i+U1[1]*j,z+R1[2]*i+U1[2]*j,-f[0],-f[1],-f[2],(i+1)/2,(j+1)/2,al)};v(-1,-1);v(1,-1);v(1,1);v(-1,-1);v(1,1);v(-1,1)};
+  const smoke=pbGet('smoke'),ash=pbGet('ash');
   for(const q of SMOKE){const dx=q.x-eye[0],dz=q.z-eye[2];if(q.h<20&&dx*dx+dz*dz>90*90)continue;for(let i=0;i<q.n;i++){const ag=(rt*q.r+i/q.n)%1,wind=ag*q.h*.35;
     put(smoke,q.x+wind+Math.sin(i*7.3+rt*.3)*q.s*.25,q.y+ag*q.h,q.z+wind*.4+Math.cos(i*3.1)*q.s*.2,q.s*(.35+ag*1.1),Math.min(1,ag*6)*(1-ag)*.62,i*1.7+rt*.1*(i%2?1:-1))}}
-  const ash2=[],emb=[],lo=S.gfx==='low',particleStep=lo?3:S.gfx==='medium'?2:1;
+  const ash2=pbGet('ash2'),emb=pbGet('emb'),lo=S.gfx==='low',particleStep=lo?3:S.gfx==='medium'?2:1;
   if(MAPID==='ashfall'){/* Ashfall: it is always raining ash - light and dark flakes drifting on the wind, a few embers */
     if(!ASHF){ASHF=[];for(let i=0;i<1300;i++)ASHF.push([Math.random()*48,Math.random()*22,Math.random()*48,Math.random()*6.28,.05+Math.random()*.08,.55+Math.random()*.55,Math.random()])}
     const W=48,Hh=22;
@@ -108,12 +112,12 @@ function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw
     if(y<0)continue;put(ash,x,y,z,a[4],.85,a[3]+rt)}}
   if(typeof smokeFill==='function')smokeFill(put,ash,rt);
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform1f(U.uMode,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);
-  for(const[arr,col]of[[smoke,[.2,.19,.18]],[ash,[.78,.75,.72]],[ash2,[.26,.25,.24]],[emb,[4.5,1.8,.5]]]){if(!arr.length)continue;gl.uniform3fv(U.uPC,col);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(arr),gl.DYNAMIC_DRAW);draw({b:pbuf,n:arr.length/10})}
+  for(const[arr,col]of[[smoke,[.2,.19,.18]],[ash,[.78,.75,.72]],[ash2,[.26,.25,.24]],[emb,[4.5,1.8,.5]]]){if(!arr.n)continue;gl.uniform3fv(U.uPC,col);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,arr.f.subarray(0,arr.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:arr.n/10})}
   /* bullet tracers: drawn in the world with depth testing so walls hide them */
-  const tr=[];for(const t of tracers){const A=t.a,B=t.b,d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],m=[(A[0]+B[0])/2-eye[0],(A[1]+B[1])/2-eye[1],(A[2]+B[2])/2-eye[2]];
+  const tr=pbGet('tr');for(const t of tracers){const A=t.a,B=t.b,d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],m=[(A[0]+B[0])/2-eye[0],(A[1]+B[1])/2-eye[1],(A[2]+B[2])/2-eye[2]];
     let sd=[d[1]*m[2]-d[2]*m[1],d[2]*m[0]-d[0]*m[2],d[0]*m[1]-d[1]*m[0]];const sl=Math.hypot(...sd);if(sl<1e-6)continue;const w=.035;sd=sd.map(v=>v/sl*w);const al=Math.min(1,t.t*14);
-    const v=(P,k,side)=>tr.push(P[0]+sd[0]*side,P[1]+sd[1]*side,P[2]+sd[2]*side,0,1,0,k,(side+1)/2,al,0);v(A,0,-1);v(B,1,-1);v(B,1,1);v(A,0,-1);v(B,1,1);v(A,0,1)}
-  if(tr.length){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[1,.86,.55]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(tr),gl.DYNAMIC_DRAW);draw({b:pbuf,n:tr.length/10})}
+    const v=(P,k,side)=>pbPush(tr,P[0]+sd[0]*side,P[1]+sd[1]*side,P[2]+sd[2]*side,0,1,0,k,(side+1)/2,al);v(A,0,-1);v(B,1,-1);v(B,1,1);v(A,0,-1);v(B,1,1);v(A,0,1)}
+  if(tr.n){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[1,.86,.55]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,tr.f.subarray(0,tr.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:tr.n/10})}
   gl.uniform1f(U.uMode,0);gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND)}
 function drawChar(p){const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,cr=p.crouch&&!dead?.32:0,sp=Math.hypot(p.vx,p.vz),ph=(p.walk=(p.walk||0)+sp*.016*1.6),sw=dead?0:Math.sin(ph)*Math.min(1,sp/4)*.6;
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);const rx=dead?-1.45:0,by=y-cr,pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);

@@ -197,6 +197,9 @@ function buildRegions(){const N=NN*NN*NL;NAVR=new Int32Array(N).fill(-1);NG=new 
 /* start node: the floor nearest the bot's height in its cell (or a neighbour if it is standing somewhere odd) */
 function navStart(x,z,y){const[i,j]=cellOf(x,z);for(let r=0;r<=1;r++)for(let di=-r;di<=r;di++)for(let dj=-r;dj<=r;dj++){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=NN||nj>=NN)continue;const k=layerNear(ni*NN+nj,y==null?0:y,y==null?99:3);if(k>=0)return k}return -1}
 function navGoal(x,z,y,reg,ys){const[i,j]=cellOf(x,z),c=i*NN+j,want=y!=null?y:ys!=null?ys:0;let best=-1,bd=1e9;for(let l=0;l<NL;l++){const k=c*NL+l;if(NAV[k]||NAVR[k]!==reg)continue;const d=Math.abs(NAVH[k]-want);if(d<bd){bd=d;best=k}}return y!=null&&bd>1.5?-1:best}
+/* built once per map at match start (navReady) rather than on the first bot route mid-match, where it stalled a frame
+   for 70-220 ms */
+function navReady(){if(NAV&&(!NAVR||NAVR.length!==NN*NN*NL))buildRegions()}
 function navPath(x0,z0,x1,z1,ya,yb){if(!NAVR||NAVR.length!==NN*NN*NL)buildRegions();
   const sk=navStart(x0,z0,ya);if(sk<0)return null;const tk=navGoal(x1,z1,yb,NAVR[sk],ya);if(tk<0)return null;const tc=nodeCell(tk),ti=Math.floor(tc/NN),tj=tc%NN;
   if(++nStamp>4e9){nStamp=1;NSTAMP.fill(0)}const st=nStamp,g=NG,from=NF,stamp=NSTAMP,cl2=NCL;let n=0;
