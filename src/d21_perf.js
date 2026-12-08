@@ -4,7 +4,7 @@
    Alt+G per-pass timing by waiting on the GPU (when the browser has no GPU timer), Alt+C copy a report. */
 PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
   if((q.get('perf')!=='1'&&q.get('bench')!=='1')||h==='strike-zone-delta.vercel.app'||h==='strike-zone-git-main-corvea-os.vercel.app')return null;
-  const P={skyFirst:q.get('skyfirst')==='1',scale:1,noFx:false,noSky:false,finish:false,draws:0,frames:[],pass:{},cur:null,t0:0,msg:'',msgT:0};
+  const P={skyFirst:q.get('skyfirst')==='1',noPrepass:q.get('prepass')==='0',scale:1,noFx:false,noSky:false,finish:false,draws:0,frames:[],pass:{},cur:null,t0:0,msg:'',msgT:0};
   const tq=gl.getExtension('EXT_disjoint_timer_query'),pending=[];P.gpuTimer=!!tq;
   const dE=gl.drawElements.bind(gl),dA=gl.drawArrays.bind(gl);gl.drawElements=(...a)=>{P.draws++;dE(...a)};gl.drawArrays=(...a)=>{P.draws++;dA(...a)};
   const el=document.createElement('div');el.style.cssText='position:fixed;left:8px;top:120px;z-index:99;font:11px/1.4 monospace;color:#fff;background:rgba(0,0,0,.62);padding:6px 8px;pointer-events:none;white-space:pre';document.body.appendChild(el);
@@ -30,7 +30,7 @@ PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
       `canvas ${r.canvas[0]}x${r.canvas[1]} (${r.mpix} MP)  ${r.gfx}  dpr ${r.dpr}  test scale ${Math.round(r.scale*100)}%  auto ${S.drs===false?'off':Math.round(DRS.scale*100)+'%'}\n`+
       `game code ${pa.cpu??0} ms  draw calls ${Math.round(pa.draws||0)}  ${tm}\n`+
       (gpuK.length?gpuK.map(k=>`  ${k.padEnd(6)} ${String(pa[k]).padStart(6)} ms`).join('\n')+`\n  total  ${gpuSum.toFixed(2).padStart(6)} ms\n`:'')+
-      `Alt+1 scale  Alt+2 post ${FX.on?'on':'off'}  Alt+3 sky ${P.noSky?'off':'on'}  Alt+4 preset  Alt+5 auto res  Alt+C copy`+(P.msg&&performance.now()-P.msgT<3000?`\n${P.msg}`:'')};
+      `Alt+1 scale  Alt+2 post ${FX.on?'on':'off'}  Alt+3 sky ${P.noSky?'off':'on'}  Alt+4 preset  Alt+5 auto res  Alt+6 prepass ${P.noPrepass?'off':'on'}  Alt+C copy`+(P.msg&&performance.now()-P.msgT<3000?`\n${P.msg}`:'')};
   const say=m=>{P.msg=m;P.msgT=performance.now()};
   addEventListener('keydown',e=>{if(!e.altKey)return;const k=e.code;let hit=true;
     if(k==='Digit1'){P.scale=P.scale>.9?.75:P.scale>.6?.5:1;resize();say('render scale '+Math.round(P.scale*100)+'%')}
@@ -38,6 +38,7 @@ PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
     else if(k==='Digit3'){P.noSky=!P.noSky;say('sky '+(P.noSky?'off':'on'))}
     else if(k==='Digit4'){S.gfx=S.gfx==='high'?'medium':S.gfx==='medium'?'low':'high';resize();say('preset '+S.gfx+' (not saved)')}
     else if(k==='Digit5'){S.drs=S.drs===false?true:false;DRS.scale=1;resize();say('automatic resolution '+(S.drs===false?'off':'on')+' (not saved)')}
+    else if(k==='Digit6'){P.noPrepass=!P.noPrepass;say('depth prepass '+(P.noPrepass?'off':'on'))}
     else if(k==='KeyG'){P.finish=!P.finish;P.pass={};say(P.finish?'timing passes by waiting on the GPU':'GPU wait timing off')}
     else if(k==='KeyC'){const txt=JSON.stringify(P.report());(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>say('report copied'),()=>{console.log(txt);say('clipboard blocked: report in console')})}
     else hit=false;if(hit){e.preventDefault();e.stopPropagation();P.pass={};P.frames=[]}},true);
