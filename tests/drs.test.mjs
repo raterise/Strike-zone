@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('../src/d22_res.js', import.meta.url),'utf8');
 let now=0,resizes=0;
-const ctx={S:{},state:'play',paused:false,document:{hidden:false},resize:()=>resizes++,performance:{now:()=>now}};
+const ctx={S:{gfx:'high'},state:'play',paused:false,document:{hidden:false},resize:()=>resizes++,performance:{now:()=>now}};
 const f=new Function(...Object.keys(ctx),src+';return {DRS,drsTick}');
 const {DRS,drsTick}=f(...Object.values(ctx));
 const run=(ms,seconds)=>{for(let t=0;t<seconds*1000;t+=ms){now+=ms;drsTick(ms)}};

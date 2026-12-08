@@ -77,10 +77,9 @@ async def check(browser, base):
     await page.evaluate("swapW(me, 0); render()")
     await page.wait_for_selector(VISIBLE, state="visible")
     await page.set_viewport_size({"width": 720, "height": 450})
-    # High renders at the screen's own pixel density (the overlay canvas still matches the world canvas);
-    # automatic resolution is off so the slow test renderer cannot change the size.
+    # High's ceiling is 1.5x on a 2x screen; automatic resolution is off so the slow test renderer cannot change it.
     await page.evaluate("S.drs = false; DRS.scale = 1; resize(); render()")
-    assert await page.locator(VISIBLE).get_attribute("width") == "720"
+    assert await page.locator(VISIBLE).get_attribute("width") == "1080"
     await page.evaluate("S.gfx = 'low'; resize(); render()")
     assert await page.locator(VISIBLE).get_attribute("width") == "576"
     assert await page.locator(VISIBLE).get_attribute("height") == "360"

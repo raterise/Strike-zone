@@ -282,7 +282,7 @@ if(!netEnabled())$('online').classList.add('off');
 $('toMenu').onclick=$('quit').onclick=()=>{if(NET.on)netLeave();state='menu';goStep(0);$('lobby').hidden=true;paused=false;$('pause').hidden=true;$('over').hidden=true;$('hud').hidden=true;$('menu').hidden=false;try{document.exitPointerLock()}catch(e){}};
 $('resume').onclick=()=>{paused=false;$('pause').hidden=true;lockMouse();updLockUI()};
 /* ================= Loop ================= */
-function resize(){const dpr=devicePixelRatio||1,d=(S.gfx==='low'?Math.min(dpr,1)*.8:S.gfx==='medium'?Math.min(dpr*.9,1):Math.min(dpr,1))*DRS.scale*(PERF?PERF.scale:1);
+function resize(){drsPreset();const dpr=devicePixelRatio||1,base=S.gfx==='low'?Math.min(dpr,1)*.8:S.gfx==='medium'?Math.min(dpr*.9,1):Math.min(dpr,1.5);DRS.min=Math.min(.6,.6/base);const d=base*DRS.scale*(PERF?PERF.scale:1);
   C.width=Math.round(innerWidth*d);C.height=Math.round(innerHeight*d);OV.width=Math.round(innerWidth*dpr);OV.height=Math.round(innerHeight*dpr)}
 addEventListener('resize',resize);
 let last=performance.now();
