@@ -2267,7 +2267,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;
   const thFull=state==='play'&&me&&!me.dead&&!sv&&(S.scopeMode==='full')&&adsK>.82&&!!WS(curW(me)).thermal;
   /* The post-processing pass overwrites the default framebuffer when FX is active. */
   if(PERF)PERF.mark('shadow');
-  if(fxBegin(eye)){if(thFull)clearWorldTarget(.02,.03,.16);else{clearWorldTarget(...SKY);skyLater(yaw,pitch,fov)}}
+  if(fxBegin(eye)){if(thFull)clearWorldTarget(.02,.03,.16);else{clearWorldTarget(...SKY);skyLater(yaw,pitch,fov);if(PERF&&PERF.skyFirst){if(PERF)PERF.mark('sky');skyNow()}}}
   else clearDefaultWorldTarget();
   if(PERF)PERF.mark('world');thermalPass=thFull;worldPass(VP,eye,yaw,pitch,sv);thermalPass=false;
   /* picture-in-picture scope: a second, zoomed render of the world inside the lens */
@@ -3416,19 +3416,19 @@ const IRON_EYE=.19;
    Alt+G per-pass timing by waiting on the GPU (when the browser has no GPU timer), Alt+C copy a report. */
 PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
   if((q.get('perf')!=='1'&&q.get('bench')!=='1')||h==='strike-zone-delta.vercel.app'||h==='strike-zone-git-main-corvea-os.vercel.app')return null;
-  const P={scale:1,noFx:false,noSky:false,finish:false,draws:0,frames:[],pass:{},cur:null,t0:0,msg:'',msgT:0};
+  const P={skyFirst:q.get('skyfirst')==='1',scale:1,noFx:false,noSky:false,finish:false,draws:0,frames:[],pass:{},cur:null,t0:0,msg:'',msgT:0};
   const tq=gl.getExtension('EXT_disjoint_timer_query'),pending=[];P.gpuTimer=!!tq;
   const dE=gl.drawElements.bind(gl),dA=gl.drawArrays.bind(gl);gl.drawElements=(...a)=>{P.draws++;dE(...a)};gl.drawArrays=(...a)=>{P.draws++;dA(...a)};
   const el=document.createElement('div');el.style.cssText='position:fixed;left:8px;top:120px;z-index:99;font:11px/1.4 monospace;color:#fff;background:rgba(0,0,0,.62);padding:6px 8px;pointer-events:none;white-space:pre';document.body.appendChild(el);
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,keep=(k,v)=>{(P.pass[k]=P.pass[k]||[]).push(v);if(P.pass[k].length>90)P.pass[k].shift()};
   let qset=null;
   /* a frame is a sequence of named passes; mark() closes the previous pass and opens the next */
-  P.begin=()=>{P.draws=0;P.cur=null;P.acc={};if(tq&&!P.finish){qset=[];}else qset=null;P.t0=performance.now()};
-  const px1=new Uint8Array(4);/* reading back one pixel forces the GPU to finish everything queued (gl.finish alone may return early) */
-  P.mark=name=>{if(P.finish){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);const t=performance.now();if(P.cur)P.acc[P.cur]=(P.acc[P.cur]||0)+t-P.t0;P.t0=t}
+  P.begin=()=>{P.draws=0;P.cur=null;P.acc={};if(P.whole){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);P.w0=performance.now()}else P.w0=undefined;if(tq&&!P.finish){qset=[];}else qset=null;P.t0=performance.now()};
+  const px1=new Uint8Array(4);P.whole=false;/* reading back one pixel forces the GPU to finish everything queued (gl.finish alone may return early) */
+  P.mark=name=>{if(P.whole)return;if(P.finish){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);const t=performance.now();if(P.cur)P.acc[P.cur]=(P.acc[P.cur]||0)+t-P.t0;P.t0=t}
     else if(qset){if(P.cur)tq.endQueryEXT(tq.TIME_ELAPSED_EXT);if(name){const qq=tq.createQueryEXT();tq.beginQueryEXT(tq.TIME_ELAPSED_EXT,qq);qset.push([name,qq])}}
     P.cur=name};
-  P.end=(cpu)=>{P.mark(null);for(const k in P.acc)keep(k,P.acc[k]);if(qset&&qset.length){pending.push(qset)}qset=null;
+  P.end=(cpu)=>{if(P.whole){if(P.w0===undefined){P.cur=null;return}gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);keep('frameGpu',performance.now()-P.w0);P.w0=undefined;keep('cpu',cpu);return}P.mark(null);for(const k in P.acc)keep(k,P.acc[k]);if(qset&&qset.length){pending.push(qset)}qset=null;
     while(pending.length){const s=pending[0],last=s[s.length-1][1];if(!tq.getQueryObjectEXT(last,tq.QUERY_RESULT_AVAILABLE_EXT))break;pending.shift();
       const dis=gl.getParameter(tq.GPU_DISJOINT_EXT),sum={};for(const[n,qq]of s){if(!dis)sum[n]=(sum[n]||0)+tq.getQueryObjectEXT(qq,tq.QUERY_RESULT_EXT)/1e6;tq.deleteQueryEXT(qq)}for(const n in sum)keep(n,sum[n])}
     if(pending.length>8)pending.splice(0,pending.length-8);keep('cpu',cpu);keep('draws',P.draws)};
@@ -3482,11 +3482,13 @@ function drsTick(rawMs){
 /* ================= Benchmark (?bench=1, previews and localhost only) =================
    A fixed tour: on each map a normal bot match starts, then the camera stands at each spawn point in turn and turns
    slowly, BENCH_SEC seconds per map for frame rate, then BENCH_PASS more seconds timing each render pass by waiting
-   for the GPU to finish it. Waiting slows those seconds down but gives honest per-pass times on GPUs that batch their
+   for the GPU to finish it, after BENCH_WHOLE seconds timing the whole frame with no stops in between (the honest
+   number for comparing builds: on GPUs that batch, every forced stop between passes adds a save and reload of the
+   image, so the per-pass times add up to more than the real frame). Waiting slows those seconds down but gives honest per-pass times on GPUs that batch their
    work (Apple's, phones), where timer queries around passes leak cost from one pass into the next. Automatic
    resolution is off for the run, so it measures the preset itself.
    Ends on a results screen meant to be photographed; Alt+C copies the same numbers. */
-const BENCH_SEC=16,BENCH_WARM=1.5,BENCH_PASS=5;
+const BENCH_SEC=16,BENCH_WARM=1.5,BENCH_WHOLE=4,BENCH_PASS=5;
 const BENCH=PERF&&new URLSearchParams(location.search).get('bench')==='1'?{maps:Object.keys(MAPS),i:-1,t:0,res:[],on:false,savedDrs:undefined}:null;
 function benchStart(){if(!BENCH)return;BENCH.on=true;BENCH.i=-1;BENCH.res=[];BENCH.savedDrs=S.drs;S.drs=false;DRS.scale=1;window.__noPause=true;benchNext()}
 function benchNext(){BENCH.i++;if(BENCH.i>=BENCH.maps.length)return benchFinish();
@@ -3499,21 +3501,23 @@ function benchTick(rawMs){if(!BENCH||!BENCH.on||state!=='play'||!me)return;const
   me.yaw=BENCH.i*1.3+BENCH.t*.9;me.pitch=-.06+Math.sin(BENCH.t*.7)*.08;
   if(BENCH.t<BENCH_WARM){PERF.pass={};return}
   if(BENCH.t<BENCH_SEC){BENCH.frames.push(rawMs);return}
-  if(!PERF.finish){PERF.finish=true;PERF.pass={};BENCH.tp=BENCH.t;return}
+  if(!BENCH.ph){BENCH.ph=1;PERF.whole=true;PERF.pass={};BENCH.tp=BENCH.t;return}
+  if(BENCH.ph===1){if(BENCH.t-BENCH.tp<BENCH_WHOLE)return;const fg=PERF.pass.frameGpu||[];BENCH.whole=fg.length?fg.reduce((a,b)=>a+b,0)/fg.length:0;
+    PERF.whole=false;PERF.finish=true;PERF.pass={};BENCH.tp=BENCH.t;BENCH.ph=2;return}
   if(BENCH.t-BENCH.tp<BENCH_PASS)return;
-  PERF.finish=false;const f=BENCH.frames,s=[...f].sort((a,b)=>b-a),avg=f.reduce((a,b)=>a+b,0)/f.length,pa={};
+  PERF.finish=false;BENCH.ph=0;const f=BENCH.frames,s=[...f].sort((a,b)=>b-a),avg=f.reduce((a,b)=>a+b,0)/f.length,pa={};
   for(const k in PERF.pass)if(k!=='cpu'&&k!=='draws')pa[k]=+(PERF.pass[k].reduce((a,b)=>a+b,0)/PERF.pass[k].length).toFixed(2);
-  BENCH.res.push({map:MAPID,fps:+(1000/avg).toFixed(1),low1:+(1000/(s[Math.floor(f.length*.01)]||avg)).toFixed(1),frameMs:+avg.toFixed(1),gpu:pa,canvas:[C.width,C.height]});
+  BENCH.res.push({map:MAPID,fps:+(1000/avg).toFixed(1),low1:+(1000/(s[Math.floor(f.length*.01)]||avg)).toFixed(1),frameMs:+avg.toFixed(1),gpuFrame:+BENCH.whole.toFixed(2),gpu:pa,canvas:[C.width,C.height]});
   benchNext()}
 function benchFinish(){BENCH.on=false;S.drs=BENCH.savedDrs;window.__noPause=false;state='menu';players=[];me=null;$('hud').hidden=true;$('menu').hidden=false;
   const R=BENCH.res;R.forEach(r=>r.gpuTotal=+Object.values(r.gpu).reduce((a,b)=>a+b,0).toFixed(2));const score=Math.round(R.reduce((a,r)=>a+r.fps,0)/R.length),gk=['world','post','gun','shadow','sky','scope'];
   const rep={ua:navigator.userAgent,gfx:S.gfx,dpr:devicePixelRatio,window:[innerWidth,innerHeight],timer:'finish',score,maps:R};BENCH.report=rep;
   const el=document.createElement('div');el.id='benchOut';el.style.cssText='position:fixed;inset:0;z-index:100;background:rgba(8,10,14,.94);color:#fff;font:18px/1.45 monospace;padding:32px 40px;overflow:auto';
-  const row=r=>`<tr><td>${r.map}</td><td>${r.fps}</td><td>${r.low1}</td><td>${r.frameMs}</td>${gk.map(k=>`<td>${r.gpu[k]??'-'}</td>`).join('')}<td>${r.gpuTotal}</td></tr>`;
+  const row=r=>`<tr><td>${r.map}</td><td>${r.fps}</td><td>${r.low1}</td><td>${r.frameMs}</td>${gk.map(k=>`<td>${r.gpu[k]??'-'}</td>`).join('')}<td>${r.gpuTotal}</td><td><b>${r.gpuFrame}</b></td></tr>`;
   el.innerHTML=`<div style="font-size:34px;font-weight:700">BENCHMARK  ${score} fps</div>
-    <div style="margin:6px 0 18px;color:#bbb">preset ${S.gfx} - ${R[0]?R[0].canvas.join('x'):''} render - screen scale ${devicePixelRatio} - pass times measured by waiting on the GPU - ${new Date().toLocaleString()}</div>
-    <table style="border-collapse:collapse" cellpadding="6"><tr style="color:#9cf"><td>map</td><td>fps</td><td>1% low</td><td>frame ms</td>${gk.map(k=>`<td>${k} ms</td>`).join('')}<td>GPU total</td></tr>${R.map(row).join('')}</table>
-    <div style="margin-top:20px;color:#bbb">Take a photo of this screen. Alt+C copies the numbers. Reload to run again.</div>`;
+    <div style="margin:6px 0 18px;color:#bbb">preset ${S.gfx}${PERF.skyFirst?' - SKY FIRST (old order)':''} - ${R[0]?R[0].canvas.join('x'):''} render - screen scale ${devicePixelRatio} - pass times measured by waiting on the GPU - ${new Date().toLocaleString()}</div>
+    <table style="border-collapse:collapse" cellpadding="6"><tr style="color:#9cf"><td>map</td><td>fps</td><td>1% low</td><td>frame ms</td>${gk.map(k=>`<td>${k} ms</td>`).join('')}<td>pass sum</td><td><b>GPU frame</b></td></tr>${R.map(row).join('')}</table>
+    <div style="margin-top:20px;color:#bbb">GPU frame = the whole frame timed with no stops in between: compare builds on this column. Pass sum includes the cost of stopping between passes.<br>Take a photo of this screen. Alt+C copies the numbers. Reload to run again.</div>`;
   document.body.appendChild(el)}
 addEventListener('keydown',e=>{if(BENCH&&BENCH.report&&e.altKey&&e.code==='KeyC'){e.preventDefault();navigator.clipboard&&navigator.clipboard.writeText(JSON.stringify(BENCH.report))}},true);
 if(BENCH)addEventListener('load',()=>setTimeout(()=>{const b=document.createElement('button');b.textContent='START BENCHMARK';b.style.cssText='position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:100;font:700 28px monospace;padding:18px 34px;background:#ffb02e;border:0;cursor:pointer';
@@ -3824,7 +3828,7 @@ function bgTick(){if(!document.hidden||!(NET.on&&NET.inMatch)||state!=='play')re
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=performance.now();return}if(state==='play')clearPlayInput();bgLast=performance.now();
   if(!bgW){try{bgW=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));bgW.onmessage=bgTick}catch(e){bgW={};setInterval(bgTick,50)}}});
 let perfN=0,perfS=0;function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;const pf0=PERF&&performance.now();if(PERF){PERF.frame(raw*1000);PERF.begin()}
-  drsTick(raw*1000);if(BENCH)benchTick(raw*1000);if(state==='play'&&!paused&&T>6&&T<12&&S.gfx!=='low'&&!S.gfxUser&&(S.drs===false||DRS.scale<=DRS.min+.001)){perfN++;perfS+=raw;if(perfN>=60){if(perfS/perfN>.03){S.gfx='low';save();resize();renderMenu();msg('GRAPHICS SET TO LOW','Your computer was struggling - change it on the main menu',3,true)}perfN=-1e9}}if(!paused||(NET.on&&NET.inMatch)){update(dt/2);update(dt/2)}kcRecord();kcTick(Math.min(.1,raw));{const kc=kcBegin();lobbyPreview();try{musicTick()}catch(e){}render();if(PERF)PERF.end(performance.now()-pf0);if(kc)kcEndFrame()}hud();overlay();scopeOv();if(PERF&&(PERF.n=(PERF.n||0)+1)%15===0)PERF.show();requestAnimationFrame(loop)}
+  drsTick(raw*1000);if(BENCH)benchTick(raw*1000);if(state==='play'&&!paused&&T>6&&T<12&&S.gfx!=='low'&&!S.gfxUser&&!(BENCH&&BENCH.on)&&(S.drs===false||DRS.scale<=DRS.min+.001)){perfN++;perfS+=raw;if(perfN>=60){if(perfS/perfN>.03){S.gfx='low';save();resize();renderMenu();msg('GRAPHICS SET TO LOW','Your computer was struggling - change it on the main menu',3,true)}perfN=-1e9}}if(!paused||(NET.on&&NET.inMatch)){update(dt/2);update(dt/2)}kcRecord();kcTick(Math.min(.1,raw));{const kc=kcBegin();lobbyPreview();try{musicTick()}catch(e){}render();if(PERF)PERF.end(performance.now()-pf0);if(kc)kcEndFrame()}hud();overlay();scopeOv();if(PERF&&(PERF.n=(PERF.n||0)+1)%15===0)PERF.show();requestAnimationFrame(loop)}
 resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();initThreeViewmodel();requestAnimationFrame(loop);
 window.__sz={get st(){return state},get me(){return me},get P(){return players},step(n){for(let i=0;i<n;i++)update(1/60)},key(k,v){keys[k]=v},mouse,get COLL(){return COLL},start:startMatch,set pz(v){paused=v},fire:()=>fire(me),melee:()=>melee(me),nade:()=>throwNade(me),get nades(){return nades},get spawns(){return SPAWNS},S};
 </script>

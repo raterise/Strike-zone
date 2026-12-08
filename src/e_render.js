@@ -157,7 +157,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;
   const thFull=state==='play'&&me&&!me.dead&&!sv&&(S.scopeMode==='full')&&adsK>.82&&!!WS(curW(me)).thermal;
   /* The post-processing pass overwrites the default framebuffer when FX is active. */
   if(PERF)PERF.mark('shadow');
-  if(fxBegin(eye)){if(thFull)clearWorldTarget(.02,.03,.16);else{clearWorldTarget(...SKY);skyLater(yaw,pitch,fov)}}
+  if(fxBegin(eye)){if(thFull)clearWorldTarget(.02,.03,.16);else{clearWorldTarget(...SKY);skyLater(yaw,pitch,fov);if(PERF&&PERF.skyFirst){if(PERF)PERF.mark('sky');skyNow()}}}
   else clearDefaultWorldTarget();
   if(PERF)PERF.mark('world');thermalPass=thFull;worldPass(VP,eye,yaw,pitch,sv);thermalPass=false;
   /* picture-in-picture scope: a second, zoomed render of the world inside the lens */
