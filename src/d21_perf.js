@@ -1,6 +1,6 @@
 /* ================= Performance overlay (?perf=1, previews and localhost only) =================
    Frame time, the GPU time of each render pass, draw calls and render resolution, plus live switches to see what
-   helps on a given machine: Alt+1 render scale, Alt+2 post-processing, Alt+3 sky, Alt+4 detail preset,
+   helps on a given machine: Alt+1 render scale, Alt+2 post-processing, Alt+3 sky, Alt+4 detail preset, Alt+5 automatic resolution,
    Alt+G per-pass timing by waiting on the GPU (when the browser has no GPU timer), Alt+C copy a report. */
 PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
   if(q.get('perf')!=='1'||h==='strike-zone-delta.vercel.app'||h==='strike-zone-git-main-corvea-os.vercel.app')return null;
@@ -22,20 +22,21 @@ PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
   P.frame=ms=>{P.frames.push(ms);if(P.frames.length>180)P.frames.shift()};
   P.report=()=>{const f=P.frames,sorted=[...f].sort((a,b)=>b-a),out={};for(const k in P.pass)out[k]=+avg(P.pass[k]).toFixed(2);
     return{ua:navigator.userAgent,gfx:S.gfx,dpr:devicePixelRatio,window:[innerWidth,innerHeight],canvas:[C.width,C.height],mpix:+(C.width*C.height/1e6).toFixed(2),scale:P.scale,fx:FX.on?1:0,sky:P.noSky?0:1,
-      map:MAPID,timer:P.gpuTimer?(P.finish?'finish':'gpu'):(P.finish?'finish':'none'),fps:+(1000/Math.max(1,avg(f))).toFixed(1),frameMs:+avg(f).toFixed(1),worst1pc:+(sorted[Math.floor(f.length*.01)]||0).toFixed(1),pass:out}};
+      map:MAPID,auto:S.drs===false?0:+DRS.scale.toFixed(2),timer:P.gpuTimer?(P.finish?'finish':'gpu'):(P.finish?'finish':'none'),fps:+(1000/Math.max(1,avg(f))).toFixed(1),frameMs:+avg(f).toFixed(1),worst1pc:+(sorted[Math.floor(f.length*.01)]||0).toFixed(1),pass:out}};
   P.show=()=>{const r=P.report(),pa=r.pass,gpuK=['shadow','sky','world','scope','gun','post'].filter(k=>pa[k]!==undefined),gpuSum=gpuK.reduce((s,k)=>s+pa[k],0);
     const tm=r.timer==='none'?'no GPU timer (Alt+G: time passes by waiting on the GPU)':r.timer==='finish'?'timing by waiting on the GPU (Alt+G off)':'GPU timer';
     el.textContent=`PERF  ${r.fps} fps  frame ${r.frameMs} ms  worst 1% ${r.worst1pc} ms\n`+
-      `canvas ${r.canvas[0]}x${r.canvas[1]} (${r.mpix} MP)  ${r.gfx}  dpr ${r.dpr}  scale ${Math.round(r.scale*100)}%\n`+
+      `canvas ${r.canvas[0]}x${r.canvas[1]} (${r.mpix} MP)  ${r.gfx}  dpr ${r.dpr}  test scale ${Math.round(r.scale*100)}%  auto ${S.drs===false?'off':Math.round(DRS.scale*100)+'%'}\n`+
       `game code ${pa.cpu??0} ms  draw calls ${Math.round(pa.draws||0)}  ${tm}\n`+
       (gpuK.length?gpuK.map(k=>`  ${k.padEnd(6)} ${String(pa[k]).padStart(6)} ms`).join('\n')+`\n  total  ${gpuSum.toFixed(2).padStart(6)} ms\n`:'')+
-      `Alt+1 scale  Alt+2 post ${FX.on?'on':'off'}  Alt+3 sky ${P.noSky?'off':'on'}  Alt+4 preset  Alt+C copy`+(P.msg&&performance.now()-P.msgT<3000?`\n${P.msg}`:'')};
+      `Alt+1 scale  Alt+2 post ${FX.on?'on':'off'}  Alt+3 sky ${P.noSky?'off':'on'}  Alt+4 preset  Alt+5 auto res  Alt+C copy`+(P.msg&&performance.now()-P.msgT<3000?`\n${P.msg}`:'')};
   const say=m=>{P.msg=m;P.msgT=performance.now()};
   addEventListener('keydown',e=>{if(!e.altKey)return;const k=e.code;let hit=true;
     if(k==='Digit1'){P.scale=P.scale>.9?.75:P.scale>.6?.5:1;resize();say('render scale '+Math.round(P.scale*100)+'%')}
     else if(k==='Digit2'){P.noFx=!P.noFx;say('post-processing '+(P.noFx?'off':'on'))}
     else if(k==='Digit3'){P.noSky=!P.noSky;say('sky '+(P.noSky?'off':'on'))}
     else if(k==='Digit4'){S.gfx=S.gfx==='high'?'medium':S.gfx==='medium'?'low':'high';resize();say('preset '+S.gfx+' (not saved)')}
+    else if(k==='Digit5'){S.drs=S.drs===false?true:false;DRS.scale=1;resize();say('automatic resolution '+(S.drs===false?'off':'on')+' (not saved)')}
     else if(k==='KeyG'){P.finish=!P.finish;P.pass={};say(P.finish?'timing passes by waiting on the GPU':'GPU wait timing off')}
     else if(k==='KeyC'){const txt=JSON.stringify(P.report());(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>say('report copied'),()=>{console.log(txt);say('clipboard blocked: report in console')})}
     else hit=false;if(hit){e.preventDefault();e.stopPropagation();P.pass={};P.frames=[]}},true);
