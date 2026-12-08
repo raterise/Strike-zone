@@ -11,14 +11,14 @@ PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,keep=(k,v)=>{(P.pass[k]=P.pass[k]||[]).push(v);if(P.pass[k].length>90)P.pass[k].shift()};
   let qset=null;
   /* a frame is a sequence of named passes; mark() closes the previous pass and opens the next */
-  P.begin=()=>{P.draws=0;P.cur=null;if(tq&&!P.finish){qset=[];}else qset=null;P.t0=performance.now()};
+  P.begin=()=>{P.draws=0;P.cur=null;P.acc={};if(tq&&!P.finish){qset=[];}else qset=null;P.t0=performance.now()};
   const px1=new Uint8Array(4);/* reading back one pixel forces the GPU to finish everything queued (gl.finish alone may return early) */
-  P.mark=name=>{if(P.finish){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);const t=performance.now();if(P.cur)keep(P.cur,t-P.t0);P.t0=t}
+  P.mark=name=>{if(P.finish){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);const t=performance.now();if(P.cur)P.acc[P.cur]=(P.acc[P.cur]||0)+t-P.t0;P.t0=t}
     else if(qset){if(P.cur)tq.endQueryEXT(tq.TIME_ELAPSED_EXT);if(name){const qq=tq.createQueryEXT();tq.beginQueryEXT(tq.TIME_ELAPSED_EXT,qq);qset.push([name,qq])}}
     P.cur=name};
-  P.end=(cpu)=>{P.mark(null);if(qset&&qset.length){pending.push(qset)}qset=null;
+  P.end=(cpu)=>{P.mark(null);for(const k in P.acc)keep(k,P.acc[k]);if(qset&&qset.length){pending.push(qset)}qset=null;
     while(pending.length){const s=pending[0],last=s[s.length-1][1];if(!tq.getQueryObjectEXT(last,tq.QUERY_RESULT_AVAILABLE_EXT))break;pending.shift();
-      const dis=gl.getParameter(tq.GPU_DISJOINT_EXT);for(const[n,qq]of s){if(!dis)keep(n,tq.getQueryObjectEXT(qq,tq.QUERY_RESULT_EXT)/1e6);tq.deleteQueryEXT(qq)}}
+      const dis=gl.getParameter(tq.GPU_DISJOINT_EXT),sum={};for(const[n,qq]of s){if(!dis)sum[n]=(sum[n]||0)+tq.getQueryObjectEXT(qq,tq.QUERY_RESULT_EXT)/1e6;tq.deleteQueryEXT(qq)}for(const n in sum)keep(n,sum[n])}
     if(pending.length>8)pending.splice(0,pending.length-8);keep('cpu',cpu);keep('draws',P.draws)};
   P.frame=ms=>{P.frames.push(ms);if(P.frames.length>180)P.frames.shift()};
   P.report=()=>{const f=P.frames,sorted=[...f].sort((a,b)=>b-a),out={};for(const k in P.pass)out[k]=+avg(P.pass[k]).toFixed(2);

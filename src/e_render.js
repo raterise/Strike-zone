@@ -131,7 +131,7 @@ function drawChar(p){const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,cr=p.crouch&&
   const up=base(x,by+1.24,z,yaw,p.pitch);gl.uniformMatrix4fv(U.uM,false,up);draw(M.arms);
   const gw=mul(up,modelM(.05,-.02,-.42,0,0));gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(curW(p)));draw(magMeshFor(curW(p)));drawAtts(curW(p),gw);if(WS(curW(p)).akimbo){const gw2=mul(up,modelM(-.22,-.02,-.4,0,0));gl.uniformMatrix4fv(U.uM,false,gw2);draw(gunMeshFor(curW(p)));const mm2=magMeshFor(curW(p));if(mm2)draw(mm2)}}
 function worldPass(vpX,eye,yaw,pitch,sv){
-  setWorld(vpX,eye);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);if(FX.on)gl.uniform1f(U.uAOOn,1);draw(staticMesh);gl.uniform1f(U.uAOOn,0);drawDecals();gl.uniform1f(U.uEm,1);const fl=.85+Math.sin(T*23)*.1+Math.sin(T*7)*.08;gl.uniform3fv(U.uTint,[fl,fl,fl]);draw(glowMesh);gl.uniform1f(U.uEm,0);
+  setWorld(vpX,eye);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);if(FX.on)gl.uniform1f(U.uAOOn,1);draw(staticMesh);gl.uniform1f(U.uAOOn,0);if(SKY_LATE){if(PERF)PERF.mark('sky');skyNow();setWorld(vpX,eye);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);if(PERF)PERF.mark('world')}drawDecals();gl.uniform1f(U.uEm,1);const fl=.85+Math.sin(T*23)*.1+Math.sin(T*7)*.08;gl.uniform3fv(U.uTint,[fl,fl,fl]);draw(glowMesh);gl.uniform1f(U.uEm,0);
   if(state==='play'&&MODE===MODES.hp&&hillMesh[hill.i]){const st=hill.state,pu=.75+.25*Math.sin(performance.now()/180);gl.uniform1f(U.uEm,1);gl.uniformMatrix4fv(U.uM,false,I4);
     gl.uniform3fv(U.uTint,st==='ours'?[.35,.8,1.6]:st==='theirs'?[1.6,.45,.35]:st==='contested'?[1.6*pu,1.05*pu,.3]:[1,1,1]);draw(hillMesh[hill.i]);gl.uniform1f(U.uEm,0);gl.uniform3fv(U.uTint,[1,1,1])}
   if(state==='play'&&MODE.snd){gl.uniform1f(U.uEm,1);gl.uniformMatrix4fv(U.uM,false,I4);gl.uniform3fv(U.uTint,[1,1,1]);draw(siteMesh);gl.uniform1f(U.uEm,0);const B=snd.bomb;
@@ -157,12 +157,12 @@ function render(){specP=null;const W2=C.width,H2=C.height;
   const thFull=state==='play'&&me&&!me.dead&&!sv&&(S.scopeMode==='full')&&adsK>.82&&!!WS(curW(me)).thermal;
   /* The post-processing pass overwrites the default framebuffer when FX is active. */
   if(PERF)PERF.mark('shadow');
-  if(fxBegin(eye)){if(PERF)PERF.mark('sky');if(thFull)clearWorldTarget(.02,.03,.16);else{clearWorldTarget(...SKY);fxSky(yaw,pitch,fov)}}
+  if(fxBegin(eye)){if(thFull)clearWorldTarget(.02,.03,.16);else{clearWorldTarget(...SKY);skyLater(yaw,pitch,fov)}}
   else clearDefaultWorldTarget();
   if(PERF)PERF.mark('world');thermalPass=thFull;worldPass(VP,eye,yaw,pitch,sv);thermalPass=false;
   /* picture-in-picture scope: a second, zoomed render of the world inside the lens */
   {const pp=pipState(fov);if(pp){if(PERF)PERF.mark('scope');const th=!!WS(curW(me)).thermal,asp=th?THERM_ASP:1,vr=gl.getParameter(gl.VIEWPORT),w=vr[2],h=vr[3],r=Math.round(h*pp.r),rw=Math.round(r*asp),x0=Math.round(vr[0]+w/2-rw),y0=Math.round(vr[1]+h/2-r);
-    gl.viewport(x0,y0,2*rw,2*r);gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,y0,2*rw,2*r);if(th)gl.clearColor(.02,.03,.16,1);else gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(FX.on&&!th)fxSky(yaw,pitch,pp.fov,1);
+    gl.viewport(x0,y0,2*rw,2*r);gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,y0,2*rw,2*r);if(th)gl.clearColor(.02,.03,.16,1);else gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(FX.on&&!th)skyLater(yaw,pitch,pp.fov,1);
     thermalPass=th;worldPass(mul(persp(pp.fov,asp,.12,420),viewM(eye,yaw,pitch)),eye,yaw,pitch,sv);thermalPass=false;gl.disable(gl.SCISSOR_TEST);gl.viewport(vr[0],vr[1],vr[2],vr[3])}}
   /* viewmodel */
   if(state==='play'&&me&&!me.dead&&!sv){if(PERF)PERF.mark('gun');gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.uFireOn,0);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uDetail,0);const pv=persp(60*Math.PI/180,W2/H2,.02,10);gl.uniformMatrix4fv(U.uVP,false,pv);gl.uniform3fv(U.uCam,[0,0,0]);gl.uniform1f(U.uFogD,0);
