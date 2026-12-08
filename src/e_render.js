@@ -156,15 +156,16 @@ function render(){specP=null;const W2=C.width,H2=C.height;
   const sv=streakView();if(sv){eye=sv.eye;yaw=sv.yaw;pitch=sv.pitch}const W0=me&&!me.dead?WS(curW(me)):WEP.ar,fov=sv?sv.fov:((S.fov+(state==='play'?fovK*5*(1-adsK):0))*Math.PI/180)/(1+((pipMode()?Math.min(W0.zoom,1.2):W0.zoom)-1)*adsK);projV=persp(fov,W2/H2,.12,420);VP=mul(projV,viewM(eye,yaw,pitch));camE=eye;camY=yaw;camP=pitch;
   const thFull=state==='play'&&me&&!me.dead&&!sv&&(S.scopeMode==='full')&&adsK>.82&&!!WS(curW(me)).thermal;
   /* The post-processing pass overwrites the default framebuffer when FX is active. */
-  if(fxBegin(eye)){if(thFull)clearWorldTarget(.02,.03,.16);else{clearWorldTarget(...SKY);fxSky(yaw,pitch,fov)}}
+  if(PERF)PERF.mark('shadow');
+  if(fxBegin(eye)){if(PERF)PERF.mark('sky');if(thFull)clearWorldTarget(.02,.03,.16);else{clearWorldTarget(...SKY);fxSky(yaw,pitch,fov)}}
   else clearDefaultWorldTarget();
-  thermalPass=thFull;worldPass(VP,eye,yaw,pitch,sv);thermalPass=false;
+  if(PERF)PERF.mark('world');thermalPass=thFull;worldPass(VP,eye,yaw,pitch,sv);thermalPass=false;
   /* picture-in-picture scope: a second, zoomed render of the world inside the lens */
-  {const pp=pipState(fov);if(pp){const th=!!WS(curW(me)).thermal,asp=th?THERM_ASP:1,vr=gl.getParameter(gl.VIEWPORT),w=vr[2],h=vr[3],r=Math.round(h*pp.r),rw=Math.round(r*asp),x0=Math.round(vr[0]+w/2-rw),y0=Math.round(vr[1]+h/2-r);
+  {const pp=pipState(fov);if(pp){if(PERF)PERF.mark('scope');const th=!!WS(curW(me)).thermal,asp=th?THERM_ASP:1,vr=gl.getParameter(gl.VIEWPORT),w=vr[2],h=vr[3],r=Math.round(h*pp.r),rw=Math.round(r*asp),x0=Math.round(vr[0]+w/2-rw),y0=Math.round(vr[1]+h/2-r);
     gl.viewport(x0,y0,2*rw,2*r);gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,y0,2*rw,2*r);if(th)gl.clearColor(.02,.03,.16,1);else gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(FX.on&&!th)fxSky(yaw,pitch,pp.fov,1);
     thermalPass=th;worldPass(mul(persp(pp.fov,asp,.12,420),viewM(eye,yaw,pitch)),eye,yaw,pitch,sv);thermalPass=false;gl.disable(gl.SCISSOR_TEST);gl.viewport(vr[0],vr[1],vr[2],vr[3])}}
   /* viewmodel */
-  if(state==='play'&&me&&!me.dead&&!sv){gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.uFireOn,0);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uDetail,0);const pv=persp(60*Math.PI/180,W2/H2,.02,10);gl.uniformMatrix4fv(U.uVP,false,pv);gl.uniform3fv(U.uCam,[0,0,0]);gl.uniform1f(U.uFogD,0);
+  if(state==='play'&&me&&!me.dead&&!sv){if(PERF)PERF.mark('gun');gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.uFireOn,0);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uDetail,0);const pv=persp(60*Math.PI/180,W2/H2,.02,10);gl.uniformMatrix4fv(U.uVP,false,pv);gl.uniform3fv(U.uCam,[0,0,0]);gl.uniform1f(U.uFogD,0);
     const c=curW(me),sp=Math.hypot(me.vx,me.vz),sprint=(me.sprintK=lerp(me.sprintK||0,me.sprint&&!(T-(me.shotT||-9)<.45)&&!mouse.l?1:0,.25)),bx=Math.sin(bob)*.012*Math.min(1,sp/4)*(1-adsK),by=Math.abs(Math.cos(bob))*.012*Math.min(1,sp/4)*(1-adsK),rl=c.rl>0?Math.sin(Math.min(1,(WS(c).rl-c.rl)/WS(c).rl)*Math.PI):0;
     let viewmodelKick=recoil;
     if(usesVisualOnlyRecoil(c.id)&&!KC.on){
@@ -190,6 +191,6 @@ function render(){specP=null;const W2=C.width,H2=C.height;
       if(!useThree){gl.uniform1f(U.uEm,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(0,GUNM[c.id]&&GUNM[c.id].muzzle?GUNM[c.id].muzzle[1]:0,muzzleZ(c),flashAngle,0,.12)));draw(M.flash);gl.uniform1f(U.uEm,0)}
     }
   }else threeViewmodel?.hide();
-  fxEnd()}
+  if(PERF)PERF.mark('post');fxEnd()}
 function muzzleWorld(left){const f=dirOf(me.yaw,me.pitch),r=[Math.cos(me.yaw),0,-Math.sin(me.yaw)],e=camE,s=(1-adsK)*(left?-1.1:1);return[e[0]+f[0]*.9+r[0]*.22*s,e[1]+f[1]*.9-.16*Math.abs(s)-.05,e[2]+f[2]*.9+r[2]*.22*s]}
 function project(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<=.05)return null;return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*OV.width,(1-((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5+.5))*OV.height]}

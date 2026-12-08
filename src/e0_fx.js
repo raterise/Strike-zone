@@ -1,6 +1,7 @@
 /* ================= Graphics FX (Medium and High detail) =================
    sun shadows (whole map baked once + a sharp moving map for players), contact shadows
    where walls meet the ground, sky dome, bloom, colour grade, FXAA, bullet holes and scorch marks */
+let PERF=null;
 const SUN=(()=>{const v=[.45,.62,.64],l=Math.hypot(...v);return v.map(x=>x/l)})();
 function lookAtM(e,t,up){let z=[e[0]-t[0],e[1]-t[1],e[2]-t[2]];const zl=Math.hypot(...z);z=z.map(v=>v/zl);
   let x=[up[1]*z[2]-up[2]*z[1],up[2]*z[0]-up[0]*z[2],up[0]*z[1]-up[1]*z[0]];const xl=Math.hypot(...x);x=x.map(v=>v/xl);const y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]];
@@ -88,7 +89,7 @@ function fxDynShadow(eye){const S2=1024,Rr=24;FX.sD=fxTarget(S2,S2,false,1,FX.sD
   if(typeof crates!=='undefined'&&CRATE_M)for(const c of crates)if(c.alive&&c.t>=c.land){gl.uniformMatrix4fv(U.uM,false,modelM(c.x,c.y,c.z,c.a,0));draw(CRATE_M)}
   fxDepthEnd()}
 /* per-frame: decide whether the post chain is on, make targets, render shadows; returns true when the scene should go to the off-screen buffer */
-function fxBegin(eye){FX.on=FX.ok&&S.gfx!=='low';if(!FX.on){gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);return false}
+function fxBegin(eye){FX.on=FX.ok&&S.gfx!=='low'&&!(PERF&&PERF.noFx);if(!FX.on){gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);return false}
   const medium=S.gfx==='medium';
   try{if(FX.bakedFor!==staticMesh||FX.bakedAtMedium!==medium)fxBakeStatic(medium);
     if(!medium)fxDynShadow(eye);
@@ -100,7 +101,7 @@ function fxBegin(eye){FX.on=FX.ok&&S.gfx!=='low';if(!FX.on){gl.uniform1f(U.uShOn
   gl.uniform4f(U.uShT,FX.sTs,FX.sBias,medium?0:FX.dTs,medium?0:FX.dBias);gl.uniform4f(U.uAOM,FX.aoM[0],FX.aoM[1],FX.aoM[2],0);gl.uniform1f(U.uShOn,medium?1:2);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,.38);
   gl.bindFramebuffer(gl.FRAMEBUFFER,FX.scn.fb);gl.viewport(0,0,FX.scn.w,FX.scn.h);return true}
 function fxQuad(p){gl.useProgram(p);for(let i=1;i<4;i++)gl.disableVertexAttribArray(i);gl.bindBuffer(gl.ARRAY_BUFFER,FX.quad);gl.vertexAttribPointer(A.P,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,6);for(let i=1;i<4;i++)gl.enableVertexAttribArray(i)}
-function fxSky(yaw,pitch,fov,asp){const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=[-sy*cp,sp,-cy*cp],r=[cy,0,-sy],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]],ty=Math.tan(fov/2),tx=ty*(asp||C.width/C.height);
+function fxSky(yaw,pitch,fov,asp){if(PERF&&PERF.noSky)return;const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=[-sy*cp,sp,-cy*cp],r=[cy,0,-sy],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]],ty=Math.tan(fov/2),tx=ty*(asp||C.width/C.height);
   gl.disable(gl.DEPTH_TEST);gl.depthMask(false);gl.useProgram(FX.sky);const K=FX.skyU;gl.uniform3fv(K.uF,f);gl.uniform3fv(K.uR,r);gl.uniform3fv(K.uUp,u);gl.uniform3fv(K.uSun,SUN);gl.uniform3fv(K.uFog,FOG);gl.uniform2f(K.uT,tx,ty);gl.uniform3fv(K.uZen,LIGHT.zen||FOG);gl.uniform1f(K.uZK,LIGHT.zen?1:0);gl.uniform3fv(K.uHalo,LIGHT.halo||[.9,.62,.38]);gl.uniform1f(K.uCl,LIGHT.cloud||0);gl.uniform1f(K.uTm,performance.now()/1000);fxQuad(FX.sky);
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true)}
 function fxEnd(){if(!FX.on)return;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);const s=FX.scn,b0=FX.b0,b1=FX.b1;
