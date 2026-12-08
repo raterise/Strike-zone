@@ -418,10 +418,11 @@ test('production packaging ships only the Kestrel: the scoped rifles are inside 
   }
 });
 
-test('the live game never loads the scoped rifles', () => {
+test('the live game loads the full roster; previews and localhost opt in; legacy opts out', () => {
   const source = readFileSync(new URL('../../src/e1_viewmodel.js', import.meta.url), 'utf8');
   const gate = source.slice(source.indexOf('const testWeapons'), source.indexOf('if (testWeapons)'));
-  assert.match(gate, /!live && \(preview \|\| local\) && preference === 'three'/);
+  assert.match(gate, /live \|\| \(\(preview \|\| local\) && preference === 'three'\)/);
+  assert.match(gate, /preference === 'legacy' \|\| !\(live \|\| testWeapons\)/);
   for (const file of ['szd-longshot-dmr.glb', 'szd-vector-marksman.glb', 'szd-halberd-50.glb']) {
     assert.ok(source.indexOf(file) > source.indexOf('if (testWeapons)'), `${file} is only requested inside the testWeapons branch`);
   }

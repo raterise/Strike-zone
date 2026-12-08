@@ -179,16 +179,16 @@ async def check(browser, base):
         await page.click("#quickPlay")
         await page.evaluate("render()")
         assert await page.locator(VISIBLE).is_visible()
-        assert not any(asset in requested for requested in requests for asset in
-                       ("szd-sidearm-p9.glb", "szd-hornet-smg.glb", "szd-breacher.glb"))
+        # The live game now loads the full roster: the sidearm, Hornet and Breacher models are requested.
+        assert all(any(asset in requested for requested in requests) for asset in
+                   ("szd-sidearm-p9.glb", "szd-hornet-smg.glb", "szd-breacher.glb")), requests
+        await page.wait_for_function("threeViewmodel && threeViewmodel.hasSidearm")
         await page.evaluate("swapW(me, 1); render()")
-        assert not await page.locator(VISIBLE).is_visible()
-        # Production keeps the original Kestrel rule: the VK-12 needs its vertical grip and takes no fast magazine.
-        for att in ("{}", "{mag:'fast'}", "{under:'grip',mag:'fast'}"):
-            await page.evaluate(f"me.w[0] = mkWepL('ar', {att}, []); me.wi = 0; render()")
-            assert not await page.locator(VISIBLE).is_visible(), att
-        await page.evaluate("me.w[0] = mkWepL('ar', {under:'grip'}, []); me.wi = 0; render()")
         assert await page.locator(VISIBLE).is_visible()
+        # The VK-12 with or without its grip, and with the fast magazine, stays on Three.js.
+        for att in ("{}", "{mag:'fast'}", "{under:'grip',mag:'fast'}", "{under:'grip'}"):
+            await page.evaluate(f"me.w[0] = mkWepL('ar', {att}, []); me.wi = 0; render()")
+            assert await page.locator(VISIBLE).is_visible(), att
         requests.clear()
         await page.goto(url + "?viewmodel=legacy")
         await page.wait_for_selector("#quickPlay")

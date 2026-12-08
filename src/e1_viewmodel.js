@@ -1,7 +1,8 @@
-/* Kestrel defaults on for the live game. The other models are opt-in previews. */
+/* The Three.js viewmodels default on for the live game (?viewmodel=legacy turns them off). Previews and localhost
+   opt in with ?viewmodel=three. */
 let threeViewmodel = null;
 let threeVmWeapon = null;
-// Preview-only support rules (?viewmodel=three on preview/localhost). Production keeps its original Kestrel rule.
+// Full-roster support rules: on for the live game, and for previews and localhost that opt in.
 let threeVmPreview = false;
 async function initThreeViewmodel() {
   const host = location.hostname;
@@ -9,7 +10,7 @@ async function initThreeViewmodel() {
   const live = PROD_HOSTS.includes(host) || host === 'strike-zone-git-main-corvea-os.vercel.app';
   const preview = host.startsWith('strike-zone-') && host.endsWith('.vercel.app');
   const preference = new URLSearchParams(location.search).get('viewmodel');
-  const testWeapons = !live && (preview || local) && preference === 'three';
+  const testWeapons = live || ((preview || local) && preference === 'three');
   if (location.protocol !== 'https:' && !(local && location.protocol === 'http:')) return;
   if (preference === 'legacy' || !(live || testWeapons)) return;
 
@@ -58,8 +59,8 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
   // The Longshot ('dmr') is the same, with its own built-in scope. Every other attachment draws legacy-only meshes, so those configurations stay on the legacy path.
   const kind = weapon.id;
   const magOnly = !(weapon.att && Object.keys(weapon.att).some(slot => slot !== 'mag' && attOn(weapon, slot)));
-  // Production: the VK-12 with its vertical grip, optionally the extended magazine. Preview also takes it without the
-  // grip (the model hides its foregrip and the left hand holds the handguard) and with the fast magazine, which looks standard.
+  // The VK-12 with or without its vertical grip (without it, the model hides its foregrip and the left hand holds the
+  // handguard), optionally the extended magazine or the fast magazine, which looks standard.
   const fastMagazine = attOn(weapon, 'mag') === 'fast';
   const supported = kind === 'ar'
     ? (grip || threeVmPreview) && !(weapon.att && Object.keys(weapon.att).some(slot =>

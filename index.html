@@ -2365,10 +2365,11 @@ function render(){specP=null;const W2=C.width,H2=C.height;
   fxEnd()}
 function muzzleWorld(){const f=dirOf(me.yaw,me.pitch),r=[Math.cos(me.yaw),0,-Math.sin(me.yaw)],e=camE,s=1-adsK;return[e[0]+f[0]*.9+r[0]*.22*s,e[1]+f[1]*.9-.16*Math.abs(s)-.05,e[2]+f[2]*.9+r[2]*.22*s]}
 function project(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<=.05)return null;return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*OV.width,(1-((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5+.5))*OV.height]}
-/* Kestrel defaults on for the live game. The other models are opt-in previews. */
+/* The Three.js viewmodels default on for the live game (?viewmodel=legacy turns them off). Previews and localhost
+   opt in with ?viewmodel=three. */
 let threeViewmodel = null;
 let threeVmWeapon = null;
-// Preview-only support rules (?viewmodel=three on preview/localhost). Production keeps its original Kestrel rule.
+// Full-roster support rules: on for the live game, and for previews and localhost that opt in.
 let threeVmPreview = false;
 async function initThreeViewmodel() {
   const host = location.hostname;
@@ -2376,7 +2377,7 @@ async function initThreeViewmodel() {
   const live = PROD_HOSTS.includes(host) || host === 'strike-zone-git-main-corvea-os.vercel.app';
   const preview = host.startsWith('strike-zone-') && host.endsWith('.vercel.app');
   const preference = new URLSearchParams(location.search).get('viewmodel');
-  const testWeapons = !live && (preview || local) && preference === 'three';
+  const testWeapons = live || ((preview || local) && preference === 'three');
   if (location.protocol !== 'https:' && !(local && location.protocol === 'http:')) return;
   if (preference === 'legacy' || !(live || testWeapons)) return;
 
@@ -2425,8 +2426,8 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
   // The Longshot ('dmr') is the same, with its own built-in scope. Every other attachment draws legacy-only meshes, so those configurations stay on the legacy path.
   const kind = weapon.id;
   const magOnly = !(weapon.att && Object.keys(weapon.att).some(slot => slot !== 'mag' && attOn(weapon, slot)));
-  // Production: the VK-12 with its vertical grip, optionally the extended magazine. Preview also takes it without the
-  // grip (the model hides its foregrip and the left hand holds the handguard) and with the fast magazine, which looks standard.
+  // The VK-12 with or without its vertical grip (without it, the model hides its foregrip and the left hand holds the
+  // handguard), optionally the extended magazine or the fast magazine, which looks standard.
   const fastMagazine = attOn(weapon, 'mag') === 'fast';
   const supported = kind === 'ar'
     ? (grip || threeVmPreview) && !(weapon.att && Object.keys(weapon.att).some(slot =>
