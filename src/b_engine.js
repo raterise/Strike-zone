@@ -2,7 +2,12 @@
 const MMR=106;/* minimap radius (css px) */
 /* ================= Engine ================= */
 const $=id=>document.getElementById(id),C=$('c'),OV=$('ov'),ox=OV.getContext('2d');
-const gl=C.getContext('webgl',{antialias:true,alpha:false});
+/* Built-in multisample anti-aliasing is only asked for when the game starts on Low. On Medium and High the world is
+   drawn into an off-screen image and smoothed by FXAA, so the screen itself only receives one full-screen rectangle and
+   MSAA there would cost memory bandwidth for nothing (about 17% of post-processing in the sandbox). The browser fixes
+   this when the context is made, so switching to Low mid-session keeps hard edges until the next reload. */
+const MSAA_AT_START=(()=>{try{return(JSON.parse(localStorage.getItem('strikeZone1')||'null')||{}).gfx==='low'}catch(e){return false}})();
+const gl=C.getContext('webgl',{antialias:MSAA_AT_START,alpha:false});
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,R=(a,b)=>a+Math.random()*(b-a),wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const VS=`invariant gl_Position;attribute vec3 aP,aN,aC;attribute float aM;uniform mat4 uVP,uM;uniform vec3 uTint;varying vec3 vN,vC,vW;varying float vM;void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=mat3(uM)*aN;vC=aC*uTint;vM=aM;gl_Position=uVP*w;}`;
