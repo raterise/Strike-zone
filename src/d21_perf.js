@@ -12,7 +12,8 @@ PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
   let qset=null;
   /* a frame is a sequence of named passes; mark() closes the previous pass and opens the next */
   P.begin=()=>{P.draws=0;P.cur=null;if(tq&&!P.finish){qset=[];}else qset=null;P.t0=performance.now()};
-  P.mark=name=>{if(P.finish){gl.finish();const t=performance.now();if(P.cur)keep(P.cur,t-P.t0);P.t0=t}
+  const px1=new Uint8Array(4);/* reading back one pixel forces the GPU to finish everything queued (gl.finish alone may return early) */
+  P.mark=name=>{if(P.finish){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);const t=performance.now();if(P.cur)keep(P.cur,t-P.t0);P.t0=t}
     else if(qset){if(P.cur)tq.endQueryEXT(tq.TIME_ELAPSED_EXT);if(name){const qq=tq.createQueryEXT();tq.beginQueryEXT(tq.TIME_ELAPSED_EXT,qq);qset.push([name,qq])}}
     P.cur=name};
   P.end=(cpu)=>{P.mark(null);if(qset&&qset.length){pending.push(qset)}qset=null;
