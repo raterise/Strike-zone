@@ -66,10 +66,16 @@ function dmgAt(W,dist){for(const[r,d]of W.dr)if(dist<=r)return d;return W.dr[W.d
 function hitPlayer(o,d,q,maxT){const rh=.38;let best=null;/* body box and head box */
   const ch=q.crouch?.32:0,parts2=[{x0:q.x-rh,x1:q.x+rh,y0:q.y,y1:q.y+1.42-ch,z0:q.z-rh,z1:q.z+rh,h:false},{x0:q.x-.2,x1:q.x+.2,y0:q.y+1.42-ch,y1:q.y+1.8-ch,z0:q.z-.2,z1:q.z+.2,h:true}];
   for(const b of parts2){const t=rayBox(o,d,b,maxT);if(t>=0&&(!best||t<best.t)){const hl=Math.hypot(d[0],d[2])||1,lat=Math.abs((d[0]*(q.z-o[2])-d[2]*(q.x-o[0]))/hl),hy=o[1]+d[1]*t;best={t,h:b.h,leg:!b.h&&(hy<q.y+(q.crouch?.42:.78)||lat>.24)}}}return best}
+/* Pistols (not the Stubby), the Wasp-9 and the sniper rifles kick the viewmodel and settle back instead of moving the aim. */
+const usesVisualOnlyRecoil=id=>(BASE(id)==='pis'&&id!=='shorty')||id==='smg2'||BASE(id)==='dmr';
+/* Sniper rifles: a slow figure-8 drift while aiming (shots follow it, so the lens centre is always true) and a
+   scope kick that snaps up and settles back to the same point instead of moving the aim. Local player only. */
+const scopeSway=p=>{if(p!==me||!me||BASE(curW(me).id)!=='dmr'||adsK<=0)return[0,0];const k=adsK*adsK*(me.crouch?.6:1);return[Math.sin(T*.9)*.0032*k,Math.sin(T*1.8)*.0022*k]};
+const scopeKick=()=>{if(!me||BASE(curW(me).id)!=='dmr')return 0;const c=curW(me),t=T-(c.visualKickAt??-9);if(t<0||t>.45)return 0;return WS(c).rec*.5*(t<.04?t/.04:(1-(t-.04)/.41)**2)};
 function fire(p){const c=curW(p),W=WS(c);if(W.melee){if(c.cd>0||p.dead)return false;c.cd=1/W.rps;melee(p,true);return true}if(c.cd>0||c.rl>0||p.dead||(p===me&&(T<(p.sprintOut||0)||meleeT>0)))return false;if(c.mag<=0){reload(p);if(p===me)sfx('dry');return false}
-  c.mag--;c.cd=1/W.rps;p.prot=0;const ads=p===me?adsK:(p.ai.tgt?1:0),moving=Math.hypot(p.vx,p.vz)>1,spr=lerp(W.hip,W.ads,ads)*(moving?1.5:1)*(p.ground?1:2)*(p.crouch?.8:1)+(p.bot?diffOf(p).aim*(1-p.ai.react*0):0)+(p===me?recoil*.4:0);
+  c.mag--;c.cd=1/W.rps;p.prot=0;const visualOnly=usesVisualOnlyRecoil(c.id),ads=p===me?adsK:(p.ai.tgt?1:0),moving=Math.hypot(p.vx,p.vz)>1,spr=lerp(W.hip,W.ads,ads)*(moving?1.5:1)*(p.ground?1:2)*(p.crouch?.8:1)+(p.bot?diffOf(p).aim*(1-p.ai.react*0):0)+(p===me&&!visualOnly?recoil*.4:0);
   if(W.akimbo&&p===me)akimboSide^=1;const o=eyeOf(p);let any=false,kill=false;if(W.proj)fireProj(p,W,o,spr);
-  for(let k=0;k<(W.proj?0:W.pel);k++){const yaw=p.yaw+(p.bot?p.ai.aimE[0]:0)+R(-spr,spr),pitch=p.pitch+(p.bot?p.ai.aimE[1]:0)+R(-spr,spr),d=dirOf(yaw,pitch),w=rayWorld(o,d,200);let tB=w.t,who=null,hs=false,leg=false;
+  for(let k=0;k<(W.proj?0:W.pel);k++){const sw=scopeSway(p),yaw=p.yaw+sw[0]+(p.bot?p.ai.aimE[0]:0)+R(-spr,spr),pitch=p.pitch+sw[1]+(p.bot?p.ai.aimE[1]:0)+R(-spr,spr),d=dirOf(yaw,pitch),w=rayWorld(o,d,200);let tB=w.t,who=null,hs=false,leg=false;
     for(const q of players){if(q===p||q.dead||!foe(p,q))continue;const h=hitPlayer(o,d,q,tB);if(h&&h.t<tB){tB=h.t;who=q;hs=h.h;leg=h.leg}}
     {const sk=rayStreaks(o,d,tB);if(sk){tB=sk.t;who=null;w.b=null;if(sk.h)damageHeli(sk.h,dmgAt(W,tB),p);else damageDrone(sk.dr,dmgAt(W,tB),p)}}
     const end=[o[0]+d[0]*tB,o[1]+d[1]*tB,o[2]+d[2]*tB];
@@ -77,7 +83,7 @@ function fire(p){const c=curW(p),W=WS(c);if(W.melee){if(c.cd>0||p.dead)return fa
     if(who&&who.prot>T){for(let i=0;i<3;i++)parts.push({x:end[0],y:end[1],z:end[2],vx:R(-1.5,1.5),vy:R(0,2),vz:R(-1.5,1.5),t:.3,c:[1.4,1.6,2],s:.08})}
     else if(who){const dmg=dmgAt(W,tB)*(hs?W.hs:leg?(W.limb||.85):1);any=true;if(damage(who,dmg,p,hs))kill=true;for(let i=0;i<4;i++)parts.push({x:end[0],y:end[1],z:end[2],vx:R(-2,2),vy:R(0,3),vz:R(-2,2),t:.4,c:[.6,.05,.05],s:.12})}
     else if(w.b){if(w.b.tur)damageTurret(w.b.tur,dmgAt(W,tB),p);decalHit(w.b,end);for(let i=0;i<3;i++)parts.push({x:end[0]-d[0]*.05,y:end[1]-d[1]*.05,z:end[2]-d[2]*.05,vx:R(-1.5,1.5),vy:R(.5,2.5),vz:R(-1.5,1.5),t:.5,c:[.55,.5,.42],s:.1})}}
-  if(p===me){const bk=W.bipod&&me.crouch?.4:1;recoil=Math.min(.12,recoil+W.rec*bk);me.pitch+=W.rec*bk*.55*(1-adsK*.35);me.yaw+=R(-W.rec,W.rec)*.25;flashT=W.quiet||W.noflash?0:.05;me.shotT=T;sfx(W.quiet?'qshot':'shot',c.id);if(any){hitT=.18;hitK=kill;sfx(kill?'kill':'hit')}}
+  if(p===me){if(visualOnly)c.visualKickAt=T;else{const bk=W.bipod&&me.crouch?.4:1;recoil=Math.min(.12,recoil+W.rec*bk);me.pitch+=W.rec*bk*.55*(1-adsK*.35);me.yaw+=R(-W.rec,W.rec)*.25}flashT=W.quiet||W.noflash?0:.05;me.shotT=T;sfx(W.quiet?'qshot':'shot',c.id);if(any){hitT=.18;hitK=kill;sfx(kill?'kill':'hit')}}
   else{const d=Math.hypot(p.x-me.x,p.z-me.z);sfx('far',c.id,W.quiet?d*3:d,Math.atan2(p.x-me.x,p.z-me.z)-me.yaw);if(!W.quiet)p.lastShot=T}
   return true}
 function damage(q,dmg,from,hs){if(q.dead)return false;if(q.prot>T&&from!==q)return false;if(from&&from!==q&&!STREAK_DMG)(q.hitBy||(q.hitBy=new Map())).set(from,T);
