@@ -58,4 +58,4 @@ function genYard(){MAP=28;seed=777;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];con
   const cand=[];for(let x=-MAP+2.5;x<=MAP-2.5;x+=2.5)for(let z=-MAP+2.5;z<=MAP-2.5;z+=2.5)if(!blockedAt(x,z,.9,0,2))cand.push([x,z]);
   for(const c of cand.sort(()=>rnd()-.5)){if(SPAWNS.every(s=>Math.hypot(s[0]-c[0],s[1]-c[1])>7))SPAWNS.push(c);if(SPAWNS.length>=26)break}
   MAT=0;buildHills([{n:'CENTRE TUNNEL',x:0,z:0,w:7,d:5,y:0},{n:'NORTH-WEST BAY',x:-13,z:-17,w:6,d:5,y:0},{n:'EAST LANE',x:22,z:-1,w:5,d:7,y:0},{n:'SOUTH-EAST BAY',x:13,z:17,w:6,d:5,y:0},{n:'WEST LANE',x:-22,z:1,w:5,d:7,y:0}]);
-  staticMesh=mkVBO(a);glowMesh=mkVBO(g);buildNav()}
+  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}

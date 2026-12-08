@@ -74,7 +74,7 @@ function genAshfall(){MAP=75;seed=4021;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[]
   /* spawns */
   for(let i=0;i<40&&SPAWNS.length<18;i++){const t=i/40*6.283,r=RS(20,64),x=Math.cos(t)*r,z=Math.sin(t)*r;if(!blockedAt(x,z,.9))SPAWNS.push([x,z])}
   for(const[x,z]of[[0,-MAP+4],[0,MAP-4],[-MAP+4,0],[MAP-4,0],[-MAP+4,-MAP+4],[MAP-4,MAP-4],[MAP-4,-MAP+4],[-MAP+4,MAP-4]])if(!blockedAt(x,z,.9))SPAWNS.push([x,z]);
-  staticMesh=mkVBO(a);glowMesh=mkVBO(g);buildNav()}
+  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 /* ---------- two-storey blocks with outside stairs and a walkable roof (s = side the stairs are on) ---------- */
 const ROOF_Y=3.4;
 function roofBuilding(a,cx,cz,s){const H=ROOF_Y,c=PAL.conc,c2=PAL.conc2;MAT=2;

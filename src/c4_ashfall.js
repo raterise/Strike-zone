@@ -95,4 +95,4 @@ function genAshfall2(){DRESS=1;MAP=55;seed=4021;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   ROAMS=[{x:-30,z:-20,w:12,d:8,y:3.4},{x:-30,z:-20,w:12,d:8,y:6.8},{x:28,z:22,w:10,d:6,y:3.5},{x:28,z:22,w:12,d:8,y:7},{x:26,z:-24,w:8,d:10,y:7.2}];
   MAT=0;buildHills([{n:'CROSSROADS',x:0,z:0,w:10,d:10,y:0},{n:'HOTEL ROOF',x:-30,z:-20,w:12,d:9,y:6.8},{n:'CHURCHYARD',x:13,z:-20,w:7,d:7,y:0},{n:'APARTMENTS',x:28,z:21,w:12,d:6,y:0},{n:'MARKET',x:-28,z:22,w:10,d:8,y:0}]);
   ashDress(a,g);DRESS=0;
-  staticMesh=mkVBO(a);glowMesh=mkVBO(g);buildNav()}
+  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}

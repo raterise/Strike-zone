@@ -88,4 +88,4 @@ function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MA
   ROAMS=[...[[-26,-2],[26,2]].flatMap(([x,z])=>[{x,z,w:8,d:9,y:3.5},{x,z,w:8,d:9,y:3.5}]),{x:-18.7,z:-2,w:1.4,d:10,y:3.5},{x:18.7,z:2,w:1.4,d:10,y:3.5}];
   bombSites(a,[{n:'A',x:-4,z:-12.5,y:0,r:3.2},{n:'B',x:4,z:13,y:0,r:3.2}]);
   MAT=0;buildHills([{n:'PLAZA',x:0,z:0,w:9,d:7,y:0},{n:'CAPSULE FLOOR',x:-26,z:-2,w:9,d:9,y:3.5},{n:'NIGHT MARKET',x:0,z:-14,w:10,d:4,y:0},{n:'CLINIC FLOOR',x:26,z:2,w:9,d:9,y:3.5},{n:'CANAL WALK',x:0,z:13.5,w:10,d:3,y:0}]);
-  staticMesh=mkVBO(a);glowMesh=mkVBO(g);buildNav()}
+  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}

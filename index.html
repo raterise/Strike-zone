@@ -434,6 +434,25 @@ const ZP=(()=>{try{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHA
   gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;void main(){gl_FragColor=vec4(0.);}'));gl.bindAttribLocation(p,A.P,'aP');gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))return null;const r={p,vp:gl.getUniformLocation(p,'uVP'),m:gl.getUniformLocation(p,'uM')};gl.useProgram(prog);return r}catch(e){return null}})();
 function mkVBO(a){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return{b,n:a.length/10}}
+/* The map mesh, split into CHUNK-metre squares (by triangle centre) so the parts outside the view can be skipped.
+   Triangles keep their original order inside a square and squares are always drawn in the same order, so surfaces that
+   sit exactly on top of each other resolve the same way every frame. draw(mesh) still draws everything (shadow bakes). */
+const CHUNK=20;
+function mkChunked(a){const nt=a.length/30,key=new Int32Array(nt),cells=new Map();
+  for(let t=0;t<nt;t++){const o=t*30,cx=(a[o]+a[o+10]+a[o+20])/3,cz=(a[o+2]+a[o+12]+a[o+22])/3,k=(Math.floor(cx/CHUNK)+512)*1024+Math.floor(cz/CHUNK)+512;key[t]=k;cells.set(k,(cells.get(k)||0)+1)}
+  const ks=[...cells.keys()].sort((x,y)=>x-y),start=new Map();let f=0;for(const k of ks){start.set(k,f);f+=cells.get(k)}
+  const out=new Float32Array(a.length),fill=new Map(start),chunks=ks.map(k=>({f:start.get(k)*3,c:cells.get(k)*3,mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]})),idx=new Map(ks.map((k,i)=>[k,i]));
+  for(let t=0;t<nt;t++){const k=key[t],d=fill.get(k);fill.set(k,d+1);const o=t*30;const w=d*30;for(let q=0;q<30;q++)out[w+q]=a[o+q];
+    const ch=chunks[idx.get(k)];for(let v=0;v<3;v++)for(let j=0;j<3;j++){const q=a[o+v*10+j];if(q<ch.mn[j])ch.mn[j]=q;if(q>ch.mx[j])ch.mx[j]=q}}
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,out,gl.STATIC_DRAW);return{b,n:nt*3,chunks}}
+/* view-frustum planes of a column-major view-projection matrix */
+function frustum(m){const r=i=>[m[i],m[4+i],m[8+i],m[12+i]],r0=r(0),r1=r(1),r2=r(2),r3=r(3),P=[];
+  for(const[a,s]of[[r0,1],[r0,-1],[r1,1],[r1,-1],[r2,1],[r2,-1]])P.push([r3[0]+s*a[0],r3[1]+s*a[1],r3[2]+s*a[2],r3[3]+s*a[3]]);return P}
+function boxVisible(P,mn,mx){for(const p of P){const x=p[0]>=0?mx[0]:mn[0],y=p[1]>=0?mx[1]:mn[1],z=p[2]>=0?mx[2]:mn[2];if(p[0]*x+p[1]*y+p[2]*z+p[3]<0)return false}return true}
+let CHUNKS_DRAWN=0;
+/* draw only the squares of a chunked mesh that intersect the view (vp); falls back to everything for plain meshes */
+function drawCulled(m,vp){if(!m||!m.n)return;if(!m.chunks||(PERF&&PERF.noCull))return draw(m);const P=frustum(vp);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(A.P,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(A.N,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(A.C,3,gl.FLOAT,false,40,24);gl.vertexAttribPointer(A.M,1,gl.FLOAT,false,40,36);
+  for(const c of m.chunks)if(boxVisible(P,c.mn,c.mx)){gl.drawArrays(gl.TRIANGLES,c.f,c.c);CHUNKS_DRAWN++}}
 function draw(m){if(!m||!m.n)return;gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(A.P,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(A.N,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(A.C,3,gl.FLOAT,false,40,24);gl.vertexAttribPointer(A.M,1,gl.FLOAT,false,40,36);gl.drawArrays(gl.TRIANGLES,0,m.n)}
 /* matrices (column-major) */
 function persp(f,a,n,fa){const t=1/Math.tan(f/2),nf=1/(n-fa);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(fa+n)*nf,-1,0,0,2*fa*n*nf,0])}
@@ -520,6 +539,7 @@ let BVQ=null;
           if(q.Z[k][s])break}}}
     const m0=MAT;for(const q of mine){BVZ=q.Z;MAT=q.MT;_box(q.a,q.x,q.y,q.z,q.sx,q.sy,q.sz,q.c,q.ct,q.ry);BVZ=null}MAT=m0};
   const _mk=mkVBO;mkVBO=function(a){if(BVQ)flushBV(a);return _mk(a)};
+  const _mc=mkChunked;mkChunked=function(a){if(BVQ)flushBV(a);return _mc(a)};/* the map mesh is chunked: same flush first */
   const _gen=genMap;genMap=function(id){BVQ=[];try{return _gen(id)}finally{flushBV(null);BVQ=null}}}
 /* ================= Map: "Ashfall", a ruined city block ================= */
 let MAP=75,MAPID='',SPAWN_AX=1;let COLL=[],SPAWNS=[],FIRES=[],SMOKE=[],HILLS=[],hillMesh=[],SITES=[],siteMesh=null,staticMesh=null,glowMesh=null;
@@ -597,7 +617,7 @@ function genAshfall(){MAP=75;seed=4021;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[]
   /* spawns */
   for(let i=0;i<40&&SPAWNS.length<18;i++){const t=i/40*6.283,r=RS(20,64),x=Math.cos(t)*r,z=Math.sin(t)*r;if(!blockedAt(x,z,.9))SPAWNS.push([x,z])}
   for(const[x,z]of[[0,-MAP+4],[0,MAP-4],[-MAP+4,0],[MAP-4,0],[-MAP+4,-MAP+4],[MAP-4,MAP-4],[MAP-4,-MAP+4],[-MAP+4,MAP-4]])if(!blockedAt(x,z,.9))SPAWNS.push([x,z]);
-  staticMesh=mkVBO(a);glowMesh=mkVBO(g);buildNav()}
+  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 /* ---------- two-storey blocks with outside stairs and a walkable roof (s = side the stairs are on) ---------- */
 const ROOF_Y=3.4;
 function roofBuilding(a,cx,cz,s){const H=ROOF_Y,c=PAL.conc,c2=PAL.conc2;MAT=2;
@@ -796,7 +816,7 @@ function genYard(){MAP=28;seed=777;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];con
   const cand=[];for(let x=-MAP+2.5;x<=MAP-2.5;x+=2.5)for(let z=-MAP+2.5;z<=MAP-2.5;z+=2.5)if(!blockedAt(x,z,.9,0,2))cand.push([x,z]);
   for(const c of cand.sort(()=>rnd()-.5)){if(SPAWNS.every(s=>Math.hypot(s[0]-c[0],s[1]-c[1])>7))SPAWNS.push(c);if(SPAWNS.length>=26)break}
   MAT=0;buildHills([{n:'CENTRE TUNNEL',x:0,z:0,w:7,d:5,y:0},{n:'NORTH-WEST BAY',x:-13,z:-17,w:6,d:5,y:0},{n:'EAST LANE',x:22,z:-1,w:5,d:7,y:0},{n:'SOUTH-EAST BAY',x:13,z:17,w:6,d:5,y:0},{n:'WEST LANE',x:-22,z:1,w:5,d:7,y:0}]);
-  staticMesh=mkVBO(a);glowMesh=mkVBO(g);buildNav()}
+  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 /* ================= NEON BLOCK: small cyberpunk street, two two-storey buildings facing across a plaza ================= */
 const NEON={p:[2.6,.35,1.9],c:[.3,2.3,2.7],y:[2.6,1.9,.4],v:[1.4,.5,2.6],r:[2.6,.4,.35]};
 const NPAL={wall:[.2,.19,.25],wall2:[.15,.14,.2],floor:[.17,.16,.2],tile:[.24,.2,.3],metal:[.28,.3,.34],trim:[.1,.1,.13],teal:[.12,.3,.33],plum:[.3,.18,.36],glass:[.1,.16,.2]};
@@ -887,7 +907,7 @@ function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MA
   ROAMS=[...[[-26,-2],[26,2]].flatMap(([x,z])=>[{x,z,w:8,d:9,y:3.5},{x,z,w:8,d:9,y:3.5}]),{x:-18.7,z:-2,w:1.4,d:10,y:3.5},{x:18.7,z:2,w:1.4,d:10,y:3.5}];
   bombSites(a,[{n:'A',x:-4,z:-12.5,y:0,r:3.2},{n:'B',x:4,z:13,y:0,r:3.2}]);
   MAT=0;buildHills([{n:'PLAZA',x:0,z:0,w:9,d:7,y:0},{n:'CAPSULE FLOOR',x:-26,z:-2,w:9,d:9,y:3.5},{n:'NIGHT MARKET',x:0,z:-14,w:10,d:4,y:0},{n:'CLINIC FLOOR',x:26,z:2,w:9,d:9,y:3.5},{n:'CANAL WALK',x:0,z:13.5,w:10,d:3,y:0}]);
-  staticMesh=mkVBO(a);glowMesh=mkVBO(g);buildNav()}
+  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 /* ================= ASHFALL (redesign): a tighter ruined block, 110 x 80 m, with buildings you can go inside ================= */
 const ASH_OL=[[-55,-24],[-48,-31],[-30,-31],[-30,-40],[-8,-40],[-8,-34],[8,-34],[8,-40],[34,-40],[42,-32],[55,-32],[55,26],[44,26],[44,40],[14,40],[10,34],[-10,34],[-14,40],[-40,40],[-48,32],[-55,32]];
 /* straight stairs: each step a solid block from the base up to its tread. dir = the way you walk going up (n = toward -z) */
@@ -985,7 +1005,7 @@ function genAshfall2(){DRESS=1;MAP=55;seed=4021;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   ROAMS=[{x:-30,z:-20,w:12,d:8,y:3.4},{x:-30,z:-20,w:12,d:8,y:6.8},{x:28,z:22,w:10,d:6,y:3.5},{x:28,z:22,w:12,d:8,y:7},{x:26,z:-24,w:8,d:10,y:7.2}];
   MAT=0;buildHills([{n:'CROSSROADS',x:0,z:0,w:10,d:10,y:0},{n:'HOTEL ROOF',x:-30,z:-20,w:12,d:9,y:6.8},{n:'CHURCHYARD',x:13,z:-20,w:7,d:7,y:0},{n:'APARTMENTS',x:28,z:21,w:12,d:6,y:0},{n:'MARKET',x:-28,z:22,w:10,d:8,y:0}]);
   ashDress(a,g);DRESS=0;
-  staticMesh=mkVBO(a);glowMesh=mkVBO(g);buildNav()}
+  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 /* c5: detailed props. Original abandoned-hatchback model replacing the two-box car. */
 const CAR_GLASS=[.11,.135,.16],CAR_TYRE=[.075,.075,.08],CAR_TRIM=[.1,.1,.105],CAR_RIM=[.38,.38,.37],CAR_LAMP=[.72,.7,.62],CAR_TAIL=[.45,.06,.05];
 for(const c of[CAR_GLASS,CAR_TYRE,CAR_TRIM,CAR_RIM,CAR_LAMP,CAR_TAIL])MATMAP.set(c,0);
@@ -1246,7 +1266,7 @@ function genAegean(){MAP=68;SPAWN_AX=0;seed=6060;MAT=10;COLL=[];SPAWNS=[];FIRES=
   const pick=(f,n)=>{let c=0;for(const p of cand.filter(f).sort(()=>rnd()-.5)){if(SPAWNS.every(s=>Math.hypot(s[0]-p[0],s[1]-p[1])>5)){SPAWNS.push(p);if(++c>=n)break}}};
   pick(p=>p[0]<-48,8);pick(p=>p[0]>48,8);pick(p=>Math.abs(p[0])<=48,14);
   ROAMS=[];buildHills([{n:'FOUNTAIN SQUARE',x:0,z:-8,w:10,d:8,y:0},{n:'LOOKOUT',x:-20,z:-45,w:10,d:8,y:0},{n:'OLIVE GROVE',x:-33,z:19,w:10,d:10,y:0},{n:'CHURCH SQUARE',x:55,z:6,w:10,d:8,y:0}]);
-  staticMesh=mkVBO(a);glowMesh=mkVBO(g);buildNav()}
+  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 /* ================= Settings & save ================= */
 const KEY='strikeZone1';let S={streaks:['uav','tur','bomb'],sens:7,fov:90,prim:'ar',diff:'normal',bots:7,best:0,gfx:'high',mode:'ffa',map:'ashfall',adsSens:.55,invertY:false,autoRl:true,adsMode:'hold',sprintMode:'hold',crouchMode:'both',killcam:true,xhair:'#ffffff',centerDot:0,vol:80,showFps:true,op:'soldier',binds:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s)}catch(e){}if(!S.fpsOn){S.showFps=true;S.fpsOn=1}
@@ -2259,7 +2279,7 @@ function drawChar(p){const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,cr=p.crouch&&
   const up=base(x,by+1.24,z,yaw,p.pitch);gl.uniformMatrix4fv(U.uM,false,up);draw(M.arms);
   const gw=mul(up,modelM(.05,-.02,-.42,0,0));gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(curW(p)));draw(magMeshFor(curW(p)));drawAtts(curW(p),gw);if(WS(curW(p)).akimbo){const gw2=mul(up,modelM(-.22,-.02,-.4,0,0));gl.uniformMatrix4fv(U.uM,false,gw2);draw(gunMeshFor(curW(p)));const mm2=magMeshFor(curW(p));if(mm2)draw(mm2)}}
 function worldPass(vpX,eye,yaw,pitch,sv){
-  setWorld(vpX,eye);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);if(FX.on)gl.uniform1f(U.uAOOn,1);{const zp=ZP&&!(PERF&&PERF.noPrepass);if(zp){gl.useProgram(ZP.p);gl.uniformMatrix4fv(ZP.vp,false,vpX);gl.uniformMatrix4fv(ZP.m,false,I4);gl.colorMask(false,false,false,false);draw(staticMesh);gl.colorMask(true,true,true,true);gl.useProgram(prog);gl.depthFunc(gl.LEQUAL)}draw(staticMesh);if(zp)gl.depthFunc(gl.LESS)}gl.uniform1f(U.uAOOn,0);if(SKY_LATE){if(PERF)PERF.mark('sky');skyNow();setWorld(vpX,eye);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);if(PERF)PERF.mark('world')}drawDecals();gl.uniform1f(U.uEm,1);const fl=.85+Math.sin(T*23)*.1+Math.sin(T*7)*.08;gl.uniform3fv(U.uTint,[fl,fl,fl]);draw(glowMesh);gl.uniform1f(U.uEm,0);
+  setWorld(vpX,eye);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);if(FX.on)gl.uniform1f(U.uAOOn,1);{const zp=ZP&&!(PERF&&PERF.noPrepass);if(zp){gl.useProgram(ZP.p);gl.uniformMatrix4fv(ZP.vp,false,vpX);gl.uniformMatrix4fv(ZP.m,false,I4);gl.colorMask(false,false,false,false);drawCulled(staticMesh,vpX);gl.colorMask(true,true,true,true);gl.useProgram(prog);gl.depthFunc(gl.LEQUAL)}drawCulled(staticMesh,vpX);if(zp)gl.depthFunc(gl.LESS)}gl.uniform1f(U.uAOOn,0);if(SKY_LATE){if(PERF)PERF.mark('sky');skyNow();setWorld(vpX,eye);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);if(PERF)PERF.mark('world')}drawDecals();gl.uniform1f(U.uEm,1);const fl=.85+Math.sin(T*23)*.1+Math.sin(T*7)*.08;gl.uniform3fv(U.uTint,[fl,fl,fl]);draw(glowMesh);gl.uniform1f(U.uEm,0);
   if(state==='play'&&MODE===MODES.hp&&hillMesh[hill.i]){const st=hill.state,pu=.75+.25*Math.sin(performance.now()/180);gl.uniform1f(U.uEm,1);gl.uniformMatrix4fv(U.uM,false,I4);
     gl.uniform3fv(U.uTint,st==='ours'?[.35,.8,1.6]:st==='theirs'?[1.6,.45,.35]:st==='contested'?[1.6*pu,1.05*pu,.3]:[1,1,1]);draw(hillMesh[hill.i]);gl.uniform1f(U.uEm,0);gl.uniform3fv(U.uTint,[1,1,1])}
   if(state==='play'&&MODE.snd){gl.uniform1f(U.uEm,1);gl.uniformMatrix4fv(U.uM,false,I4);gl.uniform3fv(U.uTint,[1,1,1]);draw(siteMesh);gl.uniform1f(U.uEm,0);const B=snd.bomb;
@@ -3434,14 +3454,14 @@ const IRON_EYE=.19;
    Alt+G per-pass timing by waiting on the GPU (when the browser has no GPU timer), Alt+C copy a report. */
 PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
   if((q.get('perf')!=='1'&&q.get('bench')!=='1')||h==='strike-zone-delta.vercel.app'||h==='strike-zone-git-main-corvea-os.vercel.app')return null;
-  const P={skyFirst:q.get('skyfirst')==='1',noPrepass:q.get('prepass')==='0',scale:1,noFx:false,noSky:false,finish:false,draws:0,frames:[],pass:{},cur:null,t0:0,msg:'',msgT:0};
+  const P={skyFirst:q.get('skyfirst')==='1',noPrepass:q.get('prepass')==='0',noCull:q.get('cull')==='0',scale:1,noFx:false,noSky:false,finish:false,draws:0,frames:[],pass:{},cur:null,t0:0,msg:'',msgT:0};
   const tq=gl.getExtension('EXT_disjoint_timer_query'),pending=[];P.gpuTimer=!!tq;
   const dE=gl.drawElements.bind(gl),dA=gl.drawArrays.bind(gl);gl.drawElements=(...a)=>{P.draws++;dE(...a)};gl.drawArrays=(...a)=>{P.draws++;dA(...a)};
   const el=document.createElement('div');el.style.cssText='position:fixed;left:8px;top:120px;z-index:99;font:11px/1.4 monospace;color:#fff;background:rgba(0,0,0,.62);padding:6px 8px;pointer-events:none;white-space:pre';document.body.appendChild(el);
   const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,keep=(k,v)=>{(P.pass[k]=P.pass[k]||[]).push(v);if(P.pass[k].length>90)P.pass[k].shift()};
   let qset=null;
   /* a frame is a sequence of named passes; mark() closes the previous pass and opens the next */
-  P.begin=()=>{P.draws=0;P.cur=null;P.acc={};if(P.whole){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);P.w0=performance.now()}else P.w0=undefined;if(tq&&!P.finish){qset=[];}else qset=null;P.t0=performance.now()};
+  P.begin=()=>{P.draws=0;CHUNKS_DRAWN=0;P.cur=null;P.acc={};if(P.whole){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);P.w0=performance.now()}else P.w0=undefined;if(tq&&!P.finish){qset=[];}else qset=null;P.t0=performance.now()};
   const px1=new Uint8Array(4);P.whole=false;/* reading back one pixel forces the GPU to finish everything queued (gl.finish alone may return early) */
   P.mark=name=>{if(P.whole)return;if(P.finish){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);const t=performance.now();if(P.cur)P.acc[P.cur]=(P.acc[P.cur]||0)+t-P.t0;P.t0=t}
     else if(qset){if(P.cur)tq.endQueryEXT(tq.TIME_ELAPSED_EXT);if(name){const qq=tq.createQueryEXT();tq.beginQueryEXT(tq.TIME_ELAPSED_EXT,qq);qset.push([name,qq])}}
@@ -3458,9 +3478,9 @@ PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
     const tm=r.timer==='none'?'no GPU timer (Alt+G: time passes by waiting on the GPU)':r.timer==='finish'?'timing by waiting on the GPU (Alt+G off)':'GPU timer';
     el.textContent=`PERF  ${r.fps} fps  frame ${r.frameMs} ms  worst 1% ${r.worst1pc} ms\n`+
       `canvas ${r.canvas[0]}x${r.canvas[1]} (${r.mpix} MP)  ${r.gfx}  dpr ${r.dpr}  test scale ${Math.round(r.scale*100)}%  auto ${S.drs===false?'off':Math.round(DRS.scale*100)+'%'}\n`+
-      `game code ${pa.cpu??0} ms  draw calls ${Math.round(pa.draws||0)}  ${tm}\n`+
+      `game code ${pa.cpu??0} ms  draw calls ${Math.round(pa.draws||0)}  map squares ${CHUNKS_DRAWN}  ${tm}\n`+
       (gpuK.length?gpuK.map(k=>`  ${k.padEnd(6)} ${String(pa[k]).padStart(6)} ms`).join('\n')+`\n  total  ${gpuSum.toFixed(2).padStart(6)} ms\n`:'')+
-      `Alt+1 scale  Alt+2 post ${FX.on?'on':'off'}  Alt+3 sky ${P.noSky?'off':'on'}  Alt+4 preset  Alt+5 auto res  Alt+6 prepass ${P.noPrepass?'off':'on'}  Alt+C copy`+(P.msg&&performance.now()-P.msgT<3000?`\n${P.msg}`:'')};
+      `Alt+1 scale  Alt+2 post ${FX.on?'on':'off'}  Alt+3 sky ${P.noSky?'off':'on'}  Alt+4 preset  Alt+5 auto res  Alt+6 prepass ${P.noPrepass?'off':'on'}  Alt+7 cull ${P.noCull?'off':'on'}  Alt+C copy`+(P.msg&&performance.now()-P.msgT<3000?`\n${P.msg}`:'')};
   const say=m=>{P.msg=m;P.msgT=performance.now()};
   addEventListener('keydown',e=>{if(!e.altKey)return;const k=e.code;let hit=true;
     if(k==='Digit1'){P.scale=P.scale>.9?.75:P.scale>.6?.5:1;resize();say('render scale '+Math.round(P.scale*100)+'%')}
@@ -3469,6 +3489,7 @@ PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
     else if(k==='Digit4'){S.gfx=S.gfx==='high'?'medium':S.gfx==='medium'?'low':'high';resize();say('preset '+S.gfx+' (not saved)')}
     else if(k==='Digit5'){S.drs=S.drs===false?true:false;DRS.scale=1;resize();say('automatic resolution '+(S.drs===false?'off':'on')+' (not saved)')}
     else if(k==='Digit6'){P.noPrepass=!P.noPrepass;say('depth prepass '+(P.noPrepass?'off':'on'))}
+    else if(k==='Digit7'){P.noCull=!P.noCull;say('map culling '+(P.noCull?'off':'on'))}
     else if(k==='KeyG'){P.finish=!P.finish;P.pass={};say(P.finish?'timing passes by waiting on the GPU':'GPU wait timing off')}
     else if(k==='KeyC'){const txt=JSON.stringify(P.report());(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>say('report copied'),()=>{console.log(txt);say('clipboard blocked: report in console')})}
     else hit=false;if(hit){e.preventDefault();e.stopPropagation();P.pass={};P.frames=[]}},true);
@@ -3534,7 +3555,7 @@ function benchFinish(){BENCH.on=false;S.drs=BENCH.savedDrs;window.__noPause=fals
   const el=document.createElement('div');el.id='benchOut';el.style.cssText='position:fixed;inset:0;z-index:100;background:rgba(8,10,14,.94);color:#fff;font:18px/1.45 monospace;padding:32px 40px;overflow:auto';
   const row=r=>`<tr><td>${r.map}</td><td>${r.fps}</td><td>${r.low1}</td><td>${r.frameMs}</td>${gk.map(k=>`<td>${r.gpu[k]??'-'}</td>`).join('')}<td>${r.gpuTotal}</td><td><b>${r.gpuFrame}</b></td></tr>`;
   el.innerHTML=`<div style="font-size:34px;font-weight:700">BENCHMARK  ${score} fps</div>
-    <div style="margin:6px 0 18px;color:#bbb">preset ${S.gfx}${PERF.skyFirst?' - SKY FIRST (old order)':''}${PERF.noPrepass?' - NO DEPTH PREPASS':''} - ${R[0]?R[0].canvas.join('x'):''} render - screen scale ${devicePixelRatio} - pass times measured by waiting on the GPU - ${new Date().toLocaleString()}</div>
+    <div style="margin:6px 0 18px;color:#bbb">preset ${S.gfx}${PERF.skyFirst?' - SKY FIRST (old order)':''}${PERF.noPrepass?' - NO DEPTH PREPASS':''}${PERF.noCull?' - NO MAP CULLING':''} - ${R[0]?R[0].canvas.join('x'):''} render - screen scale ${devicePixelRatio} - pass times measured by waiting on the GPU - ${new Date().toLocaleString()}</div>
     <table style="border-collapse:collapse" cellpadding="6"><tr style="color:#9cf"><td>map</td><td>fps</td><td>1% low</td><td>frame ms</td>${gk.map(k=>`<td>${k} ms</td>`).join('')}<td>pass sum</td><td><b>GPU frame</b></td></tr>${R.map(row).join('')}</table>
     <div style="margin-top:20px;color:#bbb">GPU frame = the whole frame timed with no stops in between: compare builds on this column. Pass sum includes the cost of stopping between passes.<br>Take a photo of this screen. Alt+C copies the numbers. Reload to run again.</div>`;
   document.body.appendChild(el)}
