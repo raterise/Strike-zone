@@ -94,7 +94,7 @@ function update(dt){if(state!=='play')return;if(preT>0){preTick(dt);netTick(dt);
   netTick(dt);if(NET.on&&NET.inMatch&&!NET.host){if(MODE.snd)sndLocal(dt);return}if(MODE.snd){sndTick(dt);return}if(MODE===MODES.hp)hillTick(dt);const lead=MODE.team?Math.max(...tScore):MODE.gun?Math.max(...players.map(p=>p.gg||0)):Math.max(...players.map(p=>p.k));if(lead>=SCORE_LIM||matchT<=0)endMatch()}
 /* ================= HUD ================= */
 let hudT=0,xk=0,fovK=0,landK=0,magKey='',loadoutOpen=false,loadoutPick=null;
-function canStand(p){for(const b of COLL)if(p.x>b.x0-.35&&p.x<b.x1+.35&&p.z>b.z0-.35&&p.z<b.z1+.35&&b.y0>p.y+1.1&&b.y0<p.y+1.8)return false;return true}
+function canStand(p){const C=cgRect(p.x-.35,p.x+.35,p.z-.35,p.z+.35);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(p.x>b.x0-.35&&p.x<b.x1+.35&&p.z>b.z0-.35&&p.z<b.z1+.35&&b.y0>p.y+1.1&&b.y0<p.y+1.8)return false}return true}
 let fpsA=60,fpsT=0;
 function hud(){updLockUI();if(state!=='play'||!me)return;{const now=performance.now(),d=now-(fpsT||now);fpsT=now;if(d>0)fpsA=lerp(fpsA,1000/d,.05);if(S.showFps&&Math.floor(now/250)!==Math.floor((now-d)/250))$('fps').textContent=Math.round(fpsA)+' FPS'+(NET.on&&NET.inMatch?' · '+(NET.host?'HOST':(NET.ping||0)+' ms'):'')}const c=curW(me),W=WS(c);
   {const pk=p=>MODE.gun?Math.min((p.gg||0)+1,GG.length):p.k,a=MODE.team?tScore[0]:pk(me),bb=MODE.team?tScore[1]:Math.max(...players.filter(p=>p!==me).map(pk),0);$('sMe').textContent=a;$('sLead').textContent=bb;$('sMeBar').style.width=Math.min(100,a/SCORE_LIM*100)+'%';$('sLeadBar').style.width=Math.min(100,bb/SCORE_LIM*100)+'%'}

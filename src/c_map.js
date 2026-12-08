@@ -156,11 +156,39 @@ function clutter(a,g){const BURN=[.13,.11,.1],WIRE=[.08,.08,.08];
   for(const[x,z]of[[-120,40],[95,-110],[30,128],[-60,-125],[128,20]])SMOKE.push({x,y:0,z,h:90,s:20,n:14,r:.035});
   for(const[x,z]of[[9,4],[-5,15]])SMOKE.push({x,y:1.4,z,h:14,s:3,n:8,r:.08})}
 /* ---------- collision queries ---------- */
-function blockedAt(x,z,r,y0,y1){y0=y0==null?.45:y0;y1=y1==null?1.6:y1;for(const b of COLL)if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1>y0&&b.y0<y1)return true;return false}
-function floorAt(x,z,r,y){let f=0;for(const b of COLL)if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1<=y+.5&&b.y1>f)f=b.y1;return f}
+/* A 4 m grid over the collision boxes so a query only looks at boxes near it. Each cell lists its boxes in COLL order,
+   and every query visits candidates in that order, so results are exactly what a full scan gives (ties included). The
+   grid rebuilds itself whenever COLL is replaced or grows (turrets, care packages). */
+const CG={arr:null,len:-1,cs:4,gx0:0,gz0:0,nx:1,nz:1,start:null,list:null,stamp:null,tick:0,buf:[]};
+function cgBuild(){const B=COLL,n=B.length,cs=CG.cs;CG.arr=B;CG.len=n;let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
+  for(const b of B){if(b.x0<x0)x0=b.x0;if(b.z0<z0)z0=b.z0;if(b.x1>x1)x1=b.x1;if(b.z1>z1)z1=b.z1}if(!n){x0=z0=0;x1=z1=1}
+  const nx=Math.max(1,Math.floor((x1-x0)/cs)+1),nz=Math.max(1,Math.floor((z1-z0)/cs)+1);CG.gx0=x0;CG.gz0=z0;CG.nx=nx;CG.nz=nz;
+  const span=b=>[Math.max(0,Math.floor((b.x0-x0)/cs)),Math.min(nx-1,Math.floor((b.x1-x0)/cs)),Math.max(0,Math.floor((b.z0-z0)/cs)),Math.min(nz-1,Math.floor((b.z1-z0)/cs))];
+  const cnt=new Int32Array(nx*nz+1);for(const b of B){const[i0,i1,j0,j1]=span(b);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)cnt[i*nz+j+1]++}
+  for(let c=1;c<=nx*nz;c++)cnt[c]+=cnt[c-1];const fill=cnt.slice(0,nx*nz),list=new Int32Array(cnt[nx*nz]);
+  for(let k=0;k<n;k++){const[i0,i1,j0,j1]=span(B[k]);for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)list[fill[i*nz+j]++]=k}
+  CG.start=cnt;CG.list=list;CG.stamp=new Uint32Array(n);CG.tick=0}
+/* indices of boxes whose cells touch the rectangle, ascending (out: array to fill, defaults to a shared buffer) */
+function cgRect(xa,xb,za,zb,out){if(CG.arr!==COLL||CG.len!==COLL.length)cgBuild();out=out||CG.buf;out.length=0;const cs=CG.cs;
+  const i0=Math.max(0,Math.floor((xa-CG.gx0)/cs)),i1=Math.min(CG.nx-1,Math.floor((xb-CG.gx0)/cs)),j0=Math.max(0,Math.floor((za-CG.gz0)/cs)),j1=Math.min(CG.nz-1,Math.floor((zb-CG.gz0)/cs));
+  if(i0>i1||j0>j1)return out;const t=++CG.tick,st=CG.stamp,S0=CG.start,L=CG.list;
+  for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const c=i*CG.nz+j;for(let q=S0[c];q<S0[c+1];q++){const k=L[q];if(st[k]!==t){st[k]=t;out.push(k)}}}
+  if(i0!==i1||j0!==j1)out.sort((a,b)=>a-b);return out}
+function blockedAt(x,z,r,y0,y1){y0=y0==null?.45:y0;y1=y1==null?1.6:y1;const C=cgRect(x-r,x+r,z-r,z+r);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1>y0&&b.y0<y1)return true}return false}
+function floorAt(x,z,r,y){let f=0;const C=cgRect(x-r,x+r,z-r,z+r);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1<=y+.5&&b.y1>f)f=b.y1}return f}
 function rayBox(o,d,b,maxT){let t0=0,t1=maxT;for(let i=0;i<3;i++){const mn=i===0?b.x0:i===1?b.y0:b.z0,mx=i===0?b.x1:i===1?b.y1:b.z1;
   if(Math.abs(d[i])<1e-9){if(o[i]<mn||o[i]>mx)return-1}else{let ta=(mn-o[i])/d[i],tb=(mx-o[i])/d[i];if(ta>tb){const q=ta;ta=tb;tb=q}t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)return-1}}return t0}
-function rayWorld(o,d,maxT){let best=maxT,hb=null;for(const b of COLL){const t=rayBox(o,d,b,best);if(t>=0&&t<best){best=t;hb=b}}if(o[1]+d[1]*best<0&&d[1]<0){const tg=-o[1]/d[1];if(tg<best){best=tg;hb='ground'}}return{t:best,b:hb}}
+/* walks the grid cells the ray crosses (in x and z) in order, stopping once a cell starts beyond the nearest hit so far;
+   among equal hits the lowest COLL index wins, as with the full scan */
+function rayWorld(o,d,maxT){if(CG.arr!==COLL||CG.len!==COLL.length)cgBuild();let best=maxT,hb=null,bi=1e9;const cs=CG.cs,gx0=CG.gx0,gz0=CG.gz0,nx=CG.nx,nz=CG.nz,st=CG.stamp,S0=CG.start,L=CG.list,tk=++CG.tick;
+  let tA=0,tB=maxT;const X1=gx0+nx*cs,Z1=gz0+nz*cs;
+  for(const[oi,di,lo,hi]of[[o[0],d[0],gx0,X1],[o[2],d[2],gz0,Z1]]){if(Math.abs(di)<1e-12){if(oi<lo||oi>hi)tB=-1}else{let ta=(lo-oi)/di,tb=(hi-oi)/di;if(ta>tb){const q=ta;ta=tb;tb=q}if(ta>tA)tA=ta;if(tb<tB)tB=tb}}
+  if(tA<=tB){const ex=o[0]+d[0]*tA,ez=o[2]+d[2]*tA;let i=Math.min(nx-1,Math.max(0,Math.floor((ex-gx0)/cs))),j=Math.min(nz-1,Math.max(0,Math.floor((ez-gz0)/cs)));
+    const sx=d[0]>0?1:d[0]<0?-1:0,sz=d[2]>0?1:d[2]<0?-1:0;
+    let txn=sx?((gx0+(i+(sx>0?1:0))*cs)-o[0])/d[0]:Infinity,tzn=sz?((gz0+(j+(sz>0?1:0))*cs)-o[2])/d[2]:Infinity;const dtx=sx?cs/Math.abs(d[0]):Infinity,dtz=sz?cs/Math.abs(d[2]):Infinity;let tc=tA;
+    while(i>=0&&j>=0&&i<nx&&j<nz&&tc<=best&&tc<=tB){const c=i*nz+j;for(let q=S0[c];q<S0[c+1];q++){const k=L[q];if(st[k]===tk)continue;st[k]=tk;const b=COLL[k],t=rayBox(o,d,b,best);if(t>=0&&(t<best||(hb&&t===best&&k<bi))){best=t;hb=b;bi=k}}
+      if(txn<tzn){tc=txn;txn+=dtx;i+=sx}else{tc=tzn;tzn+=dtz;j+=sz}}}
+  if(o[1]+d[1]*best<0&&d[1]<0){const tg=-o[1]/d[1];if(tg<best){best=tg;hb='ground'}}return{t:best,b:hb}}
 function los(a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d);if(L<.01)return true;const n=d.map(v=>v/L);return rayWorld(a,n,L).t>=L-.05}
 /* ---------- nav grid for bots: every cell can hold several walkable floors stacked above each other ---------- */
 let ROAMS=[];/* extra places bots like to visit (upstairs rooms, balconies) */
