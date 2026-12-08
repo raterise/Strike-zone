@@ -309,14 +309,17 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=perf
 const FL=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);if(q.get('framelog')!=='1'||PROD_HOSTS.includes(h)||h==='strike-zone-git-main-corvea-os.vercel.app')return null;
   const el=document.createElement('div');el.style.cssText='position:fixed;right:8px;top:8px;z-index:99;font:11px/1.35 monospace;color:#fff;background:rgba(0,0,0,.6);padding:6px 8px;pointer-events:none;white-space:pre';document.body.appendChild(el);
   const L={on:true,el,log:[],n:0,vm:0,t0:performance.now(),lastAds:0,adsAt:-1};
-  addEventListener('keydown',e=>{if(e.code!=='F8')return;e.preventDefault();const txt=JSON.stringify({ua:navigator.userAgent,dpr:devicePixelRatio,gfx:S.gfx,size:[C.width,C.height],frames:L.n,now:me&&state==='play'?{keys:Object.keys(keys).filter(k=>keys[k]),fwdHeld:K('fwd')?1:0,v:+Math.hypot(me.vx,me.vz).toFixed(2),ground:me.ground?1:0,slide:me.slideT>0?1:0,mantle:me.mantle?1:0,adsK:+adsK.toFixed(2),mouse:[mouse.l?1:0,mouse.r?1:0],host:NET.on?(NET.host?1:0):-1,inp:playInputActive()?1:0,sprint:me.sprint?1:0,dsprint:me.dsprint?1:0,events:L.ev.slice(-20)}:null,stuck:L.stuck,slow:L.log});
+  addEventListener('keydown',e=>{if(e.code!=='F8')return;e.preventDefault();const txt=JSON.stringify({ua:navigator.userAgent,dpr:devicePixelRatio,gfx:S.gfx,size:[C.width,C.height],frames:L.n,now:me&&state==='play'?{keys:Object.keys(keys).filter(k=>keys[k]),fwdHeld:K('fwd')?1:0,v:+Math.hypot(me.vx,me.vz).toFixed(2),ground:me.ground?1:0,slide:me.slideT>0?1:0,mantle:me.mantle?1:0,adsK:+adsK.toFixed(2),mouse:[mouse.l?1:0,mouse.r?1:0],host:NET.on?(NET.host?1:0):-1,inp:playInputActive()?1:0,sprint:me.sprint?1:0,dsprint:me.dsprint?1:0,events:L.ev.slice(-150),fwd:L.fw}:null,stuck:L.stuck,slow:L.log});
     (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>{el.dataset.msg='copied '+L.log.length+' slow frames, '+L.stuck.length+' stuck reports'},()=>{console.log(txt);el.dataset.msg='clipboard blocked: log printed to console'})});
   L.ev=[];L.stuck=[];L.drift=0;
-  const rec=e=>{if(state!=='play')return;L.ev.push([Math.round(performance.now()),e.type==='keydown'?'D':'U',e.code,e.repeat?1:0,playInputActive()?1:0,document.hasFocus()?1:0]);if(L.ev.length>40)L.ev.shift()};
+  /* every key event in any game state, with modifiers, plus a dedicated record of the forward key */
+  L.fw=[];const mods=e=>(e.shiftKey?'S':'')+(e.ctrlKey?'C':'')+(e.altKey?'A':'')+(e.metaKey?'M':'');
+  const rec=e=>{const t=Math.round(performance.now()),row=[t,e.type==='keydown'?'D':'U',e.code,e.repeat?1:0,playInputActive()?1:0,document.hasFocus()?1:0,e.key,mods(e),state[0]];L.ev.push(row);if(L.ev.length>150)L.ev.shift();
+    if(e.code===B('fwd')&&!e.repeat){L.fw.push([t,row[1],isLocked()?1:0,state[0],mods(e)]);if(L.fw.length>40)L.fw.shift()}};
+  for(const k of['focus','blur','pointerlockchange','visibilitychange'])(k==='pointerlockchange'||k==='visibilitychange'?document:window).addEventListener(k,()=>{L.ev.push([Math.round(performance.now()),k.toUpperCase(),document.hidden?1:0,isLocked()?1:0]);if(L.ev.length>150)L.ev.shift()},true);
   addEventListener('keydown',rec,true);addEventListener('keyup',rec,true);
-  addEventListener('mousedown',e=>{if(state==='play'){L.ev.push([Math.round(performance.now()),'MD',e.button]);if(L.ev.length>40)L.ev.shift()}},true);
-  addEventListener('mouseup',e=>{if(state==='play'){L.ev.push([Math.round(performance.now()),'MU',e.button]);if(L.ev.length>40)L.ev.shift()}},true);
-  addEventListener('blur',()=>{if(state==='play'){L.ev.push([Math.round(performance.now()),'BLUR']);if(L.ev.length>40)L.ev.shift()}},true);
+  addEventListener('mousedown',e=>{if(state==='play'){L.ev.push([Math.round(performance.now()),'MD',e.button]);if(L.ev.length>150)L.ev.shift()}},true);
+  addEventListener('mouseup',e=>{if(state==='play'){L.ev.push([Math.round(performance.now()),'MU',e.button]);if(L.ev.length>150)L.ev.shift()}},true);
   /* stuck-movement watch: on the ground, not sliding or climbing, no movement key registered, yet still moving */
   L.watch=dt=>{if(!me||me.dead||preT>0)return;const held=K('fwd')||K('back')||K('left')||K('right'),v=Math.hypot(me.vx,me.vz);
     if(!held&&v>1&&me.ground&&!(me.slideT>0)&&!me.mantle)L.drift+=dt;else L.drift=0;
@@ -325,7 +328,7 @@ const FL=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
       L.stuck.push({at:Math.round(performance.now()),why:L.drift>.3?'moving with no key':'forward held while input off',v:+v.toFixed(2),vx:+me.vx.toFixed(2),vz:+me.vz.toFixed(2),yaw:+me.yaw.toFixed(2),
         keys:Object.keys(keys).filter(k=>keys[k]),fwdKey:B('fwd'),inp:playInputActive()?1:0,paused:paused?1:0,lo:loadoutOpen?1:0,host:NET.on?(NET.host?1:0):-1,
         adsK:+adsK.toFixed(2),mouse:[mouse.l?1:0,mouse.r?1:0],sprint:me.sprint?1:0,dsprint:me.dsprint?1:0,sprintT:me.sprintT?1:0,crouch:me.crouch?1:0,stun:me.stunT>T?1:0,
-        kc:KC.on?1:0,drone:me.drone?1:0,w:curW(me).id,locked:isLocked()?1:0,focus:document.hasFocus()?1:0,events:L.ev.slice(-20)});
+        kc:KC.on?1:0,drone:me.drone?1:0,w:curW(me).id,locked:isLocked()?1:0,focus:document.hasFocus()?1:0,fwd:L.fw.slice(-10),events:L.ev.slice(-60)});
       if(L.stuck.length>30)L.stuck.shift()}};
   return L})();
 let perfN=0,perfS=0;function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;const fl0=FL&&performance.now();let flU=0,flR=0,flH=0;if(FL){FL.n++;FL.vm=0}
