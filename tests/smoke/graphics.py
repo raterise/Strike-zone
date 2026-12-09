@@ -30,10 +30,12 @@ async def check(browser, url, dpr):
         assert await page.locator(f'#gfx [data-v="{quality}"]').get_attribute("aria-pressed") == "true"
 
     await page.click('#menu button[data-t="settings"]')
+    await page.click('#setTabs [data-st="gfx"]')
     await select("medium")
     assert await page.evaluate("JSON.parse(localStorage.getItem(KEY)).gfxUser === true")
     await page.reload()
     await page.click('#menu button[data-t="settings"]')
+    await page.click('#setTabs [data-st="gfx"]')
     assert await page.locator('#gfx [data-v="medium"]').get_attribute("aria-pressed") == "true"
     widths = {"high": 800 if dpr == 1 else 1200, "medium": 720 if dpr == 1 else 800, "low": 640}
     for quality in ("medium", "high", "low", "medium"):

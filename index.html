@@ -358,6 +358,54 @@ body.loside #clk,body.loside #hint,body.loside #score,body.loside #hpS,body.losi
 #menu.ng :is(.ctab,.lcard,.popt,.sslot,.aopt,.orow,.wback,.wren,.akt,button.mid){transition:border-color .15s,box-shadow .15s,color .15s}
 #menu.ng.cmp{background:rgba(7,11,15,.9)}#menu.ng .scnt{left:auto;right:14px;top:10px;bottom:auto}
 #menu.ng #oTab{grid-template-rows:auto minmax(0,1fr);align-content:start}#menu.ng #oTab:before{content:'OPERATORS';grid-column:1/-1;font:700 clamp(30px,3vw,44px)/1 'Chakra Petch',Arial,sans-serif;letter-spacing:.5px;color:#e6edf3}
+/* ===== Night Grid: settings, pop-ups and the in-match class picker ===== */
+.ngm{--y:#4fd6e8;--y2:#38b6cc;--line:#1f2c38;--dim:#8a9bab;--ngglow:0 0 0 1px #f2feff,0 0 14px rgba(190,248,255,.75),0 0 34px rgba(79,214,232,.35),inset 0 0 12px rgba(190,248,255,.12);background:rgba(5,8,11,.78)}
+.ngm .card{border-radius:0;background:#0b1117;border:1px solid #1f2c38;border-top:2px solid #4fd6e8;box-shadow:0 30px 80px rgba(0,0,0,.6);font-family:Inter,Arial,sans-serif;color:#e6edf3}
+.ngm .card:before{display:none}
+.ngm .logo,.ngm .logo.out{font:700 44px/1 'Chakra Petch',Arial,sans-serif!important;letter-spacing:.5px;color:#e6edf3;-webkit-text-stroke:0;text-shadow:none}.ngm .logo span{color:#4fd6e8}
+.ngm .tagl{color:#9fb0c0}
+.ngm button.big{border-radius:0;background:#4fd6e8;color:#071016;box-shadow:none;font:700 22px 'Chakra Petch',Arial,sans-serif;letter-spacing:2px;padding:14px 30px;border:1px solid #4fd6e8}
+.ngm button.mid,.ngm .ghost{border-radius:0;background:transparent;border:1px solid #2a3a48;color:#c3d0dc;font-family:'Chakra Petch',Arial,sans-serif}
+.ngm .chip{border-radius:0;background:transparent;border:1px solid #2a3a48;color:#9fb0c0;font:600 13px 'Chakra Petch',Arial,sans-serif;letter-spacing:1px;min-height:38px;padding:6px 12px}
+.ngm .chip[aria-pressed=true]{background:#12303a;border-color:#4fd6e8;color:#e6edf3}
+.ngm input[type=text],.ngm #online input,.ngm #lobby input{border-radius:0;background:#0f1a22;border:1px solid #2a3a48;color:#e6edf3}
+.ngm input[type=range]{accent-color:#4fd6e8}
+.ngm :is(button.big,button.mid,.ghost,.chip,.ngx,.settabs button){transition:border-color .15s,box-shadow .15s,color .15s}
+.ngm :is(button.big,button.mid,.ghost,.chip,.ngx,.settabs button):is(:hover,:focus-visible){border-color:#f2feff!important;box-shadow:var(--ngglow)!important;outline:none;background:inherit}
+.ngm :is(button.mid,.ghost,.chip,.ngx,.settabs button):is(:hover,:focus-visible){color:#fff}
+#setM .setc{width:min(860px,100%);padding:28px 32px;display:flex;flex-direction:column;gap:0;max-height:calc(100vh - 32px)}
+#setM .sethd{display:flex;align-items:center;justify-content:space-between}#setM .sethd h1{margin:0;font:700 40px/1 'Chakra Petch',Arial,sans-serif}
+#setM .ngx{width:44px;height:44px;background:transparent;border:1px solid #2a3a48;color:#c3d0dc;font-size:26px;line-height:1;cursor:pointer}
+#setM .settabs{display:flex;gap:4px;margin-top:20px;border-bottom:1px solid #1f2c38;flex-wrap:wrap}
+#setM .settabs button{background:transparent;border:1px solid transparent;border-bottom:2px solid transparent;color:#8a9bab;font:600 15px 'Chakra Petch',Arial,sans-serif;letter-spacing:1.5px;padding:12px 16px;min-height:44px;cursor:pointer}
+#setM .settabs button.on{color:#e6edf3;border-bottom-color:#4fd6e8}
+#setM .setg{display:block;margin-top:8px;overflow:auto;min-height:330px}
+#setM .setp label{display:block;padding:14px 0;border-bottom:1px solid #16202b;font:500 13px Inter,Arial,sans-serif;letter-spacing:1.5px;color:#c3d0dc}#setM .setp label span{color:#4fd6e8;font-family:'Chakra Petch',Arial,sans-serif;font-weight:600;margin-left:6px}
+#setM .setp input[type=range]{display:block;width:100%;margin-top:10px}
+#setM .so{margin:0;padding:12px 0;border-bottom:1px solid #16202b;font-size:15px;color:#e6edf3;font-weight:500}#setM .so small{display:block;font-size:13px;color:#8a9bab;font-weight:400;margin-top:3px;max-width:380px}
+#setM .sethint{margin:12px 0;color:#8a9bab;font-size:13px}#setM .bd{border-bottom:1px solid #16202b;padding:6px 0}#setM .bd .chip{min-width:96px}
+#setM .setft{display:flex;justify-content:flex-end;margin-top:16px;padding-top:16px;border-top:1px solid #1f2c38}#setM .setft .big{margin:0}
+#loadout.ng #sideLo{left:clamp(16px,3.3vw,48px);right:clamp(16px,3.3vw,48px);top:auto;bottom:clamp(16px,4vh,40px);width:auto;padding:0;background:none;overflow:visible;display:grid;grid-template-columns:minmax(0,1fr) 260px;grid-template-rows:auto 150px auto;gap:12px 16px;font-family:Inter,Arial,sans-serif;color:#e6edf3}
+#loadout.ng #sideLo .hd{grid-column:1;grid-row:1}#loadout.ng #sideLo h1{font:700 18px/1 'Chakra Petch',Arial,sans-serif;letter-spacing:3px;color:#c3d0dc;text-shadow:0 1px 6px #000}#loadout.ng #sideLo h1 span{color:#4fd6e8}
+#loadout.ng #sideLo .sub{grid-column:2;grid-row:1;margin:0;text-align:right;align-self:center;font-size:11px;color:#c3d0dc;text-shadow:0 1px 6px #000}
+#loadout.ng #sideLo .tm{position:fixed;top:54px;left:50%;transform:translateX(-50%);width:auto;margin:0;gap:16px;border-radius:0;background:rgba(8,12,17,.92);border:1px solid #1f2c38;padding:8px 20px}
+#loadout.ng #sideLo .tm b{font:700 26px/1 'Chakra Petch',Arial,sans-serif;color:#4fd6e8}#loadout.ng #sideLo .tm small{font-size:12px;letter-spacing:3px;color:#8a9bab}
+#loadout.ng #sideLo .ft{grid-column:2;grid-row:2;margin:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr auto;gap:8px}
+#loadout.ng #sideLo .go{grid-column:1/-1;border-radius:0;background:#4fd6e8;color:#071016;font:700 26px/1 'Chakra Petch',Arial,sans-serif;letter-spacing:2px;border:1px solid #4fd6e8}
+#loadout.ng #sideLo .ks{grid-column:1/-1;border-radius:0;background:rgba(8,12,17,.92);border:1px solid #2a3a48;color:#c3d0dc;min-height:44px}#loadout.ng #sideLo .ks.on{border-color:#4fd6e8;color:#4fd6e8}
+#loadout.ng #sideLo kbd{border-color:currentColor;border-radius:0;opacity:.8}
+#loadout.ng #loGrid{grid-column:1/-1;grid-row:3;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important;gap:8px;max-height:172px;overflow-y:auto;margin:0;padding:0}
+#loadout.ng #loGrid .grp{display:none}
+#loadout.ng #loGrid .it{width:auto;height:82px;box-sizing:border-box;margin:0;padding:10px 12px;border:1px solid #1f2c38;background:rgba(8,12,17,.92)}
+#loadout.ng #loGrid .it b{font:600 15px/1.15 'Chakra Petch',Arial,sans-serif;letter-spacing:.5px;color:#e6edf3}#loadout.ng #loGrid .it i{font-size:12px;letter-spacing:.3px;color:#9fb0c0;margin-top:4px}
+#loadout.ng #loGrid .it u{top:8px;color:#4fd6e8}#loadout.ng #loGrid .it.on{background:#12303a;border-color:#4fd6e8}#loadout.ng #loGrid .it.on b{color:#e6edf3}
+#loadout.ng #loGrid .det{position:absolute;left:0;right:276px;top:calc(18px + 12px);height:150px;box-sizing:border-box;width:auto;margin:0;padding:16px 22px;background:rgba(8,12,17,.94);border:1px solid #1f2c38;font-size:13px;color:#c3d0dc;line-height:1.6;overflow:hidden}
+#loadout.ng #loGrid .det small{display:block;font-size:11px;letter-spacing:3px;color:#4fd6e8}#loadout.ng #loGrid .det h3{margin:2px 0 0;font:700 26px/1.1 'Chakra Petch',Arial,sans-serif;color:#e6edf3}
+#loadout.ng #loGrid .det>b{display:block;font:600 15px 'Chakra Petch',Arial,sans-serif;color:#e6edf3;margin:2px 0 2px}#loadout.ng #loGrid .det em{color:#4fd6e8}
+#loadout.ng #loGrid .det .dpk{position:absolute;right:22px;top:16px;display:flex;flex-direction:column;gap:6px}
+#loadout.ng :is(#loGrid .it,.go,.ks){transition:border-color .15s,box-shadow .15s}
+#loadout.ng :is(#loGrid .it,.go,.ks):hover{border-color:#f2feff!important;box-shadow:0 0 0 1px #f2feff,0 0 14px rgba(190,248,255,.75),0 0 34px rgba(79,214,232,.35)!important}
+body.loside #ammo,body.loside #eq,body.loside #pops{visibility:hidden}
 </style>
 </head>
 <body>
@@ -412,9 +460,10 @@ body.loside #clk,body.loside #hint,body.loside #score,body.loside #hpS,body.losi
   <div class="mfoot"><button class="ghost" id="mBack" hidden>&lsaquo; BACK</button><span id="mHint"></span></div>
   </div>
 </section>
-<section class="screen" id="setM" hidden style="z-index:7"><div class="card setc"><h1 class="logo out" style="font-size:52px;text-align:center">SETTINGS</h1>
+<section class="screen ngm" id="setM" hidden style="z-index:7"><div class="card setc"><div class="sethd"><h1>Settings</h1><button class="ngx" id="setX" type="button" aria-label="Close settings">&times;</button></div>
+  <div class="settabs" id="setTabs"><button data-st="aim" class="on">AIM</button><button data-st="game">GAMEPLAY</button><button data-st="audio">AUDIO</button><button data-st="gfx">GRAPHICS</button><button data-st="keys">CONTROLS</button></div>
   <div class="setg">
-   <div><h4>AIM</h4>
+   <div class="setp" data-st="aim">
     <label>MOUSE SENSITIVITY <span id="sensV"></span><input type="range" id="sens" min="1" max="20"></label>
     <label>AIM-DOWN-SIGHTS SENSITIVITY <span id="adsSV"></span><input type="range" id="adsS" min="20" max="150"></label>
     <label>FIELD OF VIEW <span id="fovV"></span><input type="range" id="fov" min="70" max="105"></label>
@@ -422,34 +471,35 @@ body.loside #clk,body.loside #hint,body.loside #score,body.loside #hpS,body.losi
     <div class="so"><span>Aim down sights</span><div class="chips" id="stAds"></div></div>
     <div class="so"><span>Crosshair colour</span><div class="chips" id="stX"></div></div>
     <div class="so"><span>Red centre dot (always on, even when scoped)</span><div class="chips" id="stDot"></div></div></div>
-   <div><h4>GAMEPLAY</h4>
+   <div class="setp" data-st="game" hidden>
     <div class="so"><span>Auto reload when empty</span><div class="chips" id="stAuto"></div></div>
     <div class="so"><span>Sprint</span><div class="chips" id="stSprint"></div></div>
     <div class="so"><span>Crouch</span><div class="chips" id="stCrouch"></div></div>
     <div class="so"><span>Killcam</span><div class="chips" id="stKc"></div></div>
-    <div class="so"><span>Scope view</span><div class="chips" id="stScope"></div></div>
-    <h4>AUDIO &amp; DISPLAY</h4>
+    <div class="so"><span>Scope view</span><div class="chips" id="stScope"></div></div></div>
+   <div class="setp" data-st="audio" hidden>
     <label>MASTER VOLUME <span id="volV"></span><input type="range" id="vol" min="0" max="100"></label>
-    <label>MUSIC VOLUME <span id="musV"></span><input type="range" id="mus" min="0" max="100"></label>
-    <div class="so"><span>Show FPS and ping</span><div class="chips" id="stFps"></div></div>
-    <div class="so"><span>Graphics</span><div class="chips" id="gfx"></div></div></div>
+    <label>MUSIC VOLUME <span id="musV"></span><input type="range" id="mus" min="0" max="100"></label></div>
+   <div class="setp" data-st="gfx" hidden>
+    <div class="so"><span>Graphics<small>Higher detail looks better. Resolution adjusts itself to keep the game smooth.</small></span><div class="chips" id="gfx"></div></div>
+    <div class="so"><span>Show FPS and ping</span><div class="chips" id="stFps"></div></div></div>
+   <div class="setp" data-st="keys" hidden><p class="sethint">Click a key, then press the new one. Esc cancels.</p><div id="binds"></div><button class="mid" id="stReset">Reset controls</button></div>
   </div>
-  <h4>CONTROLS <small style="letter-spacing:1px;font-size:12px;color:var(--dim)">click a key, then press the new one · Esc cancels</small></h4><div id="binds"></div>
-  <div style="text-align:center"><button class="mid" id="stReset">Reset controls</button><br><button class="big" id="setOk">DONE</button></div></div></section>
-<section class="screen" id="onM" hidden><div class="card" style="width:min(600px,100%)"><h1 class="logo out" style="font-size:52px">PLAY <span>ONLINE</span></h1><p class="tagl">Create a room and send the invite link to your friends, or join theirs with a code.</p>
+  <div class="setft"><button class="big" id="setOk">DONE</button></div></div></section>
+<section class="screen ngm" id="onM" hidden><div class="card" style="width:min(600px,100%)"><h1 class="logo out" style="font-size:52px">PLAY <span>ONLINE</span></h1><p class="tagl">Create a room and send the invite link to your friends, or join theirs with a code.</p>
   <div id="online"><div class="onrow"><input id="nmIn" placeholder="Your name" maxlength="16" autocomplete="off"><button class="mid" id="mkRoom">Create room</button></div>
   <div class="onrow" style="margin-top:10px"><input id="codeIn" placeholder="ROOM CODE" maxlength="8" autocomplete="off" style="width:150px;text-transform:uppercase"><button class="mid" id="joinRoom">Join room</button></div><p id="onMsg"></p></div>
   <button class="mid" id="onX">Close</button></div></section>
-<section class="screen" id="pause" hidden><div class="card" style="width:min(420px,100%)"><h1 class="logo out" style="font-size:48px">PAUSED</h1><p class="tagl">Click resume to lock the mouse again.</p><button class="big" id="resume">RESUME</button><br><button class="mid" id="pSet">Settings</button><button class="mid" id="pLoad">Change loadout</button><button class="mid" id="quit">Leave match</button></div></section>
+<section class="screen ngm" id="pause" hidden><div class="card" style="width:min(420px,100%)"><h1 class="logo out" style="font-size:48px">PAUSED</h1><p class="tagl">Click resume to lock the mouse again.</p><button class="big" id="resume">RESUME</button><br><button class="mid" id="pSet">Settings</button><button class="mid" id="pLoad">Change loadout</button><button class="mid" id="quit">Leave match</button></div></section>
 <section class="screen" id="bmap" hidden style="z-index:6"><div class="card" style="width:auto;padding:16px 18px"><h1 class="logo out" style="font-size:44px">BOMBING <span>RUN</span></h1>
   <p class="tagl" style="margin:4px 0 10px">Move the mouse to aim · scroll or <kbd>Q</kbd>/<kbd>E</kbd> to turn the flight path · click to call it in</p><canvas id="bmapC" style="position:static;inset:auto;display:block;margin:0 auto;border-radius:6px;cursor:crosshair"></canvas><button class="mid" id="bmapX">Cancel (Esc)</button></div></section>
-<section class="screen" id="lobby" hidden><div class="card" style="width:min(720px,100%)"><h1 class="logo out" style="font-size:60px">LOB<span>BY</span></h1>
+<section class="screen ngm" id="lobby" hidden><div class="card" style="width:min(720px,100%)"><h1 class="logo out" style="font-size:60px">LOB<span>BY</span></h1>
   <p class="tagl">Room code <b id="lbCode" style="color:var(--y);font-size:24px;letter-spacing:3px">----</b></p>
   <div class="onrow"><input id="lbLink" readonly style="flex:1"><button class="mid" id="lbCopy" style="margin:0">Copy invite link</button></div>
   <div class="row" style="margin-top:6px"><div><h4>PLAYERS</h4><div id="lbPlayers"></div></div><div><h4>MODE</h4><div class="chips" id="lbMode"></div><h4>MAP</h4><div class="chips" id="lbMap"></div><h4>BOTS</h4><div class="chips" id="lbFill"></div><div class="chips" id="lbDiff" style="margin-top:6px"></div></div></div>
   <p id="lbMsg" style="color:#ff8a7a;min-height:1em"></p><button class="big" id="lbStart">START MATCH</button><p class="tagl" id="lbWait">Waiting for the host to start…</p><button class="mid" id="lbLeave">Leave room</button></div></section>
-<section class="screen" id="loadout" hidden><div id="sideLo"><div class="hd"><h1 id="loTitle">SELECT <span>CLASS</span></h1></div><div class="tm" id="loTm"><small>MATCH STARTS IN</small><b id="loSec">20</b></div><p class="sub" id="loNote">CLICK A CLASS OR PRESS 1–9</p><div id="loTabs" hidden></div><div id="loGrid"></div><div class="ft"><button class="go" id="loOk">READY<kbd>ENTER</kbd></button><button class="ks" id="loKs">SCORESTREAKS<kbd>K</kbd></button></div></div></section>
-<section class="screen" id="over" hidden><div class="card res" style="width:min(520px,100%)"><h1 class="logo out" id="oTitle" style="font-size:52px">MATCH OVER</h1><p class="tagl" id="oSub"></p><div id="oTable"></div><button class="big" id="again">PLAY AGAIN</button><br><button class="mid" id="toMenu">Menu</button></div></section>
+<section class="screen ng" id="loadout" hidden><div id="sideLo"><div class="hd"><h1 id="loTitle">SELECT <span>CLASS</span></h1></div><div class="tm" id="loTm"><small>MATCH STARTS IN</small><b id="loSec">20</b></div><p class="sub" id="loNote">CLICK A CLASS OR PRESS 1–9</p><div id="loTabs" hidden></div><div id="loGrid"></div><div class="ft"><button class="go" id="loOk">READY<kbd>ENTER</kbd></button><button class="ks" id="loKs">SCORESTREAKS<kbd>K</kbd></button></div></div></section>
+<section class="screen ngm" id="over" hidden><div class="card res" style="width:min(520px,100%)"><h1 class="logo out" id="oTitle" style="font-size:52px">MATCH OVER</h1><p class="tagl" id="oSub"></p><div id="oTable"></div><button class="big" id="again">PLAY AGAIN</button><br><button class="mid" id="toMenu">Menu</button></div></section>
 <script>
 'use strict';
 const MMR=106;/* minimap radius (css px) */
@@ -3707,6 +3757,12 @@ function ngSide(){const n=(S.name||'').trim()||'Player';$('ngName').textContent=
   $('ngStats').innerHTML=`<span>${Object.keys(MAPS).length} MAPS</span><span>${MODE_CARDS.length} MODES</span><span>${(S.classes||[]).length+DEF_CLASSES.length} CLASSES</span>`}
 {const _rm=renderMenu;renderMenu=function(){_rm();ngSide()}}
 {const _s=showRoomMenu;showRoomMenu=function(){_s();goStep(1)}}
+/* settings: one tab at a time */
+function setTabGo(t){document.querySelectorAll('#setTabs button').forEach(b=>b.classList.toggle('on',b.dataset.st===t));document.querySelectorAll('#setM .setp').forEach(p=>p.hidden=p.dataset.st!==t)}
+$('setTabs').onclick=e=>{const b=e.target.closest('[data-st]');if(b){sfx('swap');setTabGo(b.dataset.st)}};
+$('setX').onclick=()=>$('setOk').click();
+/* class picker: the selected class's summary sits above the row of classes */
+{const _ld=loDetail;loDetail=function(C){return _ld(C).replace('<div class="det">',`<div class="det"><small>SELECTED CLASS</small><h3>${esc2(C.n)}</h3><b>${WEP[C.prim]?WEP[C.prim].n:''}</b>`)}}
 /* ================= Audio ================= */
 let ac=null,master,nbuf;
 function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=(S.vol==null?80:S.vol)/100;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;/* the 2.2 s reverb is built here, on the first click, instead of on the first gunshot */audioFx()}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
