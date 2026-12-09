@@ -5,9 +5,13 @@
 const AL={key:null,t:0,last:0,seen:new WeakSet(),flocks:[],gulls:[],cats:[],boats:[],cars:[],props:[],papers:[],signs:[],crane:null,beacons:[],steam:[],spray:[],M:null};
 let ALS=1;const alRnd=()=>(ALS=(ALS*16807)%2147483647)/2147483647,alR=(a,b)=>a+(b-a)*alRnd(),alPick=A=>A[Math.floor(alRnd()*A.length)];
 const AL1=[1,1,1];
-function alRotZ(r){const c=Math.cos(r),s=Math.sin(r);return new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1])}
-function alScl(x,y,z){return new Float32Array([x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1])}
-function alMat(x,y,z,ry,rx,rz,s,sy){let m=modelM(x,y,z,ry||0,rx||0,s||1);if(rz)m=mul(m,alRotZ(rz));if(sy&&sy!==1)m=mul(m,alScl(1,sy,1));return m}
+/* position * yaw * pitch * roll * scale, written straight into one scratch matrix (used immediately by the caller) so a frame allocates nothing */
+const ALM=new Float32Array(16);
+function alMat(x,y,z,ry,rx,rz,s,sy){s=s||1;const cy=Math.cos(ry||0),syw=Math.sin(ry||0),cx=Math.cos(rx||0),sx=Math.sin(rx||0),cz=Math.cos(rz||0),sz=Math.sin(rz||0),k=(sy||1)*s,m=ALM;
+  const a0=cy*s,a1=0,a2=-syw*s,b0=syw*sx*s,b1=cx*s,b2=cy*sx*s;/* columns 0 and 1 of yaw*pitch, scaled */
+  m[0]=a0*cz+b0*sz;m[1]=a1*cz+b1*sz;m[2]=a2*cz+b2*sz;m[3]=0;
+  m[4]=(-a0*sz+b0*cz)*k/s;m[5]=(-a1*sz+b1*cz)*k/s;m[6]=(-a2*sz+b2*cz)*k/s;m[7]=0;
+  m[8]=syw*cx*s;m[9]=-sx*s;m[10]=cy*cx*s;m[11]=0;m[12]=x;m[13]=y;m[14]=z;m[15]=1;return m}
 function alDraw(mesh,m,tint){gl.uniform3fv(U.uTint,tint||AL1);gl.uniformMatrix4fv(U.uM,false,m);draw(mesh)}
 /* ---------- meshes (local space, forward is -z, origin at the pivot) ---------- */
 function alBuild(fn){const a=[],mt=MAT;MAT=0;try{fn(a)}finally{MAT=mt}const m=mkVBO(a);m.cpu=new Float32Array(a);return m}

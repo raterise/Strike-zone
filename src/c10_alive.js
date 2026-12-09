@@ -46,6 +46,6 @@ function alSway(arr){if(!WIND[MAPID])return null;const groups=[];
   let m=_mc(arr);/* the detail pass and bevel flush happen in there */
   for(const g of R.glass)GLASS.push(g);
   if(SWAY_MESH&&SWAY_MESH.b)gl.deleteBuffer(SWAY_MESH.b);SWAY_MESH=null;
-  try{const sw=alSway(arr);if(sw){gl.deleteBuffer(m.b);m=_mc(arr);SWAY_MESH=mkVBO(sw)}}catch(e){console.warn('sway',e)}
+  try{const sw=alSway(arr);if(sw){gl.deleteBuffer(m.b);m=_mc(arr);SWAY_MESH=mkVBO(sw)/* one draw: cheaper than ~20 chunk draws for this little geometry */}}catch(e){console.warn('sway',e)}
   ALIVE_ARR=arr;/* read once by the living-map set-up to keep cats and cans out of visible clutter, then dropped */
   return m}}

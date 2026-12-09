@@ -1501,13 +1501,16 @@ const SIGN_FONT={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'
 const SIGN_ICON={heart:['01010','11111','11111','01110','00100'],bowl:['00100','01010','11111','11111','01110'],glass:['11111','01110','00100','00100','01110'],
   arrow:['00100','00110','11111','00110','00100'],bolt:['00110','01100','11110','00110','01100'],star:['00100','11111','01110','01010','10001'],ring:['01110','10001','10001','10001','01110']};
 const SIGN_WORDS=['NOODLES','RAMEN','HOTEL','OPEN','BAR','24H','ARCADE','SUSHI','CLUB','LIVE','DINER','TATTOO','NEON','CAFE','KARAOKE','DUMPLING','MOTEL','VIDEO','REPAIR','PARKING','LOUNGE','NOVA','KIOSK','HEALTH'];
-let SIGN_N=0;
+let SIGN_N=0,SIGN_FRONT=null;
 function signArt(_b,arr,x,y,z,sx,sy,sz,c,ry){const thinX=sx<=sz,co=Math.cos(ry||0),si=Math.sin(ry||0);
   /* panel axes in world space: u along the face, w through it */
   const Lu=thinX?[ -si,0,-co ]:[co,0,-si],Lw=thinX?[co,0,-si]:[si,0,co],W=thinX?sz:sx,T=thinX?sx:sz,H=sy,cy=y+H/2,ry2=ry||0;
   const at=(u,v,w)=>[x+Lu[0]*u+Lw[0]*w,cy+v,z+Lu[2]*u+Lw[2]*w];
   /* which faces are open to the air (a sign flat on a wall only gets art on the front) */
-  const faces=[];for(const s of[1,-1]){const p=at(0,0,s*(T/2+.05));if(rayWorld(p,[Lw[0]*s,0,Lw[2]*s],1.2).t>=1.2)faces.push(s)}if(!faces.length)faces.push(1);
+  const faces=[];for(const s of[1,-1]){if(SIGN_FRONT){if(Lw[0]*s*SIGN_FRONT[0]+Lw[2]*s*SIGN_FRONT[1]>0)faces.push(s);continue}const p=at(0,0,s*(T/2+.05));if(rayWorld(p,[Lw[0]*s,0,Lw[2]*s],1.2).t>=1.2)faces.push(s)}if(!faces.length)faces.push(1);
+  /* the lettering and border only ever show their front: one quad each instead of a six-sided box */
+  const face=(s,u,v,du,dv,lift,col,tag)=>{const n=[Lw[0]*s,0,Lw[2]*s],R=[n[2],0,-n[0]],c0=at(u,v,s*(T/2+lift)),hu=du/2,hv=dv/2,n0=arr.length;
+    const P=(i,j)=>[c0[0]+R[0]*hu*i,c0[1]+hv*j,c0[2]+R[2]*hu*i];VM=0;quad(arr,P(-1,-1),P(1,-1),P(1,1),P(-1,1),n,col);if(tag)for(let i=n0+9;i<arr.length;i+=10)arr[i]=tag};
   const seed=(Math.abs(Math.round(x*13+z*7+y*3))+SIGN_N++)*2654435761>>>0,rr=k=>((seed>>>(k*3))&1023)/1023;
   const pal=[NEON.p,NEON.c,NEON.y,NEON.v,NEON.r],ci=pal.indexOf(c),tc=pal[(ci<0?Math.floor(rr(1)*5):ci+1+Math.floor(rr(2)*3))%5];
   const piece=(u,v,w,du,dv,dw,col,tag)=>{const p=at(u,v-dv/2,w),bx=tag==null?_b:boxFlat,n0=arr.length;/* box(): sx along local x, sz along local z; our u axis is local x unless thinX */
@@ -1518,7 +1521,7 @@ function signArt(_b,arr,x,y,z,sx,sy,sz,c,ry){const thinX=sx<=sz,co=Math.cos(ry||
   const back=c.map(v=>Math.min(.12,v*.045)+.025);
   piece(0,0,0,W,H,T,back);/* the dark sign board */
   for(const s of faces){const w=s*(T/2+.012),bt=Math.min(.07,H*.06),mir=(Lu[0]*(s*Lw[2])+Lu[2]*(-s*Lw[0]))<0?-1:1;/* text runs left to right for whoever faces this side */
-    piece(0,H/2-bt/2,w,W,bt,.02,c);piece(0,-H/2+bt/2,w,W,bt,.02,c);piece(-W/2+bt/2,0,w,bt,H-bt*2,.02,c);piece(W/2-bt/2,0,w,bt,H-bt*2,.02,c);
+    face(s,0,H/2-bt/2,W,bt,.022,c);face(s,0,-H/2+bt/2,W,bt,.022,c);face(s,-W/2+bt/2,0,bt,H-bt*2,.022,c);face(s,W/2-bt/2,0,bt,H-bt*2,.022,c);
     /* content */
     const iw=W-bt*4,ih=H-bt*4;let rows,cols,bits;
     const wide=W/H>2.2;
@@ -1529,7 +1532,7 @@ function signArt(_b,arr,x,y,z,sx,sy,sz,c,ry){const thinX=sx<=sz,co=Math.cos(ry||
     const isWord=cols!==5||rows!==5||bits===undefined,nL=Math.max(1,Math.round((cols+1)/4));if(buzzL<0)buzzL=Math.floor(rr(7)*nL);
     const ctag=k=>{const li=cols===5&&!wordUsed?0:Math.floor(k/4);if(anim===1)return li===buzzL?100000+10000+sid*100:0;if(anim===2&&wordUsed)return 100000+20000+sid*100+Math.min(99,li);if(anim===3)return 100000+30000+sid*100;return 0};
     for(let r=0;r<rows;r++){let k=0;while(k<cols){if(!bits(r,k)){k++;continue}let e=k;while(e+1<cols&&bits(r,e+1))e++;
-      const u0=ox+k*px+gap/2,u1=ox+(e+1)*px-gap/2;piece(mir*(u0+u1)/2,oy-(r+.5)*px,s*(T/2+.016),u1-u0,px-gap,.024,tc,ctag(k));k=e+1}}}}
+      const u0=ox+k*px+gap/2,u1=ox+(e+1)*px-gap/2;face(s,mir*(u0+u1)/2,oy-(r+.5)*px,u1-u0,px-gap,.028,tc,ctag(k));k=e+1}}}}
 
 let LIGHTS=[],LTEX=null,LAMP_BOOST=1;const LT_CELL=.5;
 function lightsRecord(fn){return function(){LIGHTS=[];const rec=[],_b=box;
@@ -1537,7 +1540,7 @@ function lightsRecord(fn){return function(){LIGHTS=[];const rec=[],_b=box;
   box=function(a,x,y,z,sx,sy,sz,c,ct,ry){
     /* Neon facade panels were placed 78 cm out from the street line, inside the 9 m wall (and behind the tall facade above it):
        bring them onto the surface you can actually see */
-    if(signs&&MAPID==='neon'&&sx===1.4&&sy===.9&&sz===.06&&c&&Math.max(c[0],c[1],c[2])>1.05){const nx=-Math.sin(ry||0),nz=-Math.cos(ry||0),off=y<9?-.75:-.08;x+=nx*off;z+=nz*off}
+    SIGN_FRONT=null;if(signs&&MAPID==='neon'&&sx===1.4&&sy===.9&&sz===.06&&c&&Math.max(c[0],c[1],c[2])>1.05){const nx=-Math.sin(ry||0),nz=-Math.cos(ry||0),off=y<9?-.75:-.08;x+=nx*off;z+=nz*off;SIGN_FRONT=inOL(x-nx*2,z-nz*2)?[-nx,-nz]:[nx,nz]}
     if(c&&Math.max(c[0],c[1],c[2])>1.05){rec.push([x,y,z,sx,sy,sz,c,LAMP_BOOST*(signs&&Math.min(sx,sz)<=.15&&sy>=.6&&Math.max(sx,sz)>=.8?.6:1)]);
       /* a flat lit panel big enough to read: draw it as a sign; a second panel laid over the first is the same sign */
       if(signs&&LAMP_BOOST===1&&Math.min(sx,sz)<=.15&&sy>=.6&&Math.max(sx,sz)>=.8){if(panels.some(q=>Math.abs(q[0]-x)<.4&&Math.abs(q[2]-z)<.4&&Math.abs(q[1]-y)<.5&&q[3]>=Math.max(sx,sz)-.01&&Math.abs(q[4]-(sx<=sz))<.5))return;
@@ -1783,7 +1786,7 @@ function alSway(arr){if(!WIND[MAPID])return null;const groups=[];
   let m=_mc(arr);/* the detail pass and bevel flush happen in there */
   for(const g of R.glass)GLASS.push(g);
   if(SWAY_MESH&&SWAY_MESH.b)gl.deleteBuffer(SWAY_MESH.b);SWAY_MESH=null;
-  try{const sw=alSway(arr);if(sw){gl.deleteBuffer(m.b);m=_mc(arr);SWAY_MESH=mkVBO(sw)}}catch(e){console.warn('sway',e)}
+  try{const sw=alSway(arr);if(sw){gl.deleteBuffer(m.b);m=_mc(arr);SWAY_MESH=mkVBO(sw)/* one draw: cheaper than ~20 chunk draws for this little geometry */}}catch(e){console.warn('sway',e)}
   ALIVE_ARR=arr;/* read once by the living-map set-up to keep cats and cans out of visible clutter, then dropped */
   return m}}
 /* ================= Settings & save ================= */
@@ -2937,9 +2940,13 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
 const AL={key:null,t:0,last:0,seen:new WeakSet(),flocks:[],gulls:[],cats:[],boats:[],cars:[],props:[],papers:[],signs:[],crane:null,beacons:[],steam:[],spray:[],M:null};
 let ALS=1;const alRnd=()=>(ALS=(ALS*16807)%2147483647)/2147483647,alR=(a,b)=>a+(b-a)*alRnd(),alPick=A=>A[Math.floor(alRnd()*A.length)];
 const AL1=[1,1,1];
-function alRotZ(r){const c=Math.cos(r),s=Math.sin(r);return new Float32Array([c,s,0,0,-s,c,0,0,0,0,1,0,0,0,0,1])}
-function alScl(x,y,z){return new Float32Array([x,0,0,0,0,y,0,0,0,0,z,0,0,0,0,1])}
-function alMat(x,y,z,ry,rx,rz,s,sy){let m=modelM(x,y,z,ry||0,rx||0,s||1);if(rz)m=mul(m,alRotZ(rz));if(sy&&sy!==1)m=mul(m,alScl(1,sy,1));return m}
+/* position * yaw * pitch * roll * scale, written straight into one scratch matrix (used immediately by the caller) so a frame allocates nothing */
+const ALM=new Float32Array(16);
+function alMat(x,y,z,ry,rx,rz,s,sy){s=s||1;const cy=Math.cos(ry||0),syw=Math.sin(ry||0),cx=Math.cos(rx||0),sx=Math.sin(rx||0),cz=Math.cos(rz||0),sz=Math.sin(rz||0),k=(sy||1)*s,m=ALM;
+  const a0=cy*s,a1=0,a2=-syw*s,b0=syw*sx*s,b1=cx*s,b2=cy*sx*s;/* columns 0 and 1 of yaw*pitch, scaled */
+  m[0]=a0*cz+b0*sz;m[1]=a1*cz+b1*sz;m[2]=a2*cz+b2*sz;m[3]=0;
+  m[4]=(-a0*sz+b0*cz)*k/s;m[5]=(-a1*sz+b1*cz)*k/s;m[6]=(-a2*sz+b2*cz)*k/s;m[7]=0;
+  m[8]=syw*cx*s;m[9]=-sx*s;m[10]=cy*cx*s;m[11]=0;m[12]=x;m[13]=y;m[14]=z;m[15]=1;return m}
 function alDraw(mesh,m,tint){gl.uniform3fv(U.uTint,tint||AL1);gl.uniformMatrix4fv(U.uM,false,m);draw(mesh)}
 /* ---------- meshes (local space, forward is -z, origin at the pivot) ---------- */
 function alBuild(fn){const a=[],mt=MAT;MAT=0;try{fn(a)}finally{MAT=mt}const m=mkVBO(a);m.cpu=new Float32Array(a);return m}
