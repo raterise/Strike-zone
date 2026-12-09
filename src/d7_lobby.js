@@ -211,7 +211,7 @@ function renderOps(){$('oList').innerHTML=OP_IDS.map(id=>`<button class="orow ${
   $('oName').textContent=OPS[opSel].n;$('oDesc').textContent=OP_DESC[opSel]||'';$('oUse').textContent=S.op===opSel?'EQUIPPED':'EQUIP';$('oUse').disabled=S.op===opSel}
 
 /* ---------- live 3D previews and card pictures, drawn before the main render each frame ---------- */
-const PV_BG=[.085,.078,.07];
+const PV_BG=[.055,.094,.125];
 function pvBegin(w,h){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,w,h);gl.clearColor(PV_BG[0],PV_BG[1],PV_BG[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uFireOn,0)}
 function pvEnd(cv){const g=cv.getContext('2d');g.drawImage(C,0,C.height-cv.height,cv.width,cv.height,0,0,cv.width,cv.height)}

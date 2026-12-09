@@ -327,6 +327,37 @@ body.loside #clk,body.loside #hint,body.loside #score,body.loside #hpS,body.losi
 #menu.ng :is(.ngcard,.ltabs button,.mc,.chip,.ghost,.cfgb):is(:hover,:focus-visible){color:#fff}
 @media(max-width:1000px){#menu.ng .ngcards{grid-template-columns:1fr}#menu.ng .ngcustom{grid-template-columns:1fr}}
 @media(max-width:760px){#menu.ng{grid-template-columns:1fr}#menu.ng .ngside{padding:16px;flex-direction:row;flex-wrap:wrap;align-items:center}#menu.ng .nglogo{margin:0 auto 0 0}#menu.ng .ltabs{flex-direction:row;flex-wrap:wrap}#menu.ng .ngme{display:none}}
+/* ===== Night Grid: weapons and operators tabs ===== */
+#menu.ng :is(.ctab,.lcard,.popt,.sslot,.aopt,.orow,.wback,.wren,.akt,button.mid,.wprev,.stage,.wst,.wbigic,.om canvas,.weq,.wtoast){border-radius:0}
+#menu.ng :is(.wtitle,.wcname,.lcard b,.popt b,.aopt b,.sslot b,.winfo h3,.orow b,.oinfo h2,.akt){font-family:'Chakra Petch',Arial,sans-serif;font-weight:700;letter-spacing:.5px}
+#menu.ng .wtitle{font-size:clamp(30px,3vw,44px)}#menu.ng .wcname{font-size:34px}#menu.ng .wtitle small{font-family:Inter,Arial,sans-serif;font-weight:500;letter-spacing:2px}
+#menu.ng .ctab{background:transparent;border:1px solid #1f2c38;color:#9fb0c0;font:600 14px 'Chakra Petch',Arial,sans-serif;letter-spacing:1px;min-height:40px}
+#menu.ng .ctab.on{background:#12303a;border-color:#4fd6e8;color:#e6edf3}#menu.ng .ctab.on u{color:#8a9bab}#menu.ng .ctab.on i,#menu.ng .ctab i{color:#4fd6e8}
+#menu.ng .ctab.add{color:#4fd6e8;border:1px dashed #2a3a48}
+#menu.ng :is(.lcard,.popt,.aopt){background:#0f1a22;border:1px solid #1f2c38;transform:none!important}
+#menu.ng .lcard.prim{background:linear-gradient(180deg,#12303a,#0f1a22);border-color:#2b5866}
+#menu.ng .lcard .lab{color:#8a9bab;opacity:1;font-family:Inter,Arial,sans-serif;font-weight:500}#menu.ng .lcard b{font-size:19px}
+#menu.ng .lcard .atl i{border-radius:0;background:#16222c;color:#c3d0dc}#menu.ng .lcard.smith b,#menu.ng .lcard.ksc b{color:#4fd6e8}
+#menu.ng :is(.lcard .ic.big,.popt .ic.big){color:#c3d0dc}#menu.ng :is(.lcard .ic.perk,.popt .ic.perk){color:#4fd6e8}
+#menu.ng :is(.popt.on,.aopt.on){background:#12303a;border-color:#4fd6e8}#menu.ng .popt>i,#menu.ng .aopt b i{color:#4fd6e8}
+#menu.ng :is(.wprev,.stage){background:#0e1820;border:1px solid #1f2c38}#menu.ng :is(.wst,.winfo .wst){background:#0d141b;border:1px solid #1f2c38;border-radius:0}
+#menu.ng .wsr i{border-radius:0;background:#16222c}#menu.ng .wsr u{background:#c3d0dc}
+#menu.ng .winfo .wk{color:#4fd6e8}#menu.ng .winfo .wd{color:#9fb0c0}#menu.ng .winfo .wm{color:#c3d0dc}
+#menu.ng .wbigic{background:#0e1820;border:1px solid #1f2c38}
+#menu.ng .sslot{background:rgba(11,17,23,.92);border:1px solid #2a3a48;border-left:3px solid #2a3a48}#menu.ng .sslot.has{border-left-color:#4fd6e8}#menu.ng .scnt{color:#4fd6e8}
+#menu.ng :is(button.mid,.wback){background:transparent;border:1px solid #2a3a48;color:#c3d0dc;font-family:'Chakra Petch',Arial,sans-serif}
+#menu.ng .wact .wuse{background:#4fd6e8;border-color:#4fd6e8;color:#071016}#menu.ng .weq{color:#4fd6e8;border-color:#4fd6e8}
+#menu.ng .wren{background:transparent;border:1px solid #2a3a48;color:#4fd6e8;font-family:'Chakra Petch',Arial,sans-serif}
+#menu.ng .wtoast{background:#4fd6e8;color:#071016}#menu.ng input.wcname:focus{border-bottom-color:#4fd6e8}
+#menu.ng .akt{background:#0f1a22;border:1px solid #1f2c38;color:#e6edf3}#menu.ng .akt.on{background:#12303a;border-color:#4fd6e8;color:#4fd6e8}
+#menu.ng .orow{background:transparent;border:1px solid #1f2c38;border-left:1px solid #1f2c38;padding:14px 16px}#menu.ng .orow b{font-size:18px;color:#9fb0c0}
+#menu.ng .orow.on{background:#12303a;border-color:#4fd6e8}#menu.ng .orow.on b{color:#e6edf3}#menu.ng .orow i{color:#4fd6e8}
+#menu.ng .om canvas{border:1px solid #1f2c38;background:#0e1820}#menu.ng .oinfo h2{color:#4fd6e8;font-size:clamp(40px,4.4vw,64px)}#menu.ng .oinfo p{color:#9fb0c0}
+#menu.ng .oinfo .big{display:inline-flex;min-width:220px}#menu.ng .oinfo .big:disabled{background:transparent;color:#4fd6e8;cursor:default}
+#menu.ng :is(.ctab,.lcard,.popt,.sslot,.aopt,.orow,.wback,.wren,.akt,button.mid):not(.off):not(.fixed):is(:hover,:focus-visible){border-color:#f2feff!important;box-shadow:var(--ngglow)!important;outline:none;color:#fff}
+#menu.ng :is(.ctab,.lcard,.popt,.sslot,.aopt,.orow,.wback,.wren,.akt,button.mid){transition:border-color .15s,box-shadow .15s,color .15s}
+#menu.ng.cmp{background:rgba(7,11,15,.9)}#menu.ng .scnt{left:auto;right:14px;top:10px;bottom:auto}
+#menu.ng #oTab{grid-template-rows:auto minmax(0,1fr);align-content:start}#menu.ng #oTab:before{content:'OPERATORS';grid-column:1/-1;font:700 clamp(30px,3vw,44px)/1 'Chakra Petch',Arial,sans-serif;letter-spacing:.5px;color:#e6edf3}
 </style>
 </head>
 <body>
@@ -3226,7 +3257,7 @@ function renderOps(){$('oList').innerHTML=OP_IDS.map(id=>`<button class="orow ${
   $('oName').textContent=OPS[opSel].n;$('oDesc').textContent=OP_DESC[opSel]||'';$('oUse').textContent=S.op===opSel?'EQUIPPED':'EQUIP';$('oUse').disabled=S.op===opSel}
 
 /* ---------- live 3D previews and card pictures, drawn before the main render each frame ---------- */
-const PV_BG=[.085,.078,.07];
+const PV_BG=[.055,.094,.125];
 function pvBegin(w,h){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,w,h);gl.clearColor(PV_BG[0],PV_BG[1],PV_BG[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uFireOn,0)}
 function pvEnd(cv){const g=cv.getContext('2d');g.drawImage(C,0,C.height-cv.height,cv.width,cv.height,0,0,cv.width,cv.height)}
