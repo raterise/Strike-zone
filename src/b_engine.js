@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id),C=$('c'),OV=$('ov'),ox=OV.getContext('2d
    drawn into an off-screen image and smoothed by FXAA, so the screen itself only receives one full-screen rectangle and
    MSAA there would cost memory bandwidth for nothing (about 17% of post-processing in the sandbox). The browser fixes
    this when the context is made, so switching to Low mid-session keeps hard edges until the next reload. */
-const MSAA_AT_START=(()=>{try{return(JSON.parse(localStorage.getItem('strikeZone1')||'null')||{}).gfx==='low'}catch(e){return false}})();
+const MSAA_AT_START=(()=>{try{const g=JSON.parse(localStorage.getItem('strikeZone1')||'null')||{};return g.gfx==='low'&&!!(g.gfxUser||g.lowReset)}catch(e){return false}})();
 const gl=C.getContext('webgl',{antialias:MSAA_AT_START,alpha:false});
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,R=(a,b)=>a+Math.random()*(b-a),wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;

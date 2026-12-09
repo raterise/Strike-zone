@@ -4,6 +4,8 @@ try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s
 const DEFB={fwd:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',sprint:'ShiftLeft',crouch:'KeyC',reload:'KeyR',melee:'KeyV',nade:'KeyG',ads:'KeyF',act:'KeyE',w1:'Digit1',w2:'Digit2',tac:'KeyQ',w3:'Digit3',s1:'Digit4',s2:'Digit5',s3:'Digit6',s4:'Digit7',score:'Tab',load:'KeyL'};
 const B=a=>(S.binds&&S.binds[a])||DEFB[a],K=a=>!!keys[B(a)],isK=(e,a)=>e.code===B(a);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+/* M2: players the old version moved to Low automatically get one more try on Medium; auto-low re-checks them */
+if(!S.lowReset){if(S.gfx==='low'&&!S.gfxUser)S.gfx='medium';S.lowReset=1;save()}
 /* ================= Weapons ================= */
 const WEP={
   ar:{n:'VK-12 RIFLE',dmg:25,dr:[[28,25],[48,21],[1e9,18]],hs:1.4,rps:10,mag:30,res:120,rl:2.1,hip:.035,ads:.006,rec:.022,auto:1,range:28,pel:1,zoom:1.35,spd:1},
