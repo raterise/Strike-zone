@@ -1551,10 +1551,10 @@ const DS2={steel:[.42,.44,.46],steel2:[.3,.32,.34],white:[.8,.8,.78],wood:[.44,.
   tank:[.82,.82,.8],solar:[.08,.12,.2],drum:[[.5,.16,.12],[.2,.3,.42],[.3,.36,.2]],tyre:[.06,.06,.06],sand:[.55,.5,.38],vend:[.16,.18,.22],yellow:[.78,.6,.12]};
 MATMAP.set(DS2.steel,5);MATMAP.set(DS2.steel2,5);MATMAP.set(DS2.tank,5);MATMAP.set(DS2.sand,4);
 /* is there room for a w (along the wall) x d (out from it) footprint at this foot point? */
-function dtRoom(f,w,d){const[x,z,ry,b,nx,nz,u,len,wx,wz]=f;if(u<w/2+.5||u>len-w/2-.5)return null;
+function dtRoom(f,w,d,clear){clear=clear||1.8;const[x,z,ry,b,nx,nz,u,len,wx,wz]=f;if(u<w/2+.5||u>len-w/2-.5)return null;
   const cx=wx+nx*(d/2+.02),cz=wz+nz*(d/2+.02),tx=-nz,tz=nx,hw=w/2;
   for(const s of[-1,0,1]){const px=cx+tx*hw*s*.9,pz=cz+tz*hw*s*.9;if(!dtDetailFree(px,pz,.15))return null;
-    if(blockedAt(px+nx*(d/2+1.8),pz+nz*(d/2+1.8),.2,.3,1.8))return null}
+    if(blockedAt(px+nx*(d/2+1.8),pz+nz*(d/2+1.8),.2,.3,1.8)||blockedAt(px+nx*(d/2+clear),pz+nz*(d/2+clear),.2,.3,1.8))return null}
   for(const st of SPAWNS)if(Math.hypot(st[0]-cx,st[1]-cz)<2.2)return null;
   return{cx,cz,nx,nz,tx,tz,ry:Math.atan2(nx,nz)}}
 /* collision box: sx along the wall, sz out from it */
@@ -1584,11 +1584,11 @@ function dtRoofKit(a){let n=0;const tops=COLL.filter(b=>b.y1>3.4&&b.y1<12&&(b.x1
     else if(k<.8){ncyl(a,[x,y,z],[x,y+1.8,z],.025,.02,DS2.steel2,5);for(let i=0;i<4;i++)rbox(a,x,y+1+i*.2,z,.9-i*.15,.02,.02,DS2.steel2,DD(0,.2))}
     else{ncyl(a,[x,y,z],[x,y+.9,z],.03,.03,DS2.steel2,5);ncyl(a,[x,y+.95,z],[x+.25,y+1.2,z],.45,.05,DS2.white,10)}}}
 function addSet(a){const id=MAPID;const sd={aegean:5,ashfall:9,neon:13,yard:17}[id];if(!sd)return;DSD=sd*104729%2147483647;const m0=MAT;MAT=0;const F=dtWallFeet(1.6);
-  const place=(n,w,d,fn)=>{let c=0;for(let i=0;i<F.length&&c<n;i++){const R=dtRoom(F[i],w,d);if(R){fn(R);DETAIL_LOG.push([fn.name||'set',R.cx,R.cz]);F.splice(i,1);i--;c++}}return c};
-  if(id==='aegean'){place(8,2,1,function cafe(R){dtCafe(a,R)});let k=0;for(const f of F){if(k>=8)break;if(dtLaundry(a,f))k++}dtRoofKit(a)}
-  if(id==='ashfall'){place(10,1.9,.7,function drums(R){dtDrums(a,R,3)});place(6,2.4,.6,function sandbags(R){dtSandbags(a,R,2.4)});place(5,1.7,.9,function tyres(R){dtTyres(a,R)});dtRoofKit(a)}
+  const place=(n,w,d,fn,clear)=>{let c=0;for(let i=0;i<F.length&&c<n;i++){const R=dtRoom(F[i],w,d,clear);if(R){fn(R);DETAIL_LOG.push([fn.name||'set',R.cx,R.cz]);F.splice(i,1);i--;c++}}return c};
+  if(id==='aegean'){place(8,2,1,function cafe(R){dtCafe(a,R)},4.5);/* café tables only where the street opens out */let k=0;for(const f of F){if(k>=8)break;if(dtLaundry(a,f))k++}dtRoofKit(a)}
+  if(id==='ashfall'){place(10,1.9,.7,function drums(R){dtDrums(a,R,3);if(drd()<.4)dtOilStain(a,R.cx+R.nx*.7,R.cz+R.nz*.7)});place(6,2.4,.6,function sandbags(R){dtSandbags(a,R,2.4)});place(5,1.7,.9,function tyres(R){dtTyres(a,R)});dtRoofKit(a)}
   if(id==='neon'){place(8,1,.85,function vending(R){dtVending(a,R)});let k=0;for(const f of F){if(k>=12)break;if(f[6]>1.6&&f[6]<f[7]-1.6){dtScreen(a,f);k++}}}
-  if(id==='yard'){place(3,1.4,2.6,function forklift(R){dtForklift(a,R)});place(8,1.9,.7,function drums(R){dtDrums(a,R,3)});place(6,1.7,.9,function tyres(R){dtTyres(a,R)})}
+  if(id==='yard'){place(3,1.4,2.6,function forklift(R){dtForklift(a,R);dtOilStain(a,R.cx+R.nx*.3,R.cz+R.nz*.3)});place(8,1.9,.7,function drums(R){dtDrums(a,R,3);if(drd()<.6)dtOilStain(a,R.cx+R.nx*.7,R.cz+R.nz*.7)});place(6,1.7,.9,function tyres(R){dtTyres(a,R)})}
   MAT=m0}
 
 /* ===== flicker fix: two visible faces in the same plane, facing the same way and overlapping, fight for the same
@@ -1616,26 +1616,40 @@ function dtDepthFix(A,off){off=off||.008;const t0=performance.now(),nt=A.length/
   DT_FIX={moved,ms:performance.now()-t0};return moved}
 let DT_FIX=null;
 /* ---- per map ---- */
+/* Clutter has to have come from somewhere: a fallen pot lies next to the pots it came from, loose bricks and rubble
+   only under brick walls, bags of rubbish pile up by corners and doorways, cables run down from a box on the wall,
+   oil stains sit under the machines that leak them. Nothing is scattered in open ground. */
+function dtWallColour(b){if(!DT_WALLC)return null;for(const w of DT_WALLC){if(Math.abs(w.x0-b.x0)<.05&&Math.abs(w.x1-b.x1)<.05&&Math.abs(w.z0-b.z0)<.05&&Math.abs(w.z1-b.z1)<.05)return w.c}return null}
+const dtIsBrick=c=>!!c&&(c===PAL.brick||c===PAL.brick2||(c[0]>c[1]*1.35&&c[0]>.35&&c[0]<.62));
+function dtNearEnd(f,m){return f[6]<m||f[6]>f[7]-m}
+function dtCableRise(a,f){const[x,z,ry,b,nx,nz,u,len,wx,wz]=f,h=DD(2.2,2.8),X=Math.abs(nx)>.5;
+  rbox(a,wx+nx*.05,0,wz+nz*.05,X?.025:.025,h,X?.025:.025,DT.cable,0);rbox(a,wx+nx*.07,h,wz+nz*.07,X?.1:.3,.4,X?.3:.1,[.34,.35,.33],0);
+  let px=wx+nx*.12,pz=wz+nz*.12,dy=Math.atan2(nx,nz)+Math.PI/2+DD(-.4,.4);for(let k=0;k<3;k++){const seg=DD(.4,.8);dy+=DD(-.5,.5);const qx=px+Math.sin(dy)*seg,qz=pz+Math.cos(dy)*seg;rbox(a,(px+qx)/2,0,(pz+qz)/2,seg,.025,.025,DT.cable,dy-Math.PI/2);px=qx;pz=qz}}
 function addDetail(a){DETAIL_LOG=[];const id=MAPID,seed={aegean:11,ashfall:23,neon:37,yard:41}[id];if(!seed)return;DSD=seed*7919;const m0=MAT;MAT=0;
-  const F=dtWallFeet(id==='yard'?3:2.2),take=n=>F.splice(0,Math.min(n,F.length));
-  if(id==='aegean'){for(const[x,z,ry]of take(24))dtFallenPot(a,x,z,ry+DD(-.6,.6),drd()<.3);for(const[x,z]of take(20))dtShards(a,x,z,7,[DT.terra,DT.terra2]);
-    for(const[x,z]of take(40))dtWeeds(a,x,z);for(const[x,z]of take(8))dtLitter(a,x,z,3);for(const[x,z,ry]of take(6))dtLooseBricks(a,x,z,ry,3)}
-  if(id==='ashfall'){for(const[x,z,ry,b]of take(30))dtLooseBricks(a,x,z,ry,Math.floor(DD(3,7)));for(const[x,z]of take(18))dtRubble(a,x,z);
-    for(const[x,z]of take(26))dtWeeds(a,x,z);for(const[x,z]of take(14))dtFallenPot(a,x,z,DD(0,6.28));for(const[x,z]of dtOpenPts(30))dtLitter(a,x,z,Math.floor(DD(2,5)))}
-  if(id==='neon'){for(const[x,z,ry]of take(26))dtTrashBags(a,x,z,ry);for(const[x,z,ry]of take(16))dtCableRun(a,x,z,ry);for(const[x,z]of dtOpenPts(24))dtLitter(a,x,z,Math.floor(DD(2,4)));
-    for(const[x,z]of take(8))dtFallenPot(a,x,z,DD(0,6.28))}
-  if(id==='yard'){for(const[x,z]of dtOpenPts(14))dtOilStain(a,x,z);for(const[x,z,ry]of take(8))dtPallet(a,x,z,ry);for(const[x,z]of dtOpenPts(16))dtLitter(a,x,z,Math.floor(DD(2,4)));
-    for(const[x,z]of take(10))dtRubble(a,x,z);for(const[x,z]of take(12))dtWeeds(a,x,z)}
+  const F=dtWallFeet(id==='yard'?3:2.2),take=(n,ok)=>{const o=[];for(let i=0;i<F.length&&o.length<n;i++)if(!ok||ok(F[i])){o.push(F[i]);F.splice(i,1);i--}return o};
+  if(id==='aegean'){
+    /* knocked over beside the pots standing by doorways */
+    for(const p of (DT_POTS||[]).slice().sort(()=>drd()-.5).slice(0,18)){const t=DD(0,6.28),r=DD(.6,.95),x=p[0]+Math.cos(t)*r,z=p[1]+Math.sin(t)*r;if(dtDetailFree(x,z,.25))dtFallenPot(a,x,z,Math.atan2(x-p[0],z-p[1])+DD(-.5,.5),drd()<.3)}
+    for(const f of take(40))dtWeeds(a,f[0],f[1]);for(const f of take(8,f=>dtNearEnd(f,1.5)))dtLitter(a,f[0],f[1],2)}
+  if(id==='ashfall'){const brick=f=>dtIsBrick(dtWallColour(f[3]));
+    for(const f of take(26,brick))dtLooseBricks(a,f[0],f[1],f[2],Math.floor(DD(3,7)));for(const f of take(12,brick))dtRubble(a,f[0],f[1]);
+    for(const f of take(26))dtWeeds(a,f[0],f[1]);for(const f of take(22,f=>dtNearEnd(f,2)))dtLitter(a,f[0],f[1],Math.floor(DD(2,5)))}
+  if(id==='neon'){for(const f of take(22,f=>dtNearEnd(f,1.8)))dtTrashBags(a,f[0],f[1],f[2]);for(const f of take(10,f=>f[6]>1&&f[6]<f[7]-1))dtCableRise(a,f);
+    for(const f of take(14,f=>dtNearEnd(f,2)))dtLitter(a,f[0],f[1],Math.floor(DD(2,4)))}
+  if(id==='yard'){for(const f of take(8))dtPalletStack(a,f[0],f[1],f[2]);for(const f of take(12,f=>dtNearEnd(f,2)))dtLitter(a,f[0],f[1],Math.floor(DD(2,3)));for(const f of take(12))dtWeeds(a,f[0],f[1])}
   MAT=m0}
+function dtPalletStack(a,x,z,ry){DETAIL_LOG.push(['palletStack',x,z]);const n=drd()<.5?1:Math.floor(DD(2,4));for(let k=0;k<n;k++){const y=k*.14,r=ry+DD(-.08,.08),co=Math.cos(r),si=Math.sin(r);
+  for(let i=-2;i<=2;i++){const u=i*.25;rbox(a,x+u*co,y+.1,z-u*si,.1,.02,1.2,DT.pal,r)}for(const v of[-.5,0,.5])rbox(a,x+v*si,y,z+v*co,1.1,.1,.1,DT.pal,r)}}
 {const _mc=mkChunked;mkChunked=function(arr){if(arr&&arr.length&&!DETAIL_DONE){DETAIL_DONE=true;if(!DT_LITE)try{addDetail(arr)}catch(e){console.warn('detail',e)}try{addSet(arr,arr)}catch(e){console.warn('set',e)}try{dtSeal(arr)}catch(e){console.warn('seal',e)}
   /* bevelled boxes only land in the array when it is chunked, so fix flicker after that and chunk again if anything moved */
   let m=_mc(arr);let mv=0;if(!DT_LITE)try{mv=dtDepthFix(arr,.008);if(mv)mv+=dtDepthFix(arr,.016)}catch(e){console.warn('depthfix',e)}if(mv){gl.deleteBuffer(m.b);m=_mc(arr)}return m}return _mc(arr)}}
-let DETAIL_DONE=false,DT_REC=null,DT_LITE=false;
+let DETAIL_DONE=false,DT_REC=null,DT_LITE=false,DT_WALLC=null,DT_POTS=null;
 /* the menu's map pictures only need the layout: skip the ground clutter and the flicker pass while they're drawn */
 {const _pb=mapPreviewsBuild;mapPreviewsBuild=function(){DT_LITE=true;try{return _pb.apply(this,arguments)}finally{DT_LITE=false}}}
-{const _g=genMap;genMap=function(){DETAIL_DONE=false;DT_REC=[];const _b=box;
-  box=function(a,x,y,z,sx,sy,sz,c,ct,ry){if(DT_REC&&sy>=2.4&&y<.05&&Math.min(sx,sz)>=2)DT_REC.push([a,x,z,sx,sz,sy,ry||0]);return _b.apply(this,arguments)};
-  try{return _g.apply(this,arguments)}finally{box=_b;DT_REC=null}}}
+{const _g=genMap;genMap=function(){DETAIL_DONE=false;DT_REC=[];DT_WALLC=[];DT_POTS=[];const _b=box;
+  box=function(a,x,y,z,sx,sy,sz,c,ct,ry){if(DT_REC&&sy>=2.4&&y<.05){if(Math.min(sx,sz)>=2)DT_REC.push([a,x,z,sx,sz,sy,ry||0]);if(!ry)DT_WALLC.push({x0:x-sx/2,x1:x+sx/2,z0:z-sz/2,z1:z+sz/2,c})}return _b.apply(this,arguments)};
+  const _nc=ncyl;ncyl=function(a,p,q,r1,r2,c){if(DT_REC&&typeof AEC!=='undefined'&&c===AEC.terr&&p[1]<.05)DT_POTS.push([p[0],p[2]]);return _nc.apply(this,arguments)};
+  try{return _g.apply(this,arguments)}finally{box=_b;ncyl=_nc;DT_REC=null}}}
 /* big solid-looking blocks (backdrop buildings at the edge of play) that a player could walk into: give them collision */
 function dtSeal(arr){if(!DT_REC)return 0;let n=0;for(const[a,x,z,sx,sz,sy,ry]of DT_REC){if(a!==arr)continue;const q=Math.abs(Math.sin(ry)),c=Math.abs(Math.cos(ry));if(q>.02&&c>.02)continue;
   const hx=(c>.5?sx:sz)/2,hz=(c>.5?sz:sx)/2;let open=false;

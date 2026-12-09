@@ -275,9 +275,9 @@
   "MAP": 55,
   "blockedCells": 1477,
   "cells": 12100,
-  "colliders": 692,
-  "collidersHash": "71213c5215e729ee",
-  "floorHash": "f3227889ae2ee0bb",
+  "colliders": 689,
+  "collidersHash": "04a116ec2b40cff1",
+  "floorHash": "f5d3c3257f16a4b7",
   "hills": [
    [
     "CROSSROADS",
