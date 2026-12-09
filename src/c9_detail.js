@@ -79,11 +79,36 @@ function dtRoofKit(a){let n=0;const tops=COLL.filter(b=>b.y1>3.4&&b.y1<12&&(b.x1
     else{ncyl(a,[x,y,z],[x,y+.9,z],.03,.03,DS2.steel2,5);ncyl(a,[x,y+.95,z],[x+.25,y+1.2,z],.45,.05,DS2.white,10)}}}
 function addSet(a){const id=MAPID;const sd={aegean:5,ashfall:9,neon:13,yard:17}[id];if(!sd)return;DSD=sd*104729%2147483647;const m0=MAT;MAT=0;const F=dtWallFeet(1.6);
   const place=(n,w,d,fn)=>{let c=0;for(let i=0;i<F.length&&c<n;i++){const R=dtRoom(F[i],w,d);if(R){fn(R);DETAIL_LOG.push([fn.name||'set',R.cx,R.cz]);F.splice(i,1);i--;c++}}return c};
-  if(id==='aegean'){place(8,2,1,function cafe(R){dtCafe(a,R)});let k=0;for(const f of F){if(k>=12)break;if(dtLaundry(a,f))k++}dtRoofKit(a)}
+  if(id==='aegean'){place(8,2,1,function cafe(R){dtCafe(a,R)});let k=0;for(const f of F){if(k>=8)break;if(dtLaundry(a,f))k++}dtRoofKit(a)}
   if(id==='ashfall'){place(10,1.9,.7,function drums(R){dtDrums(a,R,3)});place(6,2.4,.6,function sandbags(R){dtSandbags(a,R,2.4)});place(5,1.7,.9,function tyres(R){dtTyres(a,R)});dtRoofKit(a)}
   if(id==='neon'){place(8,1,.85,function vending(R){dtVending(a,R)});let k=0;for(const f of F){if(k>=12)break;if(f[6]>1.6&&f[6]<f[7]-1.6){dtScreen(a,f);k++}}}
   if(id==='yard'){place(3,1.4,2.6,function forklift(R){dtForklift(a,R)});place(8,1.9,.7,function drums(R){dtDrums(a,R,3)});place(6,1.7,.9,function tyres(R){dtTyres(a,R)})}
   MAT=m0}
+
+/* ===== flicker fix: two visible faces in the same plane, facing the same way and overlapping, fight for the same
+   depth and shimmer. For each such pair, lift the smaller face 8 mm off the larger one along its normal. ===== */
+function dtDepthFix(A,off){off=off||.008;const t0=performance.now(),nt=A.length/30,B=new Map(),info=new Float32Array(nt*6);let moved=0;
+  for(let t=0;t<nt;t++){const o=t*30;const ax=[A[o+3],A[o+4],A[o+5]];let k=-1;for(let i=0;i<3;i++)if(Math.abs(ax[i])>.999)k=i;if(k<0)continue;
+    const sg=Math.sign(ax[k]);if(k===1&&sg<0&&A[o+1]<.03)continue;/* undersides on the ground never show */
+    if(A[o+(k)]!==A[o+10+k]||A[o+k]!==A[o+20+k]){/* not exactly in the plane: skip (bevels) */const d0=A[o+k],d1=A[o+10+k],d2=A[o+20+k];if(Math.abs(d0-d1)>.001||Math.abs(d0-d2)>.001)continue}
+    const u=(k+1)%3,v=(k+2)%3,key=k*2+(sg>0?1:0)+'|'+Math.round(A[o+k]*500);
+    let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(let q=0;q<3;q++){const U=A[o+q*10+u],V=A[o+q*10+v];u0=Math.min(u0,U);u1=Math.max(u1,U);v0=Math.min(v0,V);v1=Math.max(v1,V)}
+    info.set([u0,u1,v0,v1,k,sg],t*6);if(!B.has(key))B.set(key,[]);B.get(key).push(t)}
+  const area=t=>{const o=t*30,a=[A[o+10]-A[o],A[o+11]-A[o+1],A[o+12]-A[o+2]],b=[A[o+20]-A[o],A[o+21]-A[o+1],A[o+22]-A[o+2]];return Math.hypot(a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])/2};
+  const P2=(t,u,v)=>{const o=t*30;return[[A[o+u],A[o+v]],[A[o+10+u],A[o+10+v]],[A[o+20+u],A[o+20+v]]]};
+  const sep=(P,Q)=>{for(const T of[P,Q])for(let i=0;i<3;i++){const a=T[i],b=T[(i+1)%3],nx=b[1]-a[1],ny=a[0]-b[0];let p0=1e9,p1=-1e9,q0=1e9,q1=-1e9;for(const p of P){const d=p[0]*nx+p[1]*ny;p0=Math.min(p0,d);p1=Math.max(p1,d)}for(const p of Q){const d=p[0]*nx+p[1]*ny;q0=Math.min(q0,d);q1=Math.max(q1,d)}
+    const s=Math.hypot(nx,ny)*.002;if(p1<=q0+s||q1<=p0+s)return true}return false};
+  const lift=new Map();
+  for(const[key,L]of B){if(L.length<2)continue;const G=new Map(),C=2;
+    for(const t of L){const i=t*6;for(let gu=Math.floor(info[i]/C);gu<=Math.floor(info[i+1]/C);gu++)for(let gv=Math.floor(info[i+2]/C);gv<=Math.floor(info[i+3]/C);gv++){const g=gu+','+gv;if(!G.has(g))G.set(g,[]);G.get(g).push(t)}}
+    const seen=new Set();for(const cell of G.values())for(let a=0;a<cell.length;a++)for(let b=a+1;b<cell.length;b++){const x=cell[a],y=cell[b],pk=x<y?x+'_'+y:y+'_'+x;if(seen.has(pk))continue;seen.add(pk);
+      const ix=x*6,iy=y*6;if(info[ix+1]<=info[iy]||info[iy+1]<=info[ix]||info[ix+3]<=info[iy+2]||info[iy+3]<=info[ix+2])continue;
+      const ox=x*30,oy=y*30;if(Math.abs(A[ox+6]-A[oy+6])<.01&&Math.abs(A[ox+7]-A[oy+7])<.01&&Math.abs(A[ox+8]-A[oy+8])<.01&&A[ox+9]===A[oy+9])continue;/* same look: harmless */
+      const k=info[ix+4],u=(k+1)%3,v=(k+2)%3;if(sep(P2(x,u,v),P2(y,u,v)))continue;
+      const small=area(x)<=area(y)?x:y;lift.set(small,Math.max(lift.get(small)||0,1))}}
+  for(const[t,n]of lift){const i=t*6,k=info[i+4],sg=info[i+5],o=t*30;for(let q=0;q<3;q++)A[o+q*10+k]+=sg*off;moved++}
+  DT_FIX={moved,ms:performance.now()-t0};return moved}
+let DT_FIX=null;
 /* ---- per map ---- */
 function addDetail(a){DETAIL_LOG=[];const id=MAPID,seed={aegean:11,ashfall:23,neon:37,yard:41}[id];if(!seed)return;DSD=seed*7919;const m0=MAT;MAT=0;
   const F=dtWallFeet(id==='yard'?3:2.2),take=n=>F.splice(0,Math.min(n,F.length));
@@ -96,5 +121,17 @@ function addDetail(a){DETAIL_LOG=[];const id=MAPID,seed={aegean:11,ashfall:23,ne
   if(id==='yard'){for(const[x,z]of dtOpenPts(14))dtOilStain(a,x,z);for(const[x,z,ry]of take(8))dtPallet(a,x,z,ry);for(const[x,z]of dtOpenPts(16))dtLitter(a,x,z,Math.floor(DD(2,4)));
     for(const[x,z]of take(10))dtRubble(a,x,z);for(const[x,z]of take(12))dtWeeds(a,x,z)}
   MAT=m0}
-{const _mc=mkChunked;mkChunked=function(arr){if(arr&&arr.length&&!DETAIL_DONE){DETAIL_DONE=true;try{addDetail(arr)}catch(e){console.warn('detail',e)}try{addSet(arr,arr)}catch(e){console.warn('set',e)}}return _mc(arr)}}
-let DETAIL_DONE=false;{const _g=genMap;genMap=function(){DETAIL_DONE=false;return _g.apply(this,arguments)}}
+{const _mc=mkChunked;mkChunked=function(arr){if(arr&&arr.length&&!DETAIL_DONE){DETAIL_DONE=true;if(!DT_LITE)try{addDetail(arr)}catch(e){console.warn('detail',e)}try{addSet(arr,arr)}catch(e){console.warn('set',e)}try{dtSeal(arr)}catch(e){console.warn('seal',e)}
+  /* bevelled boxes only land in the array when it is chunked, so fix flicker after that and chunk again if anything moved */
+  let m=_mc(arr);let mv=0;if(!DT_LITE)try{mv=dtDepthFix(arr,.008);if(mv)mv+=dtDepthFix(arr,.016)}catch(e){console.warn('depthfix',e)}if(mv){gl.deleteBuffer(m.b);m=_mc(arr)}return m}return _mc(arr)}}
+let DETAIL_DONE=false,DT_REC=null,DT_LITE=false;
+/* the menu's map pictures only need the layout: skip the ground clutter and the flicker pass while they're drawn */
+{const _pb=mapPreviewsBuild;mapPreviewsBuild=function(){DT_LITE=true;try{return _pb.apply(this,arguments)}finally{DT_LITE=false}}}
+{const _g=genMap;genMap=function(){DETAIL_DONE=false;DT_REC=[];const _b=box;
+  box=function(a,x,y,z,sx,sy,sz,c,ct,ry){if(DT_REC&&sy>=2.4&&y<.05&&Math.min(sx,sz)>=2)DT_REC.push([a,x,z,sx,sz,sy,ry||0]);return _b.apply(this,arguments)};
+  try{return _g.apply(this,arguments)}finally{box=_b;DT_REC=null}}}
+/* big solid-looking blocks (backdrop buildings at the edge of play) that a player could walk into: give them collision */
+function dtSeal(arr){if(!DT_REC)return 0;let n=0;for(const[a,x,z,sx,sz,sy,ry]of DT_REC){if(a!==arr)continue;const q=Math.abs(Math.sin(ry)),c=Math.abs(Math.cos(ry));if(q>.02&&c>.02)continue;
+  const hx=(c>.5?sx:sz)/2,hz=(c>.5?sz:sx)/2;let open=false;
+  for(let u=-.9;u<=.9&&!open;u+=.15)for(let v=-.9;v<=.9;v+=.15){const px=x+u*hx,pz=z+v*hz;if(Math.abs(px)>MAP-.5||Math.abs(pz)>MAP-.5||(MAPOL&&!dtInPoly(px,pz,MAPOL)))continue;if(!blockedAt(px,pz,.3)){open=true;break}}
+  if(open){COLL.push({x0:x-hx,x1:x+hx,y0:0,y1:sy,z0:z-hz,z1:z+hz,nd:1,seal:1});n++}}return n}

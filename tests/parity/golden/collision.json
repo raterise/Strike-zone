@@ -1,11 +1,11 @@
 {
  "aegean": {
   "MAP": 68,
-  "blockedCells": 8795,
+  "blockedCells": 9023,
   "cells": 18496,
-  "colliders": 1162,
-  "collidersHash": "38dfe5ff30c0613c",
-  "floorHash": "faaa3c12bf3ec893",
+  "colliders": 1175,
+  "collidersHash": "32da0a9ca37878a2",
+  "floorHash": "958dc72fc16524c9",
   "hills": [
    [
     "FOUNTAIN SQUARE",
@@ -273,11 +273,11 @@
  },
  "ashfall": {
   "MAP": 55,
-  "blockedCells": 1282,
+  "blockedCells": 1477,
   "cells": 12100,
-  "colliders": 686,
-  "collidersHash": "02bba3ccf0e90295",
-  "floorHash": "a1a0871099d0ee5e",
+  "colliders": 692,
+  "collidersHash": "71213c5215e729ee",
+  "floorHash": "f3227889ae2ee0bb",
   "hills": [
    [
     "CROSSROADS",
