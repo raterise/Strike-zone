@@ -71,7 +71,7 @@ const LVIEW=lookAtM(SUN.map(v=>v*300),[0,0,0],[0,1,0]);
 function fxBakeStatic(medium=false){const S2=Math.min(medium?2048:4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));FX.sS=fxTarget(S2,S2,false,1,FX.sS);
   const E=MAP+8;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const x of[-E,E])for(const y of[-1,30])for(const z of[-E,E]){const p=xf(LVIEW,[x,y,z]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2])}
   const n=-z1-5,f=-z0+5;FX.LS=mul(orthoM(x0,x1,y0,y1,n,f),LVIEW);FX.sTs=1/S2;FX.sBias=.08/(f-n);
-  fxDepthBegin(FX.sS.fb,S2,S2,FX.LS);gl.cullFace(gl.FRONT);gl.uniformMatrix4fv(U.uM,false,I4);draw(staticMesh);gl.cullFace(gl.BACK);fxDepthEnd();
+  fxDepthBegin(FX.sS.fb,S2,S2,FX.LS);gl.cullFace(gl.FRONT);gl.uniformMatrix4fv(U.uM,false,I4);draw(staticMesh);if(typeof SWAY_MESH!=='undefined'&&SWAY_MESH)draw(SWAY_MESH);/* trees and laundry still cast their (still) shadows */gl.cullFace(gl.BACK);fxDepthEnd();
   if(FX.bakedFor!==staticMesh||!FX.ao)fxBakeAO();FX.bakedFor=staticMesh;FX.bakedAtMedium=medium}
 /* contact shadows: a blurred top-down map of everything standing on the ground */
 function fxBakeAO(){const res=4,N=Math.min(1024,Math.ceil(2*MAP*res)),sc=N/(2*MAP),g=new Float32Array(N*N);
@@ -121,13 +121,13 @@ function fxEnd(){if(!FX.on)return;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND)
 /* ---------- bullet holes and scorch marks ---------- */
 let DECALS=[],decalDirty=true;const dbuf=gl.createBuffer();
 function boxNormal(b,p){const d=[[p[0]-b.x0,[-1,0,0]],[b.x1-p[0],[1,0,0]],[p[1]-b.y0,[0,-1,0]],[b.y1-p[1],[0,1,0]],[p[2]-b.z0,[0,0,-1]],[b.z1-p[2],[0,0,1]]];d.sort((a,c)=>Math.abs(a[0])-Math.abs(c[0]));return d[0][1]}
-function addDecal(p,n,kind){DECALS.push({p,n,k:kind||0,s:kind?R(1.1,1.5):R(.065,.09),a:R(0,6.28)});if(DECALS.length>160)DECALS.splice(DECALS.findIndex(d=>!d.k)>=0&&DECALS.filter(d=>d.k).length<20?DECALS.findIndex(d=>!d.k):0,1);decalDirty=true}
+function addDecal(p,n,kind){DECALS.push({p,n,k:kind||0,s:kind===2?.16+Math.random()*.1:kind?R(1.1,1.5):R(.065,.09),a:kind===2?Math.random()*6.28:R(0,6.28)});if(DECALS.length>160)DECALS.splice(DECALS.findIndex(d=>!d.k)>=0&&DECALS.filter(d=>d.k).length<20?DECALS.findIndex(d=>!d.k):0,1);decalDirty=true}
 function decalHit(b,end){if(!b||b.tur||b.nd)return;if(b==='ground'){addDecal([end[0],.004,end[2]],[0,1,0],0);return}addDecal(end,boxNormal(b,end),0)}
 function clearDecals(){DECALS=[];decalDirty=true}
-function drawDecals(){if(!DECALS.length)return;if(decalDirty){const out=[[],[]];for(const d of DECALS){const n=d.n,up=Math.abs(n[1])>.9?[1,0,0]:[0,1,0];let t=[up[1]*n[2]-up[2]*n[1],up[2]*n[0]-up[0]*n[2],up[0]*n[1]-up[1]*n[0]];const tl=Math.hypot(...t);t=t.map(v=>v/tl);const bt=[n[1]*t[2]-n[2]*t[1],n[2]*t[0]-n[0]*t[2],n[0]*t[1]-n[1]*t[0]];
-      const ca=Math.cos(d.a)*d.s,sa=Math.sin(d.a)*d.s,U1=t.map((v,i)=>v*ca+bt[i]*sa),V1=t.map((v,i)=>-v*sa+bt[i]*ca),o=d.p.map((v,i)=>v+n[i]*(d.k?.012:.006)),al=d.k?.72:.92,arr=out[d.k?1:0];
+function drawDecals(){if(!DECALS.length)return;if(decalDirty){const out=[[],[],[]];for(const d of DECALS){const n=d.n,up=Math.abs(n[1])>.9?[1,0,0]:[0,1,0];let t=[up[1]*n[2]-up[2]*n[1],up[2]*n[0]-up[0]*n[2],up[0]*n[1]-up[1]*n[0]];const tl=Math.hypot(...t);t=t.map(v=>v/tl);const bt=[n[1]*t[2]-n[2]*t[1],n[2]*t[0]-n[0]*t[2],n[0]*t[1]-n[1]*t[0]];
+      const ca=Math.cos(d.a)*d.s,sa=Math.sin(d.a)*d.s,U1=t.map((v,i)=>v*ca+bt[i]*sa),V1=t.map((v,i)=>-v*sa+bt[i]*ca),o=d.p.map((v,i)=>v+n[i]*(d.k===2?.002:d.k?.012:.006)),al=d.k===2?1:d.k?.72:.92,arr=out[d.k===2?2:d.k?1:0];
       const v=(i,j)=>arr.push(o[0]+U1[0]*i+V1[0]*j,o[1]+U1[1]*i+V1[1]*j,o[2]+U1[2]*i+V1[2]*j,n[0],n[1],n[2],(i+1)/2,(j+1)/2,al,0);v(-1,-1);v(1,-1);v(1,1);v(-1,-1);v(1,1);v(-1,1)}
     FX.dec=out.map(a=>new Float32Array(a));decalDirty=false}
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-2);gl.uniform1f(U.uMode,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);
-  FX.dec.forEach((arr,k)=>{if(!arr.length)return;gl.uniform3fv(U.uPC,k?[.035,.03,.028]:[.05,.045,.04]);gl.bindBuffer(gl.ARRAY_BUFFER,dbuf);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.DYNAMIC_DRAW);draw({b:dbuf,n:arr.length/10})});
+  FX.dec.forEach((arr,k)=>{if(!arr.length)return;gl.uniform1f(U.uMode,k===2?3:1);/* 2: cracked glass */gl.uniform3fv(U.uPC,k?[.035,.03,.028]:[.05,.045,.04]);gl.bindBuffer(gl.ARRAY_BUFFER,dbuf);gl.bufferData(gl.ARRAY_BUFFER,arr,gl.DYNAMIC_DRAW);draw({b:dbuf,n:arr.length/10})});
   gl.disable(gl.POLYGON_OFFSET_FILL);gl.uniform1f(U.uMode,0);gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND)}

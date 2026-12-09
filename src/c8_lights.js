@@ -20,8 +20,11 @@ function signArt(_b,arr,x,y,z,sx,sy,sz,c,ry){const thinX=sx<=sz,co=Math.cos(ry||
   const faces=[];for(const s of[1,-1]){const p=at(0,0,s*(T/2+.05));if(rayWorld(p,[Lw[0]*s,0,Lw[2]*s],1.2).t>=1.2)faces.push(s)}if(!faces.length)faces.push(1);
   const seed=(Math.abs(Math.round(x*13+z*7+y*3))+SIGN_N++)*2654435761>>>0,rr=k=>((seed>>>(k*3))&1023)/1023;
   const pal=[NEON.p,NEON.c,NEON.y,NEON.v,NEON.r],ci=pal.indexOf(c),tc=pal[(ci<0?Math.floor(rr(1)*5):ci+1+Math.floor(rr(2)*3))%5];
-  const piece=(u,v,w,du,dv,dw,col)=>{const p=at(u,v-dv/2,w);/* box(): sx along local x, sz along local z; our u axis is local x unless thinX */
-    if(thinX)_b(arr,p[0],p[1],p[2],dw,dv,du,col,null,ry2);else _b(arr,p[0],p[1],p[2],du,dv,dw,col,null,ry2)};
+  const piece=(u,v,w,du,dv,dw,col,tag)=>{const p=at(u,v-dv/2,w),bx=tag==null?_b:boxFlat,n0=arr.length;/* box(): sx along local x, sz along local z; our u axis is local x unless thinX */
+    if(thinX)bx(arr,p[0],p[1],p[2],dw,dv,du,col,null,ry2);else bx(arr,p[0],p[1],p[2],du,dv,dw,col,null,ry2);
+    if(tag)for(let i=n0+9;i<arr.length;i+=10)arr[i]=tag};
+  /* some signs come alive: one letter buzzing, letters lighting in turn, or the whole sign blinking (animated in the vertex shader) */
+  const sid=SIGN_N%100,am=rr(6),anim=am<.2?1:am<.36?2:am<.48?3:0;let buzzL=-1;
   const back=c.map(v=>Math.min(.12,v*.045)+.025);
   piece(0,0,0,W,H,T,back);/* the dark sign board */
   for(const s of faces){const w=s*(T/2+.012),bt=Math.min(.07,H*.06),mir=(Lu[0]*(s*Lw[2])+Lu[2]*(-s*Lw[0]))<0?-1:1;/* text runs left to right for whoever faces this side */
@@ -29,17 +32,23 @@ function signArt(_b,arr,x,y,z,sx,sy,sz,c,ry){const thinX=sx<=sz,co=Math.cos(ry||
     /* content */
     const iw=W-bt*4,ih=H-bt*4;let rows,cols,bits;
     const wide=W/H>2.2;
-    if(wide||rr(3)<.5){const fit=SIGN_WORDS.filter(t=>t.length*4-1<=Math.max(3,iw/ih*5*1.05));const word=fit.length?fit[Math.floor(rr(4)*fit.length)]:'BAR';
+    let wordUsed=false;if(wide||rr(3)<.5){wordUsed=true;const fit=SIGN_WORDS.filter(t=>t.length*4-1<=Math.max(3,iw/ih*5*1.05));const word=fit.length?fit[Math.floor(rr(4)*fit.length)]:'BAR';
       rows=5;cols=word.length*4-1;bits=(r,k)=>{const ch=Math.floor(k/4),q=k%4;if(q===3)return 0;return +((SIGN_FONT[word[ch]]||SIGN_FONT[' '])[r*3+q])}}
     else{const keys=Object.keys(SIGN_ICON),ic=SIGN_ICON[keys[Math.floor(rr(5)*keys.length)]];rows=5;cols=5;bits=(r,k)=>+ic[r][k]}
     const px=Math.min(iw/cols,ih/rows),gap=px*.16,ox=-cols*px/2,oy=rows*px/2;
+    const isWord=cols!==5||rows!==5||bits===undefined,nL=Math.max(1,Math.round((cols+1)/4));if(buzzL<0)buzzL=Math.floor(rr(7)*nL);
+    const ctag=k=>{const li=cols===5&&!wordUsed?0:Math.floor(k/4);if(anim===1)return li===buzzL?100000+10000+sid*100:0;if(anim===2&&wordUsed)return 100000+20000+sid*100+Math.min(99,li);if(anim===3)return 100000+30000+sid*100;return 0};
     for(let r=0;r<rows;r++){let k=0;while(k<cols){if(!bits(r,k)){k++;continue}let e=k;while(e+1<cols&&bits(r,e+1))e++;
-      const u0=ox+k*px+gap/2,u1=ox+(e+1)*px-gap/2;piece(mir*(u0+u1)/2,oy-(r+.5)*px,s*(T/2+.016),u1-u0,px-gap,.024,tc);k=e+1}}}}
+      const u0=ox+k*px+gap/2,u1=ox+(e+1)*px-gap/2;piece(mir*(u0+u1)/2,oy-(r+.5)*px,s*(T/2+.016),u1-u0,px-gap,.024,tc,ctag(k));k=e+1}}}}
 
 let LIGHTS=[],LTEX=null,LAMP_BOOST=1;const LT_CELL=.5;
 function lightsRecord(fn){return function(){LIGHTS=[];const rec=[],_b=box;
   const signs=!!(ENVS[MAPID]||{}).signs,panels=[];SIGN_N=0;
-  box=function(a,x,y,z,sx,sy,sz,c,ct,ry){if(c&&Math.max(c[0],c[1],c[2])>1.05){rec.push([x,y,z,sx,sy,sz,c,LAMP_BOOST*(signs&&Math.min(sx,sz)<=.15&&sy>=.6&&Math.max(sx,sz)>=.8?.6:1)]);
+  box=function(a,x,y,z,sx,sy,sz,c,ct,ry){
+    /* Neon facade panels were placed 78 cm out from the street line, inside the 9 m wall (and behind the tall facade above it):
+       bring them onto the surface you can actually see */
+    if(signs&&MAPID==='neon'&&sx===1.4&&sy===.9&&sz===.06&&c&&Math.max(c[0],c[1],c[2])>1.05){const nx=-Math.sin(ry||0),nz=-Math.cos(ry||0),off=y<9?-.75:-.08;x+=nx*off;z+=nz*off}
+    if(c&&Math.max(c[0],c[1],c[2])>1.05){rec.push([x,y,z,sx,sy,sz,c,LAMP_BOOST*(signs&&Math.min(sx,sz)<=.15&&sy>=.6&&Math.max(sx,sz)>=.8?.6:1)]);
       /* a flat lit panel big enough to read: draw it as a sign; a second panel laid over the first is the same sign */
       if(signs&&LAMP_BOOST===1&&Math.min(sx,sz)<=.15&&sy>=.6&&Math.max(sx,sz)>=.8){if(panels.some(q=>Math.abs(q[0]-x)<.4&&Math.abs(q[2]-z)<.4&&Math.abs(q[1]-y)<.5&&q[3]>=Math.max(sx,sz)-.01&&Math.abs(q[4]-(sx<=sz))<.5))return;
         panels.push([x,y,z,Math.max(sx,sz),sx<=sz?1:0]);return signArt(_b,a,x,y,z,sx,sy,sz,c,ry)}}

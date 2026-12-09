@@ -10,14 +10,24 @@ const MSAA_AT_START=(()=>{try{const g=JSON.parse(localStorage.getItem('strikeZon
 const gl=C.getContext('webgl',{antialias:MSAA_AT_START,alpha:false});
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,R=(a,b)=>a+Math.random()*(b-a),wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-const VS=`invariant gl_Position;attribute vec3 aP,aN,aC;attribute float aM;uniform mat4 uVP,uM;uniform vec3 uTint;varying vec3 vN,vC,vW;varying float vM;void main(){vec4 w=uM*vec4(aP,1.);vW=w.xyz;vN=mat3(uM)*aN;vC=aC*uTint;vM=aM;gl_Position=uVP*w;}`;
+const VS=`invariant gl_Position;attribute vec3 aP,aN,aC;attribute float aM;uniform mat4 uVP,uM;uniform vec3 uTint;uniform vec2 uWT;varying vec3 vN,vC,vW;varying float vM;
+void main(){vec4 w=uM*vec4(aP,1.);float mm=aM;vec3 cc=aC;
+ if(aM>99999.5){/* animated neon: 1 one letter buzzing, 2 letters lighting in turn, 3 whole sign blinking */
+  float q=aM-100000.,ty=floor(q/10000.),r=q-ty*10000.,sg=floor(r/100.),ix=r-sg*100.,t=uWT.x,f=1.;
+  if(ty<1.5){float b=floor(t*14.+sg*5.),rn=fract(sin(b*12.9898+sg*7.233)*43758.5453),burst=step(.35,sin(t*.8+sg*2.3)+.3*sin(t*2.9+sg));f=mix(1.,rn>.45?1.:.06,burst);if(sin(t*.21+sg)>.93)f=.06;}
+  else if(ty<2.5){float P=6.5,ph=mod(t+sg*1.37,P);f=ph>ix*.3+.15?1.:.06;if(ph>P-1.2)f*=step(.5,fract(ph*2.2));f=max(f,.06);}
+  else f=sin(t*2.6+sg*1.9)>-.2?1.:.06;
+  cc*=f;mm=0.;}
+ else if(aM>99.5){/* wind: weight in metres-ish steps, phase travels across the map */
+  float wq=floor(aM/100.);mm=aM-wq*100.;float ph=dot(w.xz,vec2(.31,.23))+w.y*.4,sw=sin(uWT.x*1.9+ph)*.65+sin(uWT.x*3.7+ph*1.7)*.35;w.x+=sw*wq*.011*uWT.y;w.z+=sw*wq*.007*uWT.y;}
+ vW=w.xyz;vN=mat3(uM)*aN;vC=cc*uTint;vM=mm;gl_Position=uVP*w;}`;
 const DERIV=gl.getExtension('OES_standard_derivatives');
 const FS=(DERIV?'#extension GL_OES_standard_derivatives : enable\n#define BUMP 1\n':'')+`#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 vN,vC,vW;varying float vM;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB;uniform float uLTOn;
+varying vec3 vN,vC,vW;varying float vM;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB;uniform float uLTOn;uniform float uWT2;
 uniform sampler2D uShS,uShD,uAO;uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF;uniform vec4 uShT,uAOM;
 float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float shM(sampler2D s,mat4 M,vec3 p,float ts,float bias){vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.x<=ts||c.x>=1.-ts||c.y<=ts||c.y>=1.-ts||c.z>=1.)return 1.;float z=c.z-bias;
@@ -29,10 +39,13 @@ float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),
 float fb(vec2 p){return n2(p)*.6+n2(p*2.03+7.1)*.3+n2(p*4.1+3.3)*.1;}
 vec3 fogit(vec3 lit){vec3 v=normalize(vW-uCam);float sd=max(dot(v,uSun),0.);vec3 fc=mix(uFog,uHalo,pow(sd,5.)*.55);float dist=distance(vW,uCam);float f=1.-exp(-pow(dist*uFogD,1.6));float hf=(1.-exp(-dist*.022))*exp(-max(min(vW.y,uCam.y),0.)*.3)*uHF;f=1.-(1.-f)*(1.-hf);return mix(lit,fc,clamp(f,0.,.94));}
 void main(){
+if(uMode>2.5){/* cracked glass round a bullet strike */vec2 q=vC.xy*2.-1.;float r=length(q),an=atan(q.y,q.x)/6.2832*9.+.2*sin(r*7.),si=floor(an),arc=abs(fract(an)-.5)*r*.7;
+  float ln=(1.-smoothstep(.012,.035,arc))*step(r,.45+.55*h(vec2(si,3.)));float rk=r*3.2,rd=abs(fract(rk)-.5)/3.2;float rg=(1.-smoothstep(.008,.022,rd))*step(.55,h(vec2(floor(an*.7),floor(rk))))*step(r,.8);
+  float hole=1.-smoothstep(.07,.1,r);float a=max(max(ln,rg)*.8*(1.-smoothstep(.85,1.,r)),hole)*vC.z;if(a<.01)discard;vec3 cl=mix(vec3(.86,.9,.95)*(uAmb+uSunC*.35+.25),vec3(.03),hole);gl_FragColor=vec4(fogit(cl),a);return;}
 if(uMode>1.5){float a=(1.-smoothstep(.0,1.,abs(vC.y*2.-1.)))*vC.z;if(a<.004)discard;gl_FragColor=vec4(uPC,a);return;}
 if(uMode>.5){vec2 q=vC.xy*2.-1.;float a=(1.-smoothstep(.15,1.,length(q)))*vC.z;if(a<.004)discard;vec3 c=uPC*(uAmb*.8+uSunC*.35);gl_FragColor=vec4(fogit(c),a);return;}
 vec3 c=vC;float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}vec3 n=normalize(vN);vec3 an=abs(n);
-float m=floor(vM+.5);
+float m=floor(vM+.5);vec3 enc=vC;if(m>12.5){float on=step(.55,enc.z);c=mix(vec3(.05,.06,.08),vec3(1.,.75,.45),on);if(uDetail<.5)em=on;}
 float bh=0.,fq=1.,fq2=1.;
 #ifdef BUMP
 {float fp=length(fwidth(vW));fq=1.-smoothstep(.002,.008,fp);fq2=1.-smoothstep(.01,.03,fp);}
@@ -53,7 +66,7 @@ if(m>.5&&em<.5&&uDetail>.5){
  else if(m<5.5){float r=fb(uv*1.6);c=mix(c,vec3(.42,.2,.09),smoothstep(.42,.78,r)*.8);k*=.84+.22*fine;bh=fq*fine*.0015+r*.002;if(vert){k*=1.-.2*smoothstep(.55,.9,n2(vec2(uv.x*4.,vW.y*.4)));float rib=sin(uv.x*25.13);bh+=rib*.006*fq2;k*=.94+.08*rib;}}
  else if(m>11.5){k=1.;bh=0.;/* window glass: a room behind the pane, traced inside a box (interior mapping), with sky reflected at grazing angles */
   vec3 nn=normalize(vN);if(vert){vec3 tg=normalize(vec3(nn.z,0.,-nn.x)),vd=normalize(vW-uCam);float dtg=dot(vd,tg),dd=-dot(vd,nn),dy=vd.y;
-  if(dd>.02){const float RW=2.6,RH=3.;vec2 pc=vec2(dot(vW,tg)/RW,vW.y/RH);vec2 cell=floor(pc);float lx=fract(pc.x)*RW,ly=fract(pc.y)*RH,Dp=2.6+1.6*h(cell+3.);
+  if(dd>.02){bool nt=m>12.5;float RW=nt?3.:2.6,RH=nt?2.6:3.;vec2 pc=nt?vec2(dot(vW,tg)/RW-enc.x+.5,vW.y/RH-enc.y+.5):vec2(dot(vW,tg)/RW,vW.y/RH);vec2 cell=floor(pc);float lx=fract(pc.x)*RW,ly=fract(pc.y)*RH,Dp=2.6+1.6*h(cell+3.);
    float tx=dtg>.001?(RW-lx)/dtg:dtg<-.001?-lx/dtg:1e4,ty=dy>.001?(RH-ly)/dy:dy<-.001?-ly/dy:1e4,tz=Dp/dd,tt=min(tx,min(ty,tz));vec3 hp=vec3(lx+dtg*tt,ly+dy*tt,dd*tt);
    float r=h(cell+31.);vec3 wall=mix(vec3(.86,.8,.68),vec3(.6,.7,.76),step(.6,r));wall=mix(wall,vec3(.84,.6,.48),step(.86,r));vec3 col;
    if(tt==tz){col=wall*.88;float dx=RW*(.25+.5*h(cell+5.));float door=step(abs(hp.x-dx),.42)*step(hp.y,2.05)*step(.45,h(cell+9.));col=mix(col,vec3(.13,.1,.08),door);
@@ -63,7 +76,13 @@ if(m>.5&&em<.5&&uDetail>.5){
    else col=wall*.8;
    col*=1.-.5*clamp(hp.z/Dp,0.,1.);col*=1.-.25*(1.-smoothstep(0.,.35,min(min(hp.y,RH-hp.y),min(hp.x,RW-hp.x))));
    float cu=step(.62,h(cell+21.)),cx=lx+dtg*(.1/dd);col=mix(col,vec3(.93,.91,.85)*(.86+.14*sin(cx*30.)),cu*.38);
-   wc=col*(uAmb*.85+uSunC*.16)*(.6+.6*smoothstep(Dp,0.,hp.z));float fr=.06+.7*pow(1.-dd,4.);wc=mix(wc,uFog*1.05,fr);win=true;}}}
+   if(nt){/* night: some flats lit warm, cool or pink; dark ones lit by a flickering screen; blinds in some */
+    float on=step(.55,enc.z);vec3 lamp=mix(vec3(1.,.72,.45),vec3(.55,.75,1.),step(.6,h(cell+43.)));lamp=mix(lamp,vec3(1.,.45,.8),step(.88,h(cell+44.)));
+    float tv=(1.-on)*step(.55,h(cell+47.))*(.55+.45*sin(uWT2*7.+h(cell)*20.)*sin(uWT2*2.3+h(cell+1.)*9.));
+    wc=col*(lamp*on*1.25*(.65+.6*smoothstep(Dp,0.,hp.z))+vec3(.3,.45,.9)*tv*.45+uAmb*.25);
+    float bl=step(.55,h(cell+51.)),sl=step(.45,fract((ly+dy*(.08/dd))*9.));wc=mix(wc,(on>.5?lamp*.7:vec3(.035,.035,.045))*(.55+.45*sl),bl*.88);
+    wc=mix(wc,uFog*.7,.04+.5*pow(1.-dd,4.));}
+   else{wc=col*(uAmb*.85+uSunC*.16)*(.6+.6*smoothstep(Dp,0.,hp.z));float fr=.06+.7*pow(1.-dd,4.);wc=mix(wc,uFog*1.05,fr);}win=true;}}}
  else if(m>10.5){if(vert){k=.9+.1*fb(uv*.8);}else{vec2 b=vec2(uv.x*1.9,uv.y*2.6);b.x+=h(vec2(floor(b.y),3.))*.9;vec2 f=fract(b);float sv=h(floor(b));float j=1.-min(min(smoothstep(0.,.06,f.x),smoothstep(1.,.94,f.x)),min(smoothstep(0.,.08,f.y),smoothstep(1.,.92,f.y)));k=.82+.24*sv+.08*fine;{float ck=step(.9,h(floor(b)+7.)),cl=1.-smoothstep(.006,.016,abs(f.x-.15-f.y*.65));k*=1.-.45*ck*cl*fq2;k*=1.-.14*step(.97,h(floor(b)+2.))*(1.-j);}c=mix(c*k,vec3(.84,.83,.8),j*.85);k=1.;bh=(1.-j)*.006+fq*fine*.002;}}
  else if(m>9.5){float st=fb(uv*.9);float und=fb(uv*.45+vW.y*.2);k=.93+.07*st+.03*fine;bh=und*.03+st*.008+fq*fine*.0015;if(vert){/* plaster walls: trowel patches, warm grime rising unevenly from the ground, faint rain streaks, and rare chips showing stone */float pt=fb(uv*.22+3.7);k*=.9+.14*smoothstep(.3,.75,pt);c*=mix(vec3(1.),vec3(1.02,1.,.95),smoothstep(.45,.8,fb(uv*.17+9.)));float gl=.35+.6*n2(vec2(uv.x*.8,1.7));float gr=1.-smoothstep(gl*.35,gl,vW.y);c=mix(c,c*vec3(.78,.72,.62),gr*(.55+.45*n2(uv*2.3)));if(fq2>0.){float rs=smoothstep(.62,.9,n2(vec2(uv.x*7.,vW.y*.18)))*smoothstep(.2,1.,fract(vW.y*.12+h(vec2(floor(uv.x*7.),2.))));k*=1.-.1*rs*fq2;if(vW.y<1.4){float chip=smoothstep(.71,.76,fb(uv*1.1+1.3))*(1.-smoothstep(.3,1.3,vW.y))*fq2;c=mix(c,vec3(.62,.56,.47),chip*.85);bh+=chip*.01;}}}}
  else if(m>8.5){if(vert){float sb=fract(vW.y*.9+n2(uv*.3)*.7);float gr=smoothstep(0.,.1,sb)*smoothstep(1.,.86,sb);float big=fb(uv*.8);k=(.78+.3*big)*(.8+.2*gr);bh=gr*.025+fb(uv*1.7)*.05+fq*fine*.003;c*=mix(vec3(1.),vec3(1.1,1.,.88),n2(uv*.35));}else{float big=fb(uv*1.3);k=.84+.26*big+.08*fine;bh=big*.025+fq*fine*.003;}}
@@ -94,7 +113,7 @@ gl_FragColor=vec4(oc,1.);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
 const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
-const U={};for(const n of['uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uNF','uLT','uLTB','uLTOn','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uShT','uAOM'])U[n]=gl.getUniformLocation(prog,n);
+const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uNF','uLT','uLTB','uLTOn','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uShT','uAOM'])U[n]=gl.getUniformLocation(prog,n);
 gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);
 gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
 /* Depth prepass: the map is drawn once with no colour so the GPU knows the nearest surface at every pixel, then again
