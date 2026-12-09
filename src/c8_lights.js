@@ -10,11 +10,11 @@ function lightsRecord(fn){return function(){LIGHTS=[];const rec=[],_b=box;
   try{fn.apply(this,arguments);if(G&&(ENVS[MAPID]||{}).spawnLamps){spawnLamps(G);gl.deleteBuffer(glowMesh.b);glowMesh=_mk(G)}}finally{box=_b;mkVBO=_mk}
   const E=ENVS[MAPID]||{},K=E.lightK||1;
   if(E.lightK!==0)for(const[x,y,z,sx,sy,sz,c,bo]of rec){const len=Math.max(sx,sz),along=sx>=sz?0:2,n=Math.max(1,Math.round(len/3)),seg=len/n,area=len*Math.max(sy,Math.min(sx,sz),.1);
-    const k=K*(bo||1)*Math.min(1.4,.18+area*.22)/n**.35,cy=y+sy/2;
-    for(let i=0;i<n;i++){const o=-len/2+seg*(i+.5);LIGHTS.push({p:[along===0?x+o:x,cy,along===2?z+o:z],c:c.map(v=>v*k),r:Math.min(9,4.5+Math.sqrt(area)*1.6)})}}
+    const k=K*(bo||1)*Math.min(.8,.18+area*.22)/n**.35,cy=y+sy/2,lu=(c[0]+c[1]+c[2])/3,cd=c.map(v=>v*.7+lu*.3);
+    for(let i=0;i<n;i++){const o=-len/2+seg*(i+.5);LIGHTS.push({p:[along===0?x+o:x,cy,along===2?z+o:z],c:cd.map(v=>v*k),r:Math.min(7.5,4.5+Math.sqrt(area)*1.3)})}}
   lightBake()}}
 /* a short glowing strip on the nearest tall wall to each spawn, so no spawn starts in the dark */
-function spawnLamps(g){const done=[];let k=0;LAMP_BOOST=8;
+function spawnLamps(g){const done=[];let k=0;LAMP_BOOST=12;
   for(const sp of SPAWNS){if(done.some(d=>Math.hypot(d[0]-sp[0],d[1]-sp[1])<7))continue;done.push(sp);let best=null,bd=9;
     for(const b of COLL){if(b.y1-b.y0<2.8||b.y0>.6)continue;const cx=Math.max(b.x0,Math.min(sp[0],b.x1)),cz=Math.max(b.z0,Math.min(sp[1],b.z1)),d=Math.hypot(cx-sp[0],cz-sp[1]);if(d<bd&&d>.2){bd=d;best=[b,cx,cz]}}
     if(!best)continue;const[b,cx,cz]=best,c=k++%2?NEON.v:NEON.c;
@@ -35,7 +35,8 @@ function lightBake(){const t0=performance.now();if(LTEX){gl.deleteTexture(LTEX.t
     if(bo){const sc=(E.sun||[1,1,1]).map(v=>v*bo),D=[];for(let k=0;k<12;k++){const a=k/12*Math.PI*2,y=.28,q=Math.hypot(1,y);D.push([Math.cos(a)/q,y/q,Math.sin(a)/q])}
       for(let j=0;j<h;j++)for(let i=0;i<w;i++){const p=[x0+i*cell,Y,z0+j*cell];if(rayWorld(p,[0,1,0],14).t>=14)continue;let op=0;for(const d of D)if(rayWorld(p,d,16).t>=16)op++;
         const k=.5+op/12*1.5,o=((j*W)+layer*w+i)*3;acc[o]+=sc[0]*k;acc[o+1]+=sc[1]*k;acc[o+2]+=sc[2]*k}}}
-  for(let k=0;k<W*h;k++){for(let c=0;c<3;c++)px[k*4+c]=Math.min(255,Math.round(acc[k*3+c]/4*255));px[k*4+3]=255}
+  /* soft ceiling so a texel next to a big sign can't wash out to white */
+  for(let k=0;k<W*h;k++){for(let c=0;c<3;c++){const v=acc[k*3+c];px[k*4+c]=Math.min(255,Math.round(v/(1+v/1.6)/4*255))}px[k*4+3]=255}
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,h,0,gl.RGBA,gl.UNSIGNED_BYTE,px);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   LTEX={t,b:[x0-cell/2,z0-cell/2,1/(w*cell),1/(h*cell)],ms:performance.now()-t0}}
