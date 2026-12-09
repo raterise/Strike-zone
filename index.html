@@ -1505,14 +1505,20 @@ function spawn(p,first){let best=null,bs=-1e9;
 /* ================= Movement & collision ================= */
 function moveBody(p,dt,wx,wz,speed,jump){const g0=p.ground,tx=wx*speed,tz=wz*speed,slow=tx*p.vx+tz*p.vz<p.vx*p.vx+p.vz*p.vz-.01,acc=p.ground?(slow?20:13):4;p.vx+=(tx-p.vx)*Math.min(1,acc*dt);p.vz+=(tz-p.vz)*Math.min(1,acc*dt);
   if(jump&&p.ground){p.vy=6.2;p.ground=false}p.vy-=18*dt;const h=p.crouch?1.15:1.75,r=.35;
+  const sx=p.x,sy=p.y,sz=p.z,inside0=bodyInBox(p,h,r-.02);
   for(const ax of[0,2]){const d=(ax?p.vz:p.vx)*dt;if(ax)p.z+=d;else p.x+=d;
     /* boxes near the body, in COLL order; after a push the list is refreshed for the new position (later boxes only), so
        this visits exactly the boxes a full scan would act on, in the same order */
-    let C=cgRect(p.x-r,p.x+r,p.z-r,p.z+r,[]);for(let n=0;n<C.length;n++){const k=C[n],b=COLL[k];if(p.x>b.x0-r&&p.x<b.x1+r&&p.z>b.z0-r&&p.z<b.z1+r&&b.y1>p.y+(p.bot&&b.stair?.8:.45)&&b.y0<p.y+h){if(ax){p.z=d>0?b.z0-r:b.z1+r;p.vz=0}else{p.x=d>0?b.x0-r:b.x1+r;p.vx=0}
+    let C=cgRect(p.x-r,p.x+r,p.z-r,p.z+r,[]);for(let n=0;n<C.length;n++){const k=C[n],b=COLL[k];if(p.x>b.x0-r&&p.x<b.x1+r&&p.z>b.z0-r&&p.z<b.z1+r&&b.y1>p.y+(p.bot&&b.stair?.8:.45)&&b.y0<p.y+h){
+      /* only push back out of a box this step's move entered; never across a box we were already inside (that teleported players through walls) */
+      const pen=ax?(d>0?p.z-(b.z0-r):(b.z1+r)-p.z):(d>0?p.x-(b.x0-r):(b.x1+r)-p.x);if(pen>Math.abs(d)+.02)continue;if(ax){p.z=d>0?b.z0-r:b.z1+r;p.vz=0}else{p.x=d>0?b.x0-r:b.x1+r;p.vx=0}
       C=cgRect(p.x-r,p.x+r,p.z-r,p.z+r,[]).filter(q=>q>k);n=-1}}}
   p.x=cl(p.x,-MAP+.5,MAP-.5);p.z=cl(p.z,-MAP+.5,MAP-.5);
   const f=floorAt(p.x,p.z,r*.9,p.y+(p.bot?.35:0));p.y+=p.vy*dt;if(p.y<=f){p.y=f;p.vy=0;p.ground=true}else if(g0&&!jump&&p.vy<=0&&p.y-f<.55){p.y=f;p.vy=0;p.ground=true}else if(p.y>f+.05)p.ground=false;
+  /* a step up the stairs must not put the head into a ceiling or slab: if it would, stay where we were */
+  if(!inside0&&bodyInBox(p,h,r-.02)){p.x=sx;p.z=sz;if(p.y>sy){p.y=sy;p.vy=Math.min(p.vy,0)}p.vx*=.3;p.vz*=.3}
   if(p.vy>0){const C=cgRect(p.x-r,p.x+r,p.z-r,p.z+r,[]);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(p.x>b.x0-r&&p.x<b.x1+r&&p.z>b.z0-r&&p.z<b.z1+r&&b.y0>p.y&&b.y0<p.y+h){p.vy=0;p.y=b.y0-h}}}}
+function bodyInBox(p,h,r){const C=cgRect(p.x-r,p.x+r,p.z-r,p.z+r,[]);for(const k of C){const b=COLL[k];if(p.x>b.x0-r&&p.x<b.x1+r&&p.z>b.z0-r&&p.z<b.z1+r&&b.y1>p.y+(p.bot&&b.stair?.8:.45)&&b.y0<p.y+h)return true}return false}
 /* ================= Shooting ================= */
 function eyeOf(p){return[p.x,p.y+(p.crouch?1.05:1.6),p.z]}
 function dirOf(yaw,pitch){const cp=Math.cos(pitch);return[-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp]}
