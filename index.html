@@ -546,17 +546,23 @@ if(m>.5&&em<.5&&uDetail>.5){
  vec2 uv=an.y>.7?vW.xz:(an.x>an.z?vW.zy:vW.xy);bool vert=an.y<.5;
  float k=.84+.28*fb(vW.xz*.11+vW.y*.07);float fine=fq2>0.?n2(uv*26.):.5;/* the 4 cm grain is sub-pixel past a few metres: use its average there (cheaper, no shimmer) */bh=fq*fine*.0012;
  if(m<1.5){ if(vert){vec2 b=vec2(uv.x*2.8,uv.y*6.5);b.x+=step(1.,mod(floor(b.y),2.))*.5;vec2 f=fract(b);float mort=max(step(f.x,.07),step(f.y,.12));float bv=h(floor(b));k*=mix(.82+.34*bv,1.28,mort);k*=1.-.18*smoothstep(.6,.95,n2(vec2(uv.x*1.5,vW.y*.3)));
+   /* damaged brickwork: a few bricks pushed out (lit on top, shaded below), a rare missing one low on the wall, chipped corners */
+   {float hb=h(floor(b)+17.3),inb=1.-mort;float disp=step(.93,hb)*inb,miss=step(.988,hb)*inb*step(vW.y,2.6);k*=1.+disp*(f.y>.55?.14:-.1);c=mix(c,vec3(.1,.07,.06),miss*.85);k*=1.-.35*miss;
+    float chip=step(.84,h(floor(b)+3.1))*smoothstep(.78,.96,max(abs(f.x-.5)*2.,abs(f.y-.5)*2.))*inb;c=mix(c,vec3(.64,.52,.43),chip*.55);bh+=disp*.012+miss*.01;}
    float gx=min(smoothstep(0.,.07,f.x),smoothstep(1.,.93,f.x)),gy=min(smoothstep(0.,.12,f.y),smoothstep(1.,.88,f.y));bh=min(gx,gy)*.008+bv*.0025+fq*fine*.0015;}else k*=.9+.15*fine;}
  else if(m<2.5){k*=.9+.14*fine;bh=fq*fine*.0016+n2(uv*7.)*.0018;if(!vert){vec2 f=fract(uv/1.2+.5);float g=min(min(smoothstep(0.,.02,f.x),smoothstep(1.,.98,f.x)),min(smoothstep(0.,.02,f.y),smoothstep(1.,.98,f.y)));k*=.86+.14*g;bh+=g*.004;k*=.94+.12*h(floor(uv/1.2+.5));}if(vert){vec2 f=fract(vec2(uv.x/3.,uv.y/1.4));float sx=min(smoothstep(0.,.012,f.x),smoothstep(1.,.988,f.x)),sy=min(smoothstep(0.,.025,f.y),smoothstep(1.,.975,f.y));k*=1.-.16*(1.-min(sx,sy));bh+=min(sx,sy)*.006;k*=1.-.28*smoothstep(.5,.92,n2(vec2(uv.x*2.6,vW.y*.22)));k*=1.-.12*smoothstep(.62,.8,fb(uv*.9));}}
  else if(m<3.5){k*=.86+.22*fine;float c1=abs(n2(vW.xz*.32)-.5),c2=abs(n2(vW.xz*.85+5.)-.5);float g1=smoothstep(0.,.022,c1),g2=smoothstep(0.,.018,c2);k*=mix(.5,1.,g1)*mix(.72,1.,g2);k*=mix(1.,.82,step(.7,n2(vW.xz*.07+2.)));bh=g1*g2*.006+fq*fine*.0025+(fq>0.?fq*n2(uv*60.)*.001:0.);}
  else if(m<4.5){float lump=fb(vW.xz*1.4);k*=.78+.36*lump+.1*fine;float pb=step(.965,h(floor(vW.xz*11.)));k*=1.+.18*pb;bh=lump*.03+fq*fine*.0015;}
  else if(m<5.5){float r=fb(uv*1.6);c=mix(c,vec3(.42,.2,.09),smoothstep(.42,.78,r)*.8);k*=.84+.22*fine;bh=fq*fine*.0015+r*.002;if(vert){k*=1.-.2*smoothstep(.55,.9,n2(vec2(uv.x*4.,vW.y*.4)));float rib=sin(uv.x*25.13);bh+=rib*.006*fq2;k*=.94+.08*rib;}}
- else if(m>10.5){if(vert){k=.9+.1*fb(uv*.8);}else{vec2 b=vec2(uv.x*1.9,uv.y*2.6);b.x+=h(vec2(floor(b.y),3.))*.9;vec2 f=fract(b);float sv=h(floor(b));float j=1.-min(min(smoothstep(0.,.06,f.x),smoothstep(1.,.94,f.x)),min(smoothstep(0.,.08,f.y),smoothstep(1.,.92,f.y)));k=.82+.24*sv+.08*fine;c=mix(c*k,vec3(.84,.83,.8),j*.85);k=1.;bh=(1.-j)*.006+fq*fine*.002;}}
- else if(m>9.5){float st=fb(uv*.9);float und=fb(uv*.45+vW.y*.2);k=.93+.07*st+.03*fine;bh=und*.03+st*.008+fq*fine*.0015;if(vert){/* plaster walls: trowel patches, warm grime rising unevenly from the ground, faint rain streaks, and rare chips showing stone */float pt=fb(uv*.22+3.7);k*=.9+.14*smoothstep(.3,.75,pt);c*=mix(vec3(1.),vec3(1.02,1.,.95),smoothstep(.45,.8,fb(uv*.17+9.)));float gl=.35+.6*n2(vec2(uv.x*.8,1.7));float gr=1.-smoothstep(gl*.35,gl,vW.y);c=mix(c,c*vec3(.78,.72,.62),gr*(.55+.45*n2(uv*2.3)));float rs=smoothstep(.62,.9,n2(vec2(uv.x*7.,vW.y*.18)))*smoothstep(.2,1.,fract(vW.y*.12+h(vec2(floor(uv.x*7.),2.))));k*=1.-.1*rs;float chip=smoothstep(.71,.74,fb(uv*1.1+1.3))*(1.-.7*smoothstep(.4,2.6,vW.y));c=mix(c,vec3(.62,.56,.47),chip*.85);bh+=chip*.01;}}
+ else if(m>10.5){if(vert){k=.9+.1*fb(uv*.8);}else{vec2 b=vec2(uv.x*1.9,uv.y*2.6);b.x+=h(vec2(floor(b.y),3.))*.9;vec2 f=fract(b);float sv=h(floor(b));float j=1.-min(min(smoothstep(0.,.06,f.x),smoothstep(1.,.94,f.x)),min(smoothstep(0.,.08,f.y),smoothstep(1.,.92,f.y)));k=.82+.24*sv+.08*fine;{float ck=step(.9,h(floor(b)+7.)),cl=1.-smoothstep(.006,.016,abs(f.x-.15-f.y*.65));k*=1.-.45*ck*cl*fq2;k*=1.-.14*step(.97,h(floor(b)+2.))*(1.-j);}c=mix(c*k,vec3(.84,.83,.8),j*.85);k=1.;bh=(1.-j)*.006+fq*fine*.002;}}
+ else if(m>9.5){float st=fb(uv*.9);float und=fb(uv*.45+vW.y*.2);k=.93+.07*st+.03*fine;bh=und*.03+st*.008+fq*fine*.0015;if(vert){/* plaster walls: trowel patches, warm grime rising unevenly from the ground, faint rain streaks, and rare chips showing stone */float pt=fb(uv*.22+3.7);k*=.9+.14*smoothstep(.3,.75,pt);c*=mix(vec3(1.),vec3(1.02,1.,.95),smoothstep(.45,.8,fb(uv*.17+9.)));float gl=.35+.6*n2(vec2(uv.x*.8,1.7));float gr=1.-smoothstep(gl*.35,gl,vW.y);c=mix(c,c*vec3(.78,.72,.62),gr*(.55+.45*n2(uv*2.3)));float rs=smoothstep(.62,.9,n2(vec2(uv.x*7.,vW.y*.18)))*smoothstep(.2,1.,fract(vW.y*.12+h(vec2(floor(uv.x*7.),2.))));k*=1.-.1*rs;float chip=smoothstep(.71,.76,fb(uv*1.1+1.3))*(1.-smoothstep(.3,1.3,vW.y));c=mix(c,vec3(.62,.56,.47),chip*.85);bh+=chip*.01;}}
  else if(m>8.5){if(vert){float sb=fract(vW.y*.9+n2(uv*.3)*.7);float gr=smoothstep(0.,.1,sb)*smoothstep(1.,.86,sb);float big=fb(uv*.8);k=(.78+.3*big)*(.8+.2*gr);bh=gr*.025+fb(uv*1.7)*.05+fq*fine*.003;c*=mix(vec3(1.),vec3(1.1,1.,.88),n2(uv*.35));}else{float big=fb(uv*1.3);k=.84+.26*big+.08*fine;bh=big*.025+fq*fine*.003;}}
  else if(m>7.5){k=1.;bh=0.;}
  else if(m>6.5){float r=fb(uv*2.4+vW.y*.5);float low=1.-smoothstep(.25,.9,vW.y);float rs=smoothstep(.55-.25*low,.85-.2*low,r);c=mix(c,vec3(.36,.17,.08),rs*.85);k=(.9+.08*fine)*(1.-.12*smoothstep(.6,.9,n2(uv*9.)));bh=rs*.0025+fq*fine*.0006;}
  else{float gr=n2(vec2(uv.x*.7,uv.y*16.));k*=.8+.25*gr+.08*fine;float pl=fract(uv.y*5.);float gp=min(smoothstep(0.,.05,pl),smoothstep(1.,.95,pl));k*=.8+.2*gp;bh=gr*.002+gp*.004+fq*fine*.0008;}
+ /* everyday wear on brick, concrete, stone and plaster walls: scuffs at hip height and water stains running down */
+ if(vert&&(m<2.5||(m>8.5&&m<10.5))){float sc=n2(uv*vec2(1.4,2.2)+11.),band=smoothstep(.15,.45,vW.y)*(1.-smoothstep(1.,1.6,vW.y));k*=1.-.16*smoothstep(.72,.92,sc)*band;
+  float ws=smoothstep(.7,.95,n2(vec2(uv.x*2.,vW.y*.25+5.)))*smoothstep(.3,1.,fract(vW.y*.08+h(vec2(floor(uv.x*2.),5.))));k*=1.-.12*ws;}
  if(vert&&m<9.5)k*=mix(.58,1.,smoothstep(0.,1.5,vW.y));
  c*=k;}
 #ifdef BUMP
@@ -1498,6 +1504,60 @@ function lightAt(x,y,z){if(!LTEX)return[0,0,0];const{cpu,w,h,x0,z0,cell}=LTEX,W=
 function lightTexBind(){if(!LTEX){gl.uniform1f(U.uLTOn,0);return}gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,LTEX.t);gl.activeTexture(gl.TEXTURE0);gl.uniform4fv(U.uLTB,LTEX.b);gl.uniform1f(U.uLTOn,1)}
 genNeon=lightsRecord(genNeon);genAshfall2=lightsRecord(genAshfall2);
 {const _g=genMap;genMap=function(){LIGHTS=[];if(LTEX){gl.deleteTexture(LTEX.t);LTEX=null}return _g.apply(this,arguments)}}
+/* ===== c9: lived-in detail. Small things on the ground along the foot of walls: fallen pots and shards,
+   loose bricks and rubble, litter, cans, weeds, trash bags and cables. Everything here is lower than the
+   0.45 m step height and has no collision, so it can never snag movement, block a route or change bot paths.
+   It has its own random stream (seeded per map), so every player sees the same layout and nothing else moves. ===== */
+const DT={terra:[.62,.3,.18],terra2:[.5,.24,.14],soil:[.22,.15,.1],brick:[.5,.22,.16],brick2:[.42,.19,.14],rub:[.48,.45,.41],rub2:[.36,.34,.31],
+  paper:[.72,.7,.63],paper2:[.6,.58,.5],can:[.55,.18,.16],can2:[.3,.42,.55],weed:[.26,.36,.14],weed2:[.34,.42,.18],bag:[.07,.07,.08],bag2:[.12,.13,.12],
+  cable:[.03,.03,.035],pal:[.46,.36,.24],oil:[.03,.03,.03],petal:[.75,.2,.45]};
+for(const k in DT)MATMAP.set(DT[k],k==='rub'||k==='rub2'?2:k==='oil'?8:0);
+let DSD=1,DETAIL_LOG=[];const drd=()=>(DSD=(DSD*48271)%2147483647)/2147483647,DD=(a,b)=>a+drd()*(b-a),DPick=a=>a[Math.floor(drd()*a.length)];
+function dtInPoly(x,z,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,zi]=P[i],[xj,zj]=P[j];if((zi>z)!==(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)c=!c}return c}
+function dtDetailFree(x,z,r){if(Math.abs(x)>MAP-1.5||Math.abs(z)>MAP-1.5)return false;if(MAPOL&&!dtInPoly(x,z,MAPOL))return false;if(typeof aeWalk==='function'&&MAPID==='aegean'&&!aeWalk(x,z))return false;
+  if(blockedAt(x,z,r,.05,1.9))return false;if(floorAt(x,z,r,3)>.08)return false;for(const s of SITES)if(Math.hypot(s.x-x,s.z-z)<s.r+1)return false;return true}
+/* points just in front of tall walls, facing out; each is [x,z,yaw along the wall,brickWall] */
+function dtWallFeet(step){const out=[];for(const b of COLL){if(b.y1-b.y0<2.4||b.y0>.2)continue;const L=[[b.x0,b.z0,b.x1,b.z0,0,-1],[b.x0,b.z1,b.x1,b.z1,0,1],[b.x0,b.z0,b.x0,b.z1,-1,0],[b.x1,b.z0,b.x1,b.z1,1,0]];
+  for(const[x0,z0,x1,z1,nx,nz]of L){const len=Math.hypot(x1-x0,z1-z0);if(len<1.2)continue;for(let u=.6;u<len-.6;u+=step){const t=u/len,o=DD(.25,.55),x=x0+(x1-x0)*t+nx*o,z=z0+(z1-z0)*t+nz*o;if(dtDetailFree(x,z,.2))out.push([x,z,Math.atan2(nx,nz),b])}}}
+  for(let i=out.length-1;i>0;i--){const j=Math.floor(drd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
+function dtOpenPts(n){const out=[];for(let i=0;i<n*8&&out.length<n;i++){const x=DD(-MAP,MAP),z=DD(-MAP,MAP);if(dtDetailFree(x,z,.4))out.push([x,z])}return out}
+/* ---- the pieces ---- */
+function dtFallenPot(a,x,z,ry,big){DETAIL_LOG.push(['fallenPot',x,z]);const s=big?1.25:1,co=Math.cos(ry),si=Math.sin(ry),L=(u,v)=>[x+u*co+v*si,z-u*si+v*co];
+  /* body on its side, a rim, the base, soil spilling out of the mouth and a few shards */
+  {const[px,pz]=L(0,0);rbox(a,px,0,pz,.26*s,.24*s,.4*s,DT.terra,ry)}{const[px,pz]=L(0,.22*s);rbox(a,px,.01,pz,.31*s,.28*s,.06*s,DT.terra2,ry)}
+  {const[px,pz]=L(0,-.21*s);rbox(a,px,.02,pz,.2*s,.18*s,.04*s,DT.terra2,ry)}
+  {const[px,pz]=L(DD(-.05,.05),.42*s);rbox(a,px,0,pz,.36*s,.05,.34*s,DT.soil,ry+DD(-.4,.4))}
+  for(let k=0;k<3;k++){const[px,pz]=L(DD(-.4,.4),DD(.1,.7));rbox(a,px,0,pz,DD(.05,.11),.025,DD(.04,.09),DPick([DT.terra,DT.terra2]),DD(0,3.14))}
+  if(MAPID==='aegean'&&drd()<.6)for(let k=0;k<4;k++){const[px,pz]=L(DD(-.3,.3),DD(.3,.8));rbox(a,px,.005,pz,.035,.012,.035,DT.petal,DD(0,3))}}
+function dtShards(a,x,z,n,cols){for(let k=0;k<n;k++)rbox(a,x+DD(-.35,.35),0,z+DD(-.35,.35),DD(.04,.12),DD(.015,.035),DD(.03,.09),DPick(cols),DD(0,3.14))}
+function dtLooseBricks(a,x,z,ry,n){DETAIL_LOG.push(['looseBricks',x,z]);for(let k=0;k<n;k++){const u=DD(-.6,.6),v=DD(-.3,.3),co=Math.cos(ry),si=Math.sin(ry),stack=k>2&&drd()<.3?.07:0;
+  rbox(a,x+u*co+v*si,stack,z-u*si+v*co,.22,.07,.1,DPick([DT.brick,DT.brick2,DT.brick]),ry+DD(-.7,.7))}
+  if(drd()<.6)dtShards(a,x,z,4,[DT.brick2,DT.rub2])}
+function dtRubble(a,x,z){DETAIL_LOG.push(['rubble',x,z]);const n=Math.floor(DD(6,12));for(let k=0;k<n;k++){const r=DD(0,.55),t=DD(0,6.28),s=DD(.1,.3),h=Math.max(.04,(.38-r*.5)*DD(.4,1));rbox(a,x+Math.cos(t)*r,0,z+Math.sin(t)*r,s,h,s*DD(.6,1.3),DPick([DT.rub,DT.rub2,DT.rub]),DD(0,3.14))}
+  dtShards(a,x,z,6,[DT.rub,DT.rub2])}
+function dtLitter(a,x,z,n){for(let k=0;k<n;k++){const px=x+DD(-.8,.8),pz=z+DD(-.8,.8),u=drd();
+  if(u<.6)rbox(a,px,.004,pz,DD(.16,.24),.006,DD(.2,.3),DPick([DT.paper,DT.paper2]),DD(0,3.14));
+  else{const lie=drd()<.7;rbox(a,px,0,pz,lie?.12:.065,lie?.065:.12,.065,DPick([DT.can,DT.can2]),DD(0,3.14))}}}
+function dtWeeds(a,x,z){const n=Math.floor(DD(4,8));for(let k=0;k<n;k++){const h=DD(.08,.26),t=DD(0,6.28),r=DD(0,.14);rbox(a,x+Math.cos(t)*r,0,z+Math.sin(t)*r,.025,h,.07,DPick([DT.weed,DT.weed2]),DD(0,3.14))}}
+function dtTrashBags(a,x,z,ry){DETAIL_LOG.push(['trashBags',x,z]);const n=Math.floor(DD(2,4));for(let k=0;k<n;k++){const u=DD(-.4,.4),v=DD(-.2,.2),co=Math.cos(ry),si=Math.sin(ry),s=DD(.34,.46);rbox(a,x+u*co+v*si,0,z-u*si+v*co,s,DD(.26,.38),s*DD(.8,1.1),DPick([DT.bag,DT.bag2]),DD(0,3.14))}dtLitter(a,x,z,3)}
+function dtCableRun(a,x,z,ry){const L=DD(1.5,3.5),co=Math.cos(ry),si=Math.sin(ry);let px=x,pz=z,dy=ry+Math.PI/2;for(let k=0;k<4;k++){const seg=L/4;dy+=DD(-.35,.35);const nx=px+Math.cos(dy)*seg,nz=pz-Math.sin(dy)*seg;
+  rbox(a,(px+nx)/2,0,(pz+nz)/2,seg,.025,.025,DT.cable,dy);px=nx;pz=nz}}
+function dtOilStain(a,x,z){const r=DD(.4,.9);VM=8;rbox(a,x,.003,z,r*2,.002,r*1.4,DT.oil,DD(0,3.14))}
+function dtPallet(a,x,z,ry){DETAIL_LOG.push(['pallet',x,z]);const co=Math.cos(ry),si=Math.sin(ry);for(let k=-2;k<=2;k++){const u=k*.25;rbox(a,x+u*co,.1,z-u*si,.1,.02,1.2,DT.pal,ry)}for(const v of[-.5,0,.5])rbox(a,x+v*si,0,z+v*co,1.1,.1,.1,DT.pal,ry)}
+/* ---- per map ---- */
+function addDetail(a){DETAIL_LOG=[];const id=MAPID,seed={aegean:11,ashfall:23,neon:37,yard:41}[id];if(!seed)return;DSD=seed*7919;const m0=MAT;MAT=0;
+  const F=dtWallFeet(id==='yard'?3:2.2),take=n=>F.splice(0,Math.min(n,F.length));
+  if(id==='aegean'){for(const[x,z,ry]of take(24))dtFallenPot(a,x,z,ry+DD(-.6,.6),drd()<.3);for(const[x,z]of take(20))dtShards(a,x,z,7,[DT.terra,DT.terra2]);
+    for(const[x,z]of take(40))dtWeeds(a,x,z);for(const[x,z]of take(8))dtLitter(a,x,z,3);for(const[x,z,ry]of take(6))dtLooseBricks(a,x,z,ry,3)}
+  if(id==='ashfall'){for(const[x,z,ry,b]of take(30))dtLooseBricks(a,x,z,ry,Math.floor(DD(3,7)));for(const[x,z]of take(18))dtRubble(a,x,z);
+    for(const[x,z]of take(26))dtWeeds(a,x,z);for(const[x,z]of take(14))dtFallenPot(a,x,z,DD(0,6.28));for(const[x,z]of dtOpenPts(30))dtLitter(a,x,z,Math.floor(DD(2,5)))}
+  if(id==='neon'){for(const[x,z,ry]of take(26))dtTrashBags(a,x,z,ry);for(const[x,z,ry]of take(16))dtCableRun(a,x,z,ry);for(const[x,z]of dtOpenPts(24))dtLitter(a,x,z,Math.floor(DD(2,4)));
+    for(const[x,z]of take(8))dtFallenPot(a,x,z,DD(0,6.28))}
+  if(id==='yard'){for(const[x,z]of dtOpenPts(14))dtOilStain(a,x,z);for(const[x,z,ry]of take(8))dtPallet(a,x,z,ry);for(const[x,z]of dtOpenPts(16))dtLitter(a,x,z,Math.floor(DD(2,4)));
+    for(const[x,z]of take(10))dtRubble(a,x,z);for(const[x,z]of take(12))dtWeeds(a,x,z)}
+  MAT=m0}
+{const _mc=mkChunked;mkChunked=function(arr){if(arr&&arr.length&&!DETAIL_DONE){DETAIL_DONE=true;try{addDetail(arr)}catch(e){console.warn('detail',e)}}return _mc(arr)}}
+let DETAIL_DONE=false;{const _g=genMap;genMap=function(){DETAIL_DONE=false;return _g.apply(this,arguments)}}
 /* ================= Settings & save ================= */
 const KEY='strikeZone1';let S={streaks:['uav','tur','bomb'],sens:7,fov:90,prim:'ar',diff:'normal',bots:7,best:0,gfx:'high',mode:'ffa',map:'ashfall',adsSens:.55,invertY:false,autoRl:true,adsMode:'hold',sprintMode:'hold',crouchMode:'both',killcam:true,xhair:'#ffffff',centerDot:0,vol:80,showFps:true,op:'soldier',binds:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s)}catch(e){}if(!S.fpsOn){S.showFps=true;S.fpsOn=1}
