@@ -13,3 +13,4 @@ $('setTabs').onclick=e=>{const b=e.target.closest('[data-st]');if(b){sfx('swap')
 $('setX').onclick=()=>$('setOk').click();
 /* class picker: the selected class's summary sits above the row of classes */
 {const _ld=loDetail;loDetail=function(C){return _ld(C).replace('<div class="det">',`<div class="det"><small>SELECTED CLASS</small><h3>${esc2(C.n)}</h3><b>${WEP[C.prim]?WEP[C.prim].n:''}</b>`)}}
+$('ngBack').onclick=()=>{sfx('swap');goStep(0)};

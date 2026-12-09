@@ -371,7 +371,7 @@ body.loside #clk,body.loside #hint,body.loside #score,body.loside #hpS,body.losi
 .ngm input[type=text],.ngm #online input,.ngm #lobby input{border-radius:0;background:#0f1a22;border:1px solid #2a3a48;color:#e6edf3}
 .ngm input[type=range]{accent-color:#4fd6e8}
 .ngm :is(button.big,button.mid,.ghost,.chip,.ngx,.settabs button){transition:border-color .15s,box-shadow .15s,color .15s}
-.ngm :is(button.big,button.mid,.ghost,.chip,.ngx,.settabs button):is(:hover,:focus-visible){border-color:#f2feff!important;box-shadow:var(--ngglow)!important;outline:none;background:inherit}
+.ngm :is(button.big,button.mid,.ghost,.chip,.ngx,.settabs button):is(:hover,:focus-visible){border-color:#f2feff!important;box-shadow:var(--ngglow)!important;outline:none}
 .ngm :is(button.mid,.ghost,.chip,.ngx,.settabs button):is(:hover,:focus-visible){color:#fff}
 #setM .setc{width:min(860px,100%);padding:28px 32px;display:flex;flex-direction:column;gap:0;max-height:calc(100vh - 32px)}
 #setM .sethd{display:flex;align-items:center;justify-content:space-between}#setM .sethd h1{margin:0;font:700 40px/1 'Chakra Petch',Arial,sans-serif}
@@ -406,6 +406,7 @@ body.loside #clk,body.loside #hint,body.loside #score,body.loside #hpS,body.losi
 #loadout.ng :is(#loGrid .it,.go,.ks){transition:border-color .15s,box-shadow .15s}
 #loadout.ng :is(#loGrid .it,.go,.ks):hover{border-color:#f2feff!important;box-shadow:0 0 0 1px #f2feff,0 0 14px rgba(190,248,255,.75),0 0 34px rgba(79,214,232,.35)!important}
 body.loside #ammo,body.loside #eq,body.loside #pops{visibility:hidden}
+#menu.ng .nghead{display:flex;align-items:center;gap:18px;margin:0 0 18px}#menu.ng .nghead h2{margin:0}#menu.ng .ngback{min-height:44px;padding:0 16px;font-size:14px;letter-spacing:2px}
 </style>
 </head>
 <body>
@@ -452,7 +453,7 @@ body.loside #ammo,body.loside #eq,body.loside #pops{visibility:hidden}
     <div class="ngstats" id="ngStats"></div>
   </div>
   <div class="mstep ngcustom" id="stepC" hidden>
-    <div class="ngmaps" id="step1"><h2>Choose a map</h2><div class="cards c2" id="mapCards"></div></div>
+    <div class="ngmaps" id="step1"><div class="nghead"><button class="ghost ngback" id="ngBack" type="button">&lsaquo; BACK</button><h2>Choose a map</h2></div><div class="cards c2" id="mapCards"></div></div>
     <div class="ngpanel" id="step0"><small>MODE</small><div class="cards c4" id="modes"></div>
       <div class="botrow"><div><h4>BOT DIFFICULTY</h4><div class="chips" id="diff"></div></div><div><h4>BOTS</h4><div class="chips" id="bcount"></div></div><button class="big" id="play">DEPLOY &rsaquo;</button></div></div>
   </div>
@@ -3763,6 +3764,7 @@ $('setTabs').onclick=e=>{const b=e.target.closest('[data-st]');if(b){sfx('swap')
 $('setX').onclick=()=>$('setOk').click();
 /* class picker: the selected class's summary sits above the row of classes */
 {const _ld=loDetail;loDetail=function(C){return _ld(C).replace('<div class="det">',`<div class="det"><small>SELECTED CLASS</small><h3>${esc2(C.n)}</h3><b>${WEP[C.prim]?WEP[C.prim].n:''}</b>`)}}
+$('ngBack').onclick=()=>{sfx('swap');goStep(0)};
 /* ================= Audio ================= */
 let ac=null,master,nbuf;
 function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=(S.vol==null?80:S.vol)/100;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;/* the 2.2 s reverb is built here, on the first click, instead of on the first gunshot */audioFx()}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
