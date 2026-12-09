@@ -41,7 +41,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     pointerEvents: 'none', zIndex: '1', display: 'none'
   });
 
-  let renderer, scene, camera, model, flash;
+  let renderer, scene, camera, model, flash, hemi, light, baseSky;
   let lost = false, disposed = false, visible = false;
   let width, height;
   const geometries = new Set();
@@ -85,6 +85,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   }
 
   try {
+    baseSky = new THREE.Color(0xffeed9);
     renderer = new THREE.WebGLRenderer({
       canvas, alpha: true, antialias: false, powerPreference: 'low-power'
     });
@@ -95,8 +96,9 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     model.matrixAutoUpdate = false;
     scene.add(model);
     model.add(asset);
-    scene.add(new THREE.HemisphereLight(0xffeed9, 0x647383, 2));
-    const light = new THREE.DirectionalLight(0xffeed9, 2.2);
+    hemi = new THREE.HemisphereLight(0xffeed9, 0x647383, 2);
+    scene.add(hemi);
+    light = new THREE.DirectionalLight(0xffeed9, 2.2);
     light.position.set(-1, 2, 1);
     scene.add(light);
 
@@ -121,6 +123,16 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
 
   function render(pose) {
     if (disposed || lost) return false;
+
+    // Match the map: the game passes its sun and ambient (already dimmed indoors, with neon or bounce light added).
+    // Scaled against Ashfall's daylight, where the original fixed lights were tuned.
+    if (pose.light) {
+      const {sun, amb, exp} = pose.light, lum = c => c[0] * .3 + c[1] * .59 + c[2] * .11;
+      const ka = lum(amb) / .455, ks = lum(sun) / .97, k = exp || 1;
+      const tint = (c, base) => { const l = Math.max(1e-3, Math.max(c[0], c[1], c[2])); return base.setRGB(c[0] / l, c[1] / l, c[2] / l); };
+      tint(amb, hemi.color).lerp(baseSky, .35); hemi.intensity = 2 * ka * k;
+      tint(sun, light.color).lerp(baseSky, .25); light.intensity = 2.2 * ks * k;
+    }
 
     // Follow the world's render scale, including the lower-resolution graphics setting.
     const w = Math.max(1, worldCanvas.width);

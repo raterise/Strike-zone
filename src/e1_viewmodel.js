@@ -37,7 +37,8 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
     const legacySight = sightW(weapon);
     return threeViewmodel.render({
       matrix, aspect, reloadProgress, flash, extendedMagazine,
-      ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6
+      ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6,
+      light: GUNL && {sun: GUNL.sun, amb: GUNL.amb, exp: (LIGHT.exp || 1) * (FX.on ? 1 : 1)}
     });
   } catch (error) {
     const failed = threeViewmodel;

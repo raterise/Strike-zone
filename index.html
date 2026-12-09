@@ -1487,10 +1487,13 @@ function lightBake(){const t0=performance.now();if(LTEX){gl.deleteTexture(LTEX.t
       for(let j=0;j<h;j++)for(let i=0;i<w;i++){const p=[x0+i*cell,Y,z0+j*cell];if(rayWorld(p,[0,1,0],14).t>=14)continue;let op=0;for(const d of D)if(rayWorld(p,d,16).t>=16)op++;
         const k=.5+op/12*1.5,o=((j*W)+layer*w+i)*3;acc[o]+=sc[0]*k;acc[o+1]+=sc[1]*k;acc[o+2]+=sc[2]*k}}}
   /* soft ceiling so a texel next to a big sign can't wash out to white */
-  for(let k=0;k<W*h;k++){for(let c=0;c<3;c++){const v=acc[k*3+c];px[k*4+c]=Math.min(255,Math.round(v/(1+v/1.6)/4*255))}px[k*4+3]=255}
+  for(let k=0;k<W*h;k++){for(let c=0;c<3;c++){const v=acc[k*3+c],q=v/(1+v/1.6);acc[k*3+c]=q;px[k*4+c]=Math.min(255,Math.round(q/4*255))}px[k*4+3]=255}
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,h,0,gl.RGBA,gl.UNSIGNED_BYTE,px);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  LTEX={t,b:[x0-cell/2,z0-cell/2,1/(w*cell),1/(h*cell)],ms:performance.now()-t0}}
+  LTEX={t,b:[x0-cell/2,z0-cell/2,1/(w*cell),1/(h*cell)],ms:performance.now()-t0,cpu:acc,w,h,x0,z0,cell}}
+/* the baked light at a point, for things drawn outside the world pass (the gun) */
+function lightAt(x,y,z){if(!LTEX)return[0,0,0];const{cpu,w,h,x0,z0,cell}=LTEX,W=w*2,fx=Math.max(0,Math.min(w-1.001,(x-x0)/cell)),fz=Math.max(0,Math.min(h-1.001,(z-z0)/cell)),i=fx|0,j=fz|0,u=fx-i,v=fz-j,t=Math.max(0,Math.min(1,(y-2.6)/1.3)),o=[0,0,0];
+  for(const[L,lw]of[[0,1-t],[1,t]]){if(lw<=0)continue;for(const[di,dj,ww]of[[0,0,(1-u)*(1-v)],[1,0,u*(1-v)],[0,1,(1-u)*v],[1,1,u*v]]){const k=((j+dj)*W+L*w+i+di)*3;for(let c=0;c<3;c++)o[c]+=cpu[k+c]*ww*lw}}return o}
 /* called by setWorld for the main colour pass */
 function lightTexBind(){if(!LTEX){gl.uniform1f(U.uLTOn,0);return}gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,LTEX.t);gl.activeTexture(gl.TEXTURE0);gl.uniform4fv(U.uLTB,LTEX.b);gl.uniform1f(U.uLTOn,1)}
 genNeon=lightsRecord(genNeon);genAshfall2=lightsRecord(genAshfall2);
@@ -2470,6 +2473,13 @@ function applyEnv(id){const E=ENVS[id]||ENVS.def;SKY.splice(0,3,...E.sky);FOG.sp
 function setWorld(vp,eye){gl.uniformMatrix4fv(U.uVP,false,vp);gl.uniform3fv(U.uCam,eye);gl.uniform3fv(U.uSun,[.45,.62,.64].map(v=>v/1.01));{const xk=FX.on?1:(LIGHT.exp||1);gl.uniform3fv(U.uSunC,LIGHT.sun.map(v=>v*xk));gl.uniform3fv(U.uAmb,LIGHT.amb.map(v=>v*xk))}gl.uniform3fv(U.uFog,FOG);gl.uniform3fv(U.uHalo,LIGHT.halo||[.9,.62,.38]);gl.uniform1f(U.uFogD,LIGHT.fd);gl.uniform1f(U.uTherm,typeof thermalPass!=='undefined'&&thermalPass?1:0);gl.uniform1f(U.uHot,0);gl.uniform1f(U.uEm,0);gl.uniform1f(U.uMode,0);gl.uniform1f(U.uDetail,S.gfx==='low'?0:1);
   const rt=performance.now()/1000,fl=new Float32Array(24),fs=FIRES.map(f=>[f,(f[0]-eye[0])**2+(f[2]-eye[2])**2]).filter(x=>x[1]<38*38).sort((x,y)=>x[1]-y[1]).slice(0,6);
   fs.forEach(([f],i)=>{fl[i*4]=f[0];fl[i*4+1]=f[1]+.3;fl[i*4+2]=f[2];fl[i*4+3]=1.5*(.8+.12*Math.sin(rt*17+f[0])+.08*Math.sin(rt*41+f[2]))});gl.uniform4fv(U.uFL,fl);gl.uniform1f(U.uNF,fs.length);gl.uniform1f(U.uFireOn,1);lightTexBind()}
+/* ---------- the gun's light: the map's sun and ambient, the sun dimmed when the eye is out of the sun (indoors, in shade),
+   and the baked local light (neon, indoor bounce) at the player. Smoothed so walking in and out of shade fades. ---------- */
+let GUN_VIS=1,GUN_LOC=[0,0,0],GUNL=null;
+function gunLight(){const e=me?[me.x,me.y+1.5,me.z]:[0,1.5,0],sd=[.45,.62,.64],L=Math.hypot(...sd),d=sd.map(v=>v/L);
+  const vis=rayWorld(e,d,80).t>=80?1:0;GUN_VIS+=(vis-GUN_VIS)*.12;const lo=typeof lightAt==='function'?lightAt(e[0],e[1],e[2]):[0,0,0];
+  const lm=(lo[0]+lo[1]+lo[2])/3*1.3,lq=lm>0?Math.min(1,.55/lm)*1.3:1;for(let c=0;c<3;c++)GUN_LOC[c]+=(lo[c]*lq-GUN_LOC[c])*.15;const sk=.14+.86*GUN_VIS;
+  return{sun:LIGHT.sun.map(v=>v*sk),amb:LIGHT.amb.map((v,c)=>v*(.75+.25*GUN_VIS)+GUN_LOC[c]),vis:GUN_VIS}}
 /* ---------- atmosphere: soft camera-facing particles batched into one buffer per colour ---------- */
 const pbuf=gl.createBuffer();let ASH=null,ASHF=null;
 /* particle and tracer vertices go into reusable buffers (cleared each pass) instead of fresh lists every frame: Ashfall
@@ -2552,7 +2562,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;
     gl.viewport(x0,y0,2*rw,2*r);gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,y0,2*rw,2*r);if(th)gl.clearColor(.02,.03,.16,1);else gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(FX.on&&!th)skyLater(yaw,pitch,pp.fov,1);
     thermalPass=th;worldPass(mul(persp(pp.fov,asp,.12,420),viewM(eye,yaw,pitch)),eye,yaw,pitch,sv);thermalPass=false;gl.disable(gl.SCISSOR_TEST);gl.viewport(vr[0],vr[1],vr[2],vr[3])}}
   /* viewmodel */
-  if(state==='play'&&me&&!me.dead&&!sv){if(PERF)PERF.mark('gun');gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.uFireOn,0);gl.uniform1f(U.uLTOn,0);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uDetail,0);const pv=persp(60*Math.PI/180,W2/H2,.02,10);gl.uniformMatrix4fv(U.uVP,false,pv);gl.uniform3fv(U.uCam,[0,0,0]);gl.uniform1f(U.uFogD,0);
+  if(state==='play'&&me&&!me.dead&&!sv){if(PERF)PERF.mark('gun');gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniform1f(U.uFireOn,0);gl.uniform1f(U.uLTOn,0);{const G=GUNL=gunLight(),xk=FX.on?1:(LIGHT.exp||1);gl.uniform3fv(U.uSunC,G.sun.map(v=>v*xk));gl.uniform3fv(U.uAmb,G.amb.map(v=>v*xk))}gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uDetail,0);const pv=persp(60*Math.PI/180,W2/H2,.02,10);gl.uniformMatrix4fv(U.uVP,false,pv);gl.uniform3fv(U.uCam,[0,0,0]);gl.uniform1f(U.uFogD,0);
     const c=curW(me),sp=Math.hypot(me.vx,me.vz),sprint=(me.sprintK=lerp(me.sprintK||0,me.sprint&&!(T-(me.shotT||-9)<.45)&&!mouse.l?1:0,.25)),bx=Math.sin(bob)*.012*Math.min(1,sp/4)*(1-adsK),by=Math.abs(Math.cos(bob))*.012*Math.min(1,sp/4)*(1-adsK),rl=c.rl>0?Math.sin(Math.min(1,(WS(c).rl-c.rl)/WS(c).rl)*Math.PI):0;
     let viewmodelKick=recoil;
     if(usesVisualOnlyRecoil(c.id)&&!KC.on){
@@ -2620,7 +2630,8 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
     const legacySight = sightW(weapon);
     return threeViewmodel.render({
       matrix, aspect, reloadProgress, flash, extendedMagazine,
-      ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6
+      ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6,
+      light: GUNL && {sun: GUNL.sun, amb: GUNL.amb, exp: (LIGHT.exp || 1) * (FX.on ? 1 : 1)}
     });
   } catch (error) {
     const failed = threeViewmodel;

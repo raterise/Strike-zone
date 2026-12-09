@@ -36,10 +36,13 @@ function lightBake(){const t0=performance.now();if(LTEX){gl.deleteTexture(LTEX.t
       for(let j=0;j<h;j++)for(let i=0;i<w;i++){const p=[x0+i*cell,Y,z0+j*cell];if(rayWorld(p,[0,1,0],14).t>=14)continue;let op=0;for(const d of D)if(rayWorld(p,d,16).t>=16)op++;
         const k=.5+op/12*1.5,o=((j*W)+layer*w+i)*3;acc[o]+=sc[0]*k;acc[o+1]+=sc[1]*k;acc[o+2]+=sc[2]*k}}}
   /* soft ceiling so a texel next to a big sign can't wash out to white */
-  for(let k=0;k<W*h;k++){for(let c=0;c<3;c++){const v=acc[k*3+c];px[k*4+c]=Math.min(255,Math.round(v/(1+v/1.6)/4*255))}px[k*4+3]=255}
+  for(let k=0;k<W*h;k++){for(let c=0;c<3;c++){const v=acc[k*3+c],q=v/(1+v/1.6);acc[k*3+c]=q;px[k*4+c]=Math.min(255,Math.round(q/4*255))}px[k*4+3]=255}
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,h,0,gl.RGBA,gl.UNSIGNED_BYTE,px);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  LTEX={t,b:[x0-cell/2,z0-cell/2,1/(w*cell),1/(h*cell)],ms:performance.now()-t0}}
+  LTEX={t,b:[x0-cell/2,z0-cell/2,1/(w*cell),1/(h*cell)],ms:performance.now()-t0,cpu:acc,w,h,x0,z0,cell}}
+/* the baked light at a point, for things drawn outside the world pass (the gun) */
+function lightAt(x,y,z){if(!LTEX)return[0,0,0];const{cpu,w,h,x0,z0,cell}=LTEX,W=w*2,fx=Math.max(0,Math.min(w-1.001,(x-x0)/cell)),fz=Math.max(0,Math.min(h-1.001,(z-z0)/cell)),i=fx|0,j=fz|0,u=fx-i,v=fz-j,t=Math.max(0,Math.min(1,(y-2.6)/1.3)),o=[0,0,0];
+  for(const[L,lw]of[[0,1-t],[1,t]]){if(lw<=0)continue;for(const[di,dj,ww]of[[0,0,(1-u)*(1-v)],[1,0,u*(1-v)],[0,1,(1-u)*v],[1,1,u*v]]){const k=((j+dj)*W+L*w+i+di)*3;for(let c=0;c<3;c++)o[c]+=cpu[k+c]*ww*lw}}return o}
 /* called by setWorld for the main colour pass */
 function lightTexBind(){if(!LTEX){gl.uniform1f(U.uLTOn,0);return}gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,LTEX.t);gl.activeTexture(gl.TEXTURE0);gl.uniform4fv(U.uLTB,LTEX.b);gl.uniform1f(U.uLTOn,1)}
 genNeon=lightsRecord(genNeon);genAshfall2=lightsRecord(genAshfall2);
