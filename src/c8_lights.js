@@ -3,9 +3,47 @@
    (long strips split every ~3 m). Their light is then baked once into a top-down texture with two layers,
    ground floor (1 m up) and upper floor (4.6 m up), with a ray per light so walls block it.
    The world shader samples it just in front of each surface, so a wall only gets the light on its own side. */
+/* ===== neon sign artwork: a lit panel becomes a dark backing with a neon border and a word or picture
+   picked from its own seed, drawn in LED-style pixels on the side that faces open air. All original wording. ===== */
+const SIGN_FONT={A:'010101111101101',B:'110101110101110',C:'011100100100011',D:'110101101101110',E:'111100110100111',F:'111100110100100',G:'011100101101011',H:'101101111101101',
+  I:'111010010010111',K:'101101110101101',L:'100100100100111',M:'101111111101101',N:'110101101101101',O:'010101101101010',P:'110101110100100',R:'110101110101101',
+  S:'011100010001110',T:'111010010010010',U:'101101101101111',V:'101101101101010',Y:'101101010010010',2:'110001010100111',4:'101101111001001',' ':'000000000000000','-':'000000111000000'};
+const SIGN_ICON={heart:['01010','11111','11111','01110','00100'],bowl:['00100','01010','11111','11111','01110'],glass:['11111','01110','00100','00100','01110'],
+  arrow:['00100','00110','11111','00110','00100'],bolt:['00110','01100','11110','00110','01100'],star:['00100','11111','01110','01010','10001'],ring:['01110','10001','10001','10001','01110']};
+const SIGN_WORDS=['NOODLES','RAMEN','HOTEL','OPEN','BAR','24H','ARCADE','SUSHI','CLUB','LIVE','DINER','TATTOO','NEON','CAFE','KARAOKE','DUMPLING','MOTEL','VIDEO','REPAIR','PARKING','LOUNGE','NOVA','KIOSK','HEALTH'];
+let SIGN_N=0;
+function signArt(_b,arr,x,y,z,sx,sy,sz,c,ry){const thinX=sx<=sz,co=Math.cos(ry||0),si=Math.sin(ry||0);
+  /* panel axes in world space: u along the face, w through it */
+  const Lu=thinX?[ -si,0,-co ]:[co,0,-si],Lw=thinX?[co,0,-si]:[si,0,co],W=thinX?sz:sx,T=thinX?sx:sz,H=sy,cy=y+H/2,ry2=ry||0;
+  const at=(u,v,w)=>[x+Lu[0]*u+Lw[0]*w,cy+v,z+Lu[2]*u+Lw[2]*w];
+  /* which faces are open to the air (a sign flat on a wall only gets art on the front) */
+  const faces=[];for(const s of[1,-1]){const p=at(0,0,s*(T/2+.05));if(rayWorld(p,[Lw[0]*s,0,Lw[2]*s],1.2).t>=1.2)faces.push(s)}if(!faces.length)faces.push(1);
+  const seed=(Math.abs(Math.round(x*13+z*7+y*3))+SIGN_N++)*2654435761>>>0,rr=k=>((seed>>>(k*3))&1023)/1023;
+  const pal=[NEON.p,NEON.c,NEON.y,NEON.v,NEON.r],ci=pal.indexOf(c),tc=pal[(ci<0?Math.floor(rr(1)*5):ci+1+Math.floor(rr(2)*3))%5];
+  const piece=(u,v,w,du,dv,dw,col)=>{const p=at(u,v-dv/2,w);/* box(): sx along local x, sz along local z; our u axis is local x unless thinX */
+    if(thinX)_b(arr,p[0],p[1],p[2],dw,dv,du,col,null,ry2);else _b(arr,p[0],p[1],p[2],du,dv,dw,col,null,ry2)};
+  const back=c.map(v=>Math.min(.12,v*.045)+.025);
+  piece(0,0,0,W,H,T,back);/* the dark sign board */
+  for(const s of faces){const w=s*(T/2+.012),bt=Math.min(.07,H*.06),mir=(Lu[0]*(s*Lw[2])+Lu[2]*(-s*Lw[0]))<0?-1:1;/* text runs left to right for whoever faces this side */
+    piece(0,H/2-bt/2,w,W,bt,.02,c);piece(0,-H/2+bt/2,w,W,bt,.02,c);piece(-W/2+bt/2,0,w,bt,H-bt*2,.02,c);piece(W/2-bt/2,0,w,bt,H-bt*2,.02,c);
+    /* content */
+    const iw=W-bt*4,ih=H-bt*4;let rows,cols,bits;
+    const wide=W/H>2.2;
+    if(wide||rr(3)<.5){const fit=SIGN_WORDS.filter(t=>t.length*4-1<=Math.max(3,iw/ih*5*1.05));const word=fit.length?fit[Math.floor(rr(4)*fit.length)]:'BAR';
+      rows=5;cols=word.length*4-1;bits=(r,k)=>{const ch=Math.floor(k/4),q=k%4;if(q===3)return 0;return +((SIGN_FONT[word[ch]]||SIGN_FONT[' '])[r*3+q])}}
+    else{const keys=Object.keys(SIGN_ICON),ic=SIGN_ICON[keys[Math.floor(rr(5)*keys.length)]];rows=5;cols=5;bits=(r,k)=>+ic[r][k]}
+    const px=Math.min(iw/cols,ih/rows),gap=px*.16,ox=-cols*px/2,oy=rows*px/2;
+    for(let r=0;r<rows;r++){let k=0;while(k<cols){if(!bits(r,k)){k++;continue}let e=k;while(e+1<cols&&bits(r,e+1))e++;
+      const u0=ox+k*px+gap/2,u1=ox+(e+1)*px-gap/2;piece(mir*(u0+u1)/2,oy-(r+.5)*px,s*(T/2+.016),u1-u0,px-gap,.024,tc);k=e+1}}}}
+
 let LIGHTS=[],LTEX=null,LAMP_BOOST=1;const LT_CELL=.5;
 function lightsRecord(fn){return function(){LIGHTS=[];const rec=[],_b=box;
-  box=function(a,x,y,z,sx,sy,sz,c,ct,ry){if(c&&Math.max(c[0],c[1],c[2])>1.05)rec.push([x,y,z,sx,sy,sz,c,LAMP_BOOST]);return _b.apply(this,arguments)};
+  const signs=!!(ENVS[MAPID]||{}).signs,panels=[];SIGN_N=0;
+  box=function(a,x,y,z,sx,sy,sz,c,ct,ry){if(c&&Math.max(c[0],c[1],c[2])>1.05){rec.push([x,y,z,sx,sy,sz,c,LAMP_BOOST*(signs&&Math.min(sx,sz)<=.15&&sy>=.6&&Math.max(sx,sz)>=.8?.6:1)]);
+      /* a flat lit panel big enough to read: draw it as a sign; a second panel laid over the first is the same sign */
+      if(signs&&LAMP_BOOST===1&&Math.min(sx,sz)<=.15&&sy>=.6&&Math.max(sx,sz)>=.8){if(panels.some(q=>Math.abs(q[0]-x)<.4&&Math.abs(q[2]-z)<.4&&Math.abs(q[1]-y)<.5&&q[3]>=Math.max(sx,sz)-.01&&Math.abs(q[4]-(sx<=sz))<.5))return;
+        panels.push([x,y,z,Math.max(sx,sz),sx<=sz?1:0]);return signArt(_b,a,x,y,z,sx,sy,sz,c,ry)}}
+    return _b.apply(this,arguments)};
   const _mk=mkVBO;let G=null;mkVBO=function(arr){G=arr;return _mk(arr)};
   try{fn.apply(this,arguments);if(G&&(ENVS[MAPID]||{}).spawnLamps){spawnLamps(G);gl.deleteBuffer(glowMesh.b);glowMesh=_mk(G)}}finally{box=_b;mkVBO=_mk}
   const E=ENVS[MAPID]||{},K=E.lightK||1;

@@ -9,7 +9,7 @@ const AEC={lime:[.74,.73,.7],lime2:[.68,.67,.64],stone:[.6,.58,.54],blue:[.1,.29
   glass:[.2,.29,.36],band:[.55,.6,.66],pink:[.82,.17,.48],pink2:[.68,.12,.4],leaf:[.4,.5,.28],olive:[.58,.63,.46],trunk:[.32,.25,.18],wood:[.5,.36,.22],
   terr:[.62,.3,.18],sea:[.08,.32,.5],cliff:[.56,.47,.38],sail:[.86,.84,.76],flag:[.56,.54,.51],can1:[.2,.42,.72],can2:[.82,.8,.74]};
 for(const k of['lime','lime2'])MATMAP.set(AEC[k],10);MATMAP.set(AEC.flag,11);MATMAP.set(AEC.stone,2);MATMAP.set(AEC.cliff,9);MATMAP.set(AEC.sea,8);
-MATMAP.set(AEC.glass,8);for(const k of['band','blue','blue2','green','red','pink','pink2','leaf','olive','trunk','sail','can1','can2','terr'])MATMAP.set(AEC[k],0);MATMAP.set(AEC.wood,6);
+MATMAP.set(AEC.glass,12);for(const k of['band','blue','blue2','green','red','pink','pink2','leaf','olive','trunk','sail','can1','can2','terr'])MATMAP.set(AEC[k],0);MATMAP.set(AEC.wood,6);
 const aeh=(a,b)=>{let x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
 /* smooth-shaded dome (hemisphere) */
 function dome(a,x,y,z,r,c,sq){const N=16,M=7;sq=sq||1;const P=(i,j)=>{const t=i/N*6.2832,p=j/M*1.5708;return[x+Math.cos(t)*Math.cos(p)*r,y+Math.sin(p)*r*sq,z+Math.sin(t)*Math.cos(p)*r]},Nn=(i,j)=>{const t=i/N*6.2832,p=j/M*1.5708;return[Math.cos(t)*Math.cos(p),Math.sin(p),Math.sin(t)*Math.cos(p)]};
