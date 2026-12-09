@@ -552,7 +552,7 @@ if(m>.5&&em<.5&&uDetail>.5){
  else if(m<4.5){float lump=fb(vW.xz*1.4);k*=.78+.36*lump+.1*fine;float pb=step(.965,h(floor(vW.xz*11.)));k*=1.+.18*pb;bh=lump*.03+fq*fine*.0015;}
  else if(m<5.5){float r=fb(uv*1.6);c=mix(c,vec3(.42,.2,.09),smoothstep(.42,.78,r)*.8);k*=.84+.22*fine;bh=fq*fine*.0015+r*.002;if(vert){k*=1.-.2*smoothstep(.55,.9,n2(vec2(uv.x*4.,vW.y*.4)));float rib=sin(uv.x*25.13);bh+=rib*.006*fq2;k*=.94+.08*rib;}}
  else if(m>10.5){if(vert){k=.9+.1*fb(uv*.8);}else{vec2 b=vec2(uv.x*1.9,uv.y*2.6);b.x+=h(vec2(floor(b.y),3.))*.9;vec2 f=fract(b);float sv=h(floor(b));float j=1.-min(min(smoothstep(0.,.06,f.x),smoothstep(1.,.94,f.x)),min(smoothstep(0.,.08,f.y),smoothstep(1.,.92,f.y)));k=.82+.24*sv+.08*fine;c=mix(c*k,vec3(.84,.83,.8),j*.85);k=1.;bh=(1.-j)*.006+fq*fine*.002;}}
- else if(m>9.5){float st=fb(uv*.9);float und=fb(uv*.45+vW.y*.2);k=.93+.07*st+.03*fine;bh=und*.03+st*.008+fq*fine*.0015;if(vert){k*=1.-.13*(1.-smoothstep(.0,.7,vW.y))*(.6+.4*n2(uv*1.3));k*=1.-.06*smoothstep(.62,.9,n2(vec2(uv.x*3.,vW.y*.5)));}}
+ else if(m>9.5){float st=fb(uv*.9);float und=fb(uv*.45+vW.y*.2);k=.93+.07*st+.03*fine;bh=und*.03+st*.008+fq*fine*.0015;if(vert){/* plaster walls: trowel patches, warm grime rising unevenly from the ground, faint rain streaks, and rare chips showing stone */float pt=fb(uv*.22+3.7);k*=.9+.14*smoothstep(.3,.75,pt);c*=mix(vec3(1.),vec3(1.02,1.,.95),smoothstep(.45,.8,fb(uv*.17+9.)));float gl=.35+.6*n2(vec2(uv.x*.8,1.7));float gr=1.-smoothstep(gl*.35,gl,vW.y);c=mix(c,c*vec3(.78,.72,.62),gr*(.55+.45*n2(uv*2.3)));float rs=smoothstep(.62,.9,n2(vec2(uv.x*7.,vW.y*.18)))*smoothstep(.2,1.,fract(vW.y*.12+h(vec2(floor(uv.x*7.),2.))));k*=1.-.1*rs;float chip=smoothstep(.71,.74,fb(uv*1.1+1.3))*(1.-.7*smoothstep(.4,2.6,vW.y));c=mix(c,vec3(.62,.56,.47),chip*.85);bh+=chip*.01;}}
  else if(m>8.5){if(vert){float sb=fract(vW.y*.9+n2(uv*.3)*.7);float gr=smoothstep(0.,.1,sb)*smoothstep(1.,.86,sb);float big=fb(uv*.8);k=(.78+.3*big)*(.8+.2*gr);bh=gr*.025+fb(uv*1.7)*.05+fq*fine*.003;c*=mix(vec3(1.),vec3(1.1,1.,.88),n2(uv*.35));}else{float big=fb(uv*1.3);k=.84+.26*big+.08*fine;bh=big*.025+fq*fine*.003;}}
  else if(m>7.5){k=1.;bh=0.;}
  else if(m>6.5){float r=fb(uv*2.4+vW.y*.5);float low=1.-smoothstep(.25,.9,vW.y);float rs=smoothstep(.55-.25*low,.85-.2*low,r);c=mix(c,vec3(.36,.17,.08),rs*.85);k=(.9+.08*fine)*(1.-.12*smoothstep(.6,.9,n2(uv*9.)));bh=rs*.0025+fq*fine*.0006;}
@@ -2478,8 +2478,8 @@ function setWorld(vp,eye){gl.uniformMatrix4fv(U.uVP,false,vp);gl.uniform3fv(U.uC
 let GUN_VIS=1,GUN_LOC=[0,0,0],GUNL=null;
 function gunLight(){const e=me?[me.x,me.y+1.5,me.z]:[0,1.5,0],sd=[.45,.62,.64],L=Math.hypot(...sd),d=sd.map(v=>v/L);
   const vis=rayWorld(e,d,80).t>=80?1:0;GUN_VIS+=(vis-GUN_VIS)*.12;const lo=typeof lightAt==='function'?lightAt(e[0],e[1],e[2]):[0,0,0];
-  const lm=(lo[0]+lo[1]+lo[2])/3*1.3,lq=lm>0?Math.min(1,.55/lm)*1.3:1;for(let c=0;c<3;c++)GUN_LOC[c]+=(lo[c]*lq-GUN_LOC[c])*.15;const sk=.14+.86*GUN_VIS;
-  return{sun:LIGHT.sun.map(v=>v*sk),amb:LIGHT.amb.map((v,c)=>v*(.75+.25*GUN_VIS)+GUN_LOC[c]),vis:GUN_VIS}}
+  const lm=(lo[0]+lo[1]+lo[2])/3*1.3,lq=lm>0?Math.min(1,.55/lm)*1.3:1;for(let c=0;c<3;c++)GUN_LOC[c]+=(lo[c]*lq-GUN_LOC[c])*.15;const sk=.3+.7*GUN_VIS;
+  return{sun:LIGHT.sun.map(v=>v*sk),amb:LIGHT.amb.map((v,c)=>v*(.85+.15*GUN_VIS)+GUN_LOC[c]),vis:GUN_VIS}}
 /* ---------- atmosphere: soft camera-facing particles batched into one buffer per colour ---------- */
 const pbuf=gl.createBuffer();let ASH=null,ASHF=null;
 /* particle and tracer vertices go into reusable buffers (cleared each pass) instead of fresh lists every frame: Ashfall

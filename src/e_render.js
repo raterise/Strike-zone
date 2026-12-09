@@ -92,8 +92,8 @@ function setWorld(vp,eye){gl.uniformMatrix4fv(U.uVP,false,vp);gl.uniform3fv(U.uC
 let GUN_VIS=1,GUN_LOC=[0,0,0],GUNL=null;
 function gunLight(){const e=me?[me.x,me.y+1.5,me.z]:[0,1.5,0],sd=[.45,.62,.64],L=Math.hypot(...sd),d=sd.map(v=>v/L);
   const vis=rayWorld(e,d,80).t>=80?1:0;GUN_VIS+=(vis-GUN_VIS)*.12;const lo=typeof lightAt==='function'?lightAt(e[0],e[1],e[2]):[0,0,0];
-  const lm=(lo[0]+lo[1]+lo[2])/3*1.3,lq=lm>0?Math.min(1,.55/lm)*1.3:1;for(let c=0;c<3;c++)GUN_LOC[c]+=(lo[c]*lq-GUN_LOC[c])*.15;const sk=.14+.86*GUN_VIS;
-  return{sun:LIGHT.sun.map(v=>v*sk),amb:LIGHT.amb.map((v,c)=>v*(.75+.25*GUN_VIS)+GUN_LOC[c]),vis:GUN_VIS}}
+  const lm=(lo[0]+lo[1]+lo[2])/3*1.3,lq=lm>0?Math.min(1,.55/lm)*1.3:1;for(let c=0;c<3;c++)GUN_LOC[c]+=(lo[c]*lq-GUN_LOC[c])*.15;const sk=.3+.7*GUN_VIS;
+  return{sun:LIGHT.sun.map(v=>v*sk),amb:LIGHT.amb.map((v,c)=>v*(.85+.15*GUN_VIS)+GUN_LOC[c]),vis:GUN_VIS}}
 /* ---------- atmosphere: soft camera-facing particles batched into one buffer per colour ---------- */
 const pbuf=gl.createBuffer();let ASH=null,ASHF=null;
 /* particle and tracer vertices go into reusable buffers (cleared each pass) instead of fresh lists every frame: Ashfall
