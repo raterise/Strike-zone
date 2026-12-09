@@ -36,20 +36,20 @@ const FX={ok:false,on:false};
     void main(){gl_FragColor=vec4((tap(vec2(-1.,-1.))+tap(vec2(1.,-1.))+tap(vec2(-1.,1.))+tap(vec2(1.,1.)))*.25,1.);}`,[['aQ',A.P]]);
   FX.blur=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT;uniform vec2 uD;
     void main(){vec3 c=texture2D(uT,vU).rgb*.227;c+=(texture2D(uT,vU+uD*1.385).rgb+texture2D(uT,vU-uD*1.385).rgb)*.316;c+=(texture2D(uT,vU+uD*3.23).rgb+texture2D(uT,vU-uD*3.23).rgb)*.07;gl_FragColor=vec4(c,1.);}`,[['aQ',A.P]]);
-  FX.fin=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT,uB;uniform vec2 uPx;uniform float uTime,uBl;
+  FX.fin=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT,uB;uniform vec2 uPx;uniform float uTime,uBl,uExp;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     vec3 fxaa(vec2 uv){vec3 L=vec3(.299,.587,.114);vec3 nw=texture2D(uT,uv+vec2(-1.,-1.)*uPx).rgb,ne=texture2D(uT,uv+vec2(1.,-1.)*uPx).rgb,sw=texture2D(uT,uv+vec2(-1.,1.)*uPx).rgb,se=texture2D(uT,uv+vec2(1.,1.)*uPx).rgb,m=texture2D(uT,uv).rgb;
       float a=dot(nw,L),b=dot(ne,L),c=dot(sw,L),d=dot(se,L),e=dot(m,L),mn=min(e,min(min(a,b),min(c,d))),mx=max(e,max(max(a,b),max(c,d)));if(mx-mn<max(.0312,mx*.125))return m;/* not an edge: the 4 further reads would change nothing */
       vec2 dir=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float dr=max((a+b+c+d)*.03125,1./128.);dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+dr),-8.,8.)*uPx;
       vec3 A2=.5*(texture2D(uT,uv+dir*(-1./6.)).rgb+texture2D(uT,uv+dir*(1./6.)).rgb);vec3 B2=A2*.5+.25*(texture2D(uT,uv-dir*.5).rgb+texture2D(uT,uv+dir*.5).rgb);float lb=dot(B2,L);return(lb<mn||lb>mx)?A2:B2;}
-    void main(){vec3 c=fxaa(vU)+texture2D(uB,vU).rgb*uBl;
+    void main(){vec3 c=(fxaa(vU)+texture2D(uB,vU).rgb*uBl)*uExp;
       float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,.9);
       c=mix(c*vec3(.93,.99,1.05),c*vec3(1.07,1.,.9),smoothstep(.15,.75,l));
       c=max((c-.5)*1.1+.5,0.);c=mix(c,.8+.2*(1.-exp(-(c-.8)*5.)),step(.8,c));
       vec2 q=vU-.5;c*=1.-.32*pow(length(q*vec2(1.15,1.))*1.35,2.4);c*=1.04;
       c+=(h(vU*vec2(1931.,1373.)+uTime)-.5)*.022;gl_FragColor=vec4(c,1.);}`,[['aQ',A.P]]);
   const loc=(p,ns)=>{const o={};for(const n of ns)o[n]=gl.getUniformLocation(p,n);return o};
-  FX.skyU=loc(FX.sky,['uF','uR','uUp','uSun','uFog','uT','uZen','uHalo','uCl','uTm','uZK']);FX.brU=loc(FX.bright,['uT','uPx']);FX.blU=loc(FX.blur,['uT','uD']);FX.fiU=loc(FX.fin,['uT','uB','uPx','uTime','uBl']);
+  FX.skyU=loc(FX.sky,['uF','uR','uUp','uSun','uFog','uT','uZen','uHalo','uCl','uTm','uZK']);FX.brU=loc(FX.bright,['uT','uPx']);FX.blU=loc(FX.blur,['uT','uD']);FX.fiU=loc(FX.fin,['uT','uB','uPx','uTime','uBl','uExp']);
   FX.quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,FX.quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);
   /* 1x1 white texture so unused samplers never point at nothing */
   FX.white=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,FX.white);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
@@ -116,7 +116,7 @@ function fxEnd(){if(!FX.on)return;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND)
   for(let k=0;k<blurPasses;k++){gl.useProgram(FX.blur);gl.uniform1i(FX.blU.uT,0);gl.bindFramebuffer(gl.FRAMEBUFFER,b1.fb);gl.bindTexture(gl.TEXTURE_2D,b0.tex);gl.uniform2f(FX.blU.uD,(1+k)/b0.w,0);fxQuad(FX.blur);
     gl.bindFramebuffer(gl.FRAMEBUFFER,b0.fb);gl.bindTexture(gl.TEXTURE_2D,b1.tex);gl.uniform2f(FX.blU.uD,0,(1+k)/b0.h);fxQuad(FX.blur)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,C.width,C.height);gl.useProgram(FX.fin);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.tex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,b0.tex);
-  gl.uniform1i(FX.fiU.uT,0);gl.uniform1i(FX.fiU.uB,1);gl.uniform2f(FX.fiU.uPx,1/s.w,1/s.h);gl.uniform1f(FX.fiU.uTime,(performance.now()%10000)/1000);gl.uniform1f(FX.fiU.uBl,LIGHT.bloom!=null?LIGHT.bloom:.65);fxQuad(FX.fin);
+  gl.uniform1i(FX.fiU.uT,0);gl.uniform1i(FX.fiU.uB,1);gl.uniform2f(FX.fiU.uPx,1/s.w,1/s.h);gl.uniform1f(FX.fiU.uTime,(performance.now()%10000)/1000);gl.uniform1f(FX.fiU.uBl,LIGHT.bloom!=null?LIGHT.bloom:.65);gl.uniform1f(FX.fiU.uExp,LIGHT.exp||1);fxQuad(FX.fin);
   gl.activeTexture(gl.TEXTURE0);gl.useProgram(prog);gl.enable(gl.DEPTH_TEST)}
 /* ---------- bullet holes and scorch marks ---------- */
 let DECALS=[],decalDirty=true;const dbuf=gl.createBuffer();

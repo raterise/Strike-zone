@@ -213,7 +213,7 @@ function renderOps(){$('oList').innerHTML=OP_IDS.map(id=>`<button class="orow ${
 /* ---------- live 3D previews and card pictures, drawn before the main render each frame ---------- */
 const PV_BG=[.055,.094,.125];
 function pvBegin(w,h){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,w,h);gl.clearColor(PV_BG[0],PV_BG[1],PV_BG[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);
-  gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uFireOn,0)}
+  gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uFireOn,0);gl.uniform1f(U.uLTOn,0)}
 function pvEnd(cv){const g=cv.getContext('2d');g.drawImage(C,0,C.height-cv.height,cv.width,cv.height,0,0,cv.width,cv.height)}
 function pvGun(id,att,w,h,ry,pitch,zm){const bb=gunBB(id)||{zf:-.75,zb:.35};const len=bb.zb-bb.zf,cz=(bb.zf+bb.zb)/2,asp=w/h,d=len*.5/(Math.tan(.25)*Math.min(asp,2.4))*(asp>1.9?1.55:1.2)*(zm||1)+.25;const eye=[d,.1,0];
   const vp=mul(persp(.5,asp,.05,20),viewM(eye,Math.atan2(eye[0],eye[2]),pitch==null?-.08:pitch));setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uTint,[1.3,1.3,1.3]);

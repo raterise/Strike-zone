@@ -4,7 +4,7 @@
 #   ./build.sh --check  exit 1 if index.html differs from what src/ builds
 set -e
 cd "$(dirname "$0")"
-FILES="src/a_head.html src/b_engine.js src/b2_bevel.js src/c_map.js src/c2_yard.js src/c3_neon.js src/c4_ashfall.js src/c5_props.js src/c6_dress.js src/c7_aegean.js src/d_game.js src/d2_snd.js src/d3_net.js src/d4_streaks.js src/d5_killcam.js src/e0_fx.js src/e_render.js src/e1_viewmodel.js src/d6_loadout.js src/d10_guns.js src/d12_weapons.js src/d13_atts.js src/d14_akimbo.js src/d15_compat.js src/d8_ops.js src/d7_lobby.js src/d9_audio.js src/d11_flow.js src/d16_gungame.js src/d17_modecfg.js src/d18_perks_melee.js src/d19_move.js src/d20_irons.js src/d21_perf.js src/d22_res.js src/d23_bench.js src/d24_ui.js src/f_main.js"
+FILES="src/a_head.html src/b_engine.js src/b2_bevel.js src/c_map.js src/c2_yard.js src/c3_neon.js src/c4_ashfall.js src/c5_props.js src/c6_dress.js src/c7_aegean.js src/c8_lights.js src/d_game.js src/d2_snd.js src/d3_net.js src/d4_streaks.js src/d5_killcam.js src/e0_fx.js src/e_render.js src/e1_viewmodel.js src/d6_loadout.js src/d10_guns.js src/d12_weapons.js src/d13_atts.js src/d14_akimbo.js src/d15_compat.js src/d8_ops.js src/d7_lobby.js src/d9_audio.js src/d11_flow.js src/d16_gungame.js src/d17_modecfg.js src/d18_perks_melee.js src/d19_move.js src/d20_irons.js src/d21_perf.js src/d22_res.js src/d23_bench.js src/d24_ui.js src/f_main.js"
 if [ "$1" = "--check" ]; then
   tmp=$(mktemp); cat $FILES > "$tmp"
   same_file() {
