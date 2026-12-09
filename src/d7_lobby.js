@@ -66,20 +66,19 @@ const gunImg=(id,att,cl)=>{const k=snapKey(id,att);return `<img class="snap ${cl
 function lobbyInit(){if($('ltabs'))return;
   const nav=document.createElement('nav');nav.id='ltabs';nav.className='ltabs';
   nav.innerHTML=[['play','PLAY'],['weapons','WEAPONS'],['operators','OPERATORS'],['settings','SETTINGS']].map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('');
-  const top=document.querySelector('#menu .mtop');top.insertBefore(nav,top.querySelector('.mbtns'));$('openSet').hidden=true;
+  $('ngNav').appendChild(nav);$('openSet').hidden=true;
   nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx('swap');lobbyTab(b.dataset.t)};
   const menu=$('menu');
-  const wt=document.createElement('div');wt.id='wTab';wt.className='ltab';wt.hidden=true;menu.insertBefore(wt,menu.querySelector('.mfoot'));
+  const wt=document.createElement('div');wt.id='wTab';wt.className='ltab';wt.hidden=true;menu.querySelector('.mfoot').parentNode.insertBefore(wt,menu.querySelector('.mfoot'));
   const ot=document.createElement('div');ot.id='oTab';ot.className='ltab';ot.hidden=true;
   ot.innerHTML=`<div class="ol" id="oList"></div><div class="om"><canvas id="oCv" width="560" height="620"></canvas><div class="oinfo"><h2 id="oName"></h2><p id="oDesc"></p><button class="big" id="oUse">EQUIP</button><p class="whint">drag to turn · placeholder models</p></div></div>`;
-  menu.insertBefore(ot,menu.querySelector('.mfoot'));
+  menu.querySelector('.mfoot').parentNode.insertBefore(ot,menu.querySelector('.mfoot'));
   const oc=$('oCv');oc.onpointerdown=e=>{wDrag={x:e.clientX,r:opRot};oc.setPointerCapture(e.pointerId)};oc.onpointermove=e=>{if(wDrag)opRot=wDrag.r+(e.clientX-wDrag.x)*.012};oc.onpointerup=()=>wDrag=null;
   $('oUse').onclick=()=>{S.op=opSel;save();sfx('swap');renderOps()};
   wt.addEventListener('click',wClick);wt.addEventListener('keydown',e=>{if(e.target.id==='wClsName'&&e.key==='Enter'){e.preventDefault();e.target.blur();wToast('Saved · '+classById(wSel).n)}});wt.addEventListener('mouseover',wOver);wt.addEventListener('input',wInput);
   wt.addEventListener('pointerdown',e=>{const cv=e.target.closest('canvas#wCv');if(!cv)return;wDrag={x:e.clientX,r:wRot};cv.setPointerCapture(e.pointerId)});
   wt.addEventListener('pointermove',e=>{if(wDrag&&e.target.id==='wCv')wRot=wDrag.r+(e.clientX-wDrag.x)*.012});wt.addEventListener('pointerup',()=>wDrag=null);
   addEventListener('keydown',e=>{if(e.code==='Escape'&&lobTab==='weapons'&&!$('menu').hidden&&$('setM').hidden&&wNav.length>1){e.preventDefault();e.stopPropagation();wBack()}},true);
-  {const br=document.querySelector('#step2 .botrow');if(br)$('step0').appendChild(br)}
   lobbyTab('play')}
 function lobbyTab(t){if(t==='settings'){openSettings(false);return}lobTab=t;
   document.querySelectorAll('#ltabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));

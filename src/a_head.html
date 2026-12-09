@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Strike Zone</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Rajdhani:wght@500;600;700&family=Teko:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Rajdhani:wght@500;600;700&family=Teko:wght@500;600&family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{--y:#ffb02e;--y2:#ff7a1a;--r:#ff4b3a;--b:#4fa3ff;--panel:rgba(14,13,12,.82);--line:rgba(255,255,255,.1);--txt:#efe6da;--dim:#a89d8f;
   --f:'Rajdhani','Arial Narrow',Arial,sans-serif;--fn:'Teko','Rajdhani','Arial Narrow',Arial,sans-serif}
@@ -270,6 +270,63 @@ svg.ic.big{width:66px;height:70px;margin:auto auto 6px}svg.ic.tile.big{height:66
 body.loside #clk,body.loside #hint,body.loside #score,body.loside #hpS,body.loside #feed,body.loside #streaks,body.loside #hp,body.loside #fps{visibility:hidden}
 .akt{display:block;width:100%;text-align:left;font:400 22px/1 'Black Ops One',var(--fn);letter-spacing:1px;color:#efe6da;background:linear-gradient(90deg,rgba(255,255,255,.06),rgba(255,255,255,0));border:1px solid var(--line);border-left:3px solid rgba(255,255,255,.2);border-radius:5px;padding:12px 14px;cursor:pointer}.akt small{display:block;font:700 12px var(--f);letter-spacing:1.5px;color:var(--dim);margin-top:5px}.akt.on{border-color:var(--y);color:var(--y);background:linear-gradient(90deg,rgba(255,176,46,.2),rgba(255,176,46,0))}.akt:hover{border-color:var(--y)}
 .wnrow{display:flex;align-items:flex-end;gap:10px}.wnrow .wcname{flex:1;min-width:0}.wren{flex:none;font:700 13px var(--f);letter-spacing:2px;color:var(--y);background:rgba(255,176,46,.08);border:1px solid rgba(255,176,46,.5);border-radius:4px;padding:8px 12px;cursor:pointer}.wren:hover{background:rgba(255,176,46,.18)}
+/* ===== Night Grid main menu ===== */
+#menu.ng{--y:#4fd6e8;--y2:#38b6cc;--a:#4fd6e8;--line:#1f2c38;--txt:#e6edf3;--dim:#8a9bab;--f:'Chakra Petch','Rajdhani',Arial,sans-serif;--fn:'Chakra Petch','Rajdhani',Arial,sans-serif;--ngglow:0 0 0 1px #f2feff,0 0 14px rgba(190,248,255,.75),0 0 34px rgba(79,214,232,.35),inset 0 0 12px rgba(190,248,255,.12);
+  display:grid;grid-template-columns:clamp(220px,21vw,300px) minmax(0,1fr);padding:0;gap:0;place-items:stretch;background:rgba(7,11,15,.74);color:var(--txt);font-family:Inter,'Rajdhani',Arial,sans-serif}
+#menu.ng .ngside{background:#080c11;border-right:1px solid #1c2733;padding:40px 28px;display:flex;flex-direction:column;gap:6px;min-height:0}
+#menu.ng .nglogo{font:700 26px 'Chakra Petch',Arial,sans-serif;letter-spacing:2px;margin-bottom:36px;color:#e6edf3}.nglogo span{color:#4fd6e8}
+#menu.ng .ltabs{display:flex;flex-direction:column;gap:6px;margin:0;align-self:stretch}
+#menu.ng .ltabs button{font:600 18px 'Chakra Petch',Arial,sans-serif;letter-spacing:1.5px;text-align:left;color:#9fb0c0;background:transparent;border:1px solid transparent;border-radius:0;padding:14px 16px;text-shadow:none}
+#menu.ng .ltabs button.on{background:#12303a;border-color:#4fd6e8;color:#e6edf3}#menu.ng .ltabs button.on:before{content:'▸ '}
+#menu.ng .ngme{margin-top:auto;border-top:1px solid #1c2733;padding-top:18px;display:flex;gap:12px;align-items:center}
+#menu.ng .ngav{width:40px;height:40px;border:1px solid #4fd6e8;color:#4fd6e8;display:grid;place-items:center;font:700 18px 'Chakra Petch',Arial,sans-serif;flex:none}
+#menu.ng .ngme b{display:block;font-weight:600;font-size:15px}#menu.ng .ngme small{display:block;font-size:12px;color:#8a9bab;margin-top:2px}
+#menu.ng .ngmain{display:flex;flex-direction:column;gap:16px;padding:clamp(24px,4vh,48px) clamp(24px,4vw,64px);min-width:0;min-height:0;overflow:auto}
+#menu.ng .mtop{min-height:24px;align-items:center}
+#menu.ng .crumbs{margin:0;gap:0}#menu.ng .crumbs span{font:500 13px Inter,Arial,sans-serif;letter-spacing:3px;border:0;padding:0;color:#8a9bab}
+#menu.ng .crumbs span+span:before{content:'›';margin:0 10px;color:#8a9bab}#menu.ng .crumbs span.on{color:#4fd6e8}#menu.ng .crumbs span.done:hover{color:#e6edf3}
+#menu.ng .nghero small{font:500 14px 'Chakra Petch',Arial,sans-serif;letter-spacing:4px;color:#4fd6e8}
+#menu.ng .nghero h1{margin:10px 0 0;font:700 clamp(44px,5vw,72px)/1 'Chakra Petch',Arial,sans-serif;letter-spacing:1px;color:#e6edf3}
+#menu.ng .ngcards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:clamp(20px,5vh,48px);max-width:1100px}
+#menu.ng .ngcard{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;min-height:200px;background:#0f1a22;border:1px solid #1f2c38;padding:24px;color:#e6edf3;cursor:pointer;font-family:Inter,Arial,sans-serif;border-radius:0}
+#menu.ng .ngcard.on{border-color:#4fd6e8}#menu.ng .ngcard small{font-size:12px;letter-spacing:2px;color:#8a9bab}#menu.ng .ngcard.on small{color:#4fd6e8}#menu.ng .ngcard small.ngon{color:#7fd47a;display:flex;align-items:center;gap:6px}
+#menu.ng .ngcard b{font:700 clamp(24px,2.2vw,32px) 'Chakra Petch',Arial,sans-serif}#menu.ng .ngcard span{font-size:15px;color:#9fb0c0;line-height:1.45}
+#menu.ng .ngcard em{margin-top:auto;font:600 15px 'Chakra Petch',Arial,sans-serif;letter-spacing:1px;font-style:normal}
+#menu.ng .ngstats{margin-top:auto;display:flex;gap:28px;font-size:13px;letter-spacing:1px;color:#8a9bab}
+#menu.ng .ngcustom{display:grid;grid-template-columns:minmax(0,1fr) clamp(300px,26vw,380px);gap:clamp(20px,2.5vw,36px);align-items:start}
+#menu.ng .ngcustom[hidden]{display:none!important}
+#menu.ng .ngmaps h2{margin:0 0 18px;font:700 clamp(30px,3vw,44px)/1 'Chakra Petch',Arial,sans-serif}
+#menu.ng .cards.c2#mapCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#menu.ng #mapCards .mc{min-height:0;padding:0;border-radius:0;background:#0f1a22;border:1px solid #1f2c38;transform:none;box-shadow:none}
+#menu.ng #mapCards .mc:before,#menu.ng #modes .mc:before,#menu.ng .mc .num,#menu.ng #modes .mc .ico{display:none}
+#menu.ng #mapCards .mc img{margin:0;border:0;border-radius:0;aspect-ratio:2.4;max-height:none;object-fit:contain;background:#0b0f14}
+#menu.ng #mapCards .mc h3{margin:14px 16px 4px;font:700 22px 'Chakra Petch',Arial,sans-serif;letter-spacing:1px;color:#e6edf3}
+#menu.ng #mapCards .mc p{margin:0 16px;font-size:13px;color:#9fb0c0;line-height:1.4}#menu.ng #mapCards .mc .tags{margin:10px 16px 16px}
+#menu.ng .mc .tags i{background:#16222c;color:#9fb0c0;border-radius:0}
+#menu.ng #mapCards .mc.on,#menu.ng #modes .mc.on{border-color:#4fd6e8;box-shadow:none;transform:none}#menu.ng #mapCards .mc.on h3{color:#4fd6e8}
+#menu.ng .ngpanel{background:#0d141b;border:1px solid #1f2c38;padding:24px;display:flex;flex-direction:column;gap:10px}
+#menu.ng .ngpanel>small,#menu.ng .ngpanel h4{font:500 12px Inter,Arial,sans-serif;letter-spacing:2px;color:#8a9bab;margin:0 0 2px}
+#menu.ng .cards.c4#modes{display:flex;flex-direction:column;gap:6px}
+#menu.ng #modes .mc{min-height:0;padding:12px 14px!important;border-radius:0;background:transparent;border:1px solid #2a3a48;transform:none;box-shadow:none}
+#menu.ng #modes .mc h3{margin:0;font:600 15px 'Chakra Petch',Arial,sans-serif;letter-spacing:1px;color:#9fb0c0}
+#menu.ng #modes .mc p,#menu.ng #modes .mc .tags,#menu.ng #modes .mc .mcb{display:none}
+#menu.ng #modes .mc.on{background:#12303a}#menu.ng #modes .mc.on h3{color:#e6edf3}
+#menu.ng #modes .mc.on p{display:block;margin-top:6px;font-size:13px;color:#9fb0c0}
+#menu.ng #modes .mc.on .mcb{display:flex;position:static;opacity:1;transform:none;pointer-events:auto;margin-top:10px;justify-content:flex-start}#menu.ng #modes .mc.on .mcb .nextb{display:none}
+#menu.ng .cfgb{border-radius:0;background:transparent;border:1px solid #2a3a48;color:#c3d0dc;padding:8px 12px;flex:none}
+#menu.ng .botrow{flex-direction:column;align-items:stretch;gap:14px;margin-top:12px}#menu.ng .botrow .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#menu.ng .chip{border-radius:0;background:transparent;border:1px solid #2a3a48;color:#9fb0c0;font:600 13px 'Chakra Petch',Arial,sans-serif;letter-spacing:1px;min-height:40px;padding:6px}
+#menu.ng .chip[aria-pressed=true]{background:#12303a;border-color:#4fd6e8;color:#e6edf3}
+#menu.ng button.big{margin:8px 0 0;border-radius:0;background:#4fd6e8;color:#071016;box-shadow:none;font:700 22px 'Chakra Petch',Arial,sans-serif;letter-spacing:2px;padding:18px 20px;display:flex;justify-content:space-between;border:1px solid #4fd6e8}
+#menu.ng .ghost{border-radius:0;background:transparent;border-color:#2a3a48;color:#c3d0dc;font-family:'Chakra Petch',Arial,sans-serif}
+#menu.ng .mfoot{display:none!important}#menu.ng .crumbs span[data-s="0"]:only-child,#menu.ng .crumbs:not(:has(span[data-s="1"]:not([hidden]))){visibility:hidden}
+#menu.ng #modeCfg{position:absolute;inset:0;z-index:4;border-radius:0;max-width:none;background:#0b1117;border:1px solid #1f2c38;border-top:2px solid #4fd6e8;overflow:auto}#menu.ng .ngcustom{position:relative}
+#menu.ng #modeCfg .cfh h2{color:#4fd6e8}#menu.ng #modeCfg .cfh .ico{border-color:#4fd6e8;color:#4fd6e8}#menu.ng .nextb{border-radius:0;background:#4fd6e8;color:#071016;box-shadow:none;font-family:'Chakra Petch',Arial,sans-serif;animation:none}#menu.ng .stp button,#menu.ng .cfr{border-radius:0}#menu.ng #roomBar{top:auto;position:relative;right:auto;margin-left:auto;border-radius:0;border-top-color:#7fd47a}
+#menu.ng :is(.ngcard,.ltabs button,.mc,.chip,.ghost,.cfgb,button.big,.crumbs span.done){transition:border-color .15s,box-shadow .15s,color .15s}
+#menu.ng :is(.ngcard,.ltabs button,.mc,.chip,.ghost,.cfgb,button.big):is(:hover,:focus-visible){border-color:#f2feff!important;box-shadow:var(--ngglow)!important;outline:none}
+#menu.ng :is(.ngcard,.ltabs button,.mc,.chip,.ghost,.cfgb):is(:hover,:focus-visible){color:#fff}
+@media(max-width:1000px){#menu.ng .ngcards{grid-template-columns:1fr}#menu.ng .ngcustom{grid-template-columns:1fr}}
+@media(max-width:760px){#menu.ng{grid-template-columns:1fr}#menu.ng .ngside{padding:16px;flex-direction:row;flex-wrap:wrap;align-items:center}#menu.ng .nglogo{margin:0 auto 0 0}#menu.ng .ltabs{flex-direction:row;flex-wrap:wrap}#menu.ng .ngme{display:none}}
 </style>
 </head>
 <body>
@@ -298,17 +355,31 @@ body.loside #clk,body.loside #hint,body.loside #score,body.loside #hpS,body.losi
   <div id="fps" hidden></div>
   <div id="kc" hidden><div class="kct"><b>KILLCAM</b><span>KILLED BY <em id="kcBy">—</em> · <i id="kcW"></i> <u id="kcHp"></u></span></div><div class="kcb"><i id="kcBar"></i></div><button class="kbtn" id="kcSkip"><kbd>SPACE</kbd>SKIP</button></div>
 </div>
-<section class="screen menu2" id="menu">
+<section class="screen menu2 ng" id="menu">
+  <aside class="ngside"><div class="nglogo">STRIKE<span>/</span>ZONE</div><div class="ngnav" id="ngNav"></div>
+    <div class="ngme"><div class="ngav" id="ngAv">?</div><div><b id="ngName">Player</b><small id="ngCls"></small></div></div></aside>
+  <div class="ngmain">
   <div class="mtop">
-    <div class="brand"><h1 class="logo2"><span class="l1">STRIKE</span><span class="l2">ZONE</span></h1><p class="tag2">THE CITY FELL YEARS AGO · NOW IT'S A WARZONE</p></div>
-    <div class="mbtns"><button class="ghost" id="quickPlay" type="button" title="Start a solo match against bots">▶ QUICK PLAY</button><button class="ghost" id="openOnline"><i class="dot"></i>PLAY ONLINE</button><button class="ghost" id="openSet">⚙ SETTINGS</button></div>
+    <div class="crumbs" id="crumbs"><span data-s="0">PLAY</span><span data-s="1">CUSTOM MATCH</span></div>
+    <div class="mbtns"><button class="ghost" id="openSet" hidden>SETTINGS</button></div>
   </div>
-  <div class="crumbs" id="crumbs"><span data-s="0"><b>01</b>MAP</span><span data-s="1"><b>02</b>MODE</span></div>
-  <div class="mstep" id="step0"><div class="cards c4" id="modes"></div></div>
-  <div class="mstep" id="step1" hidden><div class="cards c2" id="mapCards"></div></div>
-  <div class="mstep" id="step2" hidden><div class="chips" id="mTabs"></div><div class="cards c3" id="loCards"></div><p class="sec2">Sidearm <kbd>2</kbd> · knife <kbd>3</kbd> · lethal <kbd>G</kbd> · tactical <kbd>Q</kbd> · change class mid-match with <kbd>L</kbd></p>
-    <div class="botrow"><div><h4>BOT DIFFICULTY</h4><div class="chips" id="diff"></div></div><div><h4>BOTS</h4><div class="chips" id="bcount"></div></div><button class="big" id="play">DEPLOY ›</button></div></div>
-  <div class="mfoot"><button class="ghost" id="mBack" hidden>‹ BACK</button><span id="mHint">Pick a mode, then press NEXT</span></div>
+  <div class="mstep" id="stepH">
+    <div class="nghero"><small>SELECT A MODE</small><h1>Ready up, operator.</h1></div>
+    <div class="ngcards">
+      <button class="ngcard on" id="ngCustom" type="button"><small>VS BOTS</small><b>Custom match</b><span>Pick a map, mode, bot difficulty and team size.</span><em>CHOOSE MAP &rarr;</em></button>
+      <button class="ngcard" id="quickPlay" type="button" title="Start a solo match against bots"><small>INSTANT</small><b>Quick play</b><span>Drop straight into a random map with your class.</span><em>GO &rarr;</em></button>
+      <button class="ngcard" id="openOnline" type="button"><small class="ngon"><i class="dot"></i>ONLINE</small><b>Play online</b><span>Join a room or host one for your friends.</span><em>FIND ROOM &rarr;</em></button>
+    </div>
+    <div class="ngstats" id="ngStats"></div>
+  </div>
+  <div class="mstep ngcustom" id="stepC" hidden>
+    <div class="ngmaps" id="step1"><h2>Choose a map</h2><div class="cards c2" id="mapCards"></div></div>
+    <div class="ngpanel" id="step0"><small>MODE</small><div class="cards c4" id="modes"></div>
+      <div class="botrow"><div><h4>BOT DIFFICULTY</h4><div class="chips" id="diff"></div></div><div><h4>BOTS</h4><div class="chips" id="bcount"></div></div><button class="big" id="play">DEPLOY &rsaquo;</button></div></div>
+  </div>
+  <div class="mstep" id="step2" hidden><div class="chips" id="mTabs"></div><div class="cards c3" id="loCards"></div></div>
+  <div class="mfoot"><button class="ghost" id="mBack" hidden>&lsaquo; BACK</button><span id="mHint"></span></div>
+  </div>
 </section>
 <section class="screen" id="setM" hidden style="z-index:7"><div class="card setc"><h1 class="logo out" style="font-size:52px;text-align:center">SETTINGS</h1>
   <div class="setg">
