@@ -3479,12 +3479,14 @@ const IRON_EYE=.19;
 {const _s=sightOfW;sightOfW=function(c){const s=_s(c);if(!c)return s;const op=attOn(c,'optic'),m=GUNM[c.id];
   if(!op&&m&&m.ironZ!=null)return Object.assign({},s,{ret:0,ez:-(IRON_EYE+.75*m.ironZ)});
   if(op==='iron'&&m&&m.rail)return Object.assign({},s,{ez:-(IRON_EYE+.75*(m.rail[1]+.2))});return s}}
-/* ================= Performance overlay (?perf=1, previews and localhost only) =================
+/* ================= Performance overlay (?perf=1, Vercel previews and localhost only) =================
    Frame time, the GPU time of each render pass, draw calls and render resolution, plus live switches to see what
    helps on a given machine: Alt+1 render scale, Alt+2 post-processing, Alt+3 sky, Alt+4 detail preset, Alt+5 automatic resolution,
    Alt+G per-pass timing by waiting on the GPU (when the browser has no GPU timer), Alt+C copy a report. */
 PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
-  if((q.get('perf')!=='1'&&q.get('bench')!=='1')||h==='strike-zone-delta.vercel.app'||h==='strike-zone-git-main-corvea-os.vercel.app')return null;
+  /* allowlist: only Vercel previews and localhost, never the live aliases or any other host (custom domains, portals) */
+  const devHost=h==='localhost'||h==='127.0.0.1'||(h.startsWith('strike-zone-')&&h.endsWith('.vercel.app')&&h!=='strike-zone-delta.vercel.app'&&h!=='strike-zone-git-main-corvea-os.vercel.app');
+  if((q.get('perf')!=='1'&&q.get('bench')!=='1')||!devHost)return null;
   const P={skyFirst:q.get('skyfirst')==='1',noPrepass:q.get('prepass')==='0',noCull:q.get('cull')==='0',scale:1,noFx:false,noSky:false,finish:false,draws:0,frames:[],pass:{},cur:null,t0:0,msg:'',msgT:0};
   const tq=gl.getExtension('EXT_disjoint_timer_query'),pending=[];P.gpuTimer=!!tq;
   const dE=gl.drawElements.bind(gl),dA=gl.drawArrays.bind(gl);gl.drawElements=(...a)=>{P.draws++;dE(...a)};gl.drawArrays=(...a)=>{P.draws++;dA(...a)};
