@@ -1772,8 +1772,8 @@ ENVS.retreat={sky:[.45,.64,.95],fog:[.7,.8,.94],sun:[1.32,1.26,1.14],amb:[.52,.5
 
 /* ---------- shared pieces ---------- */
 function strip(a,x0,z0,x1,z1,w,y,c){const L=Math.hypot(x1-x0,z1-z0);box(a,(x0+x1)/2,y,(z0+z1)/2,w,.02,L+w*.6,c,null,Math.atan2(x1-x0,z1-z0))}
-function pine(a,x,z,h,y,cols){y=y||0;h=h||PR(7,12);cols=cols||[FC.pine,FC.pine2,FC.pine3];ncyl(a,[x,y,z],[x,y+h*.35,z],.22*h/9,.16*h/9,FC.trunk,6);
-  const n=3+(h>9?1:0);for(let i=0;i<n;i++){const t=i/n,y0=y+h*(.22+t*.62),r=h*.3*(1-t*.62);ncyl(a,[x,y0,z],[x,y0+h*.38,z],r,.04,cols[Math.floor(prnd()*cols.length)],7)}colBox(x,z,.25,.25,h*.5)}
+function pine(a,x,z,h,y,cols,lift){y=y||0;h=h||PR(7,12);cols=cols||[FC.pine,FC.pine2,FC.pine3];const b0=lift?Math.max(h*.22,lift):h*.22;ncyl(a,[x,y,z],[x,y+b0+h*.13,z],.22*h/9,.16*h/9,FC.trunk,6);
+  const n=3+(h>9?1:0);for(let i=0;i<n;i++){const t=i/n,y0=y+b0+(h-b0-h*.38)*t*1.0,r=h*.3*(1-t*.62)*(lift?.9:1);ncyl(a,[x,y0,z],[x,y0+h*.38,z],r,.04,cols[Math.floor(prnd()*cols.length)],7)}colBox(x,z,.25,.25,h*.5)}
 function boulder(a,x,z,s,y,c){y=y||0;const ry=PR(0,3);box(a,x,y-s*.15,z,s*PR(.9,1.3),s*PR(.55,.8),s*PR(.8,1.1),c||(prnd()<.5?FC.rock:FC.rock2),null,ry);box(a,x+PR(-.2,.2)*s,y+s*.3,z+PR(-.2,.2)*s,s*.7,s*.45,s*.6,FC.rock2,null,ry+.6);rotColl(x,y,y+s*.6,z,s,s,ry)}
 function fern(a,x,z){for(let k=0;k<5;k++){const r=PR(0,6.28);box(a,x+Math.sin(r)*.25,0,z+Math.cos(r)*.25,.16,PR(.25,.5),.7,prnd()<.5?FC.fern:FC.fern2,null,r)}}
 function log(a,x,z,L,ry,r,y){r=r||.35;y=y||0;const dx=Math.sin(ry)*L/2,dz=Math.cos(ry)*L/2;ncyl(a,[x-dx,y+r,z-dz],[x+dx,y+r,z+dz],r,r*.92,FC.trunk,8);ncyl(a,[x+dx,y+r,z+dz],[x+dx*1.01,y+r,z+dz*1.01],r*.8,r*.8,[.62,.5,.32],8);rotColl(x,y,y+r*2,z,r*2,L,ry)}
@@ -1790,57 +1790,102 @@ function protoFinish(a,g,hills,sites){bombSites(a,sites);const cand=[];for(let x
   for(const c of cand.sort(()=>prnd()-.5)){if(SPAWNS.every(s=>Math.hypot(s[0]-c[0],s[1]-c[1])>9))SPAWNS.push(c);if(SPAWNS.length>=26)break}
   MAT=0;buildHills(hills);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 
-/* ================= FOREST ================= */
-const riverX=z=>9*Math.sin(z/17)+4;
-function genForest(){MAP=62;seed=9031;PS=9031;MAT=0;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];const a=[],g=[];
-  /* ground: grass with darker and lighter patches, dirt trails */
-  flat(a,-260,-260,260,260,-.01,FC.moss);flat(a,-MAP-6,-MAP-6,MAP+6,MAP+6,0,FC.grass);
-  for(let k=0;k<140;k++){const x=PR(-MAP,MAP),z=PR(-MAP,MAP),r=PR(1.5,5);flat(a,x-r,z-r*PR(.6,1),x+r,z+r*PR(.6,1),.004,prnd()<.5?FC.grass2:FC.moss)}
-  const trail=[[-58,-6],[-44,-10],[-30,-14],[-18,-12],[-8,-18],[4,-20],[16,-16],[28,-8],[36,6],[34,20],[40,30],[56,34]];
-  for(let i=0;i<trail.length-1;i++){strip(a,...trail[i],...trail[i+1],2.6,.008,FC.dirt);strip(a,...trail[i],...trail[i+1],3.4,.006,FC.dirt2)}
-  const trail2=[[-30,-28],[-24,-16],[-12,-4],[-2,8],[4,22],[14,30],[30,30]];for(let i=0;i<trail2.length-1;i++)strip(a,...trail2[i],...trail2[i+1],2,.008,FC.dirt);
-  /* river: bed, water, foam streaks, bank stones */
-  for(let z=-MAP-30;z<MAP+30;z+=2){const x0=riverX(z),x1=riverX(z+2);strip(a,x0,z,x1,z+2,9.5,.01,FC.dirt2);strip(a,x0,z,x1,z+2,7,.03,FC.water);if(prnd()<.35)strip(a,x0+PR(-2,2),z,x1+PR(-2,2),z+2,.25,.04,FC.water2)}
-  for(let z=-MAP;z<MAP;z+=1.6)for(const s of[-1,1])if(prnd()<.55){const x=riverX(z)+s*PR(3.6,5);box(a,x,-.1,z,PR(.5,1.2),PR(.3,.6),PR(.5,1.1),prnd()<.5?FC.rock:FC.rock3,null,PR(0,3))}
-  /* log bridges */
-  for(const bz of[-20,26]){const bx=riverX(bz);for(let k=-3;k<=3;k++)log(a,bx,bz+k*.42,11,Math.PI/2,.2,.12);for(const s of[-1,1]){for(let u=-5;u<=5;u+=2.5)ncyl(a,[bx+u,.5,bz+s*1.6],[bx+u,1.4,bz+s*1.6],.08,.08,FC.bark,5);ncyl(a,[bx-5,1.35,bz+s*1.6],[bx+5,1.35,bz+s*1.6],.07,.07,FC.bark,5)}
-    solid(a,bx,0,bz,11.5,.5,3,FC.plank2,FC.plank,true);COLL.push({x0:bx-5.75,x1:bx+5.75,y0:0,y1:.5,z0:bz-1.5,z1:bz+1.5})}
-  /* ranger station clearing (west) with fire lookout tower */
-  const rx=-34,rz=-32;for(let k=0;k<18;k++){const t=k/18*6.28;flat(a,rx+Math.cos(t)*PR(4,7)-3,rz+Math.sin(t)*PR(4,7)-3,rx+Math.cos(t)*PR(4,7)+3,rz+Math.sin(t)*PR(4,7)+3,.005,FC.grass2)}
-  hut(a,g,rx,rz,8,6,3,FC.cabin,FC.roofR,0);box(a,rx,0,rz+4,4,.3,2,FC.plank);for(const s of[-1,1])ncyl(a,[rx+s*1.8,.3,rz+4.8],[rx+s*1.8,3,rz+4.8],.1,.1,FC.trunk,6);box(a,rx,3,rz+4.1,4.4,.15,2.2,FC.roof);
-  box(g,rx-2,1.2,rz+3.06,.5,.4,.05,[2.4,1.8,.9]);box(a,rx+4.8,0,rz+1,1.2,1.4,1.2,FC.plank2);for(let k=0;k<4;k++)log(a,rx+4.8,rz-2+k*.5,2.4,0,.2,k>1?.4:0);
-  const tx=rx-8,tz=rz-6,TH=14;for(const sx of[-1,1])for(const sz of[-1,1])beam(a,[tx+sx*2.2,0,tz+sz*2.2],[tx+sx*1.6,TH,tz+sz*1.6],.22,FC.trunk);
-  for(let y=2;y<TH;y+=3.4)for(const[p,q]of[[[-1,-1],[1,-1]],[[1,-1],[1,1]],[[1,1],[-1,1]],[[-1,1],[-1,-1]]]){const k=1-y/TH*.27;beam(a,[tx+p[0]*2.2*k,y,tz+p[1]*2.2*k],[tx+q[0]*2.2*k,y+1.6,tz+q[1]*2.2*k],.08,FC.bark)}
-  for(let y=0;y<TH;y+=1.4){const s=(Math.floor(y/1.4)%2)?1:-1;beam(a,[tx-1.2*s,y,tz+2.6],[tx+1.2*s,y+1.4,tz+2.6],.18,FC.plank)}
-  solid(a,tx,TH,tz,5,.25,5,FC.plank,FC.plank);for(const[ox,oz,w,d]of[[0,-2.45,5,.1],[0,2.45,5,.1],[-2.45,0,.1,5],[2.45,0,.1,5]]){box(a,tx+ox,TH+1.05,tz+oz,w,.1,d,FC.plank2);box(a,tx+ox,TH+.55,tz+oz,w,.08,d,FC.plank2)}
-  for(const sx of[-1,1])for(const sz of[-1,1])ncyl(a,[tx+sx*2.3,TH,tz+sz*2.3],[tx+sx*2.3,TH+2.6,tz+sz*2.3],.08,.08,FC.trunk,5);hip(a,tx,TH+2.6,tz,6,6,1.4,FC.roofR);colBox(tx,tz,2.3,2.3,1);
-  /* logging camp (east): sawmill shed, log piles, stumps, truck */
-  const lx=34,lz=24;flat(a,lx-14,lz-10,lx+14,lz+10,.006,FC.dirt2);for(let k=0;k<30;k++)flat(a,lx+PR(-12,12),lz+PR(-9,9),lx+PR(-12,12)+1,lz+PR(-9,9)+.6,.008,[.6,.5,.32]);
-  for(const sx of[-1,1])for(const sz of[-1,0,1])beam(a,[lx-2+sx*5,0,lz-8+sz*3.5],[lx-2+sx*5,4,lz-8+sz*3.5],.25,FC.trunk);gable(a,lx-2,4,lz-8,11.5,8.5,2.2,FC.rust);
-  box(a,lx-2,0,lz-8,8,.9,1.2,FC.metal);ncyl(a,[lx-2,1.2,lz-8.7],[lx-2,1.2,lz-7.3],.9,.9,[.7,.7,.72],14);log(a,lx-4,lz-8,5,Math.PI/2,.35,.9);colBox(lx-2,lz-8,4,.6,1.2);
-  for(const[px,pz,n]of[[lx+7,lz-6,4],[lx+8,lz+3,3],[lx-6,lz+5,4]])for(let r=0;r<n;r++)for(let k=0;k<n-r;k++)log(a,px,pz+(k-(n-r-1)/2)*.75+0,7,0,.36,r*.62);
-  for(let k=0;k<26;k++){const x=lx+PR(-22,22),z=lz+PR(-16,16);if(Math.hypot(x-lx,z-lz)>9){ncyl(a,[x,0,z],[x,PR(.3,.7),z],PR(.3,.45),PR(.28,.4),FC.trunk,7);colBox(x,z,.35,.35,.6)}}
+/* ================= FOREST (M5 greybox, built from the layout plan) =================
+   Plan is 130 x 100 m with (0,0) at the north-west corner; world = plan - (65,50). Heights: river bed 0, forest floor 3,
+   ridge 6 (with a tunnel through it), crest 12, west plateau and south hill 9, fire lookout platform 17.
+   Lanes: north = ridge + cave tunnel, middle = the water mill across the gorge, south = log crossing + lookout hill. */
+function genForest(){MAP=66;seed=9031;PS=9031;MAT=0;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
+  const X=x=>x-65,Z=z=>z-50,G=3;
+  const S=(x0,z0,x1,z1,y0,y1,c,ct)=>{if(x1-x0<.01||z1-z0<.01||y1-y0<.01)return;solid(a,X((x0+x1)/2),y0,Z((z0+z1)/2),x1-x0,y1-y0,z1-z0,c,ct||c)};
+  const V=(x0,z0,x1,z1,y0,y1,c,ct)=>box(a,X((x0+x1)/2),y0,Z((z0+z1)/2),x1-x0,y1-y0,z1-z0,c,ct||c);
+  /* a solid block with rectangular holes cut out of it */
+  const SH=(x0,z0,x1,z1,y0,y1,holes,c,ct)=>{const xs=[x0,x1],zs=[z0,z1];for(const h of holes){for(const v of[h[0],h[2]])if(v>x0&&v<x1)xs.push(v);for(const v of[h[1],h[3]])if(v>z0&&v<z1)zs.push(v)}
+    xs.sort((p,q)=>p-q);zs.sort((p,q)=>p-q);
+    for(let i=0;i<zs.length-1;i++){let run=null;for(let j=0;j<xs.length-1;j++){const cx=(xs[j]+xs[j+1])/2,cz=(zs[i]+zs[i+1])/2,hole=holes.some(h=>cx>h[0]&&cx<h[2]&&cz>h[1]&&cz<h[3]);
+      if(!hole){if(!run)run=[xs[j],xs[j+1]];else run[1]=xs[j+1]}else if(run){S(run[0],zs[i],run[1],zs[i+1],y0,y1,c,ct);run=null}}if(run)S(run[0],zs[i],run[1],zs[i+1],y0,y1,c,ct)}};
+  const ST=(x0,z0,x1,z1,y0,y1,dir,c,ct)=>stairRun(a,X(x0),X(x1),Z(z0),Z(z1),y0,y1,dir,c||FC.rock2,ct||FC.dirt);
+  /* four walls from y0 to y1 with door gaps: doors [side, centre along the side, width, bottom, height] */
+  const ROOM=(x0,z0,x1,z1,y0,y1,doors,c,t)=>{t=t||.3;for(const side of['n','s','w','e']){const along=side==='n'||side==='s',L0=along?x0:z0,L1=along?x1:z1,ds=doors.filter(d=>d[0]===side).sort((p,q)=>p[1]-q[1]);
+      const seg=(u0,u1,v0,v1)=>{if(u1-u0<.05||v1-v0<.05)return;if(along){const zz=side==='n'?z0:z1-t;S(u0,zz,u1,zz+t,v0,v1,c)}else{const xx=side==='w'?x0:x1-t;S(xx,u0,xx+t,u1,v0,v1,c)}};
+      let u=L0;for(const[,cc,w,db,dh]of ds){seg(u,cc-w/2,y0,y1);seg(cc-w/2,cc+w/2,y0,db);seg(cc-w/2,cc+w/2,db+dh,y1);u=cc+w/2}seg(u,L1,y0,y1)}};
+  /* ---- the gorge: river bed at 0, forest floor slab at 3 everywhere else ---- */
+  const gorge=[[58,22,71,40],[60,40,74,60],[59,60,73,80],[57,80,71,101]];
+  SH(-1,-1,131,101,0,G,gorge,FC.rock3,FC.grass);
+  flat(a,-260,-260,260,X(-1),G-.02,FC.moss);flat(a,X(131),-260,260,260,G-.02,FC.moss);flat(a,X(-1),-260,X(131),Z(-1),G-.02,FC.moss);
+  flat(a,X(-1),Z(101),X(57),260,G-.02,FC.moss);flat(a,X(71),Z(101),X(131),260,G-.02,FC.moss);flat(a,X(57),Z(101),X(71),260,.02,FC.dirt2);flat(a,X(57.6),Z(101),X(70.4),260,.3,FC.water);
+  for(const[x0,z0,x1,z1]of gorge){flat(a,X(x0),Z(z0),X(x1),Z(z1),.01,FC.dirt2);flat(a,X(x0+.8),Z(z0),X(x1-.8),Z(z1),.3,FC.water);for(let k=0;k<6;k++){const z=PR(z0,z1);flat(a,X(PR(x0+1,x1-3)),Z(z),X(PR(x0+3,x1-1)),Z(z+.25),.32,FC.water2)}
+    for(let z=z0+1;z<z1;z+=PR(1.4,2.6))for(const xx of[x0+.5,x1-.5])if(prnd()<.6)box(a,X(xx),-.2,Z(z),PR(.6,1.3),PR(.5,1.2),PR(.6,1.2),prnd()<.5?FC.rock:FC.rock2,null,PR(0,3))}
+  ST(58,35,62,39,0,G,'w');ST(70,40,74,43.5,0,G,'e');ST(69,63,73,67,0,G,'e');ST(57,88,61,92,0,G,'w');
+  /* ---- north ridge (top 6) with a cave tunnel through it, crest (top 12) ---- */
+  const tun=[[44,13,48,22],[44,12,84,16],[62,16,66,22],[80,12,84,22]];
+  SH(36,0,104,22,G,6,tun,FC.rock,FC.grass2);for(const t of tun)S(t[0],t[1],t[2],t[3],5.6,6,FC.rock,FC.grass2);
+  for(const[x,z]of[[46,14],[46,19],[52,14],[58,14],[64,14],[70,14],[76,14],[82,14],[82,19],[64,19]]){box(g,X(x),5.2,Z(z),.35,.3,.35,[2.8,1.9,.8]);beam(a,[X(x),5.5,Z(z)],[X(x),5.25,Z(z)],.03,[.1,.1,.1])}
+  for(const t of tun){flat(a,X(t[0]),Z(t[1]),X(t[2]),Z(t[3]),G+.01,[.36,.3,.23]);V(t[0],t[1],t[2],t[3],5.5,5.6,[.28,.26,.24])}const cave=[.42,.39,.35];V(44,11.8,84,12.05,G,5.6,cave);V(48,15.95,62,16.2,G,5.6,cave);V(66,15.95,80,16.2,G,5.6,cave);V(43.8,12,44.05,22,G,5.6,cave);V(47.95,16,48.2,22,G,5.6,cave);V(61.8,16,62.05,22,G,5.6,cave);V(65.95,16,66.2,22,G,5.6,cave);V(79.8,16,80.05,22,G,5.6,cave);V(83.95,12,84.2,22,G,5.6,cave);
+  for(let x=45;x<84;x+=3.1){box(a,X(x),G,Z(12.3),.6,PR(.4,1),.5,FC.rock3,null,PR(0,3));box(a,X(x+1.5),G,Z(15.7),.6,PR(.4,1),.5,FC.rock3,null,PR(0,3))}
+  S(52,0,88,11,6,12,FC.rock,FC.rock2);V(50,0,52,8,6,10,FC.rock2);V(88,0,90,8,6,10.5,FC.rock2);
+  ST(46,3,52,8,6,12,'e');ST(88,3,94,8,6,12,'w');ST(33,15,36.5,20,6,9,'w');ST(98,22,103,28,G,6,'n');ST(104,10,110,15,G,6,'w');
+  for(const[x,z]of[[56,4],[63,8],[72,3],[80,7],[85,2]])boulder(a,X(x),Z(z),PR(1.2,1.8),12);
+  for(let x=38;x<104;x+=PR(2.5,5))if(!(x>42&&x<50)&&!(x>60&&x<68)&&!(x>78&&x<86))boulder(a,X(x),Z(22.6),PR(1.2,2.4),G);
+  V(62,21.7,67,22.05,0,6,FC.water2);V(61.5,21.5,67.5,22,5.8,6.4,FC.rock2);for(let k=0;k<5;k++)V(PR(61,66),22,PR(62,68),23.2,.3,.5,[.85,.92,.92]);
+  /* ---- west plateau (top 9) with the ranger station ---- */
+  V(-40,8,-1,92,G,9,FC.rock2,FC.grass);V(-40,-20,-1,8,G,6,FC.rock2,FC.grass2);for(let k=0;k<60;k++){pine(a,X(PR(-38,-3)),Z(PR(-18,90)),PR(8,13),prnd()<.2?6:9);COLL.pop()}
+  S(-1,8,33,86,G,9,FC.rock2,FC.grass);S(-1,-1,33,8,G,6,FC.rock2,FC.grass2);ST(26,2,32,8,6,9,'s');
+  ST(33,44,41,50,G,9,'w',FC.plank2,FC.plank);ST(33,64,40,70,G,9,'w');ST(10,86,16,92,G,9,'n');
+  for(let z=10;z<86;z+=PR(3,6))if(!(z>42&&z<52)&&!(z>62&&z<72))boulder(a,X(33.4),Z(z),PR(1,2),G);
+  ROOM(12,28,28,44,9,15.2,[['n',20,2.4,9,2.4],['e',36,2.4,9,2.4],['s',20,2.4,9,2.4],['w',40,2.4,9,2.4],['e',32,2.4,12.2,2.3]],FC.cabin);
+  S(12,28,28,44,8.98,9.05,FC.plank2);SH(12.3,28.3,27.7,43.7,11.9,12.2,[[23,31,27.7,39]],FC.plank2,FC.plank);ST(23,31,27,39,9,12,'n',FC.plank2,FC.plank);
+  S(12.3,36,21,36.3,9,12,FC.cabin);S(21,28.3,21.3,33,9,12,FC.cabin);S(12.3,28.3,27.7,43.7,15.2,15.5,FC.roof);gable(a,X(20),15.5,Z(36),18,18,4,FC.roofR,Math.PI/2);
+  S(28,30,32,34,11.9,12.2,FC.plank);for(let x=28;x<=32;x+=1)V(x,33.8,x+.1,34,12.2,13.2,FC.bark);
+  for(const[x,z]of[[16,30.5],[26,42],[14,42]])V(x,z,x+.5,z+.5,10.2,10.6,[2.2,1.7,1]);
+  /* ---- old water mill across the gorge: lower floor 0, main floor 3, loft 6 ---- */
+  ROOM(58,44,75,58,0,9,[['n',67,2.4,0,2.5],['s',67,2.4,0,2.5],['w',50,2.4,3,2.5],['e',54,2.4,3,2.5],['n',61,2.4,6,2.4]],FC.cabin);
+  SH(58.3,44.3,74.7,57.7,2.7,3,[[70.5,47,73.8,56]],FC.plank2,FC.plank);ST(70.5,47,73.8,56,0,3,'n',FC.plank2,FC.plank);
+  SH(58.3,44.3,66,57.7,5.7,6,[[59,49.5,62,57]],FC.plank2,FC.plank);ST(59,49.5,62,57,3,6,'n',FC.plank2,FC.plank);S(66,44.3,66.3,49,6,7,FC.plank2);
+  S(58,40,64,44,5.7,6,FC.plank,FC.plank);ST(52,40,58,44,G,6,'e',FC.plank2,FC.plank);for(let x=58;x<=64;x+=1.5)V(x,40,x+.1,40.2,6,7,FC.bark);
+  gable(a,X(66.5),9,Z(51),18.4,15.4,4.2,FC.roof,Math.PI/2);S(58,44,75,58,9,9.2,FC.cabin);
+  ncyl(a,[X(67),2.6,Z(58.3)],[X(67),2.6,Z(59.5)],2.5,2.5,FC.plank2,12);ncyl(a,[X(67),2.6,Z(58.2)],[X(67),2.6,Z(59.7)],.45,.45,FC.bark,8);for(let k=0;k<8;k++){const t=k/8*6.283;beam(a,[X(67)+Math.cos(t)*.4,2.6+Math.sin(t)*.4,Z(59.55)],[X(67)+Math.cos(t)*2.6,2.6+Math.sin(t)*2.6,Z(59.55)],.12,FC.bark)}
+  for(const[x,z]of[[62,46],[63.5,56],[72,51]])box(g,X(x),5,Z(z),.3,.3,.3,[2.2,1.7,1]);
+  /* ---- bridges: north bridge and the log crossing (both at floor level, 3) ---- */
+  S(55,30,74,33,2.6,3,FC.plank2,FC.plank);for(let x=55;x<=74;x+=2){V(x,30,x+.15,30.15,3,4,FC.bark);V(x,32.85,x+.15,33,3,4,FC.bark)}V(55,30,74,30.15,3.9,4,FC.bark);V(55,32.85,74,33,3.9,4,FC.bark);
+  for(let k=0;k<5;k++)log(a,X(66),Z(72.2+k*.48),19,Math.PI/2,.24,2.5);S(57,72,75,74.5,2.6,3,FC.trunk,FC.trunk);
+  /* ---- south hill (top 9) with a north terrace (6) and the fire lookout (platform 17) ---- */
+  S(86,64,110,90,G,9,FC.rock2,FC.grass2);S(90,60,106,64,G,6,FC.rock2,FC.grass2);S(82,72,86,86,G,7,FC.rock2,FC.grass2);
+  ST(78,74,82,79,G,7,'e');ST(82,74,86,79,7,9,'e');ST(94,55,99,60,G,6,'s');ST(94,60,99,64,6,9,'s');ST(110,74,116,79,G,9,'w');
+  ST(89,73.8,95,75,9,13,'w',FC.plank2,FC.plank);S(87.8,72.6,89,75,12.7,13,FC.plank);ST(89,72.6,95,73.8,13,17,'e',FC.plank2,FC.plank);
+  S(95,72.6,100,75,16.7,17,FC.plank);S(99.85,72.6,100,75,17,18,FC.plank2);S(95,72.6,100,72.75,17,18,FC.plank2);S(95,75,100,80,16.7,17,FC.plank2,FC.plank);
+  for(const[x,z]of[[95,75],[100,75],[95,80],[100,80]])beam(a,[X(x),9,Z(z)],[X(x),17,Z(z)],.22,FC.trunk);for(let y=10;y<16;y+=3)beam(a,[X(95),y,Z(80)],[X(100),y+2.5,Z(80)],.08,FC.bark);
+  for(const[x0,z0,x1,z1]of[[95,79.85,100,80],[99.85,75,100,80],[95,75,95.15,79]])V(x0,z0,x1,z1,17,18,FC.plank2);
+  for(const[x,z]of[[95,75],[100,75],[95,80],[100,80]])V(x-.1,z-.1,x+.1,z+.1,17,19.4,FC.trunk);hip(a,X(97.5),19.4,Z(77.5),6.6,6.6,1.6,FC.roofR);
+  /* ---- sawmill (red side): open shed, saw, catwalk at 6, log stacks, truck ---- */
+  flat(a,X(98),Z(36),X(124),Z(60),G+.01,FC.dirt2);
+  for(const x of[102,108,114,118])for(const z of[40,54])beam(a,[X(x),G,Z(z)],[X(x),G+6,Z(z)],.25,FC.trunk);gable(a,X(110),G+6,Z(47),18,16,2.4,FC.rust,Math.PI/2);
+  S(104,42,112,44,G,G+.9,FC.metal);ncyl(a,[X(108),G+1.2,Z(42.3)],[X(108),G+1.2,Z(43.7)],.9,.9,[.7,.7,.72],14);log(a,X(108),Z(43),6,Math.PI/2,.35,G+.9);
+  S(102,46,114,48,5.7,6,FC.metal,[.45,.47,.5]);ST(114,46,118.5,48,G,6,'w',FC.metal,[.45,.47,.5]);for(let x=102;x<=114;x+=2)V(x,46,x+.08,46.08,6,7,FC.metal);
+  for(const[px,pz,n]of[[100,36,4],[120,56,3],[104,58,4]])for(let r=0;r<n;r++)for(let k=0;k<n-r;k++)log(a,X(px)+(k-(n-r-1)/2)*.75,Z(pz),7,Math.PI/2,.36,G+r*.62);
   placeL(a,propL(L=>{box(L,0,.5,0,2.4,.4,8,[.2,.2,.2]);box(L,0,.9,-2.6,2.4,1.8,2.2,[.6,.16,.1]);box(L,0,1.8,-2.6,2.2,.8,2,[.26,.33,.4]);box(L,0,.9,1.1,2.4,.2,5.4,[.3,.3,.3]);
-    for(const s of[-1,1])for(const zz of[-2.6,0,2.4])ncyl(L,[s*1.25,.45,zz],[s*1.05,.45,zz],.45,.45,[.1,.1,.1],10);for(let k=0;k<3;k++)ncyl(L,[-.7+k*.7,1.45,-1.5],[-.7+k*.7,1.45,3.8],.34,.34,FC.trunk,8)}),lx+13,0,lz+8,.3);rotColl(lx+13,0,2.2,lz+8,2.6,8,.3);
-  /* rocky ridge with a cave (north-east) */
-  for(let k=0;k<26;k++){const t=k/25,x=18+t*42,z=-58+Math.sin(t*3)*6+PR(-2,2),s=PR(3,6.5);boulder(a,x,z,s,0);if(prnd()<.5)boulder(a,x+PR(-2,2),z+PR(-1,1),s*.7,s*.45)}
-  for(let k=0;k<8;k++)pine(a,PR(24,58),PR(-60,-52),PR(6,9),PR(2,3.5));
-  const cx=36,cz=-46;for(const s of[-1,1])box(a,cx+s*2.6,0,cz,2.4,5,4,FC.rock2,null,s*.15);box(a,cx,4.2,cz,7.6,2.2,4.4,FC.rock);box(a,cx,0,cz-.4,3.2,4.2,3.4,FC.cave);
-  box(g,cx-.6,1.6,cz+1.25,.08,.08,.08,[2.6,1.4,.5]);colBox(cx-2.6,cz,1.2,2,5);colBox(cx+2.6,cz,1.2,2,5);
-  /* fallen logs, boulders, ferns along the trails and through the woods */
-  for(let k=0;k<24;k++){const x=PR(-55,55),z=PR(-50,55);if(Math.abs(x-riverX(z))>7)log(a,x,z,PR(4,7),PR(0,3),PR(.3,.45))}
-  for(let k=0;k<30;k++){const x=PR(-58,58),z=PR(-50,58);if(Math.abs(x-riverX(z))>6)boulder(a,x,z,PR(.9,2.2))}
-  for(let k=0;k<260;k++){const x=PR(-60,60),z=PR(-60,60);if(Math.abs(x-riverX(z))>5)fern(a,x,z)}
-  /* pines: dense, kept off the trails, river, clearings and camp */
-  const clear=(x,z)=>{if(Math.abs(x-riverX(z))<6.5)return false;for(const[px,pz,r]of[[rx,rz,9],[tx,tz,5],[lx,lz,15],[cx,cz+4,6],[0,0,6]])if(Math.hypot(x-px,z-pz)<r)return false;
-    for(const T of[trail,trail2])for(let i=0;i<T.length-1;i++){const[x0,z0]=T[i],[x1,z1]=T[i+1],L2=(x1-x0)**2+(z1-z0)**2,t=Math.max(0,Math.min(1,((x-x0)*(x1-x0)+(z-z0)*(z1-z0))/L2));if(Math.hypot(x-x0-t*(x1-x0),z-z0-t*(z1-z0))<3)return false}return true};
-  const trees=[];for(let k=0;k<2400&&trees.length<330;k++){const x=PR(-MAP+1,MAP-1),z=PR(-MAP+1,MAP-1);if(clear(x,z)&&trees.every(t=>Math.hypot(t[0]-x,t[1]-z)>3.2)){trees.push([x,z]);pine(a,x,z,PR(7,13))}}
-  /* the forest goes on past the edge, then hills */
-  for(let k=0;k<420;k++){const t=PR(0,6.28),r=PR(MAP+3,MAP+45),x=Math.cos(t)*r,z=Math.sin(t)*r;pine(a,x,z,PR(8,15));COLL.pop()}
-  for(let k=0;k<22;k++){const t=k/22*6.28,r=PR(150,200);ncyl(a,[Math.cos(t)*r,-2,Math.sin(t)*r],[Math.cos(t)*r,PR(20,45),Math.sin(t)*r],PR(40,70),PR(4,10),prnd()<.5?[.26,.36,.24]:[.3,.4,.28],9)}
-  for(const[x,z]of[[-62,0],[62,0],[0,-62],[0,62]])COLL.push({x0:x-(z?70:1),x1:x+(z?70:1),y0:0,y1:9,z0:z-(z?1:70),z1:z+(z?1:70)});
-  protoFinish(a,g,[{n:'RANGER STATION',x:rx,z:rz,w:9,d:8,y:0},{n:'NORTH BRIDGE',x:riverX(-20),z:-20,w:10,d:6,y:0},{n:'SAWMILL',x:lx-2,z:lz-6,w:10,d:8,y:0},{n:'SOUTH BRIDGE',x:riverX(26),z:26,w:10,d:6,y:0},{n:'THE CAVE',x:cx,z:cz+4,w:7,d:6,y:0}],
-    [{n:'A',x:rx+2,z:rz+8,y:0,r:3.6},{n:'B',x:lx+6,z:lz+2,y:0,r:3.6}])}
+    for(const s2 of[-1,1])for(const zz of[-2.6,0,2.4])ncyl(L,[s2*1.25,.45,zz],[s2*1.05,.45,zz],.45,.45,[.1,.1,.1],10);for(let k=0;k<3;k++)ncyl(L,[-.7+k*.7,1.45,-1.5],[-.7+k*.7,1.45,3.8],.34,.34,FC.trunk,8)}),X(122),G,Z(40),.1);rotColl(X(122),G,G+2.2,Z(40),2.6,8,.1);
+  /* ---- dressing: trees, boulders, ferns, logs on whatever level they land on ---- */
+  const busy=[[30,30,4],[30,56,5],[30,78,4],[20,36,11],[66.5,51,11],[110,47,13],[97.5,77,6],[66,31.5,5],[66,73,5],[8,50,7],[122,48,7],[37,47,5],[36,67,5],[80,76,4],[116,76,4],[97,57,4],[49,5,4],[91,5,4],[33,17,4],[100,25,4],[107,12,4],[55,42,4],[29,5,3],[13,89,4]];
+  const okAt=(x,z,r)=>{if(busy.some(([bx,bz,br])=>Math.hypot(x-bx,z-bz)<br+r))return null;const y=floorAt(X(x),Z(z),.5,40);if(y<2)return null;
+    for(const[dx,dz]of[[2,0],[-2,0],[0,2],[0,-2]])if(Math.abs(floorAt(X(x+dx),Z(z+dz),.3,40)-y)>.3)return null;if(blockedAt(X(x),Z(z),.6,y+.1,y+3))return null;return y};
+  const trees=[];for(let k=0;k<3000&&trees.length<175;k++){const x=PR(1,129),z=PR(1,99),y=okAt(x,z,2);if(y==null||trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<3.8))continue;if(Math.hypot(x-97.5,z-77)<14&&y>8)continue;trees.push([x,z]);pine(a,X(x),Z(z),y>8?PR(6,8.5):y>5?PR(7,10):PR(8,13),y,null,3.2)}
+  for(let k=0;k<160;k++){const x=PR(1,129),z=PR(1,99),y=okAt(x,z,0);if(y!=null){if(prnd()<.75)placeL(a,propL(L=>fern(L,0,0)),X(x),y,Z(z),0);else boulder(a,X(x),Z(z),PR(.9,1.8),y)}}
+  for(let k=0;k<14;k++){const x=PR(2,128),z=PR(2,98),y=okAt(x,z,3);if(y!=null)log(a,X(x),Z(z),PR(4,6),PR(0,3),PR(.3,.42),y)}
+  for(let k=0;k<420;k++){const t=PR(0,6.28),r=PR(74,115),x=Math.cos(t)*r,z=Math.sin(t)*r*.85;if(Math.abs(x-X(64))<8&&z>48)continue;pine(a,x,z,PR(8,15),G);COLL.pop()}
+  for(let k=0;k<22;k++){const t=k/22*6.28,r=PR(160,210);ncyl(a,[Math.cos(t)*r,0,Math.sin(t)*r],[Math.cos(t)*r,PR(24,50),Math.sin(t)*r],PR(40,70),PR(4,10),prnd()<.5?[.26,.36,.24]:[.3,.4,.28],9)}
+  /* invisible map edge */
+  for(const[x0,z0,x1,z1]of[[-2,-2,0,102],[130,-2,132,102],[-2,-2,132,0],[-2,100,132,102]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
+  /* ---- objectives and spawns ---- */
+  const sites=[{n:'A',x:X(110),z:Z(50),y:G,r:3.6},{n:'B',x:X(100),z:Z(70),y:9,r:3.6}];bombSites(a,sites);
+  for(const st of sites){solid(a,st.x,st.y,st.z,1.5,.95,1.1,PAL.wood,PAL.wood.map(v=>v*1.12));box(a,st.x+.2,st.y+.95,st.z,.9,.6,.8,[.3,.34,.24],[.36,.4,.28]);beam(a,[st.x+1.4,st.y,st.z-.9],[st.x+1.4,st.y+2.6,st.z-.9],.08,PAL.metal);box(a,st.x+1.4,st.y+1.55,st.z-.9,1.05,1.15,.05,[.12,.11,.1])}
+  const sp=(x,z)=>{const y=floorAt(X(x),Z(z),.5,40);if(!blockedAt(X(x),Z(z),.6,y+.1,y+2))SPAWNS.push([X(x),Z(z),y])};
+  for(const[x,z]of[[6,30],[6,44],[6,58],[6,72],[14,50],[14,64],[26,52],[26,70],[22,16],[8,14],[28,80]])sp(x,z);
+  for(const[x,z]of[[124,30],[124,44],[124,58],[124,72],[118,64],[116,32],[126,86],[114,90],[120,16],[96,40],[100,30]])sp(x,z);
+  for(const[x,z]of[[50,30],[80,40],[50,62],[82,62],[70,90],[40,90],[60,6],[92,96]])sp(x,z);
+  /* high points for bots to roam to, so they use the ridge, crest, tower and lofts */
+  ROAMS=[[70,5,10,6,12],[60,18,8,4,6],[92,18,8,4,6],[97.5,77.5,4,4,17],[62,51,6,10,6],[108,47,10,1.5,6],[20,36,12,12,12],[100,84,10,6,9],[96,62,8,3,6],[16,70,10,10,9]].map(([x,z,w,d,y])=>({x:X(x),z:Z(z),w,d,y}));
+  MAT=0;buildHills([{n:'RANGER STATION',x:X(20),z:Z(36),w:14,d:14,y:9},{n:'OLD MILL',x:X(66.5),z:Z(51),w:15,d:12,y:3},{n:'EAGLE ROCK',x:X(70),z:Z(5.5),w:14,d:8,y:12},{n:'SAWMILL',x:X(110),z:Z(47),w:14,d:12,y:G},{n:'FIRE LOOKOUT',x:X(98),z:Z(84),w:12,d:8,y:9}]);
+  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 
 /* ================= RETREAT ================= */
 function snowPeak(a,x,z,r,h){const c=prnd()<.5?RC.mtn:RC.mtn2;ncyl(a,[x,-44,z],[x,h*.55,z],r,r*.36,c,6);ncyl(a,[x,h*.55,z],[x,h*.8,z],r*.36,r*.16,c,6);ncyl(a,[x,h*.66,z],[x,h,z],r*.25,r*.01,RC.snow,6);ncyl(a,[x,h*.5,z],[x,h*.68,z],r*.42,r*.25,RC.snow,6)}
@@ -4728,7 +4773,7 @@ function botHuntPoint(b){const C=[];for(const h of HILLS)C.push({x:h.x+R(-h.w/3,
   const acts=[];for(const n of BNZ)if(foe(b,n.p)&&n.r>20)acts.push(n);const it=MODE.team?BINT[b.team]:[];for(const e of it)if(foe(b,e.p))acts.push(e);
   let best=null,bs=1e9;for(const c of C){const db=Math.hypot(c.x-b.x,c.z-b.z);if(db<8)continue;let da=60,ax=c.x+R(-10,10),az=c.z+R(-10,10);for(const a of acts){const d=Math.hypot(a.x-c.x,a.z-c.z);if(d<da){da=d;ax=a.x;az=a.z}}
     const s=da+db*.22+R(0,18);if(s<bs){bs=s;best={x:c.x,z:c.z,y:c.y,ax,az}}}return best}
-function A_roof(b){return b.ai.role==='anchor'&&Math.random()<.5}
+function A_roof(b){return Math.random()<(b.ai.role==='anchor'?.6:.3)}
 function botHoldSpot(b,A,K,it){if(pathDone(A)){if(T>(A.scanN||0)){A.scanN=T+R(1,2.2);A.look=Math.atan2(-(it.x-b.x),-(it.z-b.z))+R(-.5,.5)}}A.crouchHold=Math.random()<.3}
 function botHoldHill(b,A,K){const h=HILLS[hill.i];if(pathDone(A)){A.holdT=(A.holdT||0)-.18;if(A.holdT<=0){A.holdT=R(1.5,4);const p=navToZone(b.x,b.z,h,b.y);if(p){A.path=p;A.pi=1;A.goal={x:p[p.length-1][0],z:p[p.length-1][1],why:'hz'}}
       const it=intelFor(b,bkOf(b),6);A.look=it?Math.atan2(-(it.x-b.x),-(it.z-b.z)):R(-3.14,3.14)}}

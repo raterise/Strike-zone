@@ -151,7 +151,7 @@ function botHuntPoint(b){const C=[];for(const h of HILLS)C.push({x:h.x+R(-h.w/3,
   const acts=[];for(const n of BNZ)if(foe(b,n.p)&&n.r>20)acts.push(n);const it=MODE.team?BINT[b.team]:[];for(const e of it)if(foe(b,e.p))acts.push(e);
   let best=null,bs=1e9;for(const c of C){const db=Math.hypot(c.x-b.x,c.z-b.z);if(db<8)continue;let da=60,ax=c.x+R(-10,10),az=c.z+R(-10,10);for(const a of acts){const d=Math.hypot(a.x-c.x,a.z-c.z);if(d<da){da=d;ax=a.x;az=a.z}}
     const s=da+db*.22+R(0,18);if(s<bs){bs=s;best={x:c.x,z:c.z,y:c.y,ax,az}}}return best}
-function A_roof(b){return b.ai.role==='anchor'&&Math.random()<.5}
+function A_roof(b){return Math.random()<(b.ai.role==='anchor'?.6:.3)}
 function botHoldSpot(b,A,K,it){if(pathDone(A)){if(T>(A.scanN||0)){A.scanN=T+R(1,2.2);A.look=Math.atan2(-(it.x-b.x),-(it.z-b.z))+R(-.5,.5)}}A.crouchHold=Math.random()<.3}
 function botHoldHill(b,A,K){const h=HILLS[hill.i];if(pathDone(A)){A.holdT=(A.holdT||0)-.18;if(A.holdT<=0){A.holdT=R(1.5,4);const p=navToZone(b.x,b.z,h,b.y);if(p){A.path=p;A.pi=1;A.goal={x:p[p.length-1][0],z:p[p.length-1][1],why:'hz'}}
       const it=intelFor(b,bkOf(b),6);A.look=it?Math.atan2(-(it.x-b.x),-(it.z-b.z)):R(-3.14,3.14)}}
