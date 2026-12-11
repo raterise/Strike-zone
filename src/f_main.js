@@ -54,7 +54,7 @@ addEventListener('keydown',e=>{if(KC.on&&state==='play'&&(isK(e,'jump')||e.code=
     else if(me.ground&&hs0>5&&T-(me.landT||-9)<.15&&!(me.slideT>0)){startSlide(me,true);me.cWasUp=false}
     else if(!(me.slideT>0)){if(S.crouchMode==='hold'){me.crouch=true;me.cWasUp=false}else{me.crouch=!me.crouch;me.cWasUp=!me.crouch}}}if(isK(e,'melee'))melee(me);if(isK(e,'nade'))throwEquip(me,me.lethal||'frag');if(isK(e,'tac'))throwEquip(me,me.tac||'flash');if(isK(e,'ads')&&!e.repeat){mouse.r=!mouse.r}if(isK(e,'sprint')&&S.sprintMode==='toggle'&&!e.repeat)me.sprintT=!me.sprintT;if(isK(e,'prone')&&!e.repeat){if(me.prone){if(canCrouchUp(me)&&canStand(me)){me.prone=false;me.crouch=false}else if(canCrouchUp(me)){me.prone=false;me.crouch=true}}else if(me.ground){me.slideT=0;goProne(me)}}
   /* double-tap A or D: dash sideways. Once in the air until you land; on the ground every 0.6 s */
-  if((isK(e,'left')||isK(e,'right'))&&!e.repeat&&!me.prone&&!me.mantle&&!(me.slideT>0)){const L=isK(e,'left'),k=L?'tl':'tr',now=T;if(now-(me[k]??-9)<.22&&(me.ground?now-(me.dashT??-9)>.6:!me.dashAir)){const s=L?-1:1,rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw),side=me.vx*rx+me.vz*rz,add=s*7.5-side;me.vx+=rx*add;me.vz+=rz*add;if(!me.ground){me.dashAir=true;me.vy=Math.max(me.vy,.8)}me.dashT=now;me[k]=-9;sfx('slide')}else me[k]=now}
+  if((isK(e,'left')||isK(e,'right'))&&!e.repeat&&!me.prone&&!me.mantle&&!(me.slideT>0)){const L=isK(e,'left'),k=L?'tl':'tr',now=T;if(now-(me[k]??-9)<.22&&(me.ground?now-(me.dashT??-9)>.6:!me.dashAir)){const s=L?-1:1,rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw),side=me.vx*rx+me.vz*rz,add=s*7.5-side;me.vx+=rx*add;me.vz+=rz*add;if(!me.ground){me.dashAir=true;me.vy=Math.max(me.vy,.8)}me.dashT=now;me[k]=-9;movePuff(me,5);sfx('slide')}else me[k]=now}
   if(isK(e,'jump')){e.preventDefault();if(e.repeat)return;if(me.prone){me.jbuf=0;me.noJump=true;if(canCrouchUp(me)){me.prone=false;me.crouch=true}return}me.jbuf=T+.15;me.jPressT=T;if(me.slideT>0){me.slideT=0;me.crouch=false;me.jumpReq=true}else if(me.crouch&&me.ground&&canStand(me)){me.crouch=false;me.noJump=true}}});
 /* Key releases are also caught early on the document, and matched by the key as well as its position: on some Windows
    setups (a text box still focused, an input-method tool) the release arrives oddly or not at the window, and a held W
@@ -80,6 +80,8 @@ addEventListener('keyup',e=>{releaseKey(e);if(isK(e,'score'))$('board').hidden=t
   }
   if(isK(e,'crouch'))me.pHold=false;
   if(isK(e,'crouch')&&S.crouchMode!=='toggle'&&(S.crouchMode==='hold'||T-(me.cDown||0)>.28)&&me.crouch&&!me.prone&&!(me.slideT>0)&&!me.cWasUp&&canStand(me))me.crouch=false});
+/* a small puff of dust at the feet for dashes, double jumps and dive landings */
+function movePuff(p,n){for(let i=0;i<n;i++)parts.push({x:p.x+R(-.25,.25),y:p.y+.08,z:p.z+R(-.25,.25),vx:R(-1.2,1.2)-p.vx*.1,vy:R(.2,1),vz:R(-1.2,1.2)-p.vz*.1,t:.35,c:[.55,.52,.46],s:.09})}
 /* prone: lie down on the spot, or dive forward when sprinting or sliding */
 function goProne(p,dive){if(p.mantle||p.dead)return;if(dive){const f=dirOf(p.yaw,0),hs=Math.max(6.5,Math.hypot(p.vx,p.vz));p.vx=f[0]*hs;p.vz=f[2]*hs;p.vy=3.2;p.ground=false;p.slideT=0;p.diveT=T;sfx('slide')}else if(!p.ground)return;p.prone=true;p.crouch=true;p.sprint=false}
 /* ================= Update ================= */
@@ -111,13 +113,13 @@ adsK+=((input&&mouse.r&&!(me.slideT>0)&&!WS(curW(me)).melee&&!WS(curW(me)).akimb
       if(T-(me.landT||-9)<HOPWIN+.02){const hs=Math.hypot(me.vx,me.vz);if(hs>5){const k=Math.min(MAXHS,hs*1.04)/hs;me.vx*=k;me.vz*=k}}}
     /* double jump: a full second jump, once per jump; firing still allowed. Not when about to land (that press is a buffered hop) */
     else if(fresh&&!me.ground&&!me.djUsed&&!me.mantle&&!me.prone&&!frozen&&!busy&&T-(me.lastG||-9)>.12&&!(me.vy<0&&me.y-floorAt(me.x,me.z,.3,me.y)<.7)){
-      me.djUsed=true;me.jUsedT=me.jPressT;me.jbuf=0;me.vy=6.2;sfx('slide')}
+      me.djUsed=true;me.jUsedT=me.jPressT;me.jbuf=0;me.vy=6.2;me.djT=T;movePuff(me,6);sfx('slide')}
     if(me.mantle){me.sprintOut=T+.15;me.sprint=true}
     if(frozen||busy){wx=wz=0;me.sprint=false}if(me.mantle)mantleTick(me,dt);else moveBody(me,dt,wx,wz,sp,jump&&!frozen&&!busy);if(me.ground){me.lastG=T;me.djUsed=false;me.dashAir=false}
     if(!wasG&&me.ground&&me.slideBuf>T&&!me.prone&&Math.hypot(me.vx,me.vz)>5){me.slideBuf=0;startSlide(me,true)}
-    if(!wasG&&me.ground&&vy0<-3){landK=Math.min(1,-vy0/11);sfx('step')}
+    if(!wasG&&me.ground&&vy0<-3){landK=Math.min(1,-vy0/11);sfx('step')}if(!wasG&&me.ground&&me.prone&&T-(me.diveT??-9)<1.5){landK=Math.max(landK,.55);movePuff(me,8);sfx('step')}
     const v=Math.hypot(me.vx,me.vz);if(me.ground&&v>.5&&!(me.slideT>0)){const ob=bob;bob+=dt*v*1.55;if(Math.floor(ob/Math.PI)!==Math.floor(bob/Math.PI))sfx('step')}
-    fovK+=((me.slideT>0?1.5:me.sprint?1:0)-fovK)*Math.min(1,dt*7);landK*=Math.exp(-dt*7);
+    fovK+=((T-(me.dashT??-9)<.16||T-(me.djT??-9)<.12?1.7:me.slideT>0?1.5:me.sprint?1:0)-fovK)*Math.min(1,dt*(T-(me.dashT??-9)<.16?14:7));landK*=Math.exp(-dt*7);
     tickWeapon(me,dt);if(S.autoRl&&curW(me).mag<=0&&curW(me).rl<=0&&!WS(curW(me)).melee)reload(me);if(me.burstN>0&&curW(me).cd<=0&&!frozen&&!busy){if(fire(me)){me.burstN--;if(me.burstN===0)curW(me).cd=W.bcd||.3}else me.burstN=0}
     if(mouse.l&&(!me.sprint||hasPerk(me,'firesprint'))&&!frozen&&!busy&&!(me.burstN>0)){if(W.auto||!mouse.fired){if(W.burst){if(curW(me).cd<=0&&curW(me).mag>0){me.burstN=W.burst;mouse.fired=true}else if(curW(me).mag<=0&&fire(me))mouse.fired=true}else if(fire(me))mouse.fired=true}}
     if(T-me.lastHit>regenDelay(me))me.hp=Math.min(100,me.hp+dt*regenRate(me))}
