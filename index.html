@@ -3145,8 +3145,11 @@ function alParticles(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(
   const put=(arr,x,y,z,s,al,ang)=>{const ca=Math.cos(ang||0)*s,sa=Math.sin(ang||0)*s,R1=[r[0]*ca+u[0]*sa,r[1]*ca+u[1]*sa,r[2]*ca+u[2]*sa],U1=[u[0]*ca-r[0]*sa,u[1]*ca-r[1]*sa,u[2]*ca-r[2]*sa];
     const v=(i,j)=>{pbPush(arr,x+R1[0]*i+U1[0]*j,y+R1[1]*i+U1[1]*j,z+R1[2]*i+U1[2]*j,-f[0],-f[1],-f[2],(i+1)/2,(j+1)/2,al)};v(-1,-1);v(1,-1);v(1,1);v(-1,-1);v(1,1);v(-1,1)};
   const lo=S.gfx==='low',st=pbGet('al_steam'),wh=pbGet('al_spray'),mo=pbGet('al_mote');
-  for(const q of AL.steam){if((q.x-eye[0])**2+(q.z-eye[2])**2>50*50)continue;const n=lo?5:10;for(let i=0;i<n;i++){const ag=(rt*.28+i/n+q.ph)%1;
-    put(st,q.x+Math.sin(i*5.1+rt*.7)*.25+ag*.8,q.y+ag*3.2,q.z+Math.cos(i*3.7+rt*.5)*.25,q.r*(.5+ag*1.6),Math.min(1,ag*5)*(1-ag)*.32,i*1.3+rt*.2)}}
+  /* steam: layered see-through puffs are the costliest thing a laptop GPU can draw when they fill the screen, so puffs
+     close to the camera fade out and are skipped, and fewer, slightly bigger puffs make up each plume */
+  for(const q of AL.steam){if((q.x-eye[0])**2+(q.z-eye[2])**2>50*50)continue;const n=lo?4:7;for(let i=0;i<n;i++){const ag=(rt*.28+i/n+q.ph)%1,x=q.x+Math.sin(i*5.1+rt*.7)*.25+ag*.8,y=q.y+ag*3.2,z=q.z+Math.cos(i*3.7+rt*.5)*.25,r=q.r*(.6+ag*1.6),
+      dc=Math.hypot(x-eye[0],y-eye[1],z-eye[2]),near=Math.min(1,Math.max(0,(dc-r-.3)/1.5));if(near<=0)continue;
+    put(st,x,y,z,r,Math.min(1,ag*5)*(1-ag)*.38*near,i*1.3+rt*.2)}}
   for(const q of AL.spray){const cyc=((rt+q.ph)%q.p)/q.p;if(cyc>.35)continue;const k=cyc/.35;for(let i=0;i<(lo?4:9);i++){const a=i*2.4+q.ph,h=Math.sin(k*Math.PI)*(2.5+(i%3))*(.6+.4*Math.sin(a));
     put(wh,q.x+Math.cos(a)*(.5+k*2.2),-26+h,q.z-Math.abs(Math.sin(a))*k*1.5,.9+k*2.2,(1-k)*.55,a)}}
   if(MAPID==='yard'||MAPID==='aegean'){if(!AL.motes){AL.motes=[];let s=11;const rn=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<(MAPID==='yard'?160:70);i++)AL.motes.push([rn()*14,rn()*5,rn()*14,rn()*6.28,.012+rn()*.014])}
