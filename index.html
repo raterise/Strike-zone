@@ -4988,15 +4988,33 @@ function overlay(){const W2=OV.width,H2=OV.height,dp=devicePixelRatio||1;ox.clea
   if(MODE.team){ox.font=`800 ${11*dp}px Arial,sans-serif`;ox.textAlign='center';for(const p of players){if(p===me||p.dead||p.team!==me.team)continue;const d=Math.hypot(p.x-camE[0],p.z-camE[2]);if(d>70)continue;const s=project([p.x,p.y+2.15,p.z]);if(!s)continue;
     ox.globalAlpha=d<40?1:.6;ox.fillStyle='#4fa3ff';ox.beginPath();ox.moveTo(s[0]-5*dp,s[1]-6*dp);ox.lineTo(s[0]+5*dp,s[1]-6*dp);ox.lineTo(s[0],s[1]+1*dp);ox.fill();if(d<30){ox.fillStyle='#d8ebff';ox.fillText(p.name,s[0],s[1]-10*dp)}ox.globalAlpha=1}}
   /* hardpoint waypoint, clamped to the screen edge when off screen */
+  if(MODE===MODES.hp&&!me.dead)hillXray(W2,H2,dp);
   if(MODE===MODES.hp&&!me.dead){const h=HILLS[hill.i],P=[h.x,h.y+1.9,h.z],m=VP,w=m[3]*P[0]+m[7]*P[1]+m[11]*P[2]+m[15];let sx=(m[0]*P[0]+m[4]*P[1]+m[8]*P[2]+m[12])/Math.abs(w),sy=(m[1]*P[0]+m[5]*P[1]+m[9]*P[2]+m[13])/Math.abs(w);
     if(w<0){const bb=Math.atan2(h.x-me.x,-(h.z-me.z)),dd=wrapA(bb+me.yaw);sx=dd<0?-99:99;sy=0}const k=Math.max(Math.abs(sx)/.92,Math.abs(sy)/.86,1);sx/=k;sy/=k;const X=(sx*.5+.5)*W2,Y=(1-(sy*.5+.5))*H2,inside=inHill(me,h);
     const col=hill.state==='ours'?'#4fa3ff':hill.state==='theirs'?'#ff5a46':hill.state==='contested'?'#ffb02e':'#ffffff';if(!inside){ox.save();ox.translate(X,Y);ox.globalAlpha=.92;ox.fillStyle='rgba(0,0,0,.55)';ox.beginPath();ox.moveTo(0,-15*dp);ox.lineTo(15*dp,0);ox.lineTo(0,15*dp);ox.lineTo(-15*dp,0);ox.closePath();ox.fill();ox.strokeStyle=col;ox.lineWidth=2.5*dp;ox.stroke();
-      ox.fillStyle=col;ox.font=`900 ${10*dp}px Arial,sans-serif`;ox.textAlign='center';ox.textBaseline='middle';ox.fillText('HP',0,0);ox.font=`800 ${11*dp}px Arial,sans-serif`;ox.fillStyle='#fff';ox.fillText(Math.round(Math.hypot(h.x-me.x,h.z-me.z))+'m',0,25*dp);ox.restore()}}
+      ox.fillStyle=col;ox.font=`900 ${10*dp}px Arial,sans-serif`;ox.textAlign='center';ox.textBaseline='middle';ox.fillText('HP',0,0);ox.font=`800 ${11*dp}px Arial,sans-serif`;ox.fillStyle='#fff';ox.fillText(Math.round(Math.hypot(h.x-me.x,h.z-me.z))+'m',0,25*dp);ox.font=`700 ${9*dp}px Arial,sans-serif`;ox.fillStyle=col;ox.fillText(h.n,0,37*dp);ox.restore()}}
   if(MODE.snd&&snd.bomb){const B=snd.bomb,wp=[];if(!B.planted)for(const st of SITES)wp.push([[st.x,1.9,st.z],st.n,me.team===snd.att?'#ffb02e':'#4fa3ff']);
     if(B.planted)wp.push([[B.x,B.y+1.2,B.z],'BOMB','#ff5a46']);else if(!B.carrier&&me.team===snd.att)wp.push([[B.x,B.y+1,B.z],'BOMB','#ffb02e']);
     const tgt=me.dead?specTarget():me;if(tgt)for(const[P,lab,col]of wp)drawWP(P,lab,col,Math.round(Math.hypot(P[0]-tgt.x,P[2]-tgt.z)),W2,H2,dp)}
   /* fire glow flicker */
   for(const f of FIRES){const s=project(f);if(!s)continue;const d=Math.hypot(f[0]-camE[0],f[2]-camE[2]);if(d>60||!los(camE,[f[0],f[1]+.2,f[2]]))continue;const r=(40-d*.5)*dp*(1+Math.sin(T*19+f[0])*.1);if(r<4)continue;const gr=ox.createRadialGradient(s[0],s[1],0,s[0],s[1],r);gr.addColorStop(0,'rgba(255,170,60,.35)');gr.addColorStop(1,'rgba(255,120,30,0)');ox.fillStyle=gr;ox.fillRect(s[0]-r,s[1]-r,r*2,r*2)};{const R0=84*dp,cx=16*dp+R0,cy=16*dp+R0;if(jammed(me)||empd(me)){ox.save();ox.beginPath();ox.arc(cx,cy,R0,0,7);ox.clip();for(let i=0;i<260;i++){const g=Math.random()*200|0;ox.fillStyle=`rgba(${g},${g},${g},.55)`;ox.fillRect(cx-R0+Math.random()*2*R0,cy-R0+Math.random()*2*R0,3*dp,2*dp)}ox.fillStyle='#ff5a46';ox.font=`700 ${12*dp}px Rajdhani,sans-serif`;ox.textAlign='center';ox.fillText(empd(me)?'NO SIGNAL':'JAMMED',cx,cy);ox.restore()}}streakOverlay(W2,H2,dp)}
+/* hardpoint x-ray: the zone's floor, corner posts, top edge and a light beam, drawn over walls so you can find it */
+function hillXray(W2,H2,dp){const h=HILLS[hill.i];if(!h||inHill(me,h))return;const m=VP,y0=(h.y||0)+.05,y1=y0+2.6,hw=h.w/2,hd=h.d/2;
+  const cp=P=>[m[0]*P[0]+m[4]*P[1]+m[8]*P[2]+m[12],m[1]*P[0]+m[5]*P[1]+m[9]*P[2]+m[13],m[3]*P[0]+m[7]*P[1]+m[11]*P[2]+m[15]],N=.12;
+  const scr=c=>[(c[0]/c[2]*.5+.5)*W2,(1-(c[1]/c[2]*.5+.5))*H2],lerpC=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  /* clip against the near plane so corners behind the camera don't flip */
+  const poly=P=>{const C=P.map(cp),out=[];for(let i=0;i<C.length;i++){const a=C[i],b=C[(i+1)%C.length],ai=a[2]>=N,bi=b[2]>=N;if(ai)out.push(a);if(ai!==bi)out.push(lerpC(a,b,(N-a[2])/(b[2]-a[2])))}return out.map(scr)};
+  const seg=(A,B)=>{let a=cp(A),b=cp(B);if(a[2]<N&&b[2]<N)return null;if(a[2]<N)a=lerpC(a,b,(N-a[2])/(b[2]-a[2]));else if(b[2]<N)b=lerpC(b,a,(N-b[2])/(a[2]-b[2]));return[scr(a),scr(b)]};
+  const rgb=hill.state==='ours'?'79,163,255':hill.state==='theirs'?'255,90,70':hill.state==='contested'?'255,176,46':'255,255,255',pu=.8+.2*Math.sin(performance.now()/260);
+  const C=(y)=>[[h.x-hw,y,h.z-hd],[h.x+hw,y,h.z-hd],[h.x+hw,y,h.z+hd],[h.x-hw,y,h.z+hd]],F=C(y0),Tp=C(y1);
+  ox.save();ox.lineJoin='round';
+  const fl=poly(F);if(fl.length>2){ox.beginPath();fl.forEach(([x,y],i)=>i?ox.lineTo(x,y):ox.moveTo(x,y));ox.closePath();ox.fillStyle=`rgba(${rgb},${.2*pu})`;ox.fill();ox.strokeStyle='rgba(0,0,0,.5)';ox.lineWidth=5.5*dp;ox.stroke();ox.shadowColor=`rgba(${rgb},.9)`;ox.shadowBlur=10*dp;ox.strokeStyle=`rgba(${rgb},${.95*pu})`;ox.lineWidth=2.6*dp;ox.stroke();ox.shadowBlur=0}
+  ox.strokeStyle=`rgba(${rgb},${.65*pu})`;ox.lineWidth=1.8*dp;ox.setLineDash([6*dp,5*dp]);ox.beginPath();
+  for(let i=0;i<4;i++){for(const s2 of[seg(F[i],Tp[i]),seg(Tp[i],Tp[(i+1)%4])])if(s2){ox.moveTo(s2[0][0],s2[0][1]);ox.lineTo(s2[1][0],s2[1][1])}}ox.stroke();ox.setLineDash([]);
+  /* beam: bright at the zone, fading upward */
+  const b=seg([h.x,y0,h.z],[h.x,y0+34,h.z]);if(b){const g=ox.createLinearGradient(b[0][0],b[0][1],b[1][0],b[1][1]);g.addColorStop(0,`rgba(${rgb},${.8*pu})`);g.addColorStop(.6,`rgba(${rgb},${.3*pu})`);g.addColorStop(1,`rgba(${rgb},0)`);
+    const d=Math.max(4,Math.hypot(h.x-camE[0],h.z-camE[2]));ox.strokeStyle=g;ox.lineWidth=Math.max(5,Math.min(16,120/d))*dp;ox.shadowColor=`rgba(${rgb},.8)`;ox.shadowBlur=14*dp;ox.lineCap='round';const lw=ox.lineWidth;const gd=ox.createLinearGradient(b[0][0],b[0][1],b[1][0],b[1][1]);gd.addColorStop(0,'rgba(0,0,0,.7)');gd.addColorStop(.7,'rgba(0,0,0,.3)');gd.addColorStop(1,'rgba(0,0,0,0)');ox.save();ox.shadowBlur=0;ox.strokeStyle=gd;ox.lineWidth=lw+6*dp;ox.beginPath();ox.moveTo(b[0][0],b[0][1]);ox.lineTo(b[1][0],b[1][1]);ox.stroke();ox.restore();ox.beginPath();ox.moveTo(b[0][0],b[0][1]);ox.lineTo(b[1][0],b[1][1]);ox.stroke()}
+  ox.restore()}
 /* screen-space waypoint, clamped to the screen edge (same style as the hardpoint marker) */
 function drawWP(P,lab,col,dist,W2,H2,dp){const m=VP,w=m[3]*P[0]+m[7]*P[1]+m[11]*P[2]+m[15];let sx=(m[0]*P[0]+m[4]*P[1]+m[8]*P[2]+m[12])/Math.abs(w),sy=(m[1]*P[0]+m[5]*P[1]+m[9]*P[2]+m[13])/Math.abs(w);
   if(w<0){const bb=Math.atan2(P[0]-camE[0],-(P[2]-camE[2])),dd=wrapA(bb+camY);sx=dd<0?-99:99;sy=0}const k=Math.max(Math.abs(sx)/.92,Math.abs(sy)/.86,1);sx/=k;sy/=k;const X=(sx*.5+.5)*W2,Y=(1-(sy*.5+.5))*H2;
