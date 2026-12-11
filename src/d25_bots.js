@@ -146,11 +146,15 @@ function botPlan(b,A,K){
   const P=botHuntPoint(b);if(P&&botGo(b,A,P.x,P.z,P.y,'hunt',1)){A.sprintRoam=Math.random()<K.sprint;A.sprint=A.sprintRoam;if(A.role==='anchor'){A.holdUntil=T+R(4,9)+Math.hypot(P.x-b.x,P.z-b.z)/4;A.holdYaw=Math.atan2(-(P.ax-P.x),-(P.az-P.z))}}}
 
 /* candidate spots: zones, roofs and spawns, scored by distance to recent enemy activity */
-function botHuntPoint(b){const C=[];for(const h of HILLS)C.push({x:h.x+R(-h.w/3,h.w/3),z:h.z+R(-h.d/3,h.d/3),y:h.y||0});for(const h of ROAMS)if(A_roof(b))C.push({x:h.x+R(-h.w/3,h.w/3),z:h.z+R(-h.d/3,h.d/3),y:h.y||0});
+function botHuntPoint(b){/* on maps that mark overwatch spots, anchors and some others go and hold one near the fighting */
+  const PR2=ROAMS.filter(h=>h.pull);if(PR2.length&&Math.random()<(b.ai.role==='anchor'?.7:.25)){let best=null,bs=1e9;const acts=[];for(const n of BNZ)if(foe(b,n.p))acts.push(n);
+    for(const h of PR2){let da=40;for(const a of acts)da=Math.min(da,Math.hypot(a.x-h.x,a.z-h.z));const sc=da+Math.hypot(h.x-b.x,h.z-b.z)*.3-h.pull+R(0,20);if(sc<bs){bs=sc;best=h}}
+    if(best&&Math.hypot(best.x-b.x,best.z-b.z)>6){const x=best.x+R(-best.w/3,best.w/3),z=best.z+R(-best.d/3,best.d/3),a0=acts[0];return{x,z,y:best.y,ax:a0?a0.x:x+R(-10,10),az:a0?a0.z:z+R(-10,10)}}}
+  const C=[];for(const h of HILLS)C.push({x:h.x+R(-h.w/3,h.w/3),z:h.z+R(-h.d/3,h.d/3),y:h.y||0});for(const h of ROAMS)if(A_roof(b))C.push({x:h.x+R(-h.w/3,h.w/3),z:h.z+R(-h.d/3,h.d/3),y:h.y||0,pull:h.pull||0});
   for(const s of SPAWNS)C.push({x:s[0]+R(-3,3),z:s[1]+R(-3,3),y:null});if(!C.length)return null;
   const acts=[];for(const n of BNZ)if(foe(b,n.p)&&n.r>20)acts.push(n);const it=MODE.team?BINT[b.team]:[];for(const e of it)if(foe(b,e.p))acts.push(e);
   let best=null,bs=1e9;for(const c of C){const db=Math.hypot(c.x-b.x,c.z-b.z);if(db<8)continue;let da=60,ax=c.x+R(-10,10),az=c.z+R(-10,10);for(const a of acts){const d=Math.hypot(a.x-c.x,a.z-c.z);if(d<da){da=d;ax=a.x;az=a.z}}
-    const s=da+db*.22+R(0,18);if(s<bs){bs=s;best={x:c.x,z:c.z,y:c.y,ax,az}}}return best}
+    const s=da+db*.22+R(0,18)-(c.pull||0);/* pull: map-set draw of an overwatch spot (0 on live maps) */if(s<bs){bs=s;best={x:c.x,z:c.z,y:c.y,ax,az}}}return best}
 function A_roof(b){return Math.random()<(b.ai.role==='anchor'?.6:.3)}
 function botHoldSpot(b,A,K,it){if(pathDone(A)){if(T>(A.scanN||0)){A.scanN=T+R(1,2.2);A.look=Math.atan2(-(it.x-b.x),-(it.z-b.z))+R(-.5,.5)}}A.crouchHold=Math.random()<.3}
 function botHoldHill(b,A,K){const h=HILLS[hill.i];if(pathDone(A)){A.holdT=(A.holdT||0)-.18;if(A.holdT<=0){A.holdT=R(1.5,4);const p=navToZone(b.x,b.z,h,b.y);if(p){A.path=p;A.pi=1;A.goal={x:p[p.length-1][0],z:p[p.length-1][1],why:'hz'}}
