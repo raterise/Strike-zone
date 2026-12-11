@@ -22,7 +22,8 @@ const FX={ok:false,on:false};
      pixels nothing was drawn on (clear sky), instead of the whole screen */
   const SKYV='attribute vec2 aQ;varying vec2 vU;void main(){vU=aQ*.5+.5;gl_Position=vec4(aQ,1.,1.);}';
   FX.sky=mk(SKYV,HP+`varying vec2 vU;uniform vec3 uF,uR,uUp,uSun,uFog,uZen,uHalo;uniform vec2 uT;uniform float uCl,uTm,uZK;
-    float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    /* hash without sin(): sin of large numbers is imprecise on many laptop GPUs and the clouds went blocky as time grew */
+    float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+1.),f.x),f.y);}
     float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=n1(p)*a;p=p*2.03+vec2(3.1,1.7);a*=.5;}return v;}
     void main(){vec3 d=normalize(uF+uR*(vU.x*2.-1.)*uT.x+uUp*(vU.y*2.-1.)*uT.y);float sd=max(dot(d,uSun),0.);
@@ -108,7 +109,7 @@ function fxQuad(p){gl.useProgram(p);for(let i=1;i<4;i++)gl.disableVertexAttribAr
 let SKY_LATE=null;function skyLater(yaw,pitch,fov,asp){SKY_LATE=[yaw,pitch,fov,asp]}
 function skyNow(){if(!SKY_LATE)return;const a=SKY_LATE;SKY_LATE=null;fxSky(a[0],a[1],a[2],a[3])}
 function fxSky(yaw,pitch,fov,asp){if(PERF&&PERF.noSky)return;const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=[-sy*cp,sp,-cy*cp],r=[cy,0,-sy],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]],ty=Math.tan(fov/2),tx=ty*(asp||C.width/C.height);
-  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(false);gl.useProgram(FX.sky);const K=FX.skyU;gl.uniform3fv(K.uF,f);gl.uniform3fv(K.uR,r);gl.uniform3fv(K.uUp,u);gl.uniform3fv(K.uSun,SUN);gl.uniform3fv(K.uFog,FOG);gl.uniform2f(K.uT,tx,ty);gl.uniform3fv(K.uZen,LIGHT.zen||FOG);gl.uniform1f(K.uZK,LIGHT.zen?1:0);gl.uniform3fv(K.uHalo,LIGHT.halo||[.9,.62,.38]);gl.uniform1f(K.uCl,LIGHT.cloud||0);gl.uniform1f(K.uTm,performance.now()/1000);fxQuad(FX.sky);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(false);gl.useProgram(FX.sky);const K=FX.skyU;gl.uniform3fv(K.uF,f);gl.uniform3fv(K.uR,r);gl.uniform3fv(K.uUp,u);gl.uniform3fv(K.uSun,SUN);gl.uniform3fv(K.uFog,FOG);gl.uniform2f(K.uT,tx,ty);gl.uniform3fv(K.uZen,LIGHT.zen||FOG);gl.uniform1f(K.uZK,LIGHT.zen?1:0);gl.uniform3fv(K.uHalo,LIGHT.halo||[.9,.62,.38]);gl.uniform1f(K.uCl,LIGHT.cloud||0);gl.uniform1f(K.uTm,(performance.now()/1000)%40000);/* keep the cloud drift small (wraps after ~11 h) */fxQuad(FX.sky);
   gl.useProgram(prog);gl.depthFunc(gl.LESS);gl.enable(gl.DEPTH_TEST);gl.depthMask(true)}
 function fxEnd(){if(!FX.on)return;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);const s=FX.scn,b0=FX.b0,b1=FX.b1;
   gl.bindFramebuffer(gl.FRAMEBUFFER,b0.fb);gl.viewport(0,0,b0.w,b0.h);gl.useProgram(FX.bright);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.tex);gl.uniform1i(FX.brU.uT,0);gl.uniform2f(FX.brU.uPx,1/s.w,1/s.h);fxQuad(FX.bright);

@@ -1085,7 +1085,12 @@ function neonHouse(a,g,cx,cz,f,skin){const W=(x)=>cx+f*x,Zw=(z)=>cz+f*z,c=skin.w
   S(8.75,0,-10.3,.15,4.5,5.2,NPAL.trim);
   /* inside: counter downstairs, cover upstairs */
   S(-1.5,0,-4,4.5,1.1,1,skin.wall.map(v=>v*1.3));box(g,W(-1.5),1.1,Zw(-4),4.4,.04,.9,skin.neon);
-  S(3.8,0,-6.6,1.2,1.4,1.2,NPAL.metal);S(-4.5,0,1.5,1.6,2,3,NPAL.trim);
+  S(3.8,0,-6.6,1.2,1.4,1.2,NPAL.metal);
+  /* dress the bare cover block as an industrial crate (visual only: corner posts, bands, lid lip, hazard label, status light) */
+  {const X=W(3.8),Z=Zw(-6.6),T2=[.4,.42,.47],HZ=[.78,.62,.12],BK=[.06,.06,.07];for(const sx of[-1,1])for(const sz of[-1,1])box(a,X+sx*.57,0,Z+sz*.57,.1,1.42,.1,T2);
+    for(const y of[.08,1.22])box(a,X,y,Z,1.24,.1,1.24,T2);box(a,X,1.4,Z,1.1,.04,1.1,[.22,.24,.28]);
+    for(const s of[-1,1]){box(a,X+s*.611,.55,Z,.02,.34,.7,HZ);for(let k=-2;k<=2;k++)box(a,X+s*.616,.55+k*.0,Z+k*.13,.012,.3,.05,BK);box(a,X,.55,Z+s*.611,.7,.34,.02,HZ);for(let k=-2;k<=2;k++)box(a,X+k*.13,.55,Z+s*.616,.05,.3,.012,BK)}
+    box(g,X+.42,1.3,Z+.611,.06,.06,.02,[.3,2.4,.6])}S(-4.5,0,1.5,1.6,2,3,NPAL.trim);
   S(-4.6,FL,-3,2.2,1.1,4,skin.wall.map(v=>v*1.4));S(1.5,FL,0,1.2,1.05,3,NPAL.metal);S(-1,FL,-6.8,5,1.6,1.2,NPAL.trim);
   /* lights and signs */
   for(const z of[-5,0,5]){box(g,W(0),FL-.34,Zw(z),3,.04,.25,[1.6,1.5,1.4]);box(g,W(0),TOP-.04,Zw(z),3,.04,.25,[1.4,1.3,1.5])}
@@ -2596,7 +2601,8 @@ const FX={ok:false,on:false};
      pixels nothing was drawn on (clear sky), instead of the whole screen */
   const SKYV='attribute vec2 aQ;varying vec2 vU;void main(){vU=aQ*.5+.5;gl_Position=vec4(aQ,1.,1.);}';
   FX.sky=mk(SKYV,HP+`varying vec2 vU;uniform vec3 uF,uR,uUp,uSun,uFog,uZen,uHalo;uniform vec2 uT;uniform float uCl,uTm,uZK;
-    float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    /* hash without sin(): sin of large numbers is imprecise on many laptop GPUs and the clouds went blocky as time grew */
+    float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
     float n1(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+1.),f.x),f.y);}
     float fb(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=n1(p)*a;p=p*2.03+vec2(3.1,1.7);a*=.5;}return v;}
     void main(){vec3 d=normalize(uF+uR*(vU.x*2.-1.)*uT.x+uUp*(vU.y*2.-1.)*uT.y);float sd=max(dot(d,uSun),0.);
@@ -2682,7 +2688,7 @@ function fxQuad(p){gl.useProgram(p);for(let i=1;i<4;i++)gl.disableVertexAttribAr
 let SKY_LATE=null;function skyLater(yaw,pitch,fov,asp){SKY_LATE=[yaw,pitch,fov,asp]}
 function skyNow(){if(!SKY_LATE)return;const a=SKY_LATE;SKY_LATE=null;fxSky(a[0],a[1],a[2],a[3])}
 function fxSky(yaw,pitch,fov,asp){if(PERF&&PERF.noSky)return;const cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch),sp=Math.sin(pitch),f=[-sy*cp,sp,-cy*cp],r=[cy,0,-sy],u=[r[1]*f[2]-r[2]*f[1],r[2]*f[0]-r[0]*f[2],r[0]*f[1]-r[1]*f[0]],ty=Math.tan(fov/2),tx=ty*(asp||C.width/C.height);
-  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(false);gl.useProgram(FX.sky);const K=FX.skyU;gl.uniform3fv(K.uF,f);gl.uniform3fv(K.uR,r);gl.uniform3fv(K.uUp,u);gl.uniform3fv(K.uSun,SUN);gl.uniform3fv(K.uFog,FOG);gl.uniform2f(K.uT,tx,ty);gl.uniform3fv(K.uZen,LIGHT.zen||FOG);gl.uniform1f(K.uZK,LIGHT.zen?1:0);gl.uniform3fv(K.uHalo,LIGHT.halo||[.9,.62,.38]);gl.uniform1f(K.uCl,LIGHT.cloud||0);gl.uniform1f(K.uTm,performance.now()/1000);fxQuad(FX.sky);
+  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.depthMask(false);gl.useProgram(FX.sky);const K=FX.skyU;gl.uniform3fv(K.uF,f);gl.uniform3fv(K.uR,r);gl.uniform3fv(K.uUp,u);gl.uniform3fv(K.uSun,SUN);gl.uniform3fv(K.uFog,FOG);gl.uniform2f(K.uT,tx,ty);gl.uniform3fv(K.uZen,LIGHT.zen||FOG);gl.uniform1f(K.uZK,LIGHT.zen?1:0);gl.uniform3fv(K.uHalo,LIGHT.halo||[.9,.62,.38]);gl.uniform1f(K.uCl,LIGHT.cloud||0);gl.uniform1f(K.uTm,(performance.now()/1000)%40000);/* keep the cloud drift small (wraps after ~11 h) */fxQuad(FX.sky);
   gl.useProgram(prog);gl.depthFunc(gl.LESS);gl.enable(gl.DEPTH_TEST);gl.depthMask(true)}
 function fxEnd(){if(!FX.on)return;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);const s=FX.scn,b0=FX.b0,b1=FX.b1;
   gl.bindFramebuffer(gl.FRAMEBUFFER,b0.fb);gl.viewport(0,0,b0.w,b0.h);gl.useProgram(FX.bright);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.tex);gl.uniform1i(FX.brU.uT,0);gl.uniform2f(FX.brU.uPx,1/s.w,1/s.h);fxQuad(FX.bright);
@@ -4213,15 +4219,22 @@ function mantleTry(p,fx,fz,air){const H=p.y,r=.3;
   for(const d of[.55,.8]){const px=p.x+fx*d,pz=p.z+fz*d,top=floorAt(px,pz,.15,H+1.9),dh=top-H;
     if(dh<.55||dh>2.2||(air&&dh<.3))continue;
     /* something must actually stand in the way at body height */
-    if(!blockedAt(p.x+fx*.45,p.z+fz*.45,.2,H+.45,Math.min(top,H+1.2)))continue;
+    /* (or a ledge above your head within reach, like a balcony slab: grab it) */
+    if(!blockedAt(p.x+fx*.45,p.z+fz*.45,.2,H+.45,air?top:Math.min(top,H+1.2)))continue;
     /* nothing overhead on the way up */
     if(blockedAt(p.x,p.z,.25,H+1.7,top+1.2))continue;
     /* vault: thin, low cover with open ground right behind it */
     if(dh<=1.3&&!air){for(const d2 of[1.7,2.1]){const vx=p.x+fx*d2,vz=p.z+fz*d2,f2=floorAt(vx,vz,.3,top-.2),mid=floorAt(p.x+fx*(d2-.4),p.z+fz*(d2-.4),.1,top+.1);
         if(Math.abs(f2-H)<.6&&mid<top-.3&&!blockedAt(vx,vz,r,f2+.45,f2+1.6))return{t:0,dur:.42,vault:1,x0:p.x,z0:p.z,y0:H,top,x1:vx,z1:vz,y1:f2,crouch:false}}}
     /* climb up: room to stand (or at least crouch) on top */
-    for(const d3 of[d+.35,d+.6,d+.9]){const tx=p.x+fx*d3,tz=p.z+fz*d3;if(Math.abs(floorAt(tx,tz,.2,top+.1)-top)>.08)continue;
-      const stand=!blockedAt(tx,tz,r,top+.05,top+1.75),crouch=!blockedAt(tx,tz,r,top+.05,top+1.15);if(!crouch)continue;
+    for(const d3 of[d+.35,d+.6,d+.9,d+1.2]){const tx=p.x+fx*d3,tz=p.z+fz*d3;
+      /* land only on floor that's really there under the body's centre (not the edge of a thin wall top) */
+      if(Math.abs(floorAt(tx,tz,.05,top+.1)-top)>.08||Math.abs(floorAt(tx,tz,.2,top+.1)-top)>.08)continue;
+      const stand=!blockedAt(tx,tz,r+.05,top+.05,top+1.75),crouch=!blockedAt(tx,tz,r+.05,top+.05,top+1.15);if(!crouch)continue;
+      /* something low stands at the edge (a balcony wall, a rail): arc over it instead of passing through it */
+      let hmax=top;for(let k=1;k<6;k++){const u=k/6*d3,qx=p.x+fx*u,qz=p.z+fz*u,C=cgRect(qx-.1,qx+.1,qz-.1,qz+.1,[]);for(const i of C){const b=COLL[i];/* only things standing on the ledge, not ceilings */
+        if(qx>b.x0-.1&&qx<b.x1+.1&&qz>b.z0-.1&&qz<b.z1+.1&&b.y0<=top+.05&&b.y1>top+.15&&b.y1<=top+1.3)hmax=Math.max(hmax,b.y1)}}
+      if(hmax>top+.15){if(blockedAt(p.x,p.z,.25,H+1.7,hmax+1.9))continue;return{t:0,dur:.5+dh*.08,vault:1,x0:p.x,z0:p.z,y0:H,top:hmax,x1:tx,z1:tz,y1:top,crouch:!stand}}
       return{t:0,dur:.22+dh*.16,vault:0,x0:p.x,z0:p.z,y0:H,top,x1:tx,z1:tz,y1:top,crouch:!stand}}}
   return null}
 const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
