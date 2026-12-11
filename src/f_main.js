@@ -213,7 +213,9 @@ function overlay(){const W2=OV.width,H2=OV.height,dp=devicePixelRatio||1;ox.clea
   /* fire glow flicker */
   for(const f of FIRES){const s=project(f);if(!s)continue;const d=Math.hypot(f[0]-camE[0],f[2]-camE[2]);if(d>60||!los(camE,[f[0],f[1]+.2,f[2]]))continue;const r=(40-d*.5)*dp*(1+Math.sin(T*19+f[0])*.1);if(r<4)continue;const gr=ox.createRadialGradient(s[0],s[1],0,s[0],s[1],r);gr.addColorStop(0,'rgba(255,170,60,.35)');gr.addColorStop(1,'rgba(255,120,30,0)');ox.fillStyle=gr;ox.fillRect(s[0]-r,s[1]-r,r*2,r*2)};{const R0=84*dp,cx=16*dp+R0,cy=16*dp+R0;if(jammed(me)||empd(me)){ox.save();ox.beginPath();ox.arc(cx,cy,R0,0,7);ox.clip();for(let i=0;i<260;i++){const g=Math.random()*200|0;ox.fillStyle=`rgba(${g},${g},${g},.55)`;ox.fillRect(cx-R0+Math.random()*2*R0,cy-R0+Math.random()*2*R0,3*dp,2*dp)}ox.fillStyle='#ff5a46';ox.font=`700 ${12*dp}px Rajdhani,sans-serif`;ox.textAlign='center';ox.fillText(empd(me)?'NO SIGNAL':'JAMMED',cx,cy);ox.restore()}}streakOverlay(W2,H2,dp)}
 /* hardpoint x-ray: the zone's floor, corner posts, top edge and a light beam, drawn over walls so you can find it */
-function hillXray(W2,H2,dp){const h=HILLS[hill.i];if(!h||inHill(me,h))return;const m=VP,y0=(h.y||0)+.05,y1=y0+2.6,hw=h.w/2,hd=h.d/2;
+function hillXray(W2,H2,dp){const h=HILLS[hill.i];if(!h||inHill(me,h))return;
+  /* fade out as you close in (full beyond ~30 m from the zone's edge, gone within ~10 m); the zone's own border on the ground stays */
+  const ed=Math.hypot(Math.max(0,Math.abs(me.x-h.x)-h.w/2),Math.max(0,Math.abs(me.z-h.z)-h.d/2)),fade=cl((ed-10)/20,0,1);if(fade<=.01)return;const m=VP,y0=(h.y||0)+.05,y1=y0+2.6,hw=h.w/2,hd=h.d/2;
   const cp=P=>[m[0]*P[0]+m[4]*P[1]+m[8]*P[2]+m[12],m[1]*P[0]+m[5]*P[1]+m[9]*P[2]+m[13],m[3]*P[0]+m[7]*P[1]+m[11]*P[2]+m[15]],N=.12;
   const scr=c=>[(c[0]/c[2]*.5+.5)*W2,(1-(c[1]/c[2]*.5+.5))*H2],lerpC=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
   /* clip against the near plane so corners behind the camera don't flip */
@@ -221,7 +223,7 @@ function hillXray(W2,H2,dp){const h=HILLS[hill.i];if(!h||inHill(me,h))return;con
   const seg=(A,B)=>{let a=cp(A),b=cp(B);if(a[2]<N&&b[2]<N)return null;if(a[2]<N)a=lerpC(a,b,(N-a[2])/(b[2]-a[2]));else if(b[2]<N)b=lerpC(b,a,(N-b[2])/(a[2]-b[2]));return[scr(a),scr(b)]};
   const rgb=hill.state==='ours'?'79,163,255':hill.state==='theirs'?'255,90,70':hill.state==='contested'?'255,176,46':'255,255,255',pu=.8+.2*Math.sin(performance.now()/260);
   const C=(y)=>[[h.x-hw,y,h.z-hd],[h.x+hw,y,h.z-hd],[h.x+hw,y,h.z+hd],[h.x-hw,y,h.z+hd]],F=C(y0),Tp=C(y1);
-  ox.save();ox.lineJoin='round';
+  ox.save();ox.globalAlpha=fade;ox.lineJoin='round';
   const fl=poly(F);if(fl.length>2){ox.beginPath();fl.forEach(([x,y],i)=>i?ox.lineTo(x,y):ox.moveTo(x,y));ox.closePath();ox.fillStyle=`rgba(${rgb},${.2*pu})`;ox.fill();ox.strokeStyle='rgba(0,0,0,.5)';ox.lineWidth=5.5*dp;ox.stroke();ox.shadowColor=`rgba(${rgb},.9)`;ox.shadowBlur=10*dp;ox.strokeStyle=`rgba(${rgb},${.95*pu})`;ox.lineWidth=2.6*dp;ox.stroke();ox.shadowBlur=0}
   ox.strokeStyle=`rgba(${rgb},${.65*pu})`;ox.lineWidth=1.8*dp;ox.setLineDash([6*dp,5*dp]);ox.beginPath();
   for(let i=0;i<4;i++){for(const s2 of[seg(F[i],Tp[i]),seg(Tp[i],Tp[(i+1)%4])])if(s2){ox.moveTo(s2[0][0],s2[0][1]);ox.lineTo(s2[1][0],s2[1][1])}}ox.stroke();ox.setLineDash([]);
