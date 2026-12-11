@@ -12,7 +12,7 @@ import parity  # reuses the static server and seeded page setup
 RUN = r"""(async (cfg)=>{
  const M={};const st={kills:0,shots:0,botSec:0,stuck:0,idle:0,noContact:0,bunch:0,teamSec:0,rounds:[],ttk:[],lifeFirst:[],ms:0,ticks:0,
    jumps:0,slides:0,airSec:0,heard:0};
- S.map=cfg.map;S.mode=cfg.mode;S.bots=10;S.diff=cfg.diff;window.__noPause=1;
+ S.map=cfg.map;S.mode=cfg.mode;S.bots=10;S.diff=cfg.diff;window.__noPause=1;window.__esSkip=1;
  const kill=()=>{me.dead=true;me.respT=1e9;me.x=me.z=9999;me.y=-50;me.hp=0};
  const oDmg=damage;window.damage=function(q,d,from,hs){const was=q.dead,r=oDmg.apply(this,arguments);if(!was&&q.dead&&q!==me&&from&&from!==q){st.kills++;
    if(q.__sp!=null)st.lifeFirst.push(T-q.__sp)}return r};

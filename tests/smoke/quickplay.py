@@ -46,7 +46,8 @@ async def main():
         print('after 12 s:', r)
         if r['state'] != 'play' or r['preT'] > 0: fails.append(f'match not running after countdown: {r}')
         # end it and press play again
-        await pg.evaluate("matchT=0;for(let i=0;i<30;i++)update(1/60)")
+        # the match end now plays out (final killcam, best moment) before the results; step through it
+        await pg.evaluate("matchT=0;for(let i=0;i<60*45&&state==='play';i++){update(1/60);kcTick(1/60)}")
         await pg.wait_for_timeout(300)
         over = await pg.evaluate("({state,over:!document.getElementById('over').hidden})")
         print('after time-out:', over)

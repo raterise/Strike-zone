@@ -64,6 +64,7 @@
   "gKeys": [
    "kd",
    "mt",
+   "st",
    "ts"
   ],
   "hostPlayers": [
@@ -279,6 +280,7 @@
   "gKeys": [
    "kd",
    "mt",
+   "st",
    "ts"
   ],
   "hostPlayers": [
@@ -519,6 +521,7 @@
    "kd",
    "mt",
    "s",
+   "st",
    "ts"
   ],
   "hostPlayers": [
@@ -780,6 +783,7 @@
   "gKeys": [
    "kd",
    "mt",
+   "st",
    "ts"
   ],
   "hostPlayers": [
