@@ -224,12 +224,18 @@ let ALIVE_ON=!/[?&]alive=0\b/.test(location.search);const ALWT=new Float32Array(
 {const _r=render;render=function(){if(ALIVE_ON&&staticMesh){try{if(AL.key!==staticMesh)alInit();const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(AL.last||now))/1000));AL.last=now;AL.frame=(AL.frame|0)+1;alUpdate(dt)}catch(e){console.warn('alive',e);ALIVE_ON=false}}return _r.apply(this,arguments)}}
 
 /* set up while the map loads, so the first frame of a match doesn't stall (it took ~50 ms on Aegean) */
-{const _sm=startMatch;startMatch=function(){const r=_sm.apply(this,arguments);if(ALIVE_ON&&staticMesh&&AL.key!==staticMesh)try{alInit();AL.last=0}catch(e){console.warn('alive init',e)}return r}}
+/* both ways into a match (offline startMatch, online startOnline): take focus off any text box (the online name box kept it,
+   and on some Windows setups key releases then never reached the game), and build the living-map extras while loading */
+function alMatchStart(){try{const ae=document.activeElement;if(ae&&ae!==document.body&&/INPUT|TEXTAREA|SELECT|BUTTON/.test(ae.tagName))ae.blur()}catch(e){}
+  if(ALIVE_ON&&staticMesh&&AL.key!==staticMesh)try{alInit();AL.last=0}catch(e){console.warn('alive init',e)}}
+{const _sm=startMatch;startMatch=function(){const r=_sm.apply(this,arguments);alMatchStart();return r}}
+{const _so=startOnline;startOnline=function(){const r=_so.apply(this,arguments);alMatchStart();return r}}
 /* ?keys=1: on-screen readout of what the game thinks is held, plus speed and the movement settings saved on this device
    (for tracking down "moving on its own" reports from a specific machine) */
 if(/[?&]keys=1\b/.test(location.search)){const el=document.createElement('div');el.style.cssText='position:fixed;left:8px;top:120px;z-index:99999;font:13px monospace;color:#0f0;background:rgba(0,0,0,.7);padding:6px 8px;pointer-events:none;white-space:pre';document.body.appendChild(el);
-  const raw={};addEventListener('keydown',e=>{raw[e.code]=(raw[e.code]||0)+1},true);
+  const raw={},log=[];const lg=(t,e)=>{log.push(t+' '+(e.code||'(none)')+'/'+e.key+(e.repeat?' r':'')+' @'+((e.target&&e.target.tagName)||'?').toLowerCase());if(log.length>6)log.shift()};
+  addEventListener('keydown',e=>{raw[e.code]=(raw[e.code]||0)+1;lg('down',e)},true);document.addEventListener('keyup',e=>lg('up',e),true);
   setInterval(()=>{const held=Object.keys(keys).filter(k=>keys[k]);const mv=me?Math.hypot(me.vx||0,me.vz||0).toFixed(2):'-';
     el.textContent='held: '+(held.join(' ')||'none')+'\nspeed: '+mv+(me&&me.slideT>0?' (slide)':'')+(me&&me.mantle?' (mantle)':'')+(me&&me.dsprint?' (dbl-tap sprint)':'')+
       '\nfwd key: '+B('fwd')+'  sprint: '+(S.sprintMode||'hold')+'  crouch: '+(S.crouchMode||'-')+'\nonline: '+(NET.on?(NET.host?'host':'client'):'no')+'  fps: '+Math.round(fpsA)+
-      '\nkeydowns: '+Object.entries(raw).slice(-6).map(([k,n])=>k+'x'+n).join(' ')},150)}
+      '\nfocus: '+((document.activeElement&&document.activeElement.tagName+(document.activeElement.id?'#'+document.activeElement.id:''))||'-')+'\n'+log.join('\n')},150)}

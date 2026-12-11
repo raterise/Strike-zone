@@ -45,7 +45,13 @@ addEventListener('keydown',e=>{if(KC.on&&state==='play'&&(isK(e,'jump')||e.code=
   if(!me||!playInputActive()||(e.repeat&&!keys[e.code]))return;
   keys[e.code]=true;if(isK(e,'load')&&me.dead){openLoadout();return}if(isK(e,'score')){e.preventDefault();$('board').hidden=false;renderBoard()}
   if(me.drone||me.msl){if(isK(e,'act')&&me.drone)endDrone();return}if(isK(e,'reload'))reload(me);if(isK(e,'w1'))swapW(me,0);if(isK(e,'w2'))swapW(me,1);if(isK(e,'w3'))swapW(me,2);if(isK(e,'s1'))useSlot(0);if(isK(e,'s2'))useSlot(1);if(isK(e,'s3'))useSlot(2);if(isK(e,'s4'))useBonus();if(isK(e,'crouch')&&!e.repeat){me.cDown=T;if(me.sprint&&me.ground){startSlide(me);me.cWasUp=false}else if(!(me.slideT>0)){if(S.crouchMode==='hold'){me.crouch=true;me.cWasUp=false}else{me.crouch=!me.crouch;me.cWasUp=!me.crouch}}}if(isK(e,'melee'))melee(me);if(isK(e,'nade'))throwEquip(me,me.lethal||'frag');if(isK(e,'tac'))throwEquip(me,me.tac||'flash');if(isK(e,'ads')&&!e.repeat){mouse.r=!mouse.r}if(isK(e,'sprint')&&S.sprintMode==='toggle'&&!e.repeat)me.sprintT=!me.sprintT;if(isK(e,'jump')){e.preventDefault();if(e.repeat)return;me.jbuf=T+.15;if(me.slideT>0){me.slideT=0;me.crouch=false;me.jumpReq=true}else if(me.crouch&&me.ground&&canStand(me)){me.crouch=false;me.noJump=true}}});
-addEventListener('keyup',e=>{keys[e.code]=false;if(isK(e,'score'))$('board').hidden=true;if(!me)return;if(isK(e,'jump'))me.noJump=false;
+/* Key releases are also caught early on the document, and matched by the key as well as its position: on some Windows
+   setups (a text box still focused, an input-method tool) the release arrives oddly or not at the window, and a held W
+   then never let go (reported on a work laptop, online only). A release with no usable code lets go of everything. */
+const KEYMAP={w:'KeyW',a:'KeyA',s:'KeyS',d:'KeyD',c:'KeyC',e:'KeyE',q:'KeyQ',r:'KeyR',v:'KeyV',g:'KeyG',f:'KeyF',l:'KeyL',' ':'Space',shift:'ShiftLeft',control:'ControlLeft'};
+function releaseKey(e){if(e.code)keys[e.code]=false;const k=(e.key||'').toLowerCase();if(KEYMAP[k])keys[KEYMAP[k]]=false;if(k==='shift')keys.ShiftRight=false;if(!e.code||k==='process'||k==='unidentified'){for(const c in keys)keys[c]=false}}
+document.addEventListener('keyup',releaseKey,true);
+addEventListener('keyup',e=>{releaseKey(e);if(isK(e,'score'))$('board').hidden=true;if(!me)return;if(isK(e,'jump'))me.noJump=false;
   const forwardReleased=isK(e,'fwd');
   if(forwardReleased){me.dsprint=false;me.sprintT=false}
   const forwardAxis=forwardReleased||isK(e,'back'),strafeAxis=isK(e,'left')||isK(e,'right');
