@@ -119,9 +119,12 @@ gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
 /* Depth prepass: the map is drawn once with no colour so the GPU knows the nearest surface at every pixel, then again
    with the full shader, which then runs once per pixel instead of on 2+ hidden layers. Same position maths as VS and
    both invariant, so the two passes give identical depth and the second can test LEQUAL. */
-const ZP=(()=>{try{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,'invariant gl_Position;attribute vec3 aP;uniform mat4 uVP,uM;void main(){vec4 w=uM*vec4(aP,1.);gl_Position=uVP*w;}'));
-  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;void main(){gl_FragColor=vec4(0.);}'));gl.bindAttribLocation(p,A.P,'aP');gl.linkProgram(p);
-  if(!gl.getProgramParameter(p,gl.LINK_STATUS))return null;const r={p,vp:gl.getUniformLocation(p,'uVP'),m:gl.getUniformLocation(p,'uM')};gl.useProgram(prog);return r}catch(e){return null}})();
+/* The prepass uses the very same vertex shader source as the main pass (not a slimmed copy): with identical source
+   and inputs, 'invariant' guarantees identical depth on every GPU. A different-looking shader can compile to slightly
+   different maths on some drivers, and then pixels fail the LEQUAL test and flicker. */
+const ZP=(()=>{try{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;void main(){gl_FragColor=vec4(0.);}'));gl.bindAttribLocation(p,A.P,'aP');gl.bindAttribLocation(p,A.N,'aN');gl.bindAttribLocation(p,A.C,'aC');gl.bindAttribLocation(p,A.M,'aM');gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))return null;const r={p,vp:gl.getUniformLocation(p,'uVP'),m:gl.getUniformLocation(p,'uM'),tint:gl.getUniformLocation(p,'uTint'),wt:gl.getUniformLocation(p,'uWT')};if(r.tint){gl.useProgram(p);gl.uniform3f(r.tint,1,1,1)}gl.useProgram(prog);return r}catch(e){return null}})();
 function mkVBO(a){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return{b,n:a.length/10}}
 /* The map mesh, split into CHUNK-metre squares (by triangle centre) so the parts outside the view can be skipped.
    Triangles keep their original order inside a square and squares are always drawn in the same order, so surfaces that

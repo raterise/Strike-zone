@@ -213,9 +213,12 @@ function alParticles(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(
   for(const[arr,col]of[[st,[.85,.85,.95]],[wh,[1.05,1.08,1.1]],[mo,MAPID==='yard'?[1.6,1.4,1]:[1.5,1.45,1.3]]]){if(!arr.n)continue;gl.uniform3fv(U.uPC,col);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,arr.f.subarray(0,arr.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:arr.n/10})}
   gl.uniform1f(U.uMode,0);gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND)}
 /* ---------- hooks ---------- */
-let ALIVE_ON=true;
-{const _sw=setWorld;setWorld=function(vp,eye){_sw(vp,eye);const tm=(performance.now()/1000)%3600;gl.uniform2f(U.uWT,tm,WIND[MAPID]||.4);gl.uniform1f(U.uWT2,tm%64)}}
+/* ?alive=0 turns the moving extras off, for a straight before/after benchmark on the same machine */
+let ALIVE_ON=!/[?&]alive=0\b/.test(location.search);const ALWT=new Float32Array(2);
+{const _sw=setWorld;setWorld=function(vp,eye){_sw(vp,eye);const tm=(performance.now()/1000)%3600;ALWT[0]=tm;ALWT[1]=WIND[MAPID]||.4;gl.uniform2fv(U.uWT,ALWT);gl.uniform1f(U.uWT2,tm%64)}}
 {const _dd=drawDecals;drawDecals=function(){if(ALIVE_ON&&AL.key===staticMesh&&staticMesh)try{alDrawAll(camE||[0,0,0])}catch(e){console.warn('alive draw',e);ALIVE_ON=false}return _dd.apply(this,arguments)}}
 {const _pp=partPass;partPass=function(eye,yaw,pitch){_pp(eye,yaw,pitch);if(ALIVE_ON&&AL.key===staticMesh)try{alParticles(eye,yaw,pitch)}catch(e){console.warn('alive particles',e)}}}
 {const _r=render;render=function(){if(ALIVE_ON&&staticMesh){try{if(AL.key!==staticMesh)alInit();const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(AL.last||now))/1000));AL.last=now;AL.frame=(AL.frame|0)+1;alUpdate(dt)}catch(e){console.warn('alive',e);ALIVE_ON=false}}return _r.apply(this,arguments)}}
 
+/* set up while the map loads, so the first frame of a match doesn't stall (it took ~50 ms on Aegean) */
+{const _sm=startMatch;startMatch=function(){const r=_sm.apply(this,arguments);if(ALIVE_ON&&staticMesh&&AL.key!==staticMesh)try{alInit();AL.last=0}catch(e){console.warn('alive init',e)}return r}}
