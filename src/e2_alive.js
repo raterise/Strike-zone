@@ -116,8 +116,8 @@ function alInit(){const id=MAPID,lo=S.gfx==='low';ALS=1+[...id].reduce((s,c)=>s*
 /* ---------- shots: anything a bullet passes close to reacts ---------- */
 function alSegDist(a,d,L,p){const wx=p[0]-a[0],wy=p[1]-a[1],wz=p[2]-a[2];let t=wx*d[0]+wy*d[1]+wz*d[2];t=Math.max(0,Math.min(L,t));const dx=wx-d[0]*t,dy=wy-d[1]*t,dz=wz-d[2]*t;return[Math.hypot(dx,dy,dz),t]}
 function alShot(a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d)||1;d[0]/=L;d[1]/=L;d[2]/=L;
-  for(const o of AL.props){const[dd,t]=alSegDist(a,d,L+.1,[o.x,o.y,o.z]);if(dd<.11&&t>.3){o.st='move';ALB.restDirty=true;o.vx=d[0]*alR(2.5,4.5)+alR(-.5,.5);o.vz=d[2]*alR(2.5,4.5)+alR(-.5,.5);o.vy=alR(1.6,3);o.spin=alR(-14,14)}}
-  for(const p of AL.papers){const[dd]=alSegDist(a,d,L,[p.x,p.y,p.z]);if(dd<.5||Math.hypot(p.x-b[0],p.z-b[2])<.9&&b[1]<.4){p.st='fly';ALB.restDirty=true;p.vx+=d[0]*2+alR(-.6,.6);p.vz+=d[2]*2+alR(-.6,.6);p.vy=alR(1.2,2.4);p.fl=alR(-8,8)}}
+  for(const o of AL.props){const[dd,t]=alSegDist(a,d,L+.1,[o.x,o.y,o.z]);if(dd<.11&&t>.3){o.st='move';ALB.restDirty=ALB.restNow=true;o.vx=d[0]*alR(2.5,4.5)+alR(-.5,.5);o.vz=d[2]*alR(2.5,4.5)+alR(-.5,.5);o.vy=alR(1.6,3);o.spin=alR(-14,14)}}
+  for(const p of AL.papers){const[dd]=alSegDist(a,d,L,[p.x,p.y,p.z]);if(dd<.5||Math.hypot(p.x-b[0],p.z-b[2])<.9&&b[1]<.4){p.st='fly';ALB.restDirty=ALB.restNow=true;p.vx+=d[0]*2+alR(-.6,.6);p.vz+=d[2]*2+alR(-.6,.6);p.vy=alR(1.2,2.4);p.fl=alR(-8,8)}}
   for(const s of AL.signs){const c=[s.x+s.nx*.5,s.y-.8,s.z+s.nz*.5],[dd]=alSegDist(a,d,L+.2,c);if(dd<.45){const side=-s.nz*d[0]+s.nx*d[2];s.om+=(side>=0?1:-1)*alR(2.2,3.6)}}
   for(const f of AL.flocks)if(f.st==='sit'){const[dd]=alSegDist(a,d,L,[f.x,f.y+.2,f.z]);if(dd<6||Math.hypot(b[0]-f.x,b[2]-f.z)<7)alFlush(f)}
   for(const c of AL.cats)if(c.st==='sleep'){const[dd]=alSegDist(a,d,L,[c.x,c.y+.1,c.z]);if(dd<2.2)alCatRun(c,a)}
@@ -146,13 +146,13 @@ function alUpdate(dt){const t=AL.t+=dt,live=(typeof players!=='undefined'?player
     else if(c.st==='run'){c.vy-=dt*14;const nx=c.x+c.vx*dt,nz=c.z+c.vz*dt;if(blockedAt(nx,nz,.15,c.y+.1,c.y+.4)){c.vx=-c.vx*.2;c.vz=-c.vz*.2}else{c.x=nx;c.z=nz}c.y+=c.vy*dt;const fl=floorAt(c.x,c.z,.1,c.y+.2);if(c.y<fl){c.y=fl;c.vy=0}
       if(c.t>2.2){c.st='gone';c.t=0}}
     else if(c.st==='gone'&&c.t>60&&!near(c.hx,c.hy,c.hz,15)){c.st='sleep';c.x=c.hx;c.y=c.hy;c.z=c.hz}}
-  for(const o of AL.props){if(o.st==='rest'){for(const p of live){const sp=Math.hypot(p.vx||0,p.vz||0);if(sp>1&&Math.hypot(p.x-o.x,p.z-o.z)<.42&&Math.abs(p.y-(o.y-o.c))<.5){o.st='move';ALB.restDirty=true;o.vx=(p.vx||0)*.7+alR(-.3,.3);o.vz=(p.vz||0)*.7+alR(-.3,.3);o.vy=.5;o.spin=alR(-8,8)}}continue}
+  for(const o of AL.props){if(o.st==='rest'){for(const p of live){const sp=Math.hypot(p.vx||0,p.vz||0);if(sp>1&&Math.hypot(p.x-o.x,p.z-o.z)<.42&&Math.abs(p.y-(o.y-o.c))<.5){o.st='move';ALB.restDirty=ALB.restNow=true;o.vx=(p.vx||0)*.7+alR(-.3,.3);o.vz=(p.vz||0)*.7+alR(-.3,.3);o.vy=.5;o.spin=alR(-8,8)}}continue}
     o.vy-=9.8*dt;const nx=o.x+o.vx*dt,nz=o.z+o.vz*dt;if(blockedAt(nx,nz,.04,o.y-o.c+.03,o.y+.1)){o.vx*=-.35;o.vz*=-.35}else{o.x=nx;o.z=nz}o.y+=o.vy*dt;o.rx+=o.spin*dt;o.ry+=o.spin*.3*dt;
     const lieR=.033+.003,fl=floorAt(o.x,o.z,.03,o.y)+lieR;if(o.y<fl){o.y=fl;if(Math.abs(o.vy)>1.2){o.vy*=-.3;o.vx*=.6;o.vz*=.6;o.spin*=.6}else{o.vy=0;o.vx*=Math.pow(.05,dt);o.vz*=Math.pow(.05,dt);o.spin=Math.hypot(o.vx,o.vz)*12;
       o.rx=Math.PI/2;if(Math.hypot(o.vx,o.vz)<.05){o.st='down';o.vx=o.vz=0;ALB.restDirty=true}}}
     if(o.y<-30){o.st='down';ALB.restDirty=true}}
-  for(const p of AL.papers){if(p.st==='rest'){for(const q of live){const sp=Math.hypot(q.vx||0,q.vz||0);if(sp>4.6&&Math.hypot(q.x-p.x,q.z-p.z)<1.3&&Math.abs(q.y-p.y)<.8){p.st='fly';ALB.restDirty=true;p.vx=(q.vx||0)*.55+alR(-.6,.6);p.vz=(q.vz||0)*.55+alR(-.6,.6);p.vy=alR(1.2,2.2);p.fl=alR(-7,7)}}
-      if(p.st==='rest'&&alRnd()<dt*.004*wind){p.st='fly';ALB.restDirty=true;p.vx=alR(.8,1.6)*wind;p.vz=alR(-.4,.4);p.vy=alR(.6,1.2);p.fl=alR(-5,5)}continue}
+  for(const p of AL.papers){if(p.st==='rest'){for(const q of live){const sp=Math.hypot(q.vx||0,q.vz||0);if(sp>4.6&&Math.hypot(q.x-p.x,q.z-p.z)<1.3&&Math.abs(q.y-p.y)<.8){p.st='fly';ALB.restDirty=ALB.restNow=true;p.vx=(q.vx||0)*.55+alR(-.6,.6);p.vz=(q.vz||0)*.55+alR(-.6,.6);p.vy=alR(1.2,2.2);p.fl=alR(-7,7)}}
+      if(p.st==='rest'&&alRnd()<dt*.004*wind){p.st='fly';ALB.restDirty=ALB.restNow=true;p.vx=alR(.8,1.6)*wind;p.vz=alR(-.4,.4);p.vy=alR(.6,1.2);p.fl=alR(-5,5)}continue}
     p.vy-=dt*2.4;p.vy=Math.max(p.vy,-.9);p.vx+=(wind*.5-p.vx)*dt*.6+Math.sin(t*3+p.ry)*dt*.8;p.vz+=Math.cos(t*2.3+p.rx*3)*dt*.6-p.vz*dt*.4;
     const nx=p.x+p.vx*dt,nz=p.z+p.vz*dt;if(blockedAt(nx,nz,.1,p.y,p.y+.3)){p.vx*=-.3;p.vz*=-.3}else{p.x=nx;p.z=nz}p.y+=p.vy*dt;p.rx+=p.fl*dt;p.rz+=p.fl*.7*dt;p.ry+=p.fl*.2*dt;
     const fl=floorAt(p.x,p.z,.05,p.y)+.004;if(p.y<=fl){p.y=fl;p.rx=0;p.rz=0;p.vx=p.vz=p.vy=0;p.st='rest';ALB.restDirty=true}if(!alIn(p.x,p.z)){p.vx=-p.vx;p.vz=-p.vz}}
@@ -162,22 +162,25 @@ function alUpdate(dt){const t=AL.t+=dt,live=(typeof players!=='undefined'?player
   if(AL.crane){const C=AL.crane;C.t+=dt}}
 /* ---------- drawing ---------- */
 function alDrawAll(eye){const M=AL.M,t=AL.t,lo=S.gfx==='low',far=(x,z,d)=>(x-eye[0])**2+(z-eye[2])**2>d*d;gl.uniform1f(U.uEm,0);
-  if(SWAY_MESH){gl.uniform3fv(U.uTint,AL1);gl.uniformMatrix4fv(U.uM,false,I4);draw(SWAY_MESH)}
+  if(SWAY_MESH){gl.uniform3fv(U.uTint,AL1);gl.uniformMatrix4fv(U.uM,false,I4);if(AL.vp)drawCulled(SWAY_MESH,AL.vp);else draw(SWAY_MESH)}
+  const FP=AL.vp?frustum(AL.vp):null,seen=(x,y,z,r)=>!FP||boxVisible(FP,[x-r,y-r,z-r],[x+r,y+r,z+r]);
   /* one per-frame buffer for everything that moves every frame (built once per frame, drawn in each pass) */
   const D=ALB.dyn,fr=AL.frame|0;if(ALB.dynFrame!==fr){ALB.dynFrame=fr;D.n=0;
-    for(const f of AL.flocks){if(f.st==='sit'||f.st==='away')continue;const tn=f.crow?[.13,.13,.15]:[.5,.52,.58];for(const b of f.birds){const fl=Math.sin(t*22+b.ph)*.9;
+    for(const f of AL.flocks){if(f.st==='sit'||f.st==='away')continue;const tn=f.crow?[.13,.13,.15]:[.5,.52,.58];for(const b of f.birds){if(!seen(b.x,b.y,b.z,.6))continue;const fl=Math.sin(t*22+b.ph)*.9;
       alPush(D,M.body,alMat(b.x,b.y,b.z,b.yaw,.25),tn);alPush(D,M.head,alMat(b.x-Math.sin(b.yaw)*.1,b.y+.05,b.z-Math.cos(b.yaw)*.1,b.yaw,.2),tn);alPush(D,M.wingL,alMat(b.x,b.y,b.z,b.yaw,.25,fl),tn);alPush(D,M.wingR,alMat(b.x,b.y,b.z,b.yaw,.25,-fl),tn)}}
     for(const g of AL.gulls){const sg=Math.sign(g.w),x=g.cx+Math.cos(g.a)*g.r,z=g.cz+Math.sin(g.a)*g.r,y=g.h+Math.sin(t*.3+g.fl)*1.5,dx=-Math.sin(g.a)*sg,dz=Math.cos(g.a)*sg,yw=Math.atan2(-dx,-dz),bank=-.35*sg,sc=g.crow?1.6:2.3,tn=g.crow?[.1,.1,.12]:AL1;
-      if(far(x,z,160))continue;const fp=Math.sin(t*.4+g.fl)>.6,fl=fp?Math.sin(t*9+g.fl)*.6:.12+.05*Math.sin(t*2+g.fl);
-      alPush(D,M.body,alMat(x,y,z,yw,0,bank,sc),tn);alPush(D,M.head,alMat(x+dx*.1*sc,y+.05*sc,z+dz*.1*sc,yw,0,bank,sc),tn);alPush(D,g.crow?M.wingL:M.gwingL,alMat(x,y,z,yw,0,bank+fl,sc),tn);alPush(D,g.crow?M.wingR:M.gwingR,alMat(x,y,z,yw,0,bank-fl,sc),tn)}
-    for(const o of AL.props)if(o.st==='move')alPush(D,o.m,alMat(o.x,o.y,o.z,o.ry,o.rx));
-    for(const p of AL.papers)if(p.st==='fly')alPush(D,p.m,alMat(p.x,p.y,p.z,p.ry,p.rx,p.rz));
+      if(far(x,z,160)||!seen(x,y,z,1.5))continue;const fp=Math.sin(t*.4+g.fl)>.6,fl=fp?Math.sin(t*9+g.fl)*.6:.12+.05*Math.sin(t*2+g.fl);
+      alPush(D,M.body,alMat(x,y,z,yw,0,bank,sc),tn);if(!far(x,z,50))alPush(D,M.head,alMat(x+dx*.1*sc,y+.05*sc,z+dz*.1*sc,yw,0,bank,sc),tn);alPush(D,g.crow?M.wingL:M.gwingL,alMat(x,y,z,yw,0,bank+fl,sc),tn);alPush(D,g.crow?M.wingR:M.gwingR,alMat(x,y,z,yw,0,bank-fl,sc),tn)}
+    for(const o of AL.props)if(o.st==='move'||!o.inRest)alPush(D,o.m,alMat(o.x,o.y,o.z,o.ry,o.rx));
+    for(const p of AL.papers)if(p.st==='fly'||!p.inRest)alPush(D,p.m,alMat(p.x,p.y,p.z,p.ry,p.rx,p.rz));
     for(const c of AL.cars){const x=c.ax?c.u:c.c,z=c.ax?c.c:c.u,yw=c.ax?(c.v>0?-Math.PI/2:Math.PI/2):(c.v>0?Math.PI:0);alPush(D,c.m,alMat(x,c.h,z,yw,0,Math.sin(t+c.blink)*.04));
       const on=Math.sin(t*5+c.blink)>.7;alPush(D,M.nav,alMat(x,c.h+.5,z,yw),on?[3,.4,.4]:[.2,.05,.05])}
     alUpload(D,gl.STREAM_DRAW)}
   alDrawB(D);
   /* things at rest: one buffer, rebuilt only when something starts or stops moving */
-  if(ALB.restDirty){const B=ALB.rest;B.n=0;for(const o of AL.props)if(o.st!=='move')alPush(B,o.m,alMat(o.x,o.y,o.z,o.ry,o.rx));for(const p of AL.papers)if(p.st==='rest')alPush(B,p.m,alMat(p.x,p.y,p.z,p.ry,p.rx,p.rz));alUpload(B,gl.STATIC_DRAW);ALB.restDirty=false}
+  /* things at rest: one buffer. Rebuilt at once when something starts moving (so it isn't drawn twice), and at most every
+     0.3 s when things settle (until then they're drawn with the moving ones) */
+  if(ALB.restDirty&&(ALB.restNow||t-(ALB.restT||-9)>.3)){const B=ALB.rest;B.n=0;for(const o of AL.props){o.inRest=o.st!=='move';if(o.inRest)alPush(B,o.m,alMat(o.x,o.y,o.z,o.ry,o.rx))}for(const p of AL.papers){p.inRest=p.st==='rest';if(p.inRest)alPush(B,p.m,alMat(p.x,p.y,p.z,p.ry,p.rx,p.rz))}alUpload(B,gl.STATIC_DRAW);ALB.restDirty=false;ALB.restNow=false;ALB.restT=t}
   alDrawB(ALB.rest);
   /* perched flocks: one buffer each, rebuilt when a bird turns or pecks */
   for(const f of AL.flocks){if(f.st!=='sit'||far(f.x,f.z,lo?45:90))continue;if(f.dirty||!f.B){const B=f.B||(f.B=alBuf());B.n=0;const tn=f.crow?[.13,.13,.15]:[.5,.52,.58];
@@ -218,7 +221,7 @@ function alParticles(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(
 /* ---------- hooks ---------- */
 /* ?alive=0 turns the moving extras off, for a straight before/after benchmark on the same machine */
 let ALIVE_ON=!/[?&]alive=0\b/.test(location.search);const ALWT=new Float32Array(2);
-{const _sw=setWorld;setWorld=function(vp,eye){_sw(vp,eye);const tm=(performance.now()/1000)%3600;ALWT[0]=tm;ALWT[1]=WIND[MAPID]||.4;gl.uniform2fv(U.uWT,ALWT);gl.uniform1f(U.uWT2,tm%64)}}
+{const _sw=setWorld;setWorld=function(vp,eye){_sw(vp,eye);AL.vp=vp;const tm=(performance.now()/1000)%3600;ALWT[0]=tm;ALWT[1]=WIND[MAPID]||.4;gl.uniform2fv(U.uWT,ALWT);gl.uniform1f(U.uWT2,tm%64)}}
 {const _dd=drawDecals;drawDecals=function(){if(ALIVE_ON&&AL.key===staticMesh&&staticMesh)try{alDrawAll(camE||[0,0,0])}catch(e){console.warn('alive draw',e);ALIVE_ON=false}return _dd.apply(this,arguments)}}
 {const _pp=partPass;partPass=function(eye,yaw,pitch){_pp(eye,yaw,pitch);if(ALIVE_ON&&AL.key===staticMesh)try{alParticles(eye,yaw,pitch)}catch(e){console.warn('alive particles',e)}}}
 {const _r=render;render=function(){if(ALIVE_ON&&staticMesh){try{if(AL.key!==staticMesh)alInit();const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(AL.last||now))/1000));AL.last=now;AL.frame=(AL.frame|0)+1;alUpdate(dt)}catch(e){console.warn('alive',e);ALIVE_ON=false}}return _r.apply(this,arguments)}}

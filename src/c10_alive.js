@@ -39,6 +39,13 @@ function alSway(arr){if(!WIND[MAPID])return null;const groups=[];
       for(let v=0;v<3;v++){const o=t+v*10;for(let j=0;j<10;j++)sw.push(j===9?(arr[o+9]%100)+100*Math.max(1,w[v]):arr[o+j])}moved++}}
     if(!ok){if(wi!==t)for(let j=0;j<30;j++)arr[wi+j]=arr[t+j];wi+=30}}
   if(!moved)return null;arr.length=wi;return sw}
+/* the sway mesh in a 3x3 grid of cells, one buffer: off-screen cells are skipped (drawCulled), at most 9 draws */
+function alSwayGrid(sw){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<sw.length;i+=10){const x=sw[i],z=sw[i+2];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
+  const G=3,cell=Array.from({length:G*G},()=>[]),cx=t=>Math.min(G-1,Math.floor((t-x0)/((x1-x0)/G||1))),cz=t=>Math.min(G-1,Math.floor((t-z0)/((z1-z0)/G||1)));
+  for(let t=0;t<sw.length;t+=30){const mx=(sw[t]+sw[t+10]+sw[t+20])/3,mz=(sw[t+2]+sw[t+12]+sw[t+22])/3;const c=cell[cz(mz)*G+cx(mx)];for(let j=0;j<30;j++)c.push(sw[t+j])}
+  const all=[],chunks=[];for(const c of cell){if(!c.length)continue;const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<c.length;i+=10)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],c[i+k]);mx[k]=Math.max(mx[k],c[i+k])}
+    for(let k=0;k<3;k++){mn[k]-=.4;mx[k]+=.4}/* room for the sway */chunks.push({f:all.length/10,c:c.length/10,mn,mx});for(const v of c)all.push(v)}
+  const m=mkVBO(all);m.chunks=chunks;return m}
 {const _mc=mkChunked;mkChunked=function(arr){
   if(!arr||!arr.length||!ALIVE_BUILD||typeof DT_LITE!=='undefined'&&DT_LITE)return _mc(arr);
   const R=ALIVE_BUILD;ALIVE_BUILD=null;
@@ -46,6 +53,6 @@ function alSway(arr){if(!WIND[MAPID])return null;const groups=[];
   let m=_mc(arr);/* the detail pass and bevel flush happen in there */
   for(const g of R.glass)GLASS.push(g);
   if(SWAY_MESH&&SWAY_MESH.b)gl.deleteBuffer(SWAY_MESH.b);SWAY_MESH=null;
-  try{const sw=alSway(arr);if(sw){gl.deleteBuffer(m.b);m=_mc(arr);SWAY_MESH=mkVBO(sw)/* one draw: cheaper than ~20 chunk draws for this little geometry */}}catch(e){console.warn('sway',e)}
+  try{const sw=alSway(arr);if(sw){gl.deleteBuffer(m.b);m=_mc(arr);SWAY_MESH=alSwayGrid(sw)}}catch(e){console.warn('sway',e)}
   ALIVE_ARR=arr;/* read once by the living-map set-up to keep cats and cans out of visible clutter, then dropped */
   return m}}
