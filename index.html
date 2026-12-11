@@ -1522,7 +1522,7 @@ function signArt(_b,arr,x,y,z,sx,sy,sz,c,ry){const thinX=sx<=sz,co=Math.cos(ry||
   /* some signs come alive: one letter buzzing, letters lighting in turn, or the whole sign blinking (animated in the vertex shader) */
   const sid=SIGN_N%100,am=rr(6),anim=am<.2?1:am<.36?2:am<.48?3:0;let buzzL=-1;
   const back=c.map(v=>Math.min(.12,v*.045)+.025);
-  piece(0,0,0,W,H,T,back);/* the dark sign board */
+  piece(0,0,0,W,H-(SIGN_N%4)*.006,T,back);/* boards that cross (the pillar signs) never share a top or bottom face *//* the dark sign board */
   for(const s of faces){const w=s*(T/2+.012),bt=Math.min(.07,H*.06),mir=(Lu[0]*(s*Lw[2])+Lu[2]*(-s*Lw[0]))<0?-1:1;/* text runs left to right for whoever faces this side */
     face(s,0,H/2-bt/2,W,bt,.022,c);face(s,0,-H/2+bt/2,W,bt,.022,c);face(s,-W/2+bt/2,0,bt,H-bt*2,.022,c);face(s,W/2-bt/2,0,bt,H-bt*2,.022,c);
     /* content */
@@ -1540,10 +1540,16 @@ function signArt(_b,arr,x,y,z,sx,sy,sz,c,ry){const thinX=sx<=sz,co=Math.cos(ry||
 let LIGHTS=[],LTEX=null,LAMP_BOOST=1;const LT_CELL=.5;
 function lightsRecord(fn){return function(){LIGHTS=[];const rec=[],_b=box;
   const signs=!!(ENVS[MAPID]||{}).signs,panels=[];SIGN_N=0;
-  box=function(a,x,y,z,sx,sy,sz,c,ct,ry){
+  let flatK=0;box=function(a,x,y,z,sx,sy,sz,c,ct,ry){
+    /* thin flat light strips (floor lines, stair edges, ceiling lights) are often laid at the same height where they cross:
+       step each one 1.5 mm so no two glowing faces share a plane (they'd flicker) */
+    if(c&&Math.max(c[0],c[1],c[2])>1.05&&!(signs&&Math.min(sx,sz)<=.15&&sy>=.6&&Math.max(sx,sz)>=.8)){
+      if(sy<=.05&&sx>.02&&sz>.02)y+=(flatK++%7)*.003;
+      /* and every light sits 1.5 mm proud of whatever it is mounted on (bars on brackets, strips on stairs) */
+      y-=.0015;sx+=.003;sy+=.003;sz+=.003;arguments[2]=y;arguments[4]=sx;arguments[5]=sy;arguments[6]=sz}
     /* Neon facade panels were placed 78 cm out from the street line, inside the 9 m wall (and behind the tall facade above it):
        bring them onto the surface you can actually see */
-    SIGN_FRONT=null;if(signs&&MAPID==='neon'&&sx===1.4&&sy===.9&&sz===.06&&c&&Math.max(c[0],c[1],c[2])>1.05){const nx=-Math.sin(ry||0),nz=-Math.cos(ry||0),off=y<9?-.75:-.08;x+=nx*off;z+=nz*off;SIGN_FRONT=inOL(x-nx*2,z-nz*2)?[-nx,-nz]:[nx,nz]}
+    SIGN_FRONT=null;if(signs&&MAPID==='neon'&&sx===1.4&&sy===.9&&sz===.06&&c&&Math.max(c[0],c[1],c[2])>1.05){const nx=-Math.sin(ry||0),nz=-Math.cos(ry||0),off=y<9?-.82:-.08;x+=nx*off;z+=nz*off;SIGN_FRONT=inOL(x-nx*2,z-nz*2)?[-nx,-nz]:[nx,nz]}
     if(c&&Math.max(c[0],c[1],c[2])>1.05){rec.push([x,y,z,sx,sy,sz,c,LAMP_BOOST*(signs&&Math.min(sx,sz)<=.15&&sy>=.6&&Math.max(sx,sz)>=.8?.6:1)]);
       /* a flat lit panel big enough to read: draw it as a sign; a second panel laid over the first is the same sign */
       if(signs&&LAMP_BOOST===1&&Math.min(sx,sz)<=.15&&sy>=.6&&Math.max(sx,sz)>=.8){if(panels.some(q=>Math.abs(q[0]-x)<.4&&Math.abs(q[2]-z)<.4&&Math.abs(q[1]-y)<.5&&q[3]>=Math.max(sx,sz)-.01&&Math.abs(q[4]-(sx<=sz))<.5))return;

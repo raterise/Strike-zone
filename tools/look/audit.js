@@ -9,7 +9,9 @@ window.mapAudit = function (id) {
   box = function (a, x, y, z, sx, sy, sz, c, ct, ry) { rec.push({a, x, y, z, sx, sy, sz, c, ry: ry || 0}); return _box.apply(this, arguments); };
   ncyl = function (a, p, q, r1, r2, c) { const r = Math.max(r1, r2); cyl.push({a, x0: Math.min(p[0], q[0]) - r, x1: Math.max(p[0], q[0]) + r, y0: Math.min(p[1], q[1]) - r, y1: Math.max(p[1], q[1]) + r, z0: Math.min(p[2], q[2]) - r, z1: Math.max(p[2], q[2]) + r, r}); return _ncyl.apply(this, arguments); };
   mkChunked = function (arr) { const m = _mc(arr); if (!statArr) statArr = arr; return m; };
-  try { S.map = id; startMatch(true); } finally { box = _box; ncyl = _ncyl; mkChunked = _mc; }
+  const _mv = mkVBO, _gm = genMap, extra = []; let inMap = false; genMap = function () { inMap = true; try { return _gm.apply(this, arguments); } finally { inMap = false; } };
+  mkVBO = function (arr) { if (inMap && arr && arr.length > 300) extra.push(arr); return _mv(arr); }; /* glow (signs) and sway (foliage) meshes */
+  try { S.map = id; startMatch(true); } finally { box = _box; ncyl = _ncyl; mkChunked = _mc; mkVBO = _mv; genMap = _gm; }
   const st = rec.filter(r => r.a === statArr && !(r.c && r.c[0] + r.c[1] + r.c[2] > 2.5));
   const R = v => Math.round(v * 100) / 100;
   /* ---- 1. walk-through ---- */
@@ -49,11 +51,12 @@ window.mapAudit = function (id) {
     if (!found) inv.push({x0: R(b.x0), x1: R(b.x1), y0: R(b.y0), y1: R(b.y1), z0: R(b.z0), z1: R(b.z1), nd: !!b.nd, edge: Math.max(Math.abs(b.x0), Math.abs(b.x1), Math.abs(b.z0), Math.abs(b.z1)) > MAP - 3});
   }
   /* ---- 3. z-fighting: coplanar, same-facing, overlapping triangles ---- */
-  const A = statArr, nt = A.length / 30, buckets = new Map();
+  /* the static mesh plus the glow and sway meshes: a flush sign board fights the wall just like two boxes do */
+  const A = statArr.concat(...extra), nt = A.length / 30, buckets = new Map();
   for (let t = 0; t < nt; t++) {
     const o = t * 30, P = k => [A[o + k * 10], A[o + k * 10 + 1], A[o + k * 10 + 2]], p = P(0), q = P(1), r = P(2);
     const e1 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], e2 = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
-    let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const L = Math.hypot(...n); if (L < 1e-6) continue; n = n.map(v => v / L);
+    let n = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]]; const L = Math.hypot(...n); if (L < 4e-3) continue; /* slivers under ~2 mm^2 can't be seen */ n = n.map(v => v / L);
     const ax = Math.abs(n[0]) > .999 ? 0 : Math.abs(n[1]) > .999 ? 1 : Math.abs(n[2]) > .999 ? 2 : -1; if (ax < 0) continue; /* axis-aligned faces only: that's where boxes meet */
     const d = Math.round(p[ax] * 500), key = ax + ':' + Math.sign(n[ax]) + ':' + d;
     const u = (ax + 1) % 3, v = (ax + 2) % 3;
