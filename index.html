@@ -3169,6 +3169,14 @@ let ALIVE_ON=!/[?&]alive=0\b/.test(location.search);const ALWT=new Float32Array(
 
 /* set up while the map loads, so the first frame of a match doesn't stall (it took ~50 ms on Aegean) */
 {const _sm=startMatch;startMatch=function(){const r=_sm.apply(this,arguments);if(ALIVE_ON&&staticMesh&&AL.key!==staticMesh)try{alInit();AL.last=0}catch(e){console.warn('alive init',e)}return r}}
+/* ?keys=1: on-screen readout of what the game thinks is held, plus speed and the movement settings saved on this device
+   (for tracking down "moving on its own" reports from a specific machine) */
+if(/[?&]keys=1\b/.test(location.search)){const el=document.createElement('div');el.style.cssText='position:fixed;left:8px;top:120px;z-index:99999;font:13px monospace;color:#0f0;background:rgba(0,0,0,.7);padding:6px 8px;pointer-events:none;white-space:pre';document.body.appendChild(el);
+  const raw={};addEventListener('keydown',e=>{raw[e.code]=(raw[e.code]||0)+1},true);
+  setInterval(()=>{const held=Object.keys(keys).filter(k=>keys[k]);const mv=me?Math.hypot(me.vx||0,me.vz||0).toFixed(2):'-';
+    el.textContent='held: '+(held.join(' ')||'none')+'\nspeed: '+mv+(me&&me.slideT>0?' (slide)':'')+(me&&me.mantle?' (mantle)':'')+(me&&me.dsprint?' (dbl-tap sprint)':'')+
+      '\nfwd key: '+B('fwd')+'  sprint: '+(S.sprintMode||'hold')+'  crouch: '+(S.crouchMode||'-')+'\nonline: '+(NET.on?(NET.host?'host':'client'):'no')+'  fps: '+Math.round(fpsA)+
+      '\nkeydowns: '+Object.entries(raw).slice(-6).map(([k,n])=>k+'x'+n).join(' ')},150)}
 /* ================= Loadouts: classes, attachments, perks, equipment, sidearms ================= */
 /* ---- extra sidearms (reuse the pistol model, recoloured, with their own parts) ---- */
 Object.assign(WEP,{
