@@ -31,8 +31,13 @@ let attOk=(wid,slot,a)=>{const A=ATTS[slot]&&ATTS[slot][a];if(!A)return false;if
 const PERKS=[
   {fasthands:{n:'FAST HANDS',d:'Reload 30% faster and swap weapons twice as fast.'},scav:{n:'SCAVENGER',d:'Every kill refills a mag and a half of ammo for each gun, plus a lethal and a tactical.'},light:{n:'LIGHTWEIGHT',d:'Move 7% faster.'}},
   {ghost:{n:'GHOST',d:'Hidden from enemy UAVs and recon drones.'},hardline:{n:'HARDLINE',d:'Scorestreaks cost 15% fewer points.'},cold:{n:'COLD-BLOODED',d:'Enemy turrets and helicopters ignore you.'}},
-  {firesprint:{n:'FIRE & SPRINT',d:'Shoot without breaking your sprint.'},tacres:{n:'TAC RESIST',d:'Flashbangs and stuns wear off much faster.'},silence:{n:'DEAD SILENCE',d:'Enemies can’t hear your footsteps.'}}];
+  {firesprint:{n:'FIRE & SPRINT',d:'Shoot without breaking your sprint.'},tacres:{n:'TAC RESIST',d:'Flashbangs and stuns wear off much faster.'},silence:{n:'DEAD SILENCE',d:'Enemies can’t hear your footsteps.'},overkill:{n:'OVERKILL',d:'Carry a second primary weapon instead of a sidearm. It can take only one attachment.'}}];
 const hasPerk=(p,k)=>!!(p&&p.perks&&p.perks.includes(k));
+/* Overkill: a primary in the secondary slot, with at most OVERKILL_ATT attachment */
+const OVERKILL_ATT=1;
+const overkillOn=C=>!!(C&&C.perks&&C.perks.includes('overkill'));
+function secOf(C){return SIDEARMS.includes(C.sec)||(overkillOn(C)&&PRIMS.includes(C.sec))?C.sec:'pis'}
+function secAttOf(C){const id=secOf(C),a=C.secAtt||{};if(!PRIMS.includes(id))return a;const o={};let n=0;for(const[sl]of ATT_SLOTS){if(n>=OVERKILL_ATT)break;if(a[sl]&&attOk(id,sl,a[sl])){o[sl]=a[sl];n++}}return o}
 /* ---- equipment ---- */
 const LETHALS={frag:{s:'FRAG',n:'FRAG GRENADE',d:'Cooks for 2.3 seconds, bounces, big blast.',c:1},semtex:{s:'SEMTEX',n:'SEMTEX',d:'Sticks to whatever it hits. Short fuse.',c:1},molotov:{s:'MOLOTOV',n:'MOLOTOV',d:'Bursts into a pool of fire that burns for 5 seconds.',c:1},knife:{s:'KNIVES',n:'THROWING KNIFE',d:'One-hit kill if it lands. Flies fast and flat.',c:2}};
 const TACTICALS={flash:{s:'FLASH',n:'FLASHBANG',d:'Blinds anyone looking at it.',c:2},smoke:{s:'SMOKE',n:'SMOKE',d:'A thick cloud nobody can see through for 12 seconds.',c:1},stun:{s:'STUN',n:'STUN',d:'Slows movement and aim of anyone caught in it.',c:2}};
@@ -59,7 +64,7 @@ const WS=c=>c?(c.ws&&c.wsId===c.id?c.ws:WEP[c.id]):WEP.ar;
 function mkWepL(id,att,perks){const W=WEP[id];const ws=deriveWS(id,att,perks);return{id,att:att||{},ws,wsId:id,mag:ws.mag,res:ws.res,cd:0,rl:0}}
 /* what a player spawns with */
 function applyLoadout(p){let C;if(p.bot){if(!p.botCls)p.botCls={...DEF_CLASSES[Math.floor(Math.random()*DEF_CLASSES.length)],prim:p.prim||'ar'};C=p.botCls;if(p.prim)C.prim=p.prim}else if(p===me)C=curClass();else C=p.cls||DEF_CLASSES[0];
-  p.perks=(C.perks||[]).slice();const pk=p.perks;p.w=[mkWepL(C.prim||'ar',C.att,pk),mkWepL(SIDEARMS.includes(C.sec)?C.sec:'pis',C.secAtt||{},pk),mkWepL(melOf(C),{},pk)];p.wi=0;
+  p.perks=(C.perks||[]).slice();const pk=p.perks;p.w=[mkWepL(C.prim||'ar',C.att,pk),mkWepL(secOf(C),secAttOf(C),pk),mkWepL(melOf(C),{},pk)];p.wi=0;
   p.lethal=p.bot?'frag':LETHALS[C.lethal]?C.lethal:'frag';p.nades=LETHALS[p.lethal].c;p.tac=TACTICALS[C.tac]?C.tac:'flash';p.tacs=TACTICALS[p.tac].c;p.ghost=pk.includes('ghost');p.cold=pk.includes('cold');p.silent=pk.includes('silence');p.blindT=0;p.stunT=0;if(p===me){me.prim=C.prim;me.op=OPS[S.op]?S.op:'soldier'}}
 const attCode=w=>w&&w.att?Object.entries(w.att).filter(([,v])=>v).map(([k,v])=>ATT_SLOTS.findIndex(([q])=>q===k)+v).join('.'):'';
 function attFromCode(code){const o={};if(!code)return o;for(const s of String(code).split('.')){const slot=ATT_SLOTS[+s[0]];if(slot&&ATTS[slot[0]][s.slice(1)])o[slot[0]]=s.slice(1)}return o}

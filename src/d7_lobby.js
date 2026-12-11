@@ -112,7 +112,7 @@ function pgClass(){const C=classById(wSel),ed=clsEditable(wSel),at=clsAtts(C),L=
   return wTop('LOADOUTS')+wTabs()+`<div class="wbody"><div class="lgrid">
     ${card('prim',wKind(C.prim),`${gunImg(C.prim,C.att)}<b>${WEP[C.prim].n}</b><em>CHANGE ›</em>`,'w2 prim')}
     ${card('smith','GUNSMITH',`<div class="atl">${at.length?at.map(a=>`<i>${a}</i>`).join(''):'<i class="no">No attachments yet</i>'}</div><b>${at.length}/${ATT_MAX} ATTACHMENTS</b><em>CUSTOMISE ›</em>`,'smith')}
-    ${card('sec','SECONDARY',`${gunImg(C.sec)}<b>${C.secAtt&&C.secAtt.under==='akimbo'?'AKIMBO ':''}${WEP[C.sec].n}</b><em>CHANGE ›</em>`,'w2')}
+    ${card('sec',PRIMS.includes(secOf(C))?'SECONDARY · OVERKILL':'SECONDARY',`${gunImg(secOf(C),PRIMS.includes(secOf(C))?secAttOf(C):undefined)}<b>${C.secAtt&&C.secAtt.under==='akimbo'&&SIDEARMS.includes(C.sec)?'AKIMBO ':''}${WEP[secOf(C)].n}</b>${PRIMS.includes(secOf(C))?`<span class="okatt">${Object.entries(secAttOf(C)).map(([sl,v])=>ATTS[sl][v].n).join('')||'NO ATTACHMENT'} · 1 MAX</span>`:''}<em>CHANGE ›</em>`,'w2')}
     ${card('melee','MELEE',`${gunImg(melOf(C))}<b>${WEP[melOf(C)].n}</b><em>CHANGE ›</em>`,'melc')}
     ${card('tac','TACTICAL',`${icon(C.tac,'big')}<b>${Tc.n}</b>`)}
     ${card('lethal','LETHAL',`${icon(C.lethal,'big')}<b>${L.n}</b>`)}
@@ -126,7 +126,8 @@ function pgClass(){const C=classById(wSel),ed=clsEditable(wSel),at=clsAtts(C),L=
 /* ---- page 2: choose something for a slot ---- */
 function pickOpts(slot,C){if(slot==='prim'){const ord=['ar','smg','lmg','sg','snp'];return PRIMS.slice().sort((a,b)=>ord.indexOf(clsOf(a))-ord.indexOf(clsOf(b))||PRIMS.indexOf(a)-PRIMS.indexOf(b)).map(id=>({v:id,n:WEP[id].n,g:WCLS[clsOf(id)]+'S',img:gunImg(id),on:C.prim===id}))}
   if(slot==='mel')return MELEES.map(id=>({v:id,n:WEP[id].n,img:gunImg(id),on:melOf(C)===id}));
-  if(slot==='sec')return SIDEARMS.map(id=>({v:id,n:WEP[id].n,img:gunImg(id),on:C.sec===id}));
+  if(slot==='sec'){const L=SIDEARMS.map(id=>({v:id,n:WEP[id].n,g:overkillOn(C)?'SIDEARMS':null,img:gunImg(id),on:secOf(C)===id}));
+    if(overkillOn(C)){const ord=['ar','smg','lmg','sg','snp'];for(const id of PRIMS.slice().sort((a,b)=>ord.indexOf(clsOf(a))-ord.indexOf(clsOf(b))))L.push({v:id,n:WEP[id].n,g:'OVERKILL · '+WCLS[clsOf(id)]+'S',img:gunImg(id),on:secOf(C)===id})}return L}
   if(slot==='lethal')return Object.entries(LETHALS).map(([id,L])=>({v:id,n:L.n,img:icon(id,'big'),on:C.lethal===id}));
   if(slot==='tac')return Object.entries(TACTICALS).map(([id,L])=>({v:id,n:L.n,img:icon(id,'big'),on:C.tac===id}));
   if(slot.startsWith('perk')){const t=+slot[4];return Object.entries(PERKS[t]).map(([id,P])=>({v:id,n:P.n,img:icon(id,'big perk'),on:C.perks[t]===id}))}
@@ -135,19 +136,21 @@ const SLOT_T={prim:'PRIMARY WEAPON',sec:'SECONDARY',mel:'MELEE',lethal:'LETHAL',
 function pgPick(slot){const C=classById(wSel);let g0=null;
   return wTop(SLOT_T[slot]+` <small>${slot==='ks'?'ALL CLASSES':esc2(C.n)}</small>`,1)+`<div class="wbody"><div class="pgrid ${slot==='prim'||slot==='sec'||slot==='mel'?'guns':''}">`+pickOpts(slot,C).map(o=>{let h='';if(o.g&&o.g!==g0){g0=o.g;h=`<p class="wgrp">${o.g}</p>`}
     return h+`<button class="popt ${o.on?'on':''}" data-v="${o.v}">${o.img}<b>${o.n}</b>${o.cost?`<span class="pc">${o.cost} PTS</span>`:''}${o.on?'<i>✓</i>':''}</button>`}).join('')+
-    `</div><div class="wside">${slot==='sec'&&attOk(C.sec,'under','akimbo')?`<button class="akt ${C.secAtt&&C.secAtt.under==='akimbo'?'on':''}" data-a="akimbo">AKIMBO · ${C.secAtt&&C.secAtt.under==='akimbo'?'ON':'OFF'}<small>Two ${WEP[C.sec].n}s · hip fire only</small></button>`:''}${slot==='prim'||slot==='sec'||slot==='mel'?'<div class="wprev"><canvas id="wCv" width="640" height="280"></canvas></div>':''}<div class="winfo" id="wInfo"></div>${slot==='ks'?'<p class="wdef">They unlock in order of cost. Picking a fourth swaps out your oldest pick.</p>':''}</div></div>`}
+    `</div><div class="wside">${slot==='sec'&&PRIMS.includes(secOf(C))?`<button class="akt" data-a="secsmith">SECONDARY GUNSMITH ›<small>${WEP[secOf(C)].n} · one attachment (Overkill)</small></button>`:''}${slot==='sec'&&SIDEARMS.includes(C.sec)&&attOk(C.sec,'under','akimbo')?`<button class="akt ${C.secAtt&&C.secAtt.under==='akimbo'?'on':''}" data-a="akimbo">AKIMBO · ${C.secAtt&&C.secAtt.under==='akimbo'?'ON':'OFF'}<small>Two ${WEP[C.sec].n}s · hip fire only</small></button>`:''}${slot==='prim'||slot==='sec'||slot==='mel'?'<div class="wprev"><canvas id="wCv" width="640" height="280"></canvas></div>':''}<div class="winfo" id="wInfo"></div>${slot==='ks'?'<p class="wdef">They unlock in order of cost. Picking a fourth swaps out your oldest pick.</p>':''}</div></div>`}
 
 /* ---- page 3: gunsmith — the gun big in the middle, slots around it ---- */
 const SMITH_POS={optic:[50,4],laser:[22,4],muzzle:[3,44],under:[22,84],mag:[50,84],stock:[80,44],ammo:[78,84]};
-function pgSmith(){const C=classById(wSel),n=Object.entries(C.att).filter(([s,v])=>v&&attOk(C.prim,s,v)).length;
+/* which gun the gunsmith pages work on: the primary, or (Overkill) the secondary with a one-attachment limit */
+function smithG(C,P){if(P&&P.w==='sec'){C.secAtt=C.secAtt||{};return{id:secOf(C),att:C.secAtt,max:OVERKILL_ATT,sec:1}}return{id:C.prim,att:C.att,max:ATT_MAX}}
+function pgSmith(){const C0=classById(wSel),G=smithG(C0,wPage()),C={prim:G.id,att:G.att,n:C0.n},ATT_MAX=G.max,n=Object.entries(C.att).filter(([s,v])=>v&&attOk(C.prim,s,v)).length;
   return wTop(`GUNSMITH <small>${WEP[C.prim].n} · ${esc2(C.n)}</small>`,1)+`<div class="wbody smb"><div class="stage"><canvas id="wCv" width="1000" height="460"></canvas>
     ${ATT_SLOTS.filter(([s])=>Object.keys(ATTS[s]).some(a=>attOk(C.prim,s,a))).map(([s,nm])=>{const ok=Object.keys(ATTS[s]).some(a=>attOk(C.prim,s,a)),cur=C.att[s]&&attOk(C.prim,s,C.att[s])?ATTS[s][C.att[s]].n:null,[x,y]=SMITH_POS[s];
       return `<button class="sslot ${cur?'has':''} ${ok?'':'off'}" data-k="att:${s}" style="left:${x}%;top:${y}%"><span>${nm}</span><b>${ok?cur||'EMPTY':'NOT AVAILABLE'}</b></button>`}).join('')}
-    <p class="scnt">${n}/${ATT_MAX} ATTACHMENTS</p><p class="whint">drag to turn</p></div><div class="wside"><div class="winfo" id="wInfo"></div></div></div>`}
+    <p class="scnt">${n}/${ATT_MAX} ATTACHMENT${ATT_MAX>1?'S':''}${G.sec?' · OVERKILL':''}</p><p class="whint">drag to turn</p></div><div class="wside"><div class="winfo" id="wInfo"></div></div></div>`}
 
 /* ---- page 4: choose an attachment for one slot ---- */
-function pgAtt(slot){const C=classById(wSel),nm=ATT_SLOTS.find(([q])=>q===slot)[1],others=Object.entries(C.att).filter(([q,v])=>v&&q!==slot&&attOk(C.prim,q,v)).length,cur=C.att[slot]||'';
-  const opts=[{v:'',n:'NONE',d:'Remove the attachment from this slot.'}].concat(Object.entries(ATTS[slot]).filter(([id])=>attOk(C.prim,slot,id)).map(([id,A])=>({v:id,n:A.n,d:A.d,off:others>=ATT_MAX&&cur!==id?`Already ${ATT_MAX} attachments · remove one first`:''})));
+function pgAtt(slot){const C0=classById(wSel),G=smithG(C0,wPage()),C={prim:G.id,att:G.att,n:C0.n},ATT_MAX=G.max,nm=ATT_SLOTS.find(([q])=>q===slot)[1],others=Object.entries(C.att).filter(([q,v])=>v&&q!==slot&&attOk(C.prim,q,v)).length,cur=C.att[slot]||'';
+  const opts=[{v:'',n:'NONE',d:'Remove the attachment from this slot.'}].concat(Object.entries(ATTS[slot]).filter(([id])=>attOk(C.prim,slot,id)).map(([id,A])=>({v:id,n:A.n,d:A.d,off:others>=ATT_MAX&&cur!==id?(ATT_MAX===1?'Overkill allows one attachment · remove the other first':`Already ${ATT_MAX} attachments · remove one first`):''})));
   return wTop(`${nm} <small>${WEP[C.prim].n}</small>`,1)+`<div class="wbody smb att"><div class="alist">${opts.map(o=>`<button class="aopt ${cur===o.v?'on':''} ${o.off?'off':''}" data-v="${o.v}"><b>${o.n}${cur===o.v?' <i>✓ EQUIPPED</i>':''}</b><span>${o.off||o.d}</span></button>`).join('')}</div>
     <div class="stage"><canvas id="wCv" width="900" height="460"></canvas><p class="whint">hover to preview · drag to turn</p></div><div class="wside"><div class="winfo" id="wInfo"></div></div></div>`}
 
@@ -158,12 +161,12 @@ function statRows(prim,att,perks,base){const W=WEP[prim],ws=deriveWS(prim,att,pe
 function statsHtml(rows){return `<div class="wst">${rows.map(([n,b,v])=>{const lo=Math.min(b,v),d=v-b;return `<div class="wsr"><span>${n}</span><i><u style="width:${lo*100}%"></u>${Math.abs(d)>.004?`<em class="${d>0?'up':'dn'}" style="left:${lo*100}%;width:${Math.abs(d)*100}%"></em>`:''}</i></div>`}).join('')}</div>`}
 function wPrevGun(){const P=wPage(),C=classById(wSel);if(P.pg==='class'){if(wHover==='sec')return{id:C.sec,att:{}};if(wHover==='melee')return{id:melOf(C),att:{}};return{id:C.prim,att:C.att}}
   if(P.pg==='pick'){if(P.slot==='mel')return{id:wHover||melOf(C),att:{}};if(P.slot==='prim'||P.slot==='sec'){const v=wHover||(P.slot==='prim'?C.prim:C.sec);return{id:v,att:P.slot==='prim'&&v===C.prim?C.att:{}}}return null}
-  if(P.pg==='att'){const att=Object.assign({},C.att);if(wHover!=null){if(wHover)att[P.slot]=wHover;else delete att[P.slot]}return{id:C.prim,att}}return{id:C.prim,att:C.att}}
+  if(P.pg==='att'||P.pg==='smith'){const G=smithG(C,P),att=Object.assign({},G.att);if(P.pg==='att'&&wHover!=null){if(wHover)att[P.slot]=wHover;else delete att[P.slot]}return{id:G.id,att}}return{id:C.prim,att:C.att}}
 function wInfo(){const el=$('wInfo');if(!el)return;const P=wPage(),C=classById(wSel);let h='';
   const gunInfo=(id,att,base)=>{const ws=deriveWS(id,att,C.perks);return `<p class="wk">${wKind(id)}</p><h3>${WEP[id].n}</h3><p class="wd">${wDesc(id)}</p>${SIDEARMS.includes(id)?`<p class="wd">${stkText(id)}</p>`:statsHtml(statRows(id,att,C.perks,base))}<p class="wm">${ws.mag} ROUNDS · ${ws.rl.toFixed(1)}s RELOAD${ws.quiet?' · SUPPRESSED':''}</p>`};
   const item=(k,n,d,icn)=>`<div class="wbigic">${icon(icn,'huge')}</div><p class="wk">${k}</p><h3>${n}</h3><p class="wd">${d}</p>`;
   if(P.pg==='class'){const k=wHover||'prim';
-    if(k==='prim'||k==='smith')h=gunInfo(C.prim,C.att);else if(k==='sec')h=gunInfo(C.sec,C.secAtt||{});
+    if(k==='prim'||k==='smith')h=gunInfo(C.prim,C.att);else if(k==='sec')h=gunInfo(secOf(C),secAttOf(C));
     else if(k==='lethal'){const L=LETHALS[C.lethal];h=item('LETHAL',L.n,L.d+(L.c>1?` You carry ${L.c}.`:''),C.lethal)}else if(k==='tac'){const L=TACTICALS[C.tac];h=item('TACTICAL',L.n,L.d+(L.c>1?` You carry ${L.c}.`:''),C.tac)}
     else if(k.startsWith('perk')){const p=perkOf(C.perks[+k[4]]);h=item('PERK '+(+k[4]+1),p.n,p.d,C.perks[+k[4]])}else if(k==='melee')h=melInfo(melOf(C))
     else if(k==='ks')h=item('SCORESTREAKS',(S.streaks||DEF_STREAKS).map(id=>SK[id].n).join(' · '),'Shared by all your classes.','ks')}
@@ -173,9 +176,9 @@ function wInfo(){const el=$('wInfo');if(!el)return;const P=wPage(),C=classById(w
     else if(s.startsWith('perk')){const id=v||C.perks[+s[4]],p=perkOf(id);h=item(SLOT_T[s],p.n,p.d,id)}
     else if(s==='mel')h=melInfo(v||melOf(C));
     else if(s==='ks'){const id=v||(S.streaks||DEF_STREAKS)[0],k=SK[id];h=item('SCORESTREAK · '+k.c+' POINTS',k.n,k.d||'','ks')}}
-  else if(P.pg==='smith'){h=gunInfo(C.prim,C.att)+`<p class="wd">Click a slot around the gun to change or remove an attachment. Up to ${ATT_MAX} at once.</p>`}
-  else if(P.pg==='att'){const att=Object.assign({},C.att);let d='';if(wHover!=null){if(wHover){att[P.slot]=wHover;d=ATTS[P.slot][wHover].d}else{delete att[P.slot];d='Empty slot.'}}
-    h=(d?`<p class="wk">PREVIEW · ${wHover?ATTS[P.slot][wHover].n:'NONE'}</p><p class="wd">${d}</p>`:'')+gunInfo(C.prim,att,{att:C.att,perks:C.perks})}
+  else if(P.pg==='smith'){const G=smithG(C,P);h=gunInfo(G.id,G.att)+`<p class="wd">Click a slot around the gun to change or remove an attachment. Up to ${G.max} at once${G.sec?' (Overkill secondary)':''}.</p>`}
+  else if(P.pg==='att'){const G=smithG(C,P),att=Object.assign({},G.att);let d='';if(wHover!=null){if(wHover){att[P.slot]=wHover;d=ATTS[P.slot][wHover].d}else{delete att[P.slot];d='Empty slot.'}}
+    h=(d?`<p class="wk">PREVIEW · ${wHover?ATTS[P.slot][wHover].n:'NONE'}</p><p class="wd">${d}</p>`:'')+gunInfo(G.id,att,{att:G.att,perks:C.perks})}
   el.innerHTML=h}
 
 function melInfo(id){const W=WEP[id],K=WEP.kn,bar=v=>Math.max(.05,Math.min(1,v));
@@ -190,6 +193,7 @@ function wInput(e){if(e.target.id!=='wClsName'||!clsEditable(wSel))return;classB
 function wClick(e){const P=wPage(),a=e.target.closest('[data-a]');
   if(a){const A=a.dataset.a;if(A==='back')wBack();else if(A==='new')wNewClass();else if(A==='del')wDelete();
     else if(A==='akimbo'){const C=wEditable();if(!C)return;C.secAtt=C.secAtt||{};if(C.secAtt.under==='akimbo')delete C.secAtt.under;else C.secAtt.under='akimbo';save();sfx('swap');renderWeapons();renderMenu()}
+    else if(A==='secsmith'){wGo({pg:'smith',w:'sec'})}
     else if(A==='rename'){const i=$('wClsName');if(i){i.focus();i.select()}}
     else if(A==='use'){S.cls=wSel;save();sfx('swap');renderWeapons();renderMenu()}
     else if(A==='dup'){if(S.classes.length>=CLS_MAX){wToast('All '+CLS_MAX+' custom slots are full');return}const c=JSON.parse(JSON.stringify(classById(wSel)));c.n=(c.n+' 2').slice(0,18);S.classes.push(c);wSel='c'+(S.classes.length-1);save();sfx('swap');renderWeapons();renderMenu()}return}
@@ -200,10 +204,10 @@ function wClick(e){const P=wPage(),a=e.target.closest('[data-a]');
   if(P.pg==='pick'){const o=e.target.closest('.popt[data-v]');if(!o)return;const v=o.dataset.v,s=P.slot;
     if(s==='ks'){toggleStreak(v);sfx('swap');renderWeapons();renderMenu();return}
     const C=wEditable();if(!C)return;
-    if(s==='prim'){if(C.prim!==v){C.prim=v;for(const[q]of ATT_SLOTS)if(C.att[q]&&!attOk(v,q,C.att[q]))delete C.att[q]}}else if(s==='sec'){C.sec=v;if(C.secAtt&&C.secAtt.under&&!attOk(v,'under',C.secAtt.under))delete C.secAtt.under}else if(s==='mel')C.mel=v;else if(s==='lethal')C.lethal=v;else if(s==='tac')C.tac=v;else if(s.startsWith('perk'))C.perks[+s[4]]=v;
+    if(s==='prim'){if(C.prim!==v){C.prim=v;for(const[q]of ATT_SLOTS)if(C.att[q]&&!attOk(v,q,C.att[q]))delete C.att[q]}}else if(s==='sec'){if(C.sec!==v){C.sec=v;C.secAtt={}}}else if(s==='mel')C.mel=v;else if(s==='lethal')C.lethal=v;else if(s==='tac')C.tac=v;else if(s.startsWith('perk')){C.perks[+s[4]]=v;/* dropping Overkill sends a primary secondary back to a pistol */if(!overkillOn(C)&&!SIDEARMS.includes(C.sec)){C.sec='pis';C.secAtt={}}}
     save();renderMenu();wBack();return}
-  if(P.pg==='smith'){const sl=e.target.closest('.sslot[data-k]');if(!sl||sl.classList.contains('off'))return;wGo({pg:'att',slot:sl.dataset.k.slice(4)});return}
-  if(P.pg==='att'){const o=e.target.closest('.aopt[data-v]');if(!o||o.classList.contains('off'))return;const C=wEditable();if(!C)return;const v=o.dataset.v;const clash=akimboClash(C.att,P.slot,v);if(v)C.att[P.slot]=v;else delete C.att[P.slot];save();renderMenu();wBack();if(clash)setTimeout(()=>wToast(clash),0)}}
+  if(P.pg==='smith'){const sl=e.target.closest('.sslot[data-k]');if(!sl||sl.classList.contains('off'))return;wGo({pg:'att',slot:sl.dataset.k.slice(4),w:P.w});return}
+  if(P.pg==='att'){const o=e.target.closest('.aopt[data-v]');if(!o||o.classList.contains('off'))return;const C=wEditable();if(!C)return;const v=o.dataset.v,G=smithG(C,P),A=G.att;const clash=G.sec?null:akimboClash(A,P.slot,v);if(v)A[P.slot]=v;else delete A[P.slot];save();renderMenu();wBack();if(clash)setTimeout(()=>wToast(clash),0)}}
 
 /* ---------- OPERATORS ---------- */
 function renderOps(){$('oList').innerHTML=OP_IDS.map(id=>`<button class="orow ${id===opSel?'on':''}" data-op="${id}"><b>${OPS[id].n}</b>${id===S.op?'<i>EQUIPPED</i>':''}</button>`).join('');

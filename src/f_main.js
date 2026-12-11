@@ -229,7 +229,7 @@ let loCls=null;
 const loTabsHtml=cls=>[['cl','CLASSES'],['ks','SCORESTREAKS']].map(([c,n])=>`<button class="chip" data-cls="${c}" aria-pressed="${c===cls}">${n}</button>`).join('');
 /* in-game class select: a list down the left side */
 function loDetail(C){const at=clsAtts(C),L=LETHALS[C.lethal]||LETHALS.frag,Tc=TACTICALS[C.tac]||TACTICALS.flash;
-  return `<div class="det">${at.length?at.join(' · '):'No attachments'}<br>${C.secAtt&&C.secAtt.under==='akimbo'?'AKIMBO ':''}${WEP[C.sec]?WEP[C.sec].n:'P9'} · <em>${L.s}</em> · <em>${Tc.s}</em><br>${WEP[melOf(C)].n}<div class="dpk">${(C.perks||[]).map(k=>`<span>${icon(k,'sm')}${perkName(k)}</span>`).join('')}</div></div>`}
+  return `<div class="det">${at.length?at.join(' · '):'No attachments'}<br>${C.secAtt&&C.secAtt.under==='akimbo'&&SIDEARMS.includes(C.sec)?'AKIMBO ':''}${WEP[secOf(C)].n} · <em>${L.s}</em> · <em>${Tc.s}</em><br>${WEP[melOf(C)].n}<div class="dpk">${(C.perks||[]).map(k=>`<span>${icon(k,'sm')}${perkName(k)}</span>`).join('')}</div></div>`}
 function loCards(){const cur=loadoutPick||S.cls,ks=loCls==='ks';$('loKs').classList.toggle('on',ks);$('loTitle').innerHTML=ks?'SCORE<span>STREAKS</span>':'SELECT <span>CLASS</span>';
   if(ks){const sel=S.streaks||DEF_STREAKS;$('loNote').textContent=`PICK 3 · ${sel.length}/3 CHOSEN`;
     $('loGrid').innerHTML=SK_IDS.map(id=>`<div class="it ${sel.includes(id)?'on':''}" data-sk="${id}"><b>${SK[id].n}</b><i>${skCost(me,id)} POINTS</i></div>`).join('')}
