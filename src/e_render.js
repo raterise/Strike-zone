@@ -126,9 +126,12 @@ function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw
     const v=(P,k,side)=>pbPush(tr,P[0]+sd[0]*side,P[1]+sd[1]*side,P[2]+sd[2]*side,0,1,0,k,(side+1)/2,al);v(A,0,-1);v(B,1,-1);v(B,1,1);v(A,0,-1);v(B,1,1);v(A,0,1)}
   if(tr.n){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[1,.86,.55]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,tr.f.subarray(0,tr.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:tr.n/10})}
   gl.uniform1f(U.uMode,0);gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND)}
-function drawChar(p){const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,cr=p.crouch&&!dead?.32:0,sp=Math.hypot(p.vx,p.vz),ph=(p.walk=(p.walk||0)+sp*.016*1.6),sw=dead?0:Math.sin(ph)*Math.min(1,sp/4)*.6;
+function drawChar(p){const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,cr=p.crouch&&!dead&&!p.prone?.32:0,sp=Math.hypot(p.vx,p.vz),ph=(p.walk=(p.walk||0)+sp*.016*1.6),sw=dead?0:Math.sin(ph)*Math.min(1,sp/4)*.6;
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);const rx=dead?-1.45:0,by=y-cr,pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
-  const base=(px,py,pz,ry2,rx2)=>modelM(px,py,pz,ry2,rx2);
+  /* prone: the whole body tips forward onto the ground about a point near the hips, centred on the player; head and arms
+     tip back up so they look and aim forward */
+  const pn=p.prone&&!dead,PR=pn?mul(modelM(x-Math.sin(yaw)*-.85,y+.2,z-Math.cos(yaw)*-.85,yaw,-1.45,1),mul(modelM(0,0,0,-yaw,0,1),modelM(-x,-y,-z,0,0,1))):null;
+  const base=(px,py,pz,ry2,rx2)=>pn?mul(PR,modelM(px,py,pz,ry2,(rx2||0)+(py>y+1.1?1.45:0))):modelM(px,py,pz,ry2,rx2);
   const om=opMesh(opOf(p));if(om){if(dead){gl.uniformMatrix4fv(U.uM,false,modelM(x,y+.25,z,yaw,-1.5));draw(om.torso);gl.uniform3fv(U.uTint,p.col);draw(om.band);return}
     const co=Math.cos(yaw),si=Math.sin(yaw);for(const s of[-1,1]){const lx=x+s*.13*co,lz=z-s*.13*si;gl.uniformMatrix4fv(U.uM,false,base(lx,by+.85,lz,yaw,s*sw));draw(om.leg)}
     gl.uniformMatrix4fv(U.uM,false,base(x,by,z,yaw,0));draw(om.torso);gl.uniform3fv(U.uTint,pr>1?p.col.map(v=>v*pr):p.col);draw(om.band);gl.uniform3fv(U.uTint,W1);
@@ -162,7 +165,7 @@ function clearWorldTarget(r,g,b){gl.clearColor(r,g,b,1);gl.clear(gl.COLOR_BUFFER
 function clearDefaultWorldTarget(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,C.width,C.height);clearWorldTarget(...SKY)}
 function render(){specP=null;const W2=C.width,H2=C.height;
   if(!staticMesh){clearDefaultWorldTarget();threeViewmodel?.hide();return}let eye,yaw,pitch;
-  if(state==='play'&&me){const rdt=Math.min(.05,(performance.now()-(window._rT||0))/1000);window._rT=performance.now();const cr=me.slideT>0?.92:me.crouch?1.05:1.6;me.eyeH=lerp(me.eyeH||1.6,cr,1-Math.exp(-rdt*16));const sp=Math.hypot(me.vx,me.vz);me.visY=!(me.visY>-1e6)||Math.abs(me.y-me.visY)>1.4||me.dead?me.y:lerp(me.visY,me.y,1-Math.exp(-rdt*20));eye=[me.x+R(-shake,shake)*.15,me.visY+me.eyeH-landK*.13+R(-shake,shake)*.1+(me.ground?Math.sin(bob*2)*.035*Math.min(1,sp/5)*(1-adsK*.8):0),me.z];{const sw=scopeSway(me);yaw=me.yaw+sw[0];pitch=me.pitch+sw[1]+scopeKick()*adsK}if(me.dead){eye=[me.x,me.y+.6,me.z];pitch=-.3;if(MODE.snd){const sp=specTarget();if(sp){specP=sp;const e2=eyeOf(sp);eye=[e2[0],e2[1]+.05,e2[2]];yaw=sp.yaw;pitch=sp.pitch}}}}
+  if(state==='play'&&me){const rdt=Math.min(.05,(performance.now()-(window._rT||0))/1000);window._rT=performance.now();const cr=me.prone?.42:me.slideT>0?.92:me.crouch?1.05:1.6;me.eyeH=lerp(me.eyeH||1.6,cr,1-Math.exp(-rdt*16));const sp=Math.hypot(me.vx,me.vz);me.visY=!(me.visY>-1e6)||Math.abs(me.y-me.visY)>1.4||me.dead?me.y:lerp(me.visY,me.y,1-Math.exp(-rdt*20));eye=[me.x+R(-shake,shake)*.15,me.visY+me.eyeH-landK*.13+R(-shake,shake)*.1+(me.ground?Math.sin(bob*2)*.035*Math.min(1,sp/5)*(1-adsK*.8):0),me.z];{const sw=scopeSway(me);yaw=me.yaw+sw[0];pitch=me.pitch+sw[1]+scopeKick()*adsK}if(me.dead){eye=[me.x,me.y+.6,me.z];pitch=-.3;if(MODE.snd){const sp=specTarget();if(sp){specP=sp;const e2=eyeOf(sp);eye=[e2[0],e2[1]+.05,e2[2]];yaw=sp.yaw;pitch=sp.pitch}}}}
   else{const t=performance.now()/9000,rr=Math.min(40,MAP*.9);eye=[Math.cos(t)*rr,MAP<40?9:14,Math.sin(t)*rr];yaw=Math.atan2(eye[0],eye[2]);pitch=-.22}
   const sv=streakView();if(sv){eye=sv.eye;yaw=sv.yaw;pitch=sv.pitch}const W0=me&&!me.dead?WS(curW(me)):WEP.ar,fov=sv?sv.fov:((S.fov+(state==='play'?fovK*5*(1-adsK):0))*Math.PI/180)/(1+((pipMode()?Math.min(W0.zoom,1.2):W0.zoom)-1)*adsK);projV=persp(fov,W2/H2,.12,420);VP=mul(projV,viewM(eye,yaw,pitch));camE=eye;camY=yaw;camP=pitch;
   const thFull=state==='play'&&me&&!me.dead&&!sv&&(S.scopeMode==='full')&&adsK>.82&&!!WS(curW(me)).thermal;
