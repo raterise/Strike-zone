@@ -53,13 +53,16 @@ function spawn(p,first){let best=null,bs=-1e9;
     if(sc>bs){bs=sc;best=s}}
   p.L=(p.L||0)+1;p.x=best[0];p.z=best[1];p.y=best[2]||0;p.visY=p.y;p.vx=p.vy=p.vz=0;p.hp=100;p.dead=false;p.yaw=Math.atan2(p.x,p.z);p.pitch=0;applyLoadout(p);p.slideT=0;p.crouch=false;p.prone=false;p.djUsed=false;p.mantle=null;p.ks=0;p.ai.path=null;p.ai.tgt=null;p.regenT=0;p.prot=MODE.snd?0:T+SPAWN_PROT;streakSpawn(p)}
 /* ================= Movement & collision ================= */
-/* players (not bots): in the air, Source-style strafing: you can only add a little speed along the direction you're pushing,
-   so turning the mouse with a strafe key held curves you and builds speed; nothing slows you in the air. Landing gives a
-   short window with no ground friction, so a well-timed jump or slide keeps the speed (bunny-hopping). Capped at MAXHS. */
-const MAXHS=13.5,AIRCAP=.9,AIRACC=12,HOPWIN=.1;
+/* players (not bots): in the air you keep the direction and speed you jumped with; the keys only nudge it (a few m/s per
+   second), so turning the mouse doesn't steer you. Landing gives a short window with no ground friction, so a well-timed
+   jump or slide keeps the speed (bunny-hopping), and a dash gets the same for a moment. Capped at MAXHS. */
+const MAXHS=13.5,AIRACC=3.2,HOPWIN=.1;
 function moveBody(p,dt,wx,wz,speed,jump){const g0=p.ground,tx=wx*speed,tz=wz*speed,slow=tx*p.vx+tz*p.vz<p.vx*p.vx+p.vz*p.vz-.01,acc=p.ground?(slow?20:13):4,pl=!p.bot;
-  if(pl&&!p.ground){if(wx||wz){const cur=p.vx*wx+p.vz*wz,add=Math.min(AIRCAP,speed)-cur;if(add>0){const a=Math.min(add,AIRACC*speed*dt);p.vx+=wx*a;p.vz+=wz*a}}}
-  else if(!(pl&&T-(p.landT||-9)<HOPWIN&&p.vx*p.vx+p.vz*p.vz>tx*tx+tz*tz)){p.vx+=(tx-p.vx)*Math.min(1,acc*dt);p.vz+=(tz-p.vz)*Math.min(1,acc*dt)}
+  if(pl&&!p.ground){if(wx||wz){/* steer toward where the keys push, but never past your current speed (or walking speed) */
+      const hs=Math.hypot(p.vx,p.vz),lim=Math.max(hs,speed),dx=tx-p.vx,dz=tz-p.vz,dl=Math.hypot(dx,dz),a=Math.min(dl,AIRACC*dt);if(dl>0){p.vx+=dx/dl*a;p.vz+=dz/dl*a}
+      /* nudges only turn you; pushing against your motion (back) is the one thing that slows you in the air */
+      const h2=Math.hypot(p.vx,p.vz),fw=wx*p.vx+wz*p.vz>-.3*hs;if(h2>lim){p.vx*=lim/h2;p.vz*=lim/h2}else if(fw&&h2<hs&&h2>.01){p.vx*=hs/h2;p.vz*=hs/h2}}}
+  else if(!(pl&&(T-(p.landT||-9)<HOPWIN||T-(p.dashT||-9)<.2)&&p.vx*p.vx+p.vz*p.vz>tx*tx+tz*tz)){p.vx+=(tx-p.vx)*Math.min(1,acc*dt);p.vz+=(tz-p.vz)*Math.min(1,acc*dt)}
   if(pl){const hs=Math.hypot(p.vx,p.vz);if(hs>MAXHS){p.vx*=MAXHS/hs;p.vz*=MAXHS/hs}}
   if(jump&&p.ground){p.vy=6.2;p.ground=false}p.vy-=18*dt;const h=p.prone?.6:p.crouch?1.15:1.75,r=.35;
   const sx=p.x,sy=p.y,sz=p.z,inside0=bodyInBox(p,h,r-.02);
