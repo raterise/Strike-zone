@@ -38,7 +38,7 @@ function hlCapture(force){const P=ES.pend;if(!P||!force&&T<P.at)return;ES.pend=n
   const tags=[];if(c.col)tags.push('COLLATERAL');if(c.hs)tags.push(c.hs>1?c.hs+' HEADSHOTS':'HEADSHOT');if(c.long)tags.push(`LONGSHOT ${Math.round(c.long)} M`);if(c.clutch&&c.n>1)tags.push('CLUTCH');
   ES.hl={c,sc:c.sc,p:c.p,frames:fr,label:(HL_N[c.n]||c.n+' KILLS'),tags}}
 /* a longer recording than the death killcam needs, kept while a killcam plays too */
-function kcRecord(){if(state!=='play'||ES.on&&ES.ph!=='slow')return;const fr={t:T,ps:players.map(p=>[p,p.x,p.y,p.z,p.yaw,p.pitch,p.crouch?1:0,curW(p).id,p.dead?1:0,p.vx,p.vz]),tr:[]};
+function kcRecord(){if(state!=='play'||ES.on&&ES.ph!=='slow')return;const fr={t:T,ps:players.map(p=>{const c=curW(p);return[p,p.x,p.y,p.z,p.yaw,p.pitch,p.crouch?1:0,c.id,p.dead?1:0,p.vx,p.vz,p.adsV||0,c.rl||0,p.sprint?1:0,c]}),tr:[]};
   for(const t of tracers)if(!t._rec){t._rec=1;fr.tr.push([t.a,t.b])}KC.buf.push(fr);while(KC.buf.length&&KC.buf[0].t<T-14)KC.buf.shift();hlCapture(false)}
 
 /* ---------- the sequence ---------- */

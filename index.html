@@ -2722,7 +2722,7 @@ function hostReplaceLeaver(p){players=players.filter(q=>q!==p);NET.roster=NET.ro
 function becomeHost(){pop('YOU ARE NOW THE HOST','#ffb02e');for(const p of players){if(p.isBot){p.bot=true;p.remote=false;p.ai.path=null;p.ai.tgt=null;if(!p.w||!p.w[0])p.w=[mkWep(p.prim||'ar'),mkWep('pis'),mkWep('kn')]}}}
 /* ---------- per-frame networking ---------- */
 function netTick(dt){if(!NET.on||!NET.inMatch||state!=='play')return;NET.sendT-=dt;NET.pingT=(NET.pingT||0)-dt;if(NET.pingT<=0&&!NET.host){NET.pingT=2;netSend({t:'pi',i:me.nid,ts:performance.now()})}NET.botT-=dt;NET.gT-=dt;
-  if(NET.sendT<=0&&me){NET.sendT=1/15;const c=curW(me);netSend({t:'p',i:me.nid,L:me.L,pg:NET.ping||0,sc:me.score||0,at:attCode(me.w&&me.w[0]),at2:attCode(me.w&&me.w[1]),pk:(me.perks||[]).join(','),op:S.op||'soldier',s:[r2(me.x),r2(me.y),r2(me.z),r2(me.yaw),r2(me.pitch),me.prone?2:me.crouch?1:0,c.id,me.dead?1:0,me.sprint?1:0],sh:takeShots(me.nid)})}
+  if(NET.sendT<=0&&me){NET.sendT=1/15;const c=curW(me);netSend({t:'p',i:me.nid,L:me.L,pg:NET.ping||0,sc:me.score||0,at:attCode(me.w&&me.w[0]),at2:attCode(me.w&&me.w[1]),pk:(me.perks||[]).join(','),op:S.op||'soldier',s:[r2(me.x),r2(me.y),r2(me.z),r2(me.yaw),r2(me.pitch),me.prone?2:me.crouch?1:0,c.id,me.dead?1:0,me.sprint?1:0,r2(adsK)],sh:takeShots(me.nid)})}
   if(NET.host){if(NET.botT<=0){NET.botT=1/12;const B=players.filter(p=>p.isBot).map(p=>[p.nid,r2(p.x),r2(p.y),r2(p.z),r2(p.yaw),r2(p.pitch),p.crouch?1:0,curW(p).id,p.dead?1:0]);netSend({t:'b',b:B,sh:takeShots(null)})}
     if(NET.gT<=0){NET.gT=.25;netSend({t:'g',g:gameState()})}}
   for(const p of players)if(p.remote)interp(p)}
@@ -3063,7 +3063,7 @@ function crateIcons(W2,H2,dp){const R0=MMR*dp,cx=16*dp+R0,cy=16*dp+R0,sc=R0/(MAP
 function streakOverlay(W2,H2,dp){nukeOverlay(ox,W2,H2);preOverlay(ox,W2,H2);const sv=streakView();if(me.blindT>T){ox.fillStyle=`rgba(255,255,255,${Math.min(1,(me.blindT-T)/1.2)})`;ox.fillRect(0,0,W2,H2)}if(me.stunT>T){ox.fillStyle=`rgba(120,170,255,${Math.min(.25,(me.stunT-T)*.1)})`;ox.fillRect(0,0,W2,H2)}compassShots(W2,dp);hillNext(W2,H2,dp);if(!empd(me))crateIcons(W2,H2,dp);
   for(const q of players){if(q.dead||!foe(me,q)||!markedFor(me,q))continue;const s=project([q.x,q.y+2.1,q.z]);if(!s)continue;const r=7*dp,al=.6+.4*Math.sin(performance.now()/120);ox.fillStyle=`rgba(255,70,50,${al})`;ox.beginPath();ox.moveTo(s[0],s[1]-r);ox.lineTo(s[0]+r,s[1]);ox.lineTo(s[0],s[1]+r);ox.lineTo(s[0]-r,s[1]);ox.fill()}
   if(me.msl){ox.fillStyle='rgba(10,14,12,.28)';ox.fillRect(0,0,W2,H2);for(const q of players){if(q.dead)continue;const s=project([q.x,q.y+1,q.z]);if(!s)continue;const r=16*dp;ox.strokeStyle=foe(me,q)?'rgba(255,60,40,.95)':'rgba(80,170,255,.8)';ox.lineWidth=2*dp;ox.strokeRect(s[0]-r,s[1]-r,2*r,2*r)}}
-  if(sv){ox.strokeStyle='rgba(255,255,255,.7)';ox.lineWidth=2*dp;const m=Math.min(W2,H2)*.2,L=40*dp;for(const[x,y,sx,sy]of[[m,m,1,1],[W2-m,m,-1,1],[m,H2-m,1,-1],[W2-m,H2-m,-1,-1]]){ox.beginPath();ox.moveTo(x,y+sy*L);ox.lineTo(x,y);ox.lineTo(x+sx*L,y);ox.stroke()}
+  if(sv&&(me.drone||me.msl)){ox.strokeStyle='rgba(255,255,255,.7)';ox.lineWidth=2*dp;const m=Math.min(W2,H2)*.2,L=40*dp;for(const[x,y,sx,sy]of[[m,m,1,1],[W2-m,m,-1,1],[m,H2-m,1,-1],[W2-m,H2-m,-1,-1]]){ox.beginPath();ox.moveTo(x,y+sy*L);ox.lineTo(x,y);ox.lineTo(x+sx*L,y);ox.stroke()}
     ox.beginPath();ox.arc(W2/2,H2/2,22*dp,0,7);ox.moveTo(W2/2-40*dp,H2/2);ox.lineTo(W2/2-26*dp,H2/2);ox.moveTo(W2/2+26*dp,H2/2);ox.lineTo(W2/2+40*dp,H2/2);ox.stroke();
     ox.font=`700 ${15*dp}px Rajdhani,sans-serif`;ox.fillStyle='rgba(255,255,255,.85)';ox.textAlign='center';ox.textBaseline='top';
     if(me.drone)ox.fillText(`RECON DRONE   ${Math.ceil(me.drone.t)}s   HP ${Math.max(0,Math.round(me.drone.hp/DRONE_HP*100))}%`,W2/2,H2-m+10*dp);else ox.fillText(`REMOTE MISSILE   ALT ${Math.round(me.msl.y)}m`,W2/2,H2-m+10*dp);
@@ -3115,20 +3115,20 @@ function kcRecord(){if(state!=='play'||KC.on)return;const fr={t:T,ps:players.map
   for(const t of tracers)if(!t._rec){t._rec=1;fr.tr.push([t.a,t.b])}KC.buf.push(fr);while(KC.buf.length&&KC.buf[0].t<T-6)KC.buf.shift()}
 function kcStart(killer){if(!S.killcam||!killer||killer===me)return;const fr=KC.buf.filter(f=>f.t>=T-5.2);if(fr.length<20)return;
   Object.assign(KC,{active:true,on:false,wait:.9,killer,frames:fr,t0:fr[0].t,dur:T-fr[0].t,pt:0,lastShot:-1});mouse.l=mouse.r=false}
-function kcEnd(){if(!KC.active)return;KC.active=KC.on=false;KC.frames=null;$('kc').hidden=true;$('hud').classList.remove('kcm');if(me&&me.dead&&!MODE.snd)me.respT=Math.min(me.respT,0)}
+function kcEnd(){KC.view=null;if(!KC.active)return;KC.active=KC.on=false;KC.frames=null;$('kc').hidden=true;$('hud').classList.remove('kcm');if(me&&me.dead&&!MODE.snd)me.respT=Math.min(me.respT,0)}
 function kcTick(rdt){if(!KC.active)return;if(state!=='play'){kcEnd();return}if(!KC.on){KC.wait-=rdt;if(KC.wait<=0){KC.on=true;$('kc').hidden=false;$('hud').classList.add('kcm');
     const k=KC.killer,wn=WEP[(KC.frames[KC.frames.length-1].ps.find(e=>e[0]===k)||[0,0,0,0,0,0,0,'ar'])[7]]||WEP.ar;$('kcBy').textContent=k.name;$('kcW').textContent=wn.n;$('kcHp').textContent=k.dead?'':`${Math.max(1,Math.round(k.hp))} HP LEFT`}return}
   KC.pt+=rdt;$('kcBar').style.width=Math.min(100,KC.pt/(KC.dur+.6)*100)+'%';if(KC.pt>KC.dur+.6)kcEnd()}
 /* swap the world to the replay moment for one render, then put it back */
 function kcBegin(){if(!KC.on)return false;const F=KC.frames,tp=KC.t0+Math.min(KC.pt,KC.dur);let i=0;while(i<F.length-2&&F[i+1].t<tp)i++;const a=F[i],b=F[Math.min(i+1,F.length-1)],k=b.t>a.t?cl((tp-a.t)/(b.t-a.t),0,1):0;
   const saved={me,adsK,recoil,flashT,tracers,ps:players.map(p=>[p,p.x,p.y,p.z,p.yaw,p.pitch,p.crouch,p.dead,p.vx,p.vz,p.wi,p.w&&p.w[p.wi]&&p.w[p.wi].id])};KC.saved=saved;
-  const bm=new Map(b.ps.map(e=>[e[0],e]));let kE=null;
-  for(const ea of a.ps){const p=ea[0],eb=bm.get(p)||ea;p.x=lerp(ea[1],eb[1],k);p.y=lerp(ea[2],eb[2],k);p.z=lerp(ea[3],eb[3],k);p.yaw=ea[4]+wrapA(eb[4]-ea[4])*k;p.pitch=lerp(ea[5],eb[5],k);p.crouch=!!ea[6];p.dead=!!ea[8];p.vx=ea[9];p.vz=ea[10];if(p.w&&p.w[p.wi])p.w[p.wi].id=ea[7];if(p===KC.killer)kE=ea}
+  const bm=new Map(b.ps.map(e=>[e[0],e]));let kE=null,kB=null;
+  for(const ea of a.ps){const p=ea[0],eb=bm.get(p)||ea;p.x=lerp(ea[1],eb[1],k);p.y=lerp(ea[2],eb[2],k);p.z=lerp(ea[3],eb[3],k);p.yaw=ea[4]+wrapA(eb[4]-ea[4])*k;p.pitch=lerp(ea[5],eb[5],k);p.crouch=!!ea[6];p.dead=!!ea[8];p.vx=ea[9];p.vz=ea[10];if(p.w&&p.w[p.wi])p.w[p.wi].id=ea[7];if(p===KC.killer){kE=ea;kB=eb}}
   const K2=KC.killer;if(!kE)return false;
   /* tracers fired in the last few frames */const tr=[];let shot=false;for(let j=Math.max(0,i-3);j<=i;j++)for(const[ta,tb]of F[j].tr){tr.push({a:ta,b:tb,t:.06});if(j===i&&Math.hypot(ta[0]-K2.x,ta[2]-K2.z)<2)shot=true}
-  if(shot&&i!==KC.lastShot){KC.lastShot=i;flashT=.05;recoil=Math.min(.08,recoil+.02);if(ac)sfx('shot',kE[7])}
-  tracers=tr;adsK=0;kcHide=K2;
-  me={x:K2.x,y:K2.y,z:K2.z,yaw:K2.yaw,pitch:K2.pitch,crouch:K2.crouch,eyeH:K2.crouch?1.05:1.6,vx:K2.vx,vz:K2.vz,vy:0,ground:true,sprint:false,dead:false,slideT:0,team:K2.team,nid:K2.nid,w:[{id:kE[7],mag:1,res:0,cd:0,rl:0}],wi:0,nades:0,name:K2.name};return true}
+  if(shot&&i!==KC.lastShot){KC.lastShot=i;KC.kick=T;flashT=.05;recoil=Math.min(.08,recoil+.02);if(ac)sfx('shot',kE[7])}
+  tracers=tr;adsK=kE[11]==null?0:lerp(kE[11],kB[11]??kE[11],k);kcHide=K2;/* their aim, reload and sprint come from the recording (d28) */
+  me={x:K2.x,y:K2.y,z:K2.z,yaw:K2.yaw,pitch:K2.pitch,crouch:K2.crouch,eyeH:K2.crouch?1.05:1.6,vx:K2.vx,vz:K2.vz,vy:0,ground:true,sprint:!!kE[13]&&adsK<.3,shotT:KC.kick,dead:false,slideT:0,team:K2.team,nid:K2.nid,w:[Object.assign({},kE[14]||{},{id:kE[7],mag:1,res:0,cd:0,rl:kE[12]||0,visualKickAt:KC.kick})],wi:0,nades:0,name:K2.name};KC.view={m:me,a:adsK};return true}
 function kcEndFrame(){const s=KC.saved;if(!s)return;for(const[p,x,y,z,yaw,pitch,cr,dead,vx,vz,wi,wid]of s.ps){p.x=x;p.y=y;p.z=z;p.yaw=yaw;p.pitch=pitch;p.crouch=cr;p.dead=dead;p.vx=vx;p.vz=vz;if(p.w&&p.w[wi]&&wid)p.w[wi].id=wid}
   me=s.me;adsK=s.adsK;tracers=s.tracers;kcHide=null;KC.saved=null}
 /* ================= Graphics FX (Medium and High detail) =================
@@ -5232,7 +5232,7 @@ function hlCapture(force){const P=ES.pend;if(!P||!force&&T<P.at)return;ES.pend=n
   const tags=[];if(c.col)tags.push('COLLATERAL');if(c.hs)tags.push(c.hs>1?c.hs+' HEADSHOTS':'HEADSHOT');if(c.long)tags.push(`LONGSHOT ${Math.round(c.long)} M`);if(c.clutch&&c.n>1)tags.push('CLUTCH');
   ES.hl={c,sc:c.sc,p:c.p,frames:fr,label:(HL_N[c.n]||c.n+' KILLS'),tags}}
 /* a longer recording than the death killcam needs, kept while a killcam plays too */
-function kcRecord(){if(state!=='play'||ES.on&&ES.ph!=='slow')return;const fr={t:T,ps:players.map(p=>[p,p.x,p.y,p.z,p.yaw,p.pitch,p.crouch?1:0,curW(p).id,p.dead?1:0,p.vx,p.vz]),tr:[]};
+function kcRecord(){if(state!=='play'||ES.on&&ES.ph!=='slow')return;const fr={t:T,ps:players.map(p=>{const c=curW(p);return[p,p.x,p.y,p.z,p.yaw,p.pitch,p.crouch?1:0,c.id,p.dead?1:0,p.vx,p.vz,p.adsV||0,c.rl||0,p.sprint?1:0,c]}),tr:[]};
   for(const t of tracers)if(!t._rec){t._rec=1;fr.tr.push([t.a,t.b])}KC.buf.push(fr);while(KC.buf.length&&KC.buf[0].t<T-14)KC.buf.shift();hlCapture(false)}
 
 /* ---------- the sequence ---------- */
@@ -5340,6 +5340,36 @@ function specFwd(yaw,pitch){return[-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch
     (mates.length?`<div class="spm">${mates.map(p=>`<span class="${p===t&&!free?'on':''}"><em>${esc(p.name)}</em><i style="width:${Math.max(0,Math.min(100,p.hp))}%"></i></span>`).join('')}</div>`:'')+
     `<div class="spk">${t?`<kbd>LMB</kbd><kbd>RMB</kbd> switch · `:''}${vn} · <kbd>T</kbd> change view${free?` · <kbd>${keyName(B('fwd'))}${keyName(B('left'))}${keyName(B('back'))}${keyName(B('right'))}</kbd> move · <kbd>${keyName(B('jump'))}</kbd>/<kbd>${keyName(B('crouch'))}</kbd> up/down · <kbd>${keyName(B('sprint'))}</kbd> fast`:''}</div>`;
   return r}}
+/* ================= Seeing it through their eyes =================
+   The killcam and first-person spectating now show what that player was actually doing: aiming down sights (the
+   sight picture or the scope, zoomed in like yours would be), reloading, sprinting, the gun kicking and the muzzle
+   flash when they fire, and their real attachments. Every player carries a smoothed aim amount (adsV):
+   yours is your own, bots aim when they have a target, other people send theirs over the network. */
+const adsWant=p=>{if(p===me)return adsK;if(p.dead)return 0;const c=curW(p);if(!c||WS(c).melee||WS(c).akimbo||c.rl>0||p.slideT>0)return 0;
+  if(!p.bot&&p.adsN!=null)return p.adsN;if(p.sprint)return 0;if(p.ai)return p.ai.tgt?1:0;return T-(p.shotT??-9)<.7?1:0};
+{const u0=update;update=function(dt){u0.apply(this,arguments);if(state!=='play')return;
+  for(const p of players){if(p===me){p.adsV=adsK;continue}const v=p.adsV||0,w=adsWant(p);p.adsV=v+cl(w-v,-dt*6,dt*6)}}}
+{const f0=fire;fire=function(p){const r=f0.apply(this,arguments);if(r&&p){p.shotT=T;const c=curW(p);if(p!==me&&c&&usesVisualOnlyRecoil(c.id))c.visualKickAt=T}return r}}
+/* other people's aim and sprint arrive in their position updates */
+{const ps=pushSnap;pushSnap=function(p,s){ps.apply(this,arguments);p.adsN=s[9]!=null?+s[9]:null;p.sprint=!!s[8]}}
+
+/* ---- the scope / sight overlay is drawn after the world, so it needs the same stand-in player ---- */
+{const so=scopeOv;scopeOv=function(){const v=KC.on?KC.view:SPV.view;if(!v)return so.apply(this,arguments);const m0=me,a0=adsK;me=v.m;adsK=v.a;try{return so.apply(this,arguments)}finally{me=m0;adsK=a0}}}
+
+/* ---- first-person spectating: render as if we were them ---- */
+const SPV={tgt:null,px:null,view:null};
+function specFpBegin(){SPV.view=null;if(!specOn()||SPEC.mode!=='fp')return null;const t=specTarget();if(!t||t.dead)return null;
+  const now=performance.now(),dt=Math.min(.05,(now-SPEC.lt)/1000||0);SPEC.lt=now;
+  if(t!==SPEC.tgt){SPEC.tgt=t;SPEC.sy=t.yaw;SPEC.sp=t.pitch}const k=1-Math.exp(-dt*14);SPEC.sy+=wrapA(t.yaw-SPEC.sy)*k;SPEC.sp+=(t.pitch-SPEC.sp)*k;
+  if(SPV.tgt!==t||!SPV.px){SPV.tgt=t;SPV.px={eyeH:t.crouch?1.05:1.6,visY:t.y,sprintK:0}}
+  const P=SPV.px,c=curW(t),ads=t.adsV||0,since=T-(t.shotT??-9);
+  Object.assign(P,{x:t.x,y:t.y,z:t.z,yaw:SPEC.sy,pitch:SPEC.sp,crouch:t.crouch,prone:t.prone,vx:t.vx||0,vz:t.vz||0,vy:0,ground:t.ground!==false,
+    sprint:!!t.sprint&&ads<.3,slideT:t.slideT||0,dead:false,team:t.team,nid:t.nid,w:t.w,wi:t.wi,nades:0,name:t.name,op:t.op,shotT:t.shotT});
+  const saved={me,adsK,recoil,flashT,kcHide};me=P;adsK=ads;kcHide=t;
+  if(since<.12&&!WS(c).melee){recoil=Math.max(recoil,Math.min(.08,WS(c).rec*.9)*(1-since/.12));if(since<.05)flashT=Math.max(flashT,.05-since)}
+  SPV.view={m:P,a:ads};return saved}
+function specFpEnd(s){me=s.me;adsK=s.adsK;recoil=s.recoil;flashT=s.flashT;kcHide=s.kcHide}
+{const r0=render;render=function(){const s=specFpBegin();try{return r0.apply(this,arguments)}finally{if(s)specFpEnd(s)}}}
 /* ================= Audio ================= */
 let ac=null,master,nbuf;
 function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=(S.vol==null?80:S.vol)/100;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;/* the 2.2 s reverb is built here, on the first click, instead of on the first gunshot */audioFx()}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
