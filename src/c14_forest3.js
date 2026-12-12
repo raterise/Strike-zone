@@ -26,7 +26,8 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   /* a pyramid of logs lying along x (rows high), with one solid core so it reads and plays as one piece of cover */
   const logPile=(x,z,L,rows,y,ry)=>{y=y||0;ry=ry==null?Math.PI/2:ry;for(let r=0;r<rows;r++)for(let k=0;k<rows-r;k++){const off=(k-(rows-r-1)/2)*.72;
       const ox=Math.abs(Math.sin(ry))>.5?0:off,oz=Math.abs(Math.sin(ry))>.5?off:0;log(a,X(x)+ox,Z(z)+oz,L,ry,.36,y+r*.62);COLL.pop()}
-    const along=Math.abs(Math.sin(ry))>.5,w=rows*.72;COLL.push(along?{x0:X(x-L/2),x1:X(x+L/2),y0:y,y1:y+rows*.62+.1,z0:Z(z)-w/2,z1:Z(z)+w/2}:{x0:X(x)-w/2,x1:X(x)+w/2,y0:y,y1:y+rows*.62+.1,z0:Z(z-L/2),z1:Z(z+L/2)})};
+    /* hitbox per row, so it steps in like the stack does: no invisible corners above the outer logs */
+    const along=Math.abs(Math.sin(ry))>.5;for(let r=0;r<rows;r++){const w=(rows-r)*.72,y0=y+r*.62,y1=y+r*.62+.72;COLL.push(along?{x0:X(x-L/2),x1:X(x+L/2),y0,y1,z0:Z(z)-w/2,z1:Z(z)+w/2}:{x0:X(x)-w/2,x1:X(x)+w/2,y0,y1,z0:Z(z-L/2),z1:Z(z+L/2)})}};
   /* a rock outcrop: one collision box, drawn as a cluster of tilted blocks so it reads as stone, not a crate */
   const ROCK=(x0,z0,x1,z1,y0,y1)=>{COLL.push({x0:X(x0),x1:X(x1),y0,y1,z0:Z(z0),z1:Z(z1)});const w=x1-x0,d=z1-z0,h=y1-y0;
     for(let k=0;k<4;k++){const cx=x0+w*PR(.3,.7),cz=z0+d*PR(.3,.7),sx=w*PR(.55,.9),sz=d*PR(.55,.9),sy=h*(k?PR(.5,.85):1),c=[RK,RK2,RK3][k%3];box(a,X(cx),y0-.1,Z(cz),sx,sy+.1,sz,c,k%2?FC.moss:c,PR(-.35,.35))}};
@@ -69,7 +70,7 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   SL(44,30,68,38,3.5,[],PL,PL2);
   ST(45,38,48,45,0,3.5,'n',PL2,PL);ST(64,38,67,45,0,3.5,'n',PL2,PL);
   RAIL(48,38,64,38.25,3.5,1,TB);RAIL(44.3,38,45,38.25,3.5,1,TB);RAIL(67,38,67.7,38.25,3.5,1,TB);
-  gable(a,X(56),6.5,Z(39),25,19,3,FC.roofR,Math.PI/2);for(let x=47;x<67;x+=4)beam(a,[X(x),6.5,Z(30.3)],[X(x),6.5,Z(47.7)],.18,TR);
+  gable(a,X(56),6.5,Z(39),25,19,3,FC.roofR,Math.PI/2);S(44,30,68,48,6.5,6.62,PL2,PL);for(let x=47;x<67;x+=4)beam(a,[X(x),6.5,Z(30.3)],[X(x),6.5,Z(47.7)],.18,TR);
   flat(a,X(44.3),Z(30.3),X(67.7),Z(47.7),.02,PL2);flat(a,X(54),Z(38.3),X(58),Z(47.7),.025,FC.water);for(let z=38.6;z<47.6;z+=.9)V(53.8,z,58.2,z+.5,.03,.08,PL);
   /* the saw line across the middle of the hall, and crates for cover */
   S(50,41,62,42.2,0,1,MT,[.45,.47,.5]);ncyl(a,[X(56),1.4,Z(40.9)],[X(56),1.4,Z(42.3)],1,1,[.72,.72,.74],16);COLL.push({x0:X(55),x1:X(57),y0:1,y1:2.4,z0:Z(40.9),z1:Z(42.3)});log(a,X(56),Z(41.6),9,Math.PI/2,.38,1);COLL.pop();
@@ -83,7 +84,7 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
     ROOM(ox0,44,ox1,54,3.2,6,[[de,49,5,4,1.3],[dw,49,2,4.2,1.1],['s',xs(25),4,4,1.3],['n',xs(28.5),2.4,3.2,2.4]],TB,.3);
     const[hx0,hx1]=xx(22,27);SL(ox0,44,ox1,54,3.2,[[hx0,48.4,hx1,52]],PL,PL2);ST(hx0,49,hx1,51.4,0,3.2,de,PL2,PL);
     const[px0,px1]=xx(20.5,26.5),[lx0,lx1]=xx(26.5,30);ST(px0,41.4,px1,43.7,0,3.2,de,PL2,PL);S(lx0,41.4,lx1,44,2.9,3.2,PL,PL2);RAIL(Math.min(px0,lx0),41.2,Math.max(px1,lx1),41.4,3.2,1,TB);
-    gable(a,X(xs(25)),6,Z(49),11,11,2.4,FC.roofR,Math.PI/2);const[tx0,tx1]=xx(28,29.7);S(tx0,52,tx1,53.7,0,1,PL,PL2);
+    gable(a,X(xs(25)),6,Z(49),11,11,2.4,FC.roofR,Math.PI/2);S(ox0,44,ox1,54,6,6.12,PL2,PL);/* ceiling: the roof is solid to bullets and grenades */const[tx0,tx1]=xx(28,29.7);S(tx0,52,tx1,53.7,0,1,PL,PL2);
     for(const z of[42.5])beam(a,[X(xs(23.5)),0,Z(z)],[X(xs(23.5)),1.6,Z(z)],.2,TR)}
   /* mill yard cover: log stacks, a log truck, stumps */
   logPile2(36,27,6,3);logPile2(38,53,5,3);

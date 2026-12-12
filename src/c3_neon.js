@@ -68,7 +68,13 @@ function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MA
   /* the two buildings: capsule apartments (Ravens side) and noodle bar + clinic (Vultures side) */
   neonHouse(a,g,-26,-2,1,{wall:NPAL.teal,neon:NEON.c,neon2:NEON.p});neonHouse(a,g,26,2,-1,{wall:NPAL.plum,neon:NEON.p,neon2:NEON.y});
   /* plaza: holo pillar, crashed hover-cab, kiosks, low barriers */
-  MAT=5;solid(a,0,0,0,1.6,5.2,1.6,NPAL.metal,NPAL.trim);for(let y=.6;y<5;y+=.9)box(g,0,y,0,1.66,.08,1.66,y%1.8<.9?NEON.c:NEON.p);box(g,0,5.6,0,.1,2.4,3.2,NEON.c);box(g,0,5.6,0,3.2,2.4,.1,NEON.p);
+  MAT=5;solid(a,0,0,0,1.6,5.2,1.6,NPAL.metal,NPAL.trim);for(let y=.6;y<5;y+=.9)box(g,0,y,0,1.66,.08,1.66,y%1.8<.9?NEON.c:NEON.p);beam(a,[0,5.2,0],[0,5.66,0],.14,NPAL.metal);
+  /* one sign on top of the pillar that turns (it used to be two signs crossed through each other): built at the origin,
+     the same face copied onto the back so it reads from both sides, drawn each frame with the spin (see drawSpinners) */
+  {const sp=[],FONT={'2':['111','001','111','100','111'],'4':['101','101','111','001','001'],'H':['101','101','111','101','101']},px=.26,txt='24H';
+    box(sp,0,0,0,3.2,2.4,.1,[.06,.05,.09]);for(const x of[-1.56,1.56])box(sp,x,0,0,.08,2.4,.14,NEON.p);for(const y of[0,2.32])box(sp,0,y,0,3.2,.08,.14,NEON.p);
+    const cols=txt.length*4-1,x0=-cols*px/2+px/2;for(const side of[1,-1])[...txt].forEach((ch,ci)=>FONT[ch].forEach((row,r)=>[...row].forEach((b,c)=>{if(b==='1')box(sp,(x0+(ci*4+c)*px)*side,1.85-r*px-px*.9,side*.06,px*.86,px*.86,.03,NEON.c)})));
+    SPINNERS.push({m:mkVBO(sp),x:0,y:5.66,z:0,w:.6})}
   box(a,-6,0,-5,4.6,1.1,2.3,[.7,.55,.12],[.75,.6,.15],.35);rotColl(-6,0,1.5,-5,4.6,2.3,.35);box(a,-6.2,1.1,-5,2.4,.55,2,[.12,.13,.16],null,.35);box(g,-6,.35,-5,4.65,.08,2.35,NEON.y,.35);
   box(a,6,0,5,4.6,1.1,2.3,[.5,.16,.4],[.55,.2,.45],.35);rotColl(6,0,1.5,5,4.6,2.3,.35);box(a,5.8,1.1,5,2.4,.55,2,[.12,.13,.16],null,.35);box(g,6,.35,5,4.65,.08,2.35,NEON.p,.35);
   for(const[x,z,col]of[[7,-6,NEON.c],[-7,6,NEON.p]]){solid(a,x,0,z,3,2.4,2,NPAL.metal,NPAL.trim);box(g,x,2.4,z,3.1,.1,2.1,col);box(g,x,1.2,z+(z<0?1.02:-1.02),2.2,.9,.04,col.map(v=>v*.7))}
