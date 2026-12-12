@@ -531,11 +531,11 @@
  },
  "neon": {
   "MAP": 42,
-  "blockedCells": 635,
+  "blockedCells": 636,
   "cells": 7056,
   "colliders": 264,
-  "collidersHash": "7dbaa6bb6c6161a6",
-  "floorHash": "b5ceaef2e7cf2ba7",
+  "collidersHash": "a34b3d8b7b9eabd6",
+  "floorHash": "40bd10adb8fe4ba0",
   "hills": [
    [
     "PLAZA",

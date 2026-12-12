@@ -28,3 +28,23 @@ function specFpBegin(){SPV.view=null;if(!specOn()||SPEC.mode!=='fp')return null;
   SPV.view={m:P,a:ads};return saved}
 function specFpEnd(s){me=s.me;adsK=s.adsK;recoil=s.recoil;flashT=s.flashT;kcHide=s.kcHide}
 {const r0=render;render=function(){const s=specFpBegin();try{return r0.apply(this,arguments)}finally{if(s)specFpEnd(s)}}}
+
+/* ---- killcam when a scorestreak killed you ----
+   Gun streaks (turret, helicopter) replay from the gun, zoomed in on you. Explosions (bombing run, remote missile)
+   replay from above: the missile one drops toward you like the missile did, the bombing run watches from behind. */
+const STRK_SRC={gun:{},blast:null};
+{const g0=gunShot;gunShot=function(eye,dd,range,owner,dmg,label){STRK_SRC.gun[label]={eye:eye.slice(),t:T,owner};return g0.apply(this,arguments)}}
+{const b0=blast;blast=function(owner,bx,by,bz,R0,R1,dmg,label){STRK_SRC.blast={pos:[bx,by,bz],t:T,label,owner};return b0.apply(this,arguments)}}
+{const kf=killFx;killFx=function(q,from,hs){const sk=STREAK_DMG,mine=q===me&&from&&from!==me&&sk;kf.apply(this,arguments);if(!mine)return;
+  const g=STRK_SRC.gun[sk],b=STRK_SRC.blast;let src=null;
+  if(g&&T-g.t<1)src={kind:'gun',eye:g.eye,label:sk};else if(b&&T-b.t<1.5)src={kind:b.label==='REMOTE MISSILE'?'missile':'bomb',pos:b.pos,label:sk};else src={kind:'bomb',pos:[q.x,q.y,q.z],label:sk};
+  kcStart(from);if(KC.active&&KC.killer===from){KC.src=src;KC.vic=q}}}
+function kcSrcCam(v,src){const c=[v.x,v.y+1.1,v.z],look=(eye,fov)=>{const dx=c[0]-eye[0],dy=c[1]-eye[1],dz=c[2]-eye[2],h=Math.hypot(dx,dz);return{eye,yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,Math.max(.01,h)),fov}};
+  const f=cl(KC.pt/Math.max(.1,KC.dur),0,1);
+  if(src.kind==='gun'){const d=Math.hypot(c[0]-src.eye[0],c[1]-src.eye[1],c[2]-src.eye[2]);return look(src.eye,cl(2*Math.atan(7/d),25*Math.PI/180,70*Math.PI/180))}
+  const p=src.pos;if(src.kind==='missile'){const h=60-48*f;return{eye:[p[0]+2,p[1]+h,p[2]+3],yaw:0,pitch:-1.45,fov:(50-18*f)*Math.PI/180}}
+  /* bombing run: a steep view from above, from the clearest of eight sides; head, chest and feet all have to be in view */
+  const E=(a,r)=>[c[0]-Math.sin(a)*r*.45,c[1]+r,c[2]-Math.cos(a)*r*.45],clear=e=>los(c,e)&&los([c[0],c[1]+.6,c[2]],e)&&los([c[0],c[1]-.9,c[2]],e);
+  if(KC.bombFor!==KC.t0){KC.bombFor=KC.t0;let best=0,bv=-1;for(let i=0;i<8;i++){const a=(v.yaw||0)+Math.PI+i*Math.PI/4;let r=4;while(r<16&&clear(E(a,r+1)))r++;if(r>bv){bv=r;best=a}}KC.bombA=best;KC.bombR=bv}
+  return look(E(KC.bombA,KC.bombR),(KC.bombR<8?75:60)*Math.PI/180)}
+{const sv0=streakView;streakView=function(){if(KC.on&&KC.cam)return KC.cam;return sv0.apply(this,arguments)}}

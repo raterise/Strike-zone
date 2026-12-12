@@ -18,7 +18,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}#ov{pointer-e
 #cross{position:absolute;left:50%;top:50%;width:0;height:0}
 #cross i{position:absolute;background:var(--xh,#fff);box-shadow:0 0 0 1px rgba(0,0,0,.6)}#cross #c0{left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;opacity:0}#cross #cdot{left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;background:#ff2b2b;box-shadow:0 0 0 1px rgba(0,0,0,.7);opacity:0}
 #hitm{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;opacity:0}
-#hitm i{position:absolute;left:12px;top:-2px;width:2px;height:9px;background:#fff;transform-origin:1px 15px;box-shadow:0 0 2px #000}#hitm.k i{background:var(--r)}
+#hitm i{position:absolute;left:11.5px;top:-4px;width:3px;height:11px;background:#fff;transform-origin:1.5px 17px;box-shadow:0 0 0 1px rgba(0,0,0,.55),0 0 3px #000}#hitm.hs i{background:#ffd23a}#hitm.k i{background:var(--r);height:13px;top:-6px;transform-origin:1.5px 19px}
 /* score panel, under the minimap (top left) */
 #score{position:absolute;left:16px;top:244px;width:200px;padding:8px 10px 9px;font-size:13px}
 #score .sh{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:5px;margin-bottom:6px}
@@ -479,6 +479,7 @@ body.loside #ammo,body.loside #eq,body.loside #pops{visibility:hidden}
     <div class="so"><span>Sprint</span><div class="chips" id="stSprint"></div></div>
     <div class="so"><span>Crouch</span><div class="chips" id="stCrouch"></div></div>
     <div class="so"><span>Killcam</span><div class="chips" id="stKc"></div></div>
+    <div class="so"><span>Damage numbers</span><div class="chips" id="stDmg"></div></div>
     <div class="so"><span>Scope view</span><div class="chips" id="stScope"></div></div></div>
    <div class="setp" data-st="audio" hidden>
     <label>MASTER VOLUME <span id="volV"></span><input type="range" id="vol" min="0" max="100"></label>
@@ -1656,6 +1657,10 @@ function dtRoom(f,w,d,clear){clear=clear||1.8;const[x,z,ry,b,nx,nz,u,len,wx,wz]=
     if(blockedAt(px+nx*(d/2+1.8),pz+nz*(d/2+1.8),.2,.3,1.8)||blockedAt(px+nx*(d/2+clear),pz+nz*(d/2+clear),.2,.3,1.8))return null}
   for(const st of SPAWNS)if(Math.hypot(st[0]-cx,st[1]-cz)<2.2)return null;
   return{cx,cz,nx,nz,tx,tz,ry:Math.atan2(nx,nz)}}
+/* vending machines only go on a long stretch of wall: the wall has to carry on 2.5 m past each side (so never beside a doorway,
+   opening or corner) and there has to be a clear 2.6 m walkway in front */
+function dtVendOk(R){const{cx,cz,nx,nz,tx,tz}=R;for(const s of[-1,1])for(const k of[.8,1.6,2.5]){const px=cx+tx*s*(.5+k)-nx*.6,pz=cz+tz*s*(.5+k)-nz*.6;if(!blockedAt(px,pz,.05,.5,1.8))return false}
+  for(const s of[-1,-.5,0,.5,1]){const px=cx+tx*s*1.2,pz=cz+tz*s*1.2;for(const r of[1,1.8,2.6,3.2])if(blockedAt(px+nx*r,pz+nz*r,.25,.3,1.8))return false}return true}
 /* collision box: sx along the wall, sz out from it */
 function dtColl(R,sx,sz,h){const al=Math.abs(R.tx)>.5,hx=(al?sx:sz)/2,hz=(al?sz:sx)/2;COLL.push({x0:R.cx-hx,x1:R.cx+hx,y0:0,y1:h,z0:R.cz-hz,z1:R.cz+hz,nd:1})}
 function dtCafe(a,R){const{cx,cz,tx,tz,ry}=R;ncyl(a,[cx,0,cz],[cx,.72,cz],.04,.04,DS2.steel2,6);ncyl(a,[cx,.72,cz],[cx,.76,cz],.38,.38,DS2.white,12);
@@ -1683,10 +1688,10 @@ function dtRoofKit(a){let n=0;const tops=COLL.filter(b=>b.y1>3.4&&b.y1<12&&(b.x1
     else if(k<.8){ncyl(a,[x,y,z],[x,y+1.8,z],.025,.02,DS2.steel2,5);for(let i=0;i<4;i++)rbox(a,x,y+1+i*.2,z,.9-i*.15,.02,.02,DS2.steel2,DD(0,.2))}
     else{ncyl(a,[x,y,z],[x,y+.9,z],.03,.03,DS2.steel2,5);ncyl(a,[x,y+.95,z],[x+.25,y+1.2,z],.45,.05,DS2.white,10)}}}
 function addSet(a){const id=MAPID;const sd={aegean:5,ashfall:9,neon:13,yard:17}[id];if(!sd)return;DSD=sd*104729%2147483647;const m0=MAT;MAT=0;const F=dtWallFeet(1.6);
-  const place=(n,w,d,fn,clear)=>{let c=0;for(let i=0;i<F.length&&c<n;i++){const R=dtRoom(F[i],w,d,clear);if(R){fn(R);DETAIL_LOG.push([fn.name||'set',R.cx,R.cz]);F.splice(i,1);i--;c++}}return c};
+  const place=(n,w,d,fn,clear)=>{let c=0;for(let i=0;i<F.length&&c<n;i++){const R=dtRoom(F[i],w,d,clear);if(R){if(fn(R)===false)continue;DETAIL_LOG.push([fn.name||'set',R.cx,R.cz]);F.splice(i,1);i--;c++}}return c};
   if(id==='aegean'){place(8,2,1,function cafe(R){dtCafe(a,R)},4.5);/* café tables only where the street opens out */let k=0;for(const f of F){if(k>=8)break;if(dtLaundry(a,f))k++}dtRoofKit(a)}
   if(id==='ashfall'){place(10,1.9,.7,function drums(R){dtDrums(a,R,3);if(drd()<.4)dtOilStain(a,R.cx+R.nx*.7,R.cz+R.nz*.7)});place(6,2.4,.6,function sandbags(R){dtSandbags(a,R,2.4)});place(5,1.7,.9,function tyres(R){dtTyres(a,R)});dtRoofKit(a)}
-  if(id==='neon'){place(8,1,.85,function vending(R){dtVending(a,R)});let k=0;for(const f of F){if(k>=12)break;if(f[6]>1.6&&f[6]<f[7]-1.6){dtScreen(a,f);k++}}}
+  if(id==='neon'){place(8,1,.85,function vending(R){if(!dtVendOk(R))return false;dtVending(a,R)},2.6);let k=0;for(const f of F){if(k>=12)break;if(f[6]>1.6&&f[6]<f[7]-1.6){dtScreen(a,f);k++}}}
   if(id==='yard'){place(3,1.4,2.6,function forklift(R){dtForklift(a,R);dtOilStain(a,R.cx+R.nx*.3,R.cz+R.nz*.3)});place(8,1.9,.7,function drums(R){dtDrums(a,R,3);if(drd()<.6)dtOilStain(a,R.cx+R.nx*.7,R.cz+R.nz*.7)});place(6,1.7,.9,function tyres(R){dtTyres(a,R)})}
   MAT=m0}
 
@@ -3114,10 +3119,10 @@ let kcHide=null;
 function kcRecord(){if(state!=='play'||KC.on)return;const fr={t:T,ps:players.map(p=>[p,p.x,p.y,p.z,p.yaw,p.pitch,p.crouch?1:0,curW(p).id,p.dead?1:0,p.vx,p.vz]),tr:[]};
   for(const t of tracers)if(!t._rec){t._rec=1;fr.tr.push([t.a,t.b])}KC.buf.push(fr);while(KC.buf.length&&KC.buf[0].t<T-6)KC.buf.shift()}
 function kcStart(killer){if(!S.killcam||!killer||killer===me)return;const fr=KC.buf.filter(f=>f.t>=T-5.2);if(fr.length<20)return;
-  Object.assign(KC,{active:true,on:false,wait:.9,killer,frames:fr,t0:fr[0].t,dur:T-fr[0].t,pt:0,lastShot:-1});mouse.l=mouse.r=false}
-function kcEnd(){KC.view=null;if(!KC.active)return;KC.active=KC.on=false;KC.frames=null;$('kc').hidden=true;$('hud').classList.remove('kcm');if(me&&me.dead&&!MODE.snd)me.respT=Math.min(me.respT,0)}
+  Object.assign(KC,{active:true,on:false,wait:.9,killer,frames:fr,t0:fr[0].t,dur:T-fr[0].t,pt:0,lastShot:-1,src:null,cam:null});mouse.l=mouse.r=false}
+function kcEnd(){KC.view=null;KC.cam=null;KC.src=null;if(!KC.active)return;KC.active=KC.on=false;KC.frames=null;$('kc').hidden=true;$('hud').classList.remove('kcm');if(me&&me.dead&&!MODE.snd)me.respT=Math.min(me.respT,0)}
 function kcTick(rdt){if(!KC.active)return;if(state!=='play'){kcEnd();return}if(!KC.on){KC.wait-=rdt;if(KC.wait<=0){KC.on=true;$('kc').hidden=false;$('hud').classList.add('kcm');
-    const k=KC.killer,wn=WEP[(KC.frames[KC.frames.length-1].ps.find(e=>e[0]===k)||[0,0,0,0,0,0,0,'ar'])[7]]||WEP.ar;$('kcBy').textContent=k.name;$('kcW').textContent=wn.n;$('kcHp').textContent=k.dead?'':`${Math.max(1,Math.round(k.hp))} HP LEFT`}return}
+    const k=KC.killer,wn=WEP[(KC.frames[KC.frames.length-1].ps.find(e=>e[0]===k)||[0,0,0,0,0,0,0,'ar'])[7]]||WEP.ar;$('kcBy').textContent=k.name;$('kcW').textContent=KC.src?KC.src.label:wn.n;$('kcHp').textContent=k.dead||KC.src?'':`${Math.max(1,Math.round(k.hp))} HP LEFT`}return}
   KC.pt+=rdt;$('kcBar').style.width=Math.min(100,KC.pt/(KC.dur+.6)*100)+'%';if(KC.pt>KC.dur+.6)kcEnd()}
 /* swap the world to the replay moment for one render, then put it back */
 function kcBegin(){if(!KC.on)return false;const F=KC.frames,tp=KC.t0+Math.min(KC.pt,KC.dur);let i=0;while(i<F.length-2&&F[i+1].t<tp)i++;const a=F[i],b=F[Math.min(i+1,F.length-1)],k=b.t>a.t?cl((tp-a.t)/(b.t-a.t),0,1):0;
@@ -3127,6 +3132,7 @@ function kcBegin(){if(!KC.on)return false;const F=KC.frames,tp=KC.t0+Math.min(KC
   const K2=KC.killer;if(!kE)return false;
   /* tracers fired in the last few frames */const tr=[];let shot=false;for(let j=Math.max(0,i-3);j<=i;j++)for(const[ta,tb]of F[j].tr){tr.push({a:ta,b:tb,t:.06});if(j===i&&Math.hypot(ta[0]-K2.x,ta[2]-K2.z)<2)shot=true}
   if(shot&&i!==KC.lastShot){KC.lastShot=i;KC.kick=T;flashT=.05;recoil=Math.min(.08,recoil+.02);if(ac)sfx('shot',kE[7])}
+  if(KC.src){tracers=tr;adsK=0;kcHide=null;const v=saved.me;me=Object.assign({},v,{dead:true});KC.cam=kcSrcCam(v,KC.src);KC.view=null;return true}
   tracers=tr;adsK=kE[11]==null?0:lerp(kE[11],kB[11]??kE[11],k);kcHide=K2;/* their aim, reload and sprint come from the recording (d28) */
   me={x:K2.x,y:K2.y,z:K2.z,yaw:K2.yaw,pitch:K2.pitch,crouch:K2.crouch,eyeH:K2.crouch?1.05:1.6,vx:K2.vx,vz:K2.vz,vy:0,ground:true,sprint:!!kE[13]&&adsK<.3,shotT:KC.kick,dead:false,slideT:0,team:K2.team,nid:K2.nid,w:[Object.assign({},kE[14]||{},{id:kE[7],mag:1,res:0,cd:0,rl:kE[12]||0,visualKickAt:KC.kick})],wi:0,nades:0,name:K2.name};KC.view={m:me,a:adsK};return true}
 function kcEndFrame(){const s=KC.saved;if(!s)return;for(const[p,x,y,z,yaw,pitch,cr,dead,vx,vz,wi,wid]of s.ps){p.x=x;p.y=y;p.z=z;p.yaw=yaw;p.pitch=pitch;p.crouch=cr;p.dead=dead;p.vx=vx;p.vz=vz;if(p.w&&p.w[wi]&&wid)p.w[wi].id=wid}
@@ -4721,7 +4727,7 @@ function showRoomMenu(){$('lobby').hidden=true;$('over').hidden=true;$('onM').hi
 function _showLobbyPlain(){$('menu').hidden=true;$('lobby').hidden=false;renderLobby()}
 let roomLast='';
 function roomSync(){if(!inRoom())return;const L=NET.lobby;L.mode=S.mode;L.map=S.map;L.diff=S.diff;L.fill=S.fill==null?8:S.fill;L.cfg=cfgOf(S.mode);const k=JSON.stringify(L);if(k!==roomLast){roomLast=k;hostLobbySync()}roomBar()}
-function roomBar(){let el=$('roomBar');const on=inRoom()&&state==='menu';document.body.classList.toggle('inroom',on);
+function roomBar(){let el=$('roomBar');const on=inRoom()&&state==='menu';document.body.classList.toggle('inroom',!!on);
   if(!el){el=document.createElement('div');el.id='roomBar';el.className='glass';document.querySelector('#menu .mtop').appendChild(el)}el.hidden=!on;if(!on)return;
   const ps=lobbyPlayers(),fill=NET.lobby.fill||0;
   el.innerHTML=`<div class="rbt"><span><i class="dot"></i>ONLINE ROOM</span><b>${NET.code}</b><button class="chip" data-a="copy">COPY INVITE</button><button class="chip" data-a="leave">LEAVE</button></div>
@@ -5329,7 +5335,7 @@ function specFwd(yaw,pitch){return[-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch
   const u=Math.max(0,lo-.08);specP=null;return{eye:[h[0]+(want[0]-h[0])*u,h[1]+(want[1]-h[1])*u,h[2]+(want[2]-h[2])*u],yaw:SPEC.sy,pitch:SPEC.sp*.6,fov}}}
 /* the panel */
 {const hd=hud;hud=function(){const r=hd.apply(this,arguments);const el=$('spec');if(!el)return r;const on=specOn();
-  $('hud').classList.toggle('specm',on&&SPEC.dead0>0&&performance.now()-SPEC.dead0>=2200);
+  $('hud').classList.toggle('specm',!!(on&&SPEC.dead0>0&&performance.now()-SPEC.dead0>=2200));
   if(!on){if(!el.hidden)el.hidden=true;if(me&&!me.dead)SPEC.dead0=0;return r}
   if(!SPEC.dead0)SPEC.dead0=performance.now();const early=performance.now()-SPEC.dead0<2200;
   if(!early)$('death').hidden=true;el.hidden=early;if(early)return r;
@@ -5370,6 +5376,49 @@ function specFpBegin(){SPV.view=null;if(!specOn()||SPEC.mode!=='fp')return null;
   SPV.view={m:P,a:ads};return saved}
 function specFpEnd(s){me=s.me;adsK=s.adsK;recoil=s.recoil;flashT=s.flashT;kcHide=s.kcHide}
 {const r0=render;render=function(){const s=specFpBegin();try{return r0.apply(this,arguments)}finally{if(s)specFpEnd(s)}}}
+
+/* ---- killcam when a scorestreak killed you ----
+   Gun streaks (turret, helicopter) replay from the gun, zoomed in on you. Explosions (bombing run, remote missile)
+   replay from above: the missile one drops toward you like the missile did, the bombing run watches from behind. */
+const STRK_SRC={gun:{},blast:null};
+{const g0=gunShot;gunShot=function(eye,dd,range,owner,dmg,label){STRK_SRC.gun[label]={eye:eye.slice(),t:T,owner};return g0.apply(this,arguments)}}
+{const b0=blast;blast=function(owner,bx,by,bz,R0,R1,dmg,label){STRK_SRC.blast={pos:[bx,by,bz],t:T,label,owner};return b0.apply(this,arguments)}}
+{const kf=killFx;killFx=function(q,from,hs){const sk=STREAK_DMG,mine=q===me&&from&&from!==me&&sk;kf.apply(this,arguments);if(!mine)return;
+  const g=STRK_SRC.gun[sk],b=STRK_SRC.blast;let src=null;
+  if(g&&T-g.t<1)src={kind:'gun',eye:g.eye,label:sk};else if(b&&T-b.t<1.5)src={kind:b.label==='REMOTE MISSILE'?'missile':'bomb',pos:b.pos,label:sk};else src={kind:'bomb',pos:[q.x,q.y,q.z],label:sk};
+  kcStart(from);if(KC.active&&KC.killer===from){KC.src=src;KC.vic=q}}}
+function kcSrcCam(v,src){const c=[v.x,v.y+1.1,v.z],look=(eye,fov)=>{const dx=c[0]-eye[0],dy=c[1]-eye[1],dz=c[2]-eye[2],h=Math.hypot(dx,dz);return{eye,yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(dy,Math.max(.01,h)),fov}};
+  const f=cl(KC.pt/Math.max(.1,KC.dur),0,1);
+  if(src.kind==='gun'){const d=Math.hypot(c[0]-src.eye[0],c[1]-src.eye[1],c[2]-src.eye[2]);return look(src.eye,cl(2*Math.atan(7/d),25*Math.PI/180,70*Math.PI/180))}
+  const p=src.pos;if(src.kind==='missile'){const h=60-48*f;return{eye:[p[0]+2,p[1]+h,p[2]+3],yaw:0,pitch:-1.45,fov:(50-18*f)*Math.PI/180}}
+  /* bombing run: a steep view from above, from the clearest of eight sides; head, chest and feet all have to be in view */
+  const E=(a,r)=>[c[0]-Math.sin(a)*r*.45,c[1]+r,c[2]-Math.cos(a)*r*.45],clear=e=>los(c,e)&&los([c[0],c[1]+.6,c[2]],e)&&los([c[0],c[1]-.9,c[2]],e);
+  if(KC.bombFor!==KC.t0){KC.bombFor=KC.t0;let best=0,bv=-1;for(let i=0;i<8;i++){const a=(v.yaw||0)+Math.PI+i*Math.PI/4;let r=4;while(r<16&&clear(E(a,r+1)))r++;if(r>bv){bv=r;best=a}}KC.bombA=best;KC.bombR=bv}
+  return look(E(KC.bombA,KC.bombR),(KC.bombR<8?75:60)*Math.PI/180)}
+{const sv0=streakView;streakView=function(){if(KC.on&&KC.cam)return KC.cam;return sv0.apply(this,arguments)}}
+/* ================= Hit feedback =================
+   Easier to tell when you've hit someone:
+   - the hitmarker is bigger, pops when it lands and is coloured: white for a hit, gold for a headshot, red for a kill
+   - damage numbers float up beside where you hit them (off to one side, so they never sit on the crosshair) (white / gold headshot / red kill); hits that land close together
+     on the same player add up into one number, so a shotgun blast reads as one total (setting: Damage numbers)
+   - the player you hit flashes bright for a moment */
+const HITFX={nums:[],hs:false,pop:0};
+{const d0=damage;damage=function(q,dmg,from,hs){const mine=from===me&&q&&q!==me&&!q.dead&&dmg>0,hp0=q?q.hp:0;const r=d0.apply(this,arguments);
+  if(mine&&(q.dead||q.hp<hp0||NET.on&&!NET.host)){const dealt=Math.round(NET.on&&!NET.host?dmg:Math.max(0,Math.min(hp0,dmg)));q.meHitT=T;HITFX.hs=!!hs;HITFX.pop=performance.now();
+    let n=HITFX.nums.find(o=>o.q===q&&o.t<.35);if(!n){n={q,v:0,hs:false,kill:false,t:0,ox:R(30,44)*(Math.random()<.5?-1:1)};HITFX.nums.push(n);if(HITFX.nums.length>12)HITFX.nums.shift()}
+    n.v+=dealt;n.hs=n.hs||!!hs;n.kill=n.kill||!!q.dead;n.t=0;n.x=q.x;n.z=q.z;n.y=q.y+(hs?1.75:1.25)}
+  return r}}
+/* a kill on the network arrives as a kill message rather than damage */
+{const kf=killFx;killFx=function(q,from,hs){kf.apply(this,arguments);if(from===me&&q!==me){q.meHitT=T;const n=HITFX.nums.find(o=>o.q===q&&o.t<.5);if(n){n.kill=true;n.hs=n.hs||!!hs;n.t=0}}}}
+{const dc=drawChar;drawChar=function(p){const f=T-(p.meHitT??-9);if(f>=0&&f<.08&&!p.dead&&!thermalPass){gl.uniform1f(U.uEm,.55);dc.apply(this,arguments);gl.uniform1f(U.uEm,0);return}return dc.apply(this,arguments)}}
+{const hd=hud;hud=function(){const r=hd.apply(this,arguments);const hm=$('hitm');if(!hm)return r;const k=!!hitK,on=hitT>0;
+  hm.classList.toggle('hs',on&&!k&&HITFX.hs);const age=(performance.now()-HITFX.pop)/1000,pop=on?Math.max(0,1-age/.12):0;hm.style.transform=`scale(${(1+pop*.45)*(k?1.25:1)})`;return r}}
+{const ov=overlay;overlay=function(){const r=ov.apply(this,arguments);const dt=1/60;for(const n of HITFX.nums)n.t+=dt;HITFX.nums=HITFX.nums.filter(n=>n.t<1);
+  if(S.dmgNums===0||S.dmgNums===false||state!=='play'||!VP||KC.on||(ES&&ES.on))return r;const dp=devicePixelRatio||1;ox.save();ox.textAlign='center';ox.textBaseline='middle';ox.lineJoin='round';
+  for(const n of HITFX.nums){const s=project([n.x,n.y,n.z]);if(!s)continue;const a=n.t<.6?1:1-(n.t-.6)/.4,rise=n.t*34*dp,sc=n.t<.08?1.35-n.t/.08*.35:1,fs=(n.kill?23:n.hs?21:18)*dp*sc;
+    ox.globalAlpha=Math.max(0,a);ox.font=`700 ${fs}px Rajdhani,sans-serif`;ox.lineWidth=3.5*dp;ox.strokeStyle='rgba(0,0,0,.85)';const x=s[0]+n.ox*dp,y=s[1]-22*dp-rise;
+    ox.strokeText(String(n.v),x,y);ox.fillStyle=n.kill?'#ff5a46':n.hs?'#ffd23a':'#ffffff';ox.fillText(String(n.v),x,y)}
+  ox.restore();return r}}
 /* ================= Audio ================= */
 let ac=null,master,nbuf;
 function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=(S.vol==null?80:S.vol)/100;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;/* the 2.2 s reverb is built here, on the first click, instead of on the first gunshot */audioFx()}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
@@ -5520,7 +5569,7 @@ function hud(){updLockUI();if(state!=='play'||!me)return;{const now=performance.
   const xdt=Math.min(.1,(performance.now()-(window._xT||0))/1000);window._xT=performance.now();xk+=(adsK-xk)*Math.min(1,xdt*(adsK>xk?16:5));
   const L=Math.max(0,10*(1-xk)),g=g0*(1-xk),op=hidden?0:Math.min(1,(1-xk)*1.6);$('cdot').style.opacity=S.centerDot&&!me.dead?1:0;const d=$('c0');d.style.opacity=hidden||sightW(c).ret?0:Math.min(1,xk*1.6);
   const cs=[[0,-g-L,2,L],[0,g,2,L],[-g-L,0,L,2],[g,0,L,2]];['c1','c2','c3','c4'].forEach((id,i)=>{const e=$(id),[x,y,w,h]=cs[i];e.style.left=(x-w/2+(i>1?w/2:0))+'px';e.style.top=(y-h/2+(i<2?h/2:0))+'px';e.style.width=w+'px';e.style.height=h+'px';e.style.opacity=op});
-  const hm=$('hitm');hm.style.opacity=hitT>0?Math.min(1,hitT*8):0;hm.classList.toggle('k',hitK);
+  const hm=$('hitm');hm.style.opacity=hitT>0?Math.min(1,hitT*8):0;hm.classList.toggle('k',!!hitK);
   $('msg').style.opacity=msgT>0&&!me.dead?Math.min(1,msgT*2):0;$('sub').style.opacity=$('msg').style.opacity;$('pops').style.opacity=me.dead?0:1;
   $('dmg').style.boxShadow=me.dead?'inset 0 0 220px rgba(0,0,0,.75)':`inset 0 0 ${120+ (100-me.hp)*2}px rgba(150,0,0,${cl((100-me.hp)/100*.8+(dmgT>0?dmgT*.6:0),0,.85)})`;
   const h=$('hint');let ht='';if(me.dead||W.melee)ht='';else if(MODE.snd&&snd.phase==='live'&&me.plantP<=0&&sndHint())ht=sndHint();else if(c.mag===0&&c.res===0&&me.w.some((w,i)=>i!==me.wi&&!WS(w).melee&&w.mag+w.res>0))ht='NO AMMO · press 1 / 2 to switch';else if(c.mag===0&&c.res===0)ht='NO AMMO';else if(c.mag<=W.mag*.25&&c.rl<=0&&c.res>0)ht='RELOAD  [R]';
@@ -5687,7 +5736,7 @@ let rebinding=null;
 function renderSettings(){$('sens').value=S.sens;$('sensV').textContent=S.sens;$('fov').value=S.fov;$('fovV').textContent=S.fov+'°';$('adsS').value=Math.round(S.adsSens*100);$('adsSV').textContent=Math.round(S.adsSens*100)+'%';$('vol').value=S.vol;$('volV').textContent=S.vol+'%';$('mus').value=S.music==null?60:S.music;$('musV').textContent=(S.music==null?60:S.music)+'%';
   const tog=(id,key,opts)=>{chips(id,opts,key,()=>{save();renderSettings();applySettings()})};
   tog('stAds','adsMode',[['hold','Hold'],['toggle','Toggle']]);tog('stSprint','sprintMode',[['hold','Hold'],['toggle','Toggle'],['auto','Always sprint']]);tog('stCrouch','crouchMode',[['both','Tap or hold'],['toggle','Toggle'],['hold','Hold']]);
-  tog('stInv','invertY',[[0,'Off'],[1,'On']]);tog('stAuto','autoRl',[[1,'On'],[0,'Off']]);tog('stKc','killcam',[[1,'On'],[0,'Off']]);if(!S.scopeMode)S.scopeMode='pip';tog('stScope','scopeMode',[['pip','Zoomed lens'],['full','Full screen']]);tog('stFps','showFps',[[0,'Off'],[1,'On']]);
+  tog('stInv','invertY',[[0,'Off'],[1,'On']]);tog('stAuto','autoRl',[[1,'On'],[0,'Off']]);tog('stKc','killcam',[[1,'On'],[0,'Off']]);if(S.dmgNums==null)S.dmgNums=1;tog('stDmg','dmgNums',[[1,'On'],[0,'Off']]);if(!S.scopeMode)S.scopeMode='pip';tog('stScope','scopeMode',[['pip','Zoomed lens'],['full','Full screen']]);tog('stFps','showFps',[[0,'Off'],[1,'On']]);
   tog('stDot','centerDot',[[0,'Off'],[1,'On']]);
   tog('stX','xhair',[['#ffffff','White'],['#7cff6b','Green'],['#5be0ff','Cyan'],['#ffe14d','Yellow'],['#ff5a6e','Pink']]);
   graphicsChips();

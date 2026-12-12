@@ -51,6 +51,10 @@ function dtRoom(f,w,d,clear){clear=clear||1.8;const[x,z,ry,b,nx,nz,u,len,wx,wz]=
     if(blockedAt(px+nx*(d/2+1.8),pz+nz*(d/2+1.8),.2,.3,1.8)||blockedAt(px+nx*(d/2+clear),pz+nz*(d/2+clear),.2,.3,1.8))return null}
   for(const st of SPAWNS)if(Math.hypot(st[0]-cx,st[1]-cz)<2.2)return null;
   return{cx,cz,nx,nz,tx,tz,ry:Math.atan2(nx,nz)}}
+/* vending machines only go on a long stretch of wall: the wall has to carry on 2.5 m past each side (so never beside a doorway,
+   opening or corner) and there has to be a clear 2.6 m walkway in front */
+function dtVendOk(R){const{cx,cz,nx,nz,tx,tz}=R;for(const s of[-1,1])for(const k of[.8,1.6,2.5]){const px=cx+tx*s*(.5+k)-nx*.6,pz=cz+tz*s*(.5+k)-nz*.6;if(!blockedAt(px,pz,.05,.5,1.8))return false}
+  for(const s of[-1,-.5,0,.5,1]){const px=cx+tx*s*1.2,pz=cz+tz*s*1.2;for(const r of[1,1.8,2.6,3.2])if(blockedAt(px+nx*r,pz+nz*r,.25,.3,1.8))return false}return true}
 /* collision box: sx along the wall, sz out from it */
 function dtColl(R,sx,sz,h){const al=Math.abs(R.tx)>.5,hx=(al?sx:sz)/2,hz=(al?sz:sx)/2;COLL.push({x0:R.cx-hx,x1:R.cx+hx,y0:0,y1:h,z0:R.cz-hz,z1:R.cz+hz,nd:1})}
 function dtCafe(a,R){const{cx,cz,tx,tz,ry}=R;ncyl(a,[cx,0,cz],[cx,.72,cz],.04,.04,DS2.steel2,6);ncyl(a,[cx,.72,cz],[cx,.76,cz],.38,.38,DS2.white,12);
@@ -78,10 +82,10 @@ function dtRoofKit(a){let n=0;const tops=COLL.filter(b=>b.y1>3.4&&b.y1<12&&(b.x1
     else if(k<.8){ncyl(a,[x,y,z],[x,y+1.8,z],.025,.02,DS2.steel2,5);for(let i=0;i<4;i++)rbox(a,x,y+1+i*.2,z,.9-i*.15,.02,.02,DS2.steel2,DD(0,.2))}
     else{ncyl(a,[x,y,z],[x,y+.9,z],.03,.03,DS2.steel2,5);ncyl(a,[x,y+.95,z],[x+.25,y+1.2,z],.45,.05,DS2.white,10)}}}
 function addSet(a){const id=MAPID;const sd={aegean:5,ashfall:9,neon:13,yard:17}[id];if(!sd)return;DSD=sd*104729%2147483647;const m0=MAT;MAT=0;const F=dtWallFeet(1.6);
-  const place=(n,w,d,fn,clear)=>{let c=0;for(let i=0;i<F.length&&c<n;i++){const R=dtRoom(F[i],w,d,clear);if(R){fn(R);DETAIL_LOG.push([fn.name||'set',R.cx,R.cz]);F.splice(i,1);i--;c++}}return c};
+  const place=(n,w,d,fn,clear)=>{let c=0;for(let i=0;i<F.length&&c<n;i++){const R=dtRoom(F[i],w,d,clear);if(R){if(fn(R)===false)continue;DETAIL_LOG.push([fn.name||'set',R.cx,R.cz]);F.splice(i,1);i--;c++}}return c};
   if(id==='aegean'){place(8,2,1,function cafe(R){dtCafe(a,R)},4.5);/* café tables only where the street opens out */let k=0;for(const f of F){if(k>=8)break;if(dtLaundry(a,f))k++}dtRoofKit(a)}
   if(id==='ashfall'){place(10,1.9,.7,function drums(R){dtDrums(a,R,3);if(drd()<.4)dtOilStain(a,R.cx+R.nx*.7,R.cz+R.nz*.7)});place(6,2.4,.6,function sandbags(R){dtSandbags(a,R,2.4)});place(5,1.7,.9,function tyres(R){dtTyres(a,R)});dtRoofKit(a)}
-  if(id==='neon'){place(8,1,.85,function vending(R){dtVending(a,R)});let k=0;for(const f of F){if(k>=12)break;if(f[6]>1.6&&f[6]<f[7]-1.6){dtScreen(a,f);k++}}}
+  if(id==='neon'){place(8,1,.85,function vending(R){if(!dtVendOk(R))return false;dtVending(a,R)},2.6);let k=0;for(const f of F){if(k>=12)break;if(f[6]>1.6&&f[6]<f[7]-1.6){dtScreen(a,f);k++}}}
   if(id==='yard'){place(3,1.4,2.6,function forklift(R){dtForklift(a,R);dtOilStain(a,R.cx+R.nx*.3,R.cz+R.nz*.3)});place(8,1.9,.7,function drums(R){dtDrums(a,R,3);if(drd()<.6)dtOilStain(a,R.cx+R.nx*.7,R.cz+R.nz*.7)});place(6,1.7,.9,function tyres(R){dtTyres(a,R)})}
   MAT=m0}
 

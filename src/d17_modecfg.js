@@ -86,7 +86,7 @@ function showRoomMenu(){$('lobby').hidden=true;$('over').hidden=true;$('onM').hi
 function _showLobbyPlain(){$('menu').hidden=true;$('lobby').hidden=false;renderLobby()}
 let roomLast='';
 function roomSync(){if(!inRoom())return;const L=NET.lobby;L.mode=S.mode;L.map=S.map;L.diff=S.diff;L.fill=S.fill==null?8:S.fill;L.cfg=cfgOf(S.mode);const k=JSON.stringify(L);if(k!==roomLast){roomLast=k;hostLobbySync()}roomBar()}
-function roomBar(){let el=$('roomBar');const on=inRoom()&&state==='menu';document.body.classList.toggle('inroom',on);
+function roomBar(){let el=$('roomBar');const on=inRoom()&&state==='menu';document.body.classList.toggle('inroom',!!on);
   if(!el){el=document.createElement('div');el.id='roomBar';el.className='glass';document.querySelector('#menu .mtop').appendChild(el)}el.hidden=!on;if(!on)return;
   const ps=lobbyPlayers(),fill=NET.lobby.fill||0;
   el.innerHTML=`<div class="rbt"><span><i class="dot"></i>ONLINE ROOM</span><b>${NET.code}</b><button class="chip" data-a="copy">COPY INVITE</button><button class="chip" data-a="leave">LEAVE</button></div>

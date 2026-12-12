@@ -30,7 +30,7 @@ function specFwd(yaw,pitch){return[-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch
   const u=Math.max(0,lo-.08);specP=null;return{eye:[h[0]+(want[0]-h[0])*u,h[1]+(want[1]-h[1])*u,h[2]+(want[2]-h[2])*u],yaw:SPEC.sy,pitch:SPEC.sp*.6,fov}}}
 /* the panel */
 {const hd=hud;hud=function(){const r=hd.apply(this,arguments);const el=$('spec');if(!el)return r;const on=specOn();
-  $('hud').classList.toggle('specm',on&&SPEC.dead0>0&&performance.now()-SPEC.dead0>=2200);
+  $('hud').classList.toggle('specm',!!(on&&SPEC.dead0>0&&performance.now()-SPEC.dead0>=2200));
   if(!on){if(!el.hidden)el.hidden=true;if(me&&!me.dead)SPEC.dead0=0;return r}
   if(!SPEC.dead0)SPEC.dead0=performance.now();const early=performance.now()-SPEC.dead0<2200;
   if(!early)$('death').hidden=true;el.hidden=early;if(early)return r;
