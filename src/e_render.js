@@ -173,7 +173,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;
   if(PERF)PERF.mark('shadow');
   if(fxBegin(eye)){if(thFull)clearWorldTarget(.02,.03,.16);else{clearWorldTarget(...SKY);skyLater(yaw,pitch,fov);if(PERF&&PERF.skyFirst){if(PERF)PERF.mark('sky');skyNow()}}}
   else clearDefaultWorldTarget();
-  if(PERF)PERF.mark('world');thermalPass=thFull;worldPass(VP,eye,yaw,pitch,sv);thermalPass=false;
+  if(PERF)PERF.mark('world');thermalPass=thFull;worldPass(VP,eye,yaw,pitch,sv);thermalPass=false;if(typeof fxHigh==='function'&&!thFull)fxHigh(VP,fov,W2/H2,eye);
   /* picture-in-picture scope: a second, zoomed render of the world inside the lens */
   {const pp=pipState(fov);if(pp){if(PERF)PERF.mark('scope');const th=!!WS(curW(me)).thermal,asp=th?THERM_ASP:1,vr=gl.getParameter(gl.VIEWPORT),w=vr[2],h=vr[3],r=Math.round(h*pp.r),rw=Math.round(r*asp),x0=Math.round(vr[0]+w/2-rw),y0=Math.round(vr[1]+h/2-r);
     gl.viewport(x0,y0,2*rw,2*r);gl.enable(gl.SCISSOR_TEST);gl.scissor(x0,y0,2*rw,2*r);if(th)gl.clearColor(.02,.03,.16,1);else gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(FX.on&&!th)skyLater(yaw,pitch,pp.fov,1);
