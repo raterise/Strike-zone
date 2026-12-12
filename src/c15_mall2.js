@@ -140,6 +140,39 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   /* invisible map edge */
   for(const[x0,z0,x1,z1]of[[-2,-2,0,82],[W,-2,W+2,82],[-2,-2,W+2,0],[-2,80,W+2,82]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
 
+  /* ======== polish: detail that doesn't change how it plays (nothing here blocks or covers at body height) ======== */
+  {/* floors: cracked and missing tiles, puddles and weeds where the roof is open, litter */
+    for(let k=0;k<60;k++){const x=PR(11,101),z=PR(19,61),w=PR(.4,1.2);flat(a,X(x),Z(z),X(x+w),Z(z+w*PR(.5,1)),.013,prnd()<.5?[.36,.35,.33]:[.5,.47,.42])}
+    for(const[x0,z0,x1,z1]of[[39,32,73,48],[21,35,27,43],[85,35,91,43]]){for(let k=0;k<5;k++){const x=PR(x0,x1-2),z=PR(z0,z1-2);flat(a,X(x),Z(z),X(x+PR(1,2.4)),Z(z+PR(.8,2)),.016,[.22,.27,.3])}
+      for(let k=0;k<7;k++){const x=PR(x0+.5,x1-.5),z=PR(z0+.5,z1-.5),y=floorAt(X(x),Z(z),.3,1);if(!blockedAt(X(x),Z(z),.6,y+.05,y+1.6)&&y<.1&&Math.abs(x-56)>4)placeL(a,propL(L=>fern(L,0,0)),X(x),y,Z(z),0)}}
+    for(let k=0;k<140;k++){const x=PR(1,111),z=PR(1,79),y=floorAt(X(x),Z(z),.2,1.3);if(blockedAt(X(x),Z(z),.2,y+.03,y+1.5))continue;
+      box(a,X(x),y+.005,Z(z),PR(.15,.35),.015,PR(.2,.3),[[.9,.9,.86],[.8,.75,.6],[.55,.6,.65],[.7,.3,.25]][k%4],null,PR(0,3))}
+    /* ceiling: ducts, dead light fittings (a few still lit), hanging banners */
+    for(const z of[24,56])V(12,z-.5,100,z+.5,RF-.9,RF-.1,[.5,.51,.52]);
+    for(let x=14;x<100;x+=8)for(const z of[34,46]){if(x>36&&x<76)continue;V(x,z-.15,x+2.4,z+.15,RF-.4,RF-.25,[.75,.75,.72]);if(prnd()<.35)glow(x+1.2,RF-.45,z,.4,[2.2,2.3,2.4])}
+    both((m,f)=>{for(const[x,z,c]of[[30,36.5,C.shopA],[30,43.5,C.shopB]]){beam(a,[X(m(x)),RF,Z(z)],[X(m(x)),RF-1.4,Z(z)],.02,[.2,.2,.2]);V(Math.min(m(x-1.4),m(x+1.4)),z-.04,Math.max(m(x-1.4),m(x+1.4)),z+.04,RF-3.6,RF-1.4,c)}});
+    /* escalator glass sides and the S stairs' rail */
+    both(m=>{for(const z of[30.15,32.65]){const x0=X(m(18)),x1=X(m(28)),zz=Z(z),P=(x,y,dz)=>[x,y,zz+dz],Bq=[P(x0,.05,-.03),P(x1,B+.05,-.03),P(x1,B+.05,.03),P(x0,.05,.03)];
+      prismFaces(a,Bq,Bq.map(([x,y,z2])=>[x,y+.95,z2]),[[.5,.62,.66],[.5,.62,.66],[.5,.62,.66],[.5,.62,.66]],[.6,.62,.65])}});
+    /* shutters: posters and tags; walls: grime runs and vines */
+    for(let k=0;k<40;k++){const z=prnd()<.5?25.85:54.15,x=PR(11,101);if([[20,28],[36,44],[52,60],[68,76],[84,92]].some(([p,q])=>z<30&&x>p-1&&x<q+1)||[[14,22],[34,42],[52,60],[70,78],[90,98]].some(([p,q])=>z>30&&x>p-1&&x<q+1))continue;
+      const c=[[.9,.85,.7],[.85,.3,.2],[.25,.45,.8],[.95,.8,.2]][k%4];V(x,z-.12,x+PR(.5,.9),z+.12,PR(1,1.8),PR(2,2.6),c)}
+    for(let k=0;k<30;k++){const x=PR(11,100),side=prnd()<.5;const z=side?18.32:61.68,h=PR(1.5,5);V(x,z-.03,x+PR(.08,.2),z+.03,RF-h,RF-.1,[.3,.29,.26])}
+    for(const[x,z0,z1]of[[10.32,19,29],[10.32,51,61],[101.68,19,29],[101.68,51,61]])for(let k=0;k<6;k++){const z=PR(z0,z1),h=PR(2,6);V(x-.04,z,x+.04,z+.25,0,h,[.26,.4,.2])}
+    /* lot: lamp heads, oil stains, arrows, kerb stops */
+    both(m=>{for(const x of[12,22,44]){beam(a,[X(m(x)),7,Z(9)],[X(m(x)),7,Z(9.9)],.07,[.4,.4,.42]);box(a,X(m(x)),6.75,Z(10.1),.5,.2,.7,[.3,.3,.32])}
+      for(let k=0;k<6;k++){const x=m(PR(3,50)),z=PR(2,16);flat(a,X(x),Z(z),X(x+PR(.6,1.4)),Z(z+PR(.6,1.4)),.009,[.16,.16,.17])}
+      for(const x of[8,20,32,46]){const xx=m(x);flat(a,X(xx-.15),Z(8),X(xx+.15),Z(10),.01,[.85,.85,.8]);flat(a,X(xx-.5),Z(9.7),X(xx+.5),Z(10),.011,[.85,.85,.8])}});
+    for(let x=3;x<W;x+=3){box(a,X(x+1.5),0,Z(1.2),1.5,.14,.25,[.6,.6,.58]);box(a,X(x+1.5),0,Z(16.6),1.5,.14,.25,[.6,.6,.58])}
+    /* dock: bumpers, door lights, hazard edge, crates and loose pallets on the platform edge */
+    for(let x=12;x<101;x+=3.5){V(x,65.02,x+.5,65.2,.3,1,[.08,.08,.08])}
+    for(let x=12;x<101;x+=2)V(x,64.92,x+1,65.06,1.12,1.21,[.08,.08,.08]);
+    for(let x=16;x<98;x+=12)glow(x,4.6,61.4,.42,[2.4,2,1.4]);
+    for(let k=0;k<24;k++){const x=PR(1,111),z=PR(66,79.5);if(blockedAt(X(x),Z(z),.4,.05,1.5))continue;box(a,X(x),0,Z(z),1.1,.13,1.1,[.5,.4,.25],[.55,.45,.3],PR(0,3))}
+    /* skyline: taller buildings behind the lot and the dock, some windows still lit */
+    for(let k=0;k<18;k++){const t=k/18*6.28,r=PR(95,140),x=Math.cos(t)*r,z=Math.sin(t)*r*.8,h=PR(14,36),w=PR(10,18);box(a,x,0,z,w,h,w*PR(.6,1),[.36,.36,.38],[.3,.3,.32],t);
+      for(let j=0;j<4;j++)if(prnd()<.5)box(g,x+PR(-w/3,w/3),PR(4,h-3),z+PR(-w/3,w/3),.8,.6,.8,[1.6,1.4,.9])}}
+
   /* ---- objectives (attackers come from the west) and spawns ---- */
   bombSites(a,[{n:'A',x:X(72),z:Z(24.9),y:0,r:3},{n:'B',x:X(79),z:Z(70),y:0,r:3.6}]);
   const sp=[[3,32],[3,38],[3,44],[3,50],[7,34],[7,46],[4,15],[8,22],[4,58],[8,66],[5,74],[6,9]];
