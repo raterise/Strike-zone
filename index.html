@@ -1121,7 +1121,7 @@ function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MA
   MAT=2;for(const[x,z]of[[-10,1],[10,-1]])solid(a,x,0,z,.7,1.05,4,[.3,.3,.33],[.36,.36,.4]);
   for(const[x,z]of[[-3,-8.5],[3,8.5]]){solid(a,x,0,z,2.4,.8,1.2,[.2,.18,.22],[.18,.3,.2]);box(g,x,.81,z,2.2,.03,1,[.4,1.4,.6])}
   /* north: night market stalls under awnings, lanterns */
-  [-14,-8,-2,4,10].forEach((x,i)=>{const col=i%2?NEON.p:NEON.c;solid(a,x,0,-15,3,1.1,1.6,[.24,.2,.18],[.3,.25,.2]);box(a,x,2.6,-15.4,3.4,.1,2.6,i%2?[.4,.16,.3]:[.14,.3,.34]);beam(a,[x-1.5,0,-16.4],[x-1.5,2.6,-16.4],.08,NPAL.metal);beam(a,[x+1.5,0,-16.4],[x+1.5,2.6,-16.4],.08,NPAL.metal);box(g,x,2.55,-14.15,3.4,.08,.08,col);box(g,x,1.9,-16.6,.5,.5,.5,[2.4,1.2,.5])});
+  [-14,-8,-2,4,10].forEach((x,i)=>{const col=i%2?NEON.p:NEON.c;solid(a,x,0,-15,3,1.1,1.6,[.24,.2,.18],[.3,.25,.2]);box(a,x,2.6,-15.4,3.4,.1,2.6,i%2?[.4,.16,.3]:[.14,.3,.34]);beam(a,[x-1.5,0,-16.4],[x-1.5,2.6,-16.4],.08,NPAL.metal);beam(a,[x+1.5,0,-16.4],[x+1.5,2.6,-16.4],.08,NPAL.metal);box(g,x,2.55,-14.15,3.4,.08,.08,col);box(g,x,2.1,-16.6,.5,.5,.5,[2.4,1.2,.5])/* hangs from the stall roof */});
   for(const x of[-16,16])solid(a,x,0,-12.2,1,1,1,[.25,.22,.2]);
   /* south: a canal behind railings, with a footbridge over it */
   flat(a,-16,15.6,16,19.4,.008,[.05,.12,.16]);box(g,0,.02,17.5,32,.01,.05,[.2,.8,1]);
@@ -1133,6 +1133,7 @@ function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MA
   /* overhead: cables and hanging signs (out of reach) */
   for(let k=0;k<7;k++){const x=-15+k*5;beam(a,[x,9.5,-19],[x+2,7.5,0],.04,[.05,.05,.05]);beam(a,[x+2,7.5,0],[x,9.5,19],.04,[.05,.05,.05])}
   box(g,-9,6.5,-1,.1,1.6,4,NEON.p);box(g,9,6.5,1,.1,1.6,4,NEON.c);
+  /* the two hanging signs each hang from their own span wire */for(const[x,z]of[[-9,-1],[9,1]]){beam(a,[x,9.4,-19],[x,9.4,19],.04,[.05,.05,.05]);for(const dz of[-1.6,1.6])beam(a,[x,8.1,z+dz],[x,9.4,z+dz],.025,[.05,.05,.05])}
   /* spawn points: open spots inside the outline */
   const cand=[];for(let x=-MAP+2;x<=MAP-2;x+=2.5)for(let z=-MAP+2;z<=MAP-2;z+=2.5)if(inOL(x,z)&&!inNavX(x,z)&&Math.abs(z)<20&&!blockedAt(x,z,.9,0,2))cand.push([x,z]);
   for(const c of cand.sort(()=>rnd()-.5)){if(SPAWNS.every(s=>Math.hypot(s[0]-c[0],s[1]-c[1])>6))SPAWNS.push(c);if(SPAWNS.length>=24)break}
@@ -1386,7 +1387,10 @@ const aeh=(a,b)=>{let x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor
 /* smooth-shaded dome (hemisphere) */
 function dome(a,x,y,z,r,c,sq){const N=16,M=7;sq=sq||1;const P=(i,j)=>{const t=i/N*6.2832,p=j/M*1.5708;return[x+Math.cos(t)*Math.cos(p)*r,y+Math.sin(p)*r*sq,z+Math.sin(t)*Math.cos(p)*r]},Nn=(i,j)=>{const t=i/N*6.2832,p=j/M*1.5708;return[Math.cos(t)*Math.cos(p),Math.sin(p),Math.sin(t)*Math.cos(p)]};
   const m=matFor(c);for(let i=0;i<N;i++)for(let j=0;j<M;j++){bvTri(a,P(i,j),P(i+1,j),P(i+1,j+1),Nn(i,j),Nn(i+1,j),Nn(i+1,j+1),c,c,c,m);if(j<M-1)bvTri(a,P(i,j),P(i+1,j+1),P(i,j+1),Nn(i,j),Nn(i+1,j+1),Nn(i,j+1),c,c,c,m)}}
-function blobs(a,x,y,z,n,s,c1,c2,spread){for(let k=0;k<n;k++){const q=s*DR(.6,1.1);box(a,x+DR(-spread,spread),y+DR(-.25,.35)*spread,z+DR(-spread,spread),q,q*.8,q,drnd()<.5?c1:c2,null,DR(0,3))}}
+/* a clump of blobs (flowers, leaves): each one overlaps the one before, so a clump hangs together on its wall instead of
+   leaving pieces floating in the air. Same random draws as before, so the rest of the map is unchanged. */
+function blobs(a,x,y,z,n,s,c1,c2,spread){let px=x,py=y,pz=z,pq=0;for(let k=0;k<n;k++){const q=s*DR(.6,1.1),ox=DR(-spread,spread),oy=DR(-.25,.35)*spread,oz=DR(-spread,spread),
+  lim=k?(q+pq)*.4/Math.max(spread,.001):0;px+=ox*lim;py+=oy*lim;pz+=oz*lim;pq=q;box(a,px,py,pz,q,q*.8,q,drnd()<.5?c1:c2,null,DR(0,3))}}
 function oliveTree(a,x,z){const h=DR(1.8,2.4);beam(a,[x,0,z],[x+DR(-.3,.3),h*.6,z+DR(-.3,.3)],.32,AEC.trunk,.24);beam(a,[x,h*.55,z],[x+DR(-.8,.8),h,z+DR(-.8,.8)],.18,AEC.trunk,.12);
   for(let k=0;k<9;k++){const q=DR(.7,1.2);box(a,x+DR(-1.2,1.2),h+DR(-.4,.6),z+DR(-1.2,1.2),q*1.3,q*.7,q*1.2,drnd()<.5?AEC.olive:AEC.leaf,null,DR(0,3))}colBox(x,z,.25,.25,h)}
 function planter(a,x,z){solid(a,x,0,z,1.4,.75,1.4,AEC.lime2,AEC.stone);blobs(a,x,.75,z,6,.45,AEC.leaf,AEC.olive,.4);if(drnd()<.5)blobs(a,x,1.05,z,4,.3,AEC.pink,AEC.pink2,.35)}
@@ -1467,10 +1471,10 @@ function genAegean(){MAP=68;SPAWN_AX=0;seed=6060;MAT=10;COLL=[];SPAWNS=[];FIRES=
         const win=(u,y,w,hh)=>{B(u,y-.06,w+.18,hh+.12,.06,AEC.lime2);B(u,y,w,hh,.09,AEC.glass);B(u,y+hh/2-.02,w,.05,.11,c2);B(u,y,.05,hh,.11,c2);B(u-w/2-w*.28,y,w*.5,hh,.12,c2);B(u+w/2+w*.28,y,w*.5,hh,.12,c2);B(u,y-.14,w+.3,.08,.2,AEC.lime2)};
         for(let u=1.5;u<L-.9;u+=3.2+aeh(u,k)*1.5){const r=aeh(u*7,k);
           if(r<.3&&L>3){/* door: frame, two panels, step and a little canopy */B(u,0,1.3,2.3,.06,AEC.lime2);B(u,0,1.05,2.15,.1,c1);B(u-.25,.35,.38,.7,.13,c1.map(v=>v*.8));B(u+.25,.35,.38,.7,.13,c1.map(v=>v*.8));B(u-.25,1.25,.38,.7,.13,c1.map(v=>v*.8));B(u+.25,1.25,.38,.7,.13,c1.map(v=>v*.8));
-            B(u,0,1.5,.12,.4,AEC.stone);B(u,2.3,1.5,.12,.35,AEC.lime2);if(aeh(k,u)<.4)blobs(a,P(u)[0]+di*.35,2.45,P(u)[1]+dj*.35,5,.38,AEC.pink,AEC.pink2,.6)}
+            B(u,0,1.5,.12,.4,AEC.stone);B(u,2.3,1.5,.12,.35,AEC.lime2);if(aeh(k,u)<.4)blobs(a,P(u)[0]+di*.15,2.45,P(u)[1]+dj*.15,5,.38,AEC.pink,AEC.pink2,.6)}
           else win(u,1.2,.8,.95);
           if(hf>5&&aeh(u,k*3)<.75)win(u,hf-2.5,.7,.9)}
-        if(aeh(k,7)<.3&&L>3){const p=P(.8);blobs(a,p[0]+di*.3,hf-.2,p[1]+dj*.3,7,.42,AEC.pink,AEC.leaf,.7)}
+        if(aeh(k,7)<.3&&L>3){const p=P(.8);blobs(a,p[0]+di*.15,hf-.2,p[1]+dj*.15,7,.42,AEC.pink,AEC.leaf,.7)}
         if(aeh(k,9)<.25){const p=P(L-.8);ncyl(a,[p[0]+di*.35,0,p[1]+dj*.35],[p[0]+di*.35,.55,p[1]+dj*.35],.28,.22,AEC.terr,10);blobs(a,p[0]+di*.35,.6,p[1]+dj*.35,4,.3,AEC.leaf,AEC.olive,.25)}}}
     const rc=cells[Math.floor(aeh(k,4)*cells.length)],rx=AX0+rc[0]+.5,rz=AZ0+rc[1]+.5,rr=aeh(k,5),rh=hOf(rc[0],rc[1]);
     if(rr<.12&&cells.length>12)dome(a,rx,rh,rz,1.3,aeh(k,6)<.6?AEC.blue:AEC.lime);else if(rr<.4){box(a,rx,rh,rz,.5,.9,.5,AEC.lime2);box(a,rx,rh+.9,rz,.7,.12,.7,AEC.lime2)}else if(rr<.52){box(a,rx,rh,rz,1.6,.5,.9,[.5,.52,.55]);ncyl(a,[rx-.6,rh+.7,rz+.6],[rx+.6,rh+.7,rz+.6],.25,.25,[.7,.7,.68],8)}}
@@ -2230,8 +2234,8 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   /* the ridge edge wanders in and out so it reads as a hillside; it is exactly at z 15 where the slope and trestles meet it */
   const EDGE=[[19,24,14.6],[24,30,16.4],[30,36,15],[36,41,13.9],[41,47,16.8],[47,49.5,15],[49.5,53.6,14.2]];
   S(19,-1,93,13.5,0,3.5,RK3,FC.moss);S(53.6,13.5,58.4,15,0,3.5,RK3,FC.moss);
-  for(const[x0,x1,ze]of EDGE){S2(x0,13.5,x1,ze,0,3.5,RK3,FC.moss);for(const sg of[0,1]){let x=x0+.2;while(x<x1-.6){const w=Math.min(PR(1.2,2.4),x1-.2-x),d=PR(.2,.7),h=PR(1.2,3.1),c=prnd()<.5?RK2:RK3;
-      if(sg)V(mx(x+w),ze,mx(x),ze+d,0,h,c);else V(x,ze,x+w,ze+d,0,h,c);x+=w+PR(.4,1.4)}}}
+  for(const[x0,x1,ze]of EDGE){S2(x0,13.5,x1,ze,0,3.5,RK3,FC.moss);if(x0===30||x0===47)continue;/* no rocks where the slope and trestle meet the ridge */for(const sg of[0,1]){let x=x0+.2;while(x<x1-.6){const w=Math.min(PR(1.2,2.4),x1-.2-x),d=PR(.2,.7),h=PR(1.2,3.1),c=prnd()<.5?RK2:RK3;
+      if(sg)S(mx(x+w),ze,mx(x),ze+d,0,h,c);else S(x,ze,x+w,ze+d,0,h,c);/* solid: you can't walk through the rock face */x+=w+PR(.4,1.4)}}}
   RAMP2(11,0,19,10,0,3.5,'e',FC.moss,RK3);
   /* slope from the ridge down into the mill yard at the 1/3 mark */
   RAMP2(30,15,36,23,0,3.5,'n',FC.moss,RK3);
@@ -2240,7 +2244,7 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   for(const[x0,x1,ze]of[[20,23.5,14.6],[37,40.5,13.9],[50,53,14.2]])ROCK2(x0,ze-.8,x1,ze,3.5,4.4);
   boulder(a,X(35),Z(4),1.3,3.5);boulder(a,X(mx(35)),Z(4),1.3,3.5);logPile2(48,6,5,2,3.5,Math.PI/2);
   /* the north edge: a cliff wall up into the hills */
-  for(let x=-4;x<W+4;x+=PR(4,7)){const h=PR(9,16);V(x,-4,x+PR(5,8),-.9,0,h,prnd()<.5?RK2:RK3,FC.moss)}
+  for(let x=-4;x<W+4;x+=PR(4,7)){const h=PR(9,16);V(x,-4,x+PR(5,8),0,0,h,prnd()<.5?RK2:RK3,FC.moss)}
   /* timber trestles from the ridge straight into the mill loft */
   for(const x0 of[47,62.5]){S(x0,15,x0+2.5,30,3.2,3.5,PL,PL2);RAIL(x0,15,x0+.15,30,3.5,1,TB);RAIL(x0+2.35,15,x0+2.5,30,3.5,1,TB);
     for(let z=17;z<30;z+=4)for(const x of[x0+.2,x0+2.3])beam(a,[X(x),0,Z(z)],[X(x),3.2,Z(z)],.24,TR);for(let z=17;z<30;z+=4)beam(a,[X(x0+.2),.6,Z(z)],[X(x0+2.3),3,Z(z)],.1,FC.bark)}
@@ -2255,10 +2259,11 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   gable(a,X(56),6.5,Z(39),25,19,3,FC.roofR,Math.PI/2);for(let x=47;x<67;x+=4)beam(a,[X(x),6.5,Z(30.3)],[X(x),6.5,Z(47.7)],.18,TR);
   flat(a,X(44.3),Z(30.3),X(67.7),Z(47.7),.02,PL2);flat(a,X(54),Z(38.3),X(58),Z(47.7),.025,FC.water);for(let z=38.6;z<47.6;z+=.9)V(53.8,z,58.2,z+.5,.03,.08,PL);
   /* the saw line across the middle of the hall, and crates for cover */
-  S(50,41,62,42.2,0,1,MT,[.45,.47,.5]);ncyl(a,[X(56),1.4,Z(40.9)],[X(56),1.4,Z(42.3)],1,1,[.72,.72,.74],16);log(a,X(56),Z(41.6),9,Math.PI/2,.38,1);COLL.pop();
+  S(50,41,62,42.2,0,1,MT,[.45,.47,.5]);ncyl(a,[X(56),1.4,Z(40.9)],[X(56),1.4,Z(42.3)],1,1,[.72,.72,.74],16);COLL.push({x0:X(55),x1:X(57),y0:1,y1:2.4,z0:Z(40.9),z1:Z(42.3)});log(a,X(56),Z(41.6),9,Math.PI/2,.38,1);COLL.pop();
   S2(46.5,32,48.3,33.8,0,1.2,FC.plank,PL2);S2(50,45,51.6,46.6,0,1.1,FC.plank,PL2);S(53,32,59,33.4,3.5,4.5,PL2,PL);
   /* water wheel on the creek, north wall */
-  ncyl(a,[X(55.2),2.4,Z(29.4)],[X(56.8),2.4,Z(29.4)],2.3,2.3,TR,14);ncyl(a,[X(55),2.4,Z(29.4)],[X(57),2.4,Z(29.4)],.3,.3,MT,8);
+  ncyl(a,[X(51.2),2.4,Z(27.6)],[X(52.8),2.4,Z(27.6)],2.3,2.3,TR,14);ncyl(a,[X(50.9),2.4,Z(27.6)],[X(53.1),2.4,Z(27.6)],.3,.3,MT,8);COLL.push({x0:X(51.1),x1:X(52.9),y0:.1,y1:4.7,z0:Z(25.3),z1:Z(29.9)});
+  V(52.9,27,54.3,28.2,3.9,4.3,PL2);V(52.9,27,54.3,28.2,4.3,4.5,FC.water);/* flume from the creek */
   /* west camp office (mirrored east): upstairs looks across the yard at the mill and down the log yard */
   for(const sgn of[0,1]){const xs=v=>sgn?mx(v):v,xx=(p,q)=>sgn?[mx(q),mx(p)]:[p,q];const[ox0,ox1]=xx(20,30),de=sgn?'w':'e',dw=sgn?'e':'w';
     ROOM(ox0,44,ox1,54,0,3.2,[[de,47,3,0,2.5],[dw,47.5,3,0,2.5],['s',xs(27.5),3,0,2.5]],TB,.3);
@@ -2299,6 +2304,10 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   for(let k=0;k<380;k++){const t=PR(0,6.28),r=PR(64,110),x=Math.cos(t)*r,z=Math.sin(t)*r*.8;if(Math.abs(z)<42&&Math.abs(x)<58)continue;pine(a,x,z,PR(9,15),0);COLL.pop()}
   for(let k=0;k<20;k++){const t=k/20*6.28,r=PR(150,200);ncyl(a,[Math.cos(t)*r,0,Math.sin(t)*r],[Math.cos(t)*r,PR(24,46),Math.sin(t)*r],PR(40,70),PR(4,10),prnd()<.5?[.26,.36,.24]:[.3,.4,.28],9)}
   for(const[x,z]of[[47,36],[65,36],[25,46],[87,46]])glow(x,3,z,.4,[2.3,1.9,1.3]);
+  /* the valley walls: rock along the west, east and south edges so the map edge is something you can see */
+  for(const[x0,x1]of[[-1.4,0],[W,W+1.4]])for(let z=0;z<80;){const L=PR(2.5,5);V(x0,z,x1,Math.min(80,z+L),0,PR(2.6,4.4),prnd()<.5?RK2:RK3,FC.moss);z+=L}
+  for(let x=-1.4;x<W+1.4;){const L=PR(2.5,5);V(x,80,Math.min(W+1.4,x+L),81.4,0,PR(2.6,4.4),prnd()<.5?RK2:RK3,FC.moss);x+=L}
+  for(let z=2;z<80;z+=PR(2.5,4))for(const x of[PR(-4,-2),PR(W+2,W+4)]){pine(a,X(x),Z(z),PR(9,14),0);COLL.pop()}
   /* invisible map edge */
   for(const[x0,z0,x1,z1]of[[-2,-2,0,82],[W,-2,W+2,82],[-2,-2,W+2,0],[-2,80,W+2,82]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
 
@@ -2312,7 +2321,7 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
     for(let z=16;z<80;z+=PR(1.2,2.4))if(z<29.5||z>48.5&&(z<62.5||z>69.5))flat(a,X(54.3),Z(z),X(57.7),Z(z+.08),.025,FC.water2);
     for(const z of[22,26,52,57,74,77])for(const x of[54.8,56.1,57.3])box(a,X(x),0,Z(z+PR(-.3,.3)),.55,.09,.5,RK2,RK,PR(0,3));
     /* low clutter: pebbles, fallen branches, wood chips, sawdust */
-    for(let k=0;k<160;k++){const x=PR(1,111),z=PR(1,80),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5))continue;
+    for(let k=0;k<160;k++){const x=PR(1,111),z=PR(1,80),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5))continue;if(!(y<.05||Math.abs(y-3.5)<.05))continue;/* only on the ground or the ridge top */
       if(prnd()<.6)box(a,X(x),y,Z(z),PR(.12,.3),PR(.05,.14),PR(.12,.3),prnd()<.5?RK2:RK,null,PR(0,3));else{const t=PR(0,3.1),L=PR(1,2.2);beam(a,[X(x),y+.06,Z(z)],[X(x)+Math.sin(t)*L,y+.06,Z(z)+Math.cos(t)*L],.05,FC.bark)}}
     for(const[x,z,r]of[[50,43,1.6],[62,43,1.6],[56,46.5,1.2],[40,64,1.4],[72,64,1.4],[30,78,1.2],[82,78,1.2]])ncyl(a,[X(x),0,Z(z)],[X(x),.08,Z(z)],r,r*.7,[.62,.5,.34],10);
     /* mill: cross-bracing, window frames, hanging work lamps, chain hoist, sign */
@@ -2323,11 +2332,11 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
     box(a,X(56),5.3,Z(29.7),6,1,.12,[.5,.36,.2]);for(let k=0;k<7;k++)box(a,X(53.6+k*.8),5.55,Z(29.62),.5,.5,.04,[.9,.86,.75]);
     /* camp offices: stove pipes with a wisp of smoke, porch lamps, firewood against the wall, a sign */
     for(const sgn of[0,1]){const xs=v=>sgn?mx(v):v;ncyl(a,[X(xs(27.5)),6,Z(51)],[X(xs(27.5)),8.2,Z(51)],.14,.14,[.2,.2,.21],8);SMOKE.push({x:X(xs(27.5)),y:8.3,z:Z(51),h:4,s:1,n:5,r:.12});
-      box(a,X(xs(28.6)),2.6,Z(41.25),.25,.3,.12,[.2,.2,.18]);glow(xs(28.6),2.5,41.2,.3,[2.6,2.1,1.3]);
+      box(a,X(xs(28.6)),2.6,Z(41.6),.25,.3,.25,[.2,.2,.18]);glow(xs(28.6),2.5,41.6,.3,[2.6,2.1,1.3]);
       for(let r=0;r<3;r++)for(let k=0;k<4-r;k++){log(a,X(xs(20.6+k*.42+r*.21)),Z(55.1),1.2,0,.18,r*.32);COLL.pop()}
       box(a,X(xs(25)),3,Z(43.7),3.4,.7,.1,[.55,.4,.22]);for(let k=0;k<5;k++)box(a,X(xs(23.7+k*.65)),3.2,Z(43.64),.4,.36,.03,[.9,.85,.72])}
     /* flatcar stakes and chains, a loader's tyre marks round the log deck */
-    for(const sgn of[0,1])for(let k=0;k<5;k++){const x=(sgn?mx(37):27)+(sgn?-1:1)*(1+k*2);for(const z of[68.7,71.3])beam(a,[X(x),1.1,Z(z)],[X(x),2.9,Z(z)],.07,[.3,.28,.25])}
+    for(const sgn of[0,1])for(let k=0;k<5;k++){const x=(sgn?mx(37):27)+1+k*2;for(const z of[68.7,71.3])beam(a,[X(x),1.1,Z(z)],[X(x),2.9,Z(z)],.07,[.3,.28,.25])}
     /* ridge: scattered stones and wildflowers along the back line */
     for(let k=0;k<50;k++){const x=PR(20,92),z=PR(.5,6);if(blockedAt(X(x),Z(z),.3,3.55,5))continue;box(a,X(x),3.5,Z(z),PR(.06,.12),PR(.1,.3),PR(.06,.12),[[.85,.75,.3],[.7,.45,.7],[.9,.9,.85]][k%3])}
     /* lamp posts along the paths */
@@ -2403,7 +2412,7 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   /* shop 1 (north, x 20-28): clothing: racks and a counter */
   both((m,f)=>{const R0=(x,z,ry)=>{rotSolid(a,X(m(x)),0,Z(z),2.6,1.5,.5,C.rack,C.rack,ry);for(let k=0;k<5;k++)box(a,X(m(x))+(Math.cos(ry)*(k-2)*.5),.5,Z(z)-(Math.sin(ry)*(k-2)*.5),.45,.95,.08,signs[k%5].map(v=>v*.8),null,ry)};
     R0(21.1,22.4,Math.PI/2);R0(26.9,22.4,Math.PI/2);S(Math.min(m(20.4),m(21.9)),18.6,Math.max(m(20.4),m(21.9)),19.8,0,1.1,C.trim,C.wall);
-    for(const[x,z]of[[27.2,19.4],[20.9,25.1]])ncyl(a,[X(m(x)),0,Z(z)],[X(m(x)),1.75,Z(z)],.22,.18,[.85,.82,.78],8)});
+    for(const[x,z]of[[27.2,19.4],[20.9,25.1]]){ncyl(a,[X(m(x)),0,Z(z)],[X(m(x)),1.75,Z(z)],.22,.18,[.85,.82,.78],8);COLL.push({x0:X(m(x))-.22,x1:X(m(x))+.22,y0:0,y1:1.75,z0:Z(z)-.22,z1:Z(z)+.22})}});
   /* shop 2 (north, x 36-44): electronics: wall shelving and a display island */
   both(m=>{const S1=(x0,z0,x1,z1,y0,y1,c)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c);
     S1(36.1,18.6,36.8,25.4,0,2.2,C.rack);S1(43.2,18.6,43.9,25.4,0,2.2,C.rack);S1(38.6,21,41.4,23.4,0,1,C.trim);
@@ -2448,7 +2457,7 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     S1(0,28,3,28.3,0,5,C.wall2);S1(7,28,10,28.3,0,5,C.wall2);S1(3,28,7,28.3,3,5,C.wall2);
     S1(0,51.7,3,52,0,5,C.wall2);S1(7,51.7,10,52,0,5,C.wall2);S1(3,51.7,7,52,3,5,C.wall2);
     S1(0,28,10.3,52,5,5.3,C.trim,C.trim);V1(.4,39,1,41,1.2,2.6,C.shopA);/* mall map board */
-    V1(2,30,9,30.2,4.4,4.9,f?[.5,.15,.1]:[.12,.3,.5])});
+    V1(2,30,9,30.2,4.5,5,f?[.5,.15,.1]:[.12,.3,.5])});
 
   /* ======== NORTH LANE: the parking lot ======== */
   const car=(x,z,ry,c)=>{rotSolid(a,X(x),0,Z(z),1.9,1.25,4.3,c,c.map(v=>v*.85),ry);box(a,X(x),1.25,Z(z),1.6,.55,2.3,C.dark,null,ry)};
@@ -2463,7 +2472,8 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   both(m=>{const x0=Math.min(m(9),m(13)),x1=Math.max(m(9),m(13));RAIL(x0,8.2,x1,8.35,0,1,[.6,.6,.62]);RAIL(x0,9.6,x1,9.75,0,1,[.6,.6,.62]);
     for(const x of[12,22,44])beam(a,[X(m(x)),0,Z(9)],[X(m(x)),7,Z(9)],.12,[.4,.4,.42])});
   for(let x=2;x<W;x+=PR(5,9))V(x,-3,x+PR(5,9),-.5,0,PR(5,12),[.4,.39,.38]);/* buildings across the road */
-  V(0,-.5,W,0,0,1.2,C.conc2);
+  V(-.6,-.6,W+.6,0,0,3,C.conc2);for(let x=0;x<W;x+=3)V(x,-.7,x+.15,-.6,3,3.4,[.4,.4,.42]);
+  for(const[x0,x1]of[[-.6,0],[W,W+.6]])for(const[z0,z1]of[[0,28],[52,80]])V(x0,z0,x1,z1,0,3,C.conc2);/* side walls round the lot and the dock: the map edge is a wall you can see */
 
   /* ======== SOUTH LANE: the loading dock ======== */
   S(10,62,102,65,0,1.2,C.conc,C.conc2);V(10,64.9,102,65.05,1.05,1.2,[.8,.65,.1]);
@@ -2494,8 +2504,8 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     for(let k=0;k<140;k++){const x=PR(1,111),z=PR(1,79),y=floorAt(X(x),Z(z),.2,1.3);if(blockedAt(X(x),Z(z),.2,y+.03,y+1.5))continue;
       box(a,X(x),y+.005,Z(z),PR(.15,.35),.015,PR(.2,.3),[[.9,.9,.86],[.8,.75,.6],[.55,.6,.65],[.7,.3,.25]][k%4],null,PR(0,3))}
     /* ceiling: ducts, dead light fittings (a few still lit), hanging banners */
-    for(const z of[24,56])V(12,z-.5,100,z+.5,RF-.9,RF-.1,[.5,.51,.52]);
-    for(let x=14;x<100;x+=8)for(const z of[34,46]){if(x>36&&x<76)continue;V(x,z-.15,x+2.4,z+.15,RF-.4,RF-.25,[.75,.75,.72]);if(prnd()<.35)glow(x+1.2,RF-.45,z,.4,[2.2,2.3,2.4])}
+    for(const z of[24,56])V(12,z-.5,100,z+.5,RF-.8,RF,[.5,.51,.52]);
+    for(let x=14;x<100;x+=8)for(const z of[34,46]){if(x>36&&x<76)continue;V(x,z-.15,x+2.4,z+.15,RF-.15,RF,[.75,.75,.72]);if(prnd()<.35)glow(x+1.2,RF-.2,z,.4,[2.2,2.3,2.4])}
     both((m,f)=>{for(const[x,z,c]of[[30,36.5,C.shopA],[30,43.5,C.shopB]]){beam(a,[X(m(x)),RF,Z(z)],[X(m(x)),RF-1.4,Z(z)],.02,[.2,.2,.2]);V(Math.min(m(x-1.4),m(x+1.4)),z-.04,Math.max(m(x-1.4),m(x+1.4)),z+.04,RF-3.6,RF-1.4,c)}});
     /* escalator glass sides and the S stairs' rail */
     both(m=>{for(const z of[30.15,32.65]){const x0=X(m(18)),x1=X(m(28)),zz=Z(z),P=(x,y,dz)=>[x,y,zz+dz],Bq=[P(x0,.05,-.03),P(x1,B+.05,-.03),P(x1,B+.05,.03),P(x0,.05,.03)];
@@ -2524,7 +2534,7 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   const sp=[[3,32],[3,38],[3,44],[3,50],[7,34],[7,46],[4,15],[8,22],[4,58],[8,66],[5,74],[6,9]];
   protoSpawns(K,[...sp,...sp.map(([x,z])=>[mx(x),z]),[56,33],[56,47],[24,36],[88,36],[24,72],[88,72],[40,10],[72,10],[56,52],[30,28,B],[82,28,B],[56,40,B]].map(([x,z,y])=>[x,z,y==null?.5:y]));/* ground hint: indoors there is a roof overhead */
   ROAMS=[[30,28,6,2,B,14],[82,28,6,2,B,14],[46,52,6,2,B,12],[66,52,6,2,B,12],[56,40,4,14,B,16],[24,64,8,2,1.2,8],[88,64,8,2,1.2,8]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
-  MAT=0;buildHills([{n:'FOOD COURT',x:X(56),z:Z(40),w:14,d:10,y:0},{n:'NORTH ENTRANCE',x:X(56),z:Z(22),w:7,d:6,y:0},{n:'LOADING DOCK',x:X(56),z:Z(66),w:12,d:3,y:1.2},
+  MAT=0;buildHills([{n:'FOOD COURT',x:X(56),z:Z(40),w:14,d:10,y:0},{n:'NORTH ENTRANCE',x:X(56),z:Z(22),w:7,d:6,y:0},{n:'LOADING DOCK',x:X(56),z:Z(63.5),w:12,d:2.6,y:1.2},
     {n:'WEST BALCONY',x:X(30),z:Z(28),w:8,d:3.5,y:B},{n:'EAST BALCONY',x:X(82),z:Z(28),w:8,d:3.5,y:B}]);
   staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 PROTO_MAPS.mall_old=PROTO_MAPS.mall;PROTO_MAPS.mall=genMall2;

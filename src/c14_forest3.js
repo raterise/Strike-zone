@@ -47,8 +47,8 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   /* the ridge edge wanders in and out so it reads as a hillside; it is exactly at z 15 where the slope and trestles meet it */
   const EDGE=[[19,24,14.6],[24,30,16.4],[30,36,15],[36,41,13.9],[41,47,16.8],[47,49.5,15],[49.5,53.6,14.2]];
   S(19,-1,93,13.5,0,3.5,RK3,FC.moss);S(53.6,13.5,58.4,15,0,3.5,RK3,FC.moss);
-  for(const[x0,x1,ze]of EDGE){S2(x0,13.5,x1,ze,0,3.5,RK3,FC.moss);for(const sg of[0,1]){let x=x0+.2;while(x<x1-.6){const w=Math.min(PR(1.2,2.4),x1-.2-x),d=PR(.2,.7),h=PR(1.2,3.1),c=prnd()<.5?RK2:RK3;
-      if(sg)V(mx(x+w),ze,mx(x),ze+d,0,h,c);else V(x,ze,x+w,ze+d,0,h,c);x+=w+PR(.4,1.4)}}}
+  for(const[x0,x1,ze]of EDGE){S2(x0,13.5,x1,ze,0,3.5,RK3,FC.moss);if(x0===30||x0===47)continue;/* no rocks where the slope and trestle meet the ridge */for(const sg of[0,1]){let x=x0+.2;while(x<x1-.6){const w=Math.min(PR(1.2,2.4),x1-.2-x),d=PR(.2,.7),h=PR(1.2,3.1),c=prnd()<.5?RK2:RK3;
+      if(sg)S(mx(x+w),ze,mx(x),ze+d,0,h,c);else S(x,ze,x+w,ze+d,0,h,c);/* solid: you can't walk through the rock face */x+=w+PR(.4,1.4)}}}
   RAMP2(11,0,19,10,0,3.5,'e',FC.moss,RK3);
   /* slope from the ridge down into the mill yard at the 1/3 mark */
   RAMP2(30,15,36,23,0,3.5,'n',FC.moss,RK3);
@@ -57,7 +57,7 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   for(const[x0,x1,ze]of[[20,23.5,14.6],[37,40.5,13.9],[50,53,14.2]])ROCK2(x0,ze-.8,x1,ze,3.5,4.4);
   boulder(a,X(35),Z(4),1.3,3.5);boulder(a,X(mx(35)),Z(4),1.3,3.5);logPile2(48,6,5,2,3.5,Math.PI/2);
   /* the north edge: a cliff wall up into the hills */
-  for(let x=-4;x<W+4;x+=PR(4,7)){const h=PR(9,16);V(x,-4,x+PR(5,8),-.9,0,h,prnd()<.5?RK2:RK3,FC.moss)}
+  for(let x=-4;x<W+4;x+=PR(4,7)){const h=PR(9,16);V(x,-4,x+PR(5,8),0,0,h,prnd()<.5?RK2:RK3,FC.moss)}
   /* timber trestles from the ridge straight into the mill loft */
   for(const x0 of[47,62.5]){S(x0,15,x0+2.5,30,3.2,3.5,PL,PL2);RAIL(x0,15,x0+.15,30,3.5,1,TB);RAIL(x0+2.35,15,x0+2.5,30,3.5,1,TB);
     for(let z=17;z<30;z+=4)for(const x of[x0+.2,x0+2.3])beam(a,[X(x),0,Z(z)],[X(x),3.2,Z(z)],.24,TR);for(let z=17;z<30;z+=4)beam(a,[X(x0+.2),.6,Z(z)],[X(x0+2.3),3,Z(z)],.1,FC.bark)}
@@ -72,10 +72,11 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   gable(a,X(56),6.5,Z(39),25,19,3,FC.roofR,Math.PI/2);for(let x=47;x<67;x+=4)beam(a,[X(x),6.5,Z(30.3)],[X(x),6.5,Z(47.7)],.18,TR);
   flat(a,X(44.3),Z(30.3),X(67.7),Z(47.7),.02,PL2);flat(a,X(54),Z(38.3),X(58),Z(47.7),.025,FC.water);for(let z=38.6;z<47.6;z+=.9)V(53.8,z,58.2,z+.5,.03,.08,PL);
   /* the saw line across the middle of the hall, and crates for cover */
-  S(50,41,62,42.2,0,1,MT,[.45,.47,.5]);ncyl(a,[X(56),1.4,Z(40.9)],[X(56),1.4,Z(42.3)],1,1,[.72,.72,.74],16);log(a,X(56),Z(41.6),9,Math.PI/2,.38,1);COLL.pop();
+  S(50,41,62,42.2,0,1,MT,[.45,.47,.5]);ncyl(a,[X(56),1.4,Z(40.9)],[X(56),1.4,Z(42.3)],1,1,[.72,.72,.74],16);COLL.push({x0:X(55),x1:X(57),y0:1,y1:2.4,z0:Z(40.9),z1:Z(42.3)});log(a,X(56),Z(41.6),9,Math.PI/2,.38,1);COLL.pop();
   S2(46.5,32,48.3,33.8,0,1.2,FC.plank,PL2);S2(50,45,51.6,46.6,0,1.1,FC.plank,PL2);S(53,32,59,33.4,3.5,4.5,PL2,PL);
   /* water wheel on the creek, north wall */
-  ncyl(a,[X(55.2),2.4,Z(29.4)],[X(56.8),2.4,Z(29.4)],2.3,2.3,TR,14);ncyl(a,[X(55),2.4,Z(29.4)],[X(57),2.4,Z(29.4)],.3,.3,MT,8);
+  ncyl(a,[X(51.2),2.4,Z(27.6)],[X(52.8),2.4,Z(27.6)],2.3,2.3,TR,14);ncyl(a,[X(50.9),2.4,Z(27.6)],[X(53.1),2.4,Z(27.6)],.3,.3,MT,8);COLL.push({x0:X(51.1),x1:X(52.9),y0:.1,y1:4.7,z0:Z(25.3),z1:Z(29.9)});
+  V(52.9,27,54.3,28.2,3.9,4.3,PL2);V(52.9,27,54.3,28.2,4.3,4.5,FC.water);/* flume from the creek */
   /* west camp office (mirrored east): upstairs looks across the yard at the mill and down the log yard */
   for(const sgn of[0,1]){const xs=v=>sgn?mx(v):v,xx=(p,q)=>sgn?[mx(q),mx(p)]:[p,q];const[ox0,ox1]=xx(20,30),de=sgn?'w':'e',dw=sgn?'e':'w';
     ROOM(ox0,44,ox1,54,0,3.2,[[de,47,3,0,2.5],[dw,47.5,3,0,2.5],['s',xs(27.5),3,0,2.5]],TB,.3);
@@ -116,6 +117,10 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   for(let k=0;k<380;k++){const t=PR(0,6.28),r=PR(64,110),x=Math.cos(t)*r,z=Math.sin(t)*r*.8;if(Math.abs(z)<42&&Math.abs(x)<58)continue;pine(a,x,z,PR(9,15),0);COLL.pop()}
   for(let k=0;k<20;k++){const t=k/20*6.28,r=PR(150,200);ncyl(a,[Math.cos(t)*r,0,Math.sin(t)*r],[Math.cos(t)*r,PR(24,46),Math.sin(t)*r],PR(40,70),PR(4,10),prnd()<.5?[.26,.36,.24]:[.3,.4,.28],9)}
   for(const[x,z]of[[47,36],[65,36],[25,46],[87,46]])glow(x,3,z,.4,[2.3,1.9,1.3]);
+  /* the valley walls: rock along the west, east and south edges so the map edge is something you can see */
+  for(const[x0,x1]of[[-1.4,0],[W,W+1.4]])for(let z=0;z<80;){const L=PR(2.5,5);V(x0,z,x1,Math.min(80,z+L),0,PR(2.6,4.4),prnd()<.5?RK2:RK3,FC.moss);z+=L}
+  for(let x=-1.4;x<W+1.4;){const L=PR(2.5,5);V(x,80,Math.min(W+1.4,x+L),81.4,0,PR(2.6,4.4),prnd()<.5?RK2:RK3,FC.moss);x+=L}
+  for(let z=2;z<80;z+=PR(2.5,4))for(const x of[PR(-4,-2),PR(W+2,W+4)]){pine(a,X(x),Z(z),PR(9,14),0);COLL.pop()}
   /* invisible map edge */
   for(const[x0,z0,x1,z1]of[[-2,-2,0,82],[W,-2,W+2,82],[-2,-2,W+2,0],[-2,80,W+2,82]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
 
@@ -129,7 +134,7 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
     for(let z=16;z<80;z+=PR(1.2,2.4))if(z<29.5||z>48.5&&(z<62.5||z>69.5))flat(a,X(54.3),Z(z),X(57.7),Z(z+.08),.025,FC.water2);
     for(const z of[22,26,52,57,74,77])for(const x of[54.8,56.1,57.3])box(a,X(x),0,Z(z+PR(-.3,.3)),.55,.09,.5,RK2,RK,PR(0,3));
     /* low clutter: pebbles, fallen branches, wood chips, sawdust */
-    for(let k=0;k<160;k++){const x=PR(1,111),z=PR(1,80),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5))continue;
+    for(let k=0;k<160;k++){const x=PR(1,111),z=PR(1,80),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5))continue;if(!(y<.05||Math.abs(y-3.5)<.05))continue;/* only on the ground or the ridge top */
       if(prnd()<.6)box(a,X(x),y,Z(z),PR(.12,.3),PR(.05,.14),PR(.12,.3),prnd()<.5?RK2:RK,null,PR(0,3));else{const t=PR(0,3.1),L=PR(1,2.2);beam(a,[X(x),y+.06,Z(z)],[X(x)+Math.sin(t)*L,y+.06,Z(z)+Math.cos(t)*L],.05,FC.bark)}}
     for(const[x,z,r]of[[50,43,1.6],[62,43,1.6],[56,46.5,1.2],[40,64,1.4],[72,64,1.4],[30,78,1.2],[82,78,1.2]])ncyl(a,[X(x),0,Z(z)],[X(x),.08,Z(z)],r,r*.7,[.62,.5,.34],10);
     /* mill: cross-bracing, window frames, hanging work lamps, chain hoist, sign */
@@ -140,11 +145,11 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
     box(a,X(56),5.3,Z(29.7),6,1,.12,[.5,.36,.2]);for(let k=0;k<7;k++)box(a,X(53.6+k*.8),5.55,Z(29.62),.5,.5,.04,[.9,.86,.75]);
     /* camp offices: stove pipes with a wisp of smoke, porch lamps, firewood against the wall, a sign */
     for(const sgn of[0,1]){const xs=v=>sgn?mx(v):v;ncyl(a,[X(xs(27.5)),6,Z(51)],[X(xs(27.5)),8.2,Z(51)],.14,.14,[.2,.2,.21],8);SMOKE.push({x:X(xs(27.5)),y:8.3,z:Z(51),h:4,s:1,n:5,r:.12});
-      box(a,X(xs(28.6)),2.6,Z(41.25),.25,.3,.12,[.2,.2,.18]);glow(xs(28.6),2.5,41.2,.3,[2.6,2.1,1.3]);
+      box(a,X(xs(28.6)),2.6,Z(41.6),.25,.3,.25,[.2,.2,.18]);glow(xs(28.6),2.5,41.6,.3,[2.6,2.1,1.3]);
       for(let r=0;r<3;r++)for(let k=0;k<4-r;k++){log(a,X(xs(20.6+k*.42+r*.21)),Z(55.1),1.2,0,.18,r*.32);COLL.pop()}
       box(a,X(xs(25)),3,Z(43.7),3.4,.7,.1,[.55,.4,.22]);for(let k=0;k<5;k++)box(a,X(xs(23.7+k*.65)),3.2,Z(43.64),.4,.36,.03,[.9,.85,.72])}
     /* flatcar stakes and chains, a loader's tyre marks round the log deck */
-    for(const sgn of[0,1])for(let k=0;k<5;k++){const x=(sgn?mx(37):27)+(sgn?-1:1)*(1+k*2);for(const z of[68.7,71.3])beam(a,[X(x),1.1,Z(z)],[X(x),2.9,Z(z)],.07,[.3,.28,.25])}
+    for(const sgn of[0,1])for(let k=0;k<5;k++){const x=(sgn?mx(37):27)+1+k*2;for(const z of[68.7,71.3])beam(a,[X(x),1.1,Z(z)],[X(x),2.9,Z(z)],.07,[.3,.28,.25])}
     /* ridge: scattered stones and wildflowers along the back line */
     for(let k=0;k<50;k++){const x=PR(20,92),z=PR(.5,6);if(blockedAt(X(x),Z(z),.3,3.55,5))continue;box(a,X(x),3.5,Z(z),PR(.06,.12),PR(.1,.3),PR(.06,.12),[[.85,.75,.3],[.7,.45,.7],[.9,.9,.85]][k%3])}
     /* lamp posts along the paths */

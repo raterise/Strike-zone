@@ -14,7 +14,10 @@ const aeh=(a,b)=>{let x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor
 /* smooth-shaded dome (hemisphere) */
 function dome(a,x,y,z,r,c,sq){const N=16,M=7;sq=sq||1;const P=(i,j)=>{const t=i/N*6.2832,p=j/M*1.5708;return[x+Math.cos(t)*Math.cos(p)*r,y+Math.sin(p)*r*sq,z+Math.sin(t)*Math.cos(p)*r]},Nn=(i,j)=>{const t=i/N*6.2832,p=j/M*1.5708;return[Math.cos(t)*Math.cos(p),Math.sin(p),Math.sin(t)*Math.cos(p)]};
   const m=matFor(c);for(let i=0;i<N;i++)for(let j=0;j<M;j++){bvTri(a,P(i,j),P(i+1,j),P(i+1,j+1),Nn(i,j),Nn(i+1,j),Nn(i+1,j+1),c,c,c,m);if(j<M-1)bvTri(a,P(i,j),P(i+1,j+1),P(i,j+1),Nn(i,j),Nn(i+1,j+1),Nn(i,j+1),c,c,c,m)}}
-function blobs(a,x,y,z,n,s,c1,c2,spread){for(let k=0;k<n;k++){const q=s*DR(.6,1.1);box(a,x+DR(-spread,spread),y+DR(-.25,.35)*spread,z+DR(-spread,spread),q,q*.8,q,drnd()<.5?c1:c2,null,DR(0,3))}}
+/* a clump of blobs (flowers, leaves): each one overlaps the one before, so a clump hangs together on its wall instead of
+   leaving pieces floating in the air. Same random draws as before, so the rest of the map is unchanged. */
+function blobs(a,x,y,z,n,s,c1,c2,spread){let px=x,py=y,pz=z,pq=0;for(let k=0;k<n;k++){const q=s*DR(.6,1.1),ox=DR(-spread,spread),oy=DR(-.25,.35)*spread,oz=DR(-spread,spread),
+  lim=k?(q+pq)*.4/Math.max(spread,.001):0;px+=ox*lim;py+=oy*lim;pz+=oz*lim;pq=q;box(a,px,py,pz,q,q*.8,q,drnd()<.5?c1:c2,null,DR(0,3))}}
 function oliveTree(a,x,z){const h=DR(1.8,2.4);beam(a,[x,0,z],[x+DR(-.3,.3),h*.6,z+DR(-.3,.3)],.32,AEC.trunk,.24);beam(a,[x,h*.55,z],[x+DR(-.8,.8),h,z+DR(-.8,.8)],.18,AEC.trunk,.12);
   for(let k=0;k<9;k++){const q=DR(.7,1.2);box(a,x+DR(-1.2,1.2),h+DR(-.4,.6),z+DR(-1.2,1.2),q*1.3,q*.7,q*1.2,drnd()<.5?AEC.olive:AEC.leaf,null,DR(0,3))}colBox(x,z,.25,.25,h)}
 function planter(a,x,z){solid(a,x,0,z,1.4,.75,1.4,AEC.lime2,AEC.stone);blobs(a,x,.75,z,6,.45,AEC.leaf,AEC.olive,.4);if(drnd()<.5)blobs(a,x,1.05,z,4,.3,AEC.pink,AEC.pink2,.35)}
@@ -95,10 +98,10 @@ function genAegean(){MAP=68;SPAWN_AX=0;seed=6060;MAT=10;COLL=[];SPAWNS=[];FIRES=
         const win=(u,y,w,hh)=>{B(u,y-.06,w+.18,hh+.12,.06,AEC.lime2);B(u,y,w,hh,.09,AEC.glass);B(u,y+hh/2-.02,w,.05,.11,c2);B(u,y,.05,hh,.11,c2);B(u-w/2-w*.28,y,w*.5,hh,.12,c2);B(u+w/2+w*.28,y,w*.5,hh,.12,c2);B(u,y-.14,w+.3,.08,.2,AEC.lime2)};
         for(let u=1.5;u<L-.9;u+=3.2+aeh(u,k)*1.5){const r=aeh(u*7,k);
           if(r<.3&&L>3){/* door: frame, two panels, step and a little canopy */B(u,0,1.3,2.3,.06,AEC.lime2);B(u,0,1.05,2.15,.1,c1);B(u-.25,.35,.38,.7,.13,c1.map(v=>v*.8));B(u+.25,.35,.38,.7,.13,c1.map(v=>v*.8));B(u-.25,1.25,.38,.7,.13,c1.map(v=>v*.8));B(u+.25,1.25,.38,.7,.13,c1.map(v=>v*.8));
-            B(u,0,1.5,.12,.4,AEC.stone);B(u,2.3,1.5,.12,.35,AEC.lime2);if(aeh(k,u)<.4)blobs(a,P(u)[0]+di*.35,2.45,P(u)[1]+dj*.35,5,.38,AEC.pink,AEC.pink2,.6)}
+            B(u,0,1.5,.12,.4,AEC.stone);B(u,2.3,1.5,.12,.35,AEC.lime2);if(aeh(k,u)<.4)blobs(a,P(u)[0]+di*.15,2.45,P(u)[1]+dj*.15,5,.38,AEC.pink,AEC.pink2,.6)}
           else win(u,1.2,.8,.95);
           if(hf>5&&aeh(u,k*3)<.75)win(u,hf-2.5,.7,.9)}
-        if(aeh(k,7)<.3&&L>3){const p=P(.8);blobs(a,p[0]+di*.3,hf-.2,p[1]+dj*.3,7,.42,AEC.pink,AEC.leaf,.7)}
+        if(aeh(k,7)<.3&&L>3){const p=P(.8);blobs(a,p[0]+di*.15,hf-.2,p[1]+dj*.15,7,.42,AEC.pink,AEC.leaf,.7)}
         if(aeh(k,9)<.25){const p=P(L-.8);ncyl(a,[p[0]+di*.35,0,p[1]+dj*.35],[p[0]+di*.35,.55,p[1]+dj*.35],.28,.22,AEC.terr,10);blobs(a,p[0]+di*.35,.6,p[1]+dj*.35,4,.3,AEC.leaf,AEC.olive,.25)}}}
     const rc=cells[Math.floor(aeh(k,4)*cells.length)],rx=AX0+rc[0]+.5,rz=AZ0+rc[1]+.5,rr=aeh(k,5),rh=hOf(rc[0],rc[1]);
     if(rr<.12&&cells.length>12)dome(a,rx,rh,rz,1.3,aeh(k,6)<.6?AEC.blue:AEC.lime);else if(rr<.4){box(a,rx,rh,rz,.5,.9,.5,AEC.lime2);box(a,rx,rh+.9,rz,.7,.12,.7,AEC.lime2)}else if(rr<.52){box(a,rx,rh,rz,1.6,.5,.9,[.5,.52,.55]);ncyl(a,[rx-.6,rh+.7,rz+.6],[rx+.6,rh+.7,rz+.6],.25,.25,[.7,.7,.68],8)}}

@@ -75,7 +75,7 @@ function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MA
   MAT=2;for(const[x,z]of[[-10,1],[10,-1]])solid(a,x,0,z,.7,1.05,4,[.3,.3,.33],[.36,.36,.4]);
   for(const[x,z]of[[-3,-8.5],[3,8.5]]){solid(a,x,0,z,2.4,.8,1.2,[.2,.18,.22],[.18,.3,.2]);box(g,x,.81,z,2.2,.03,1,[.4,1.4,.6])}
   /* north: night market stalls under awnings, lanterns */
-  [-14,-8,-2,4,10].forEach((x,i)=>{const col=i%2?NEON.p:NEON.c;solid(a,x,0,-15,3,1.1,1.6,[.24,.2,.18],[.3,.25,.2]);box(a,x,2.6,-15.4,3.4,.1,2.6,i%2?[.4,.16,.3]:[.14,.3,.34]);beam(a,[x-1.5,0,-16.4],[x-1.5,2.6,-16.4],.08,NPAL.metal);beam(a,[x+1.5,0,-16.4],[x+1.5,2.6,-16.4],.08,NPAL.metal);box(g,x,2.55,-14.15,3.4,.08,.08,col);box(g,x,1.9,-16.6,.5,.5,.5,[2.4,1.2,.5])});
+  [-14,-8,-2,4,10].forEach((x,i)=>{const col=i%2?NEON.p:NEON.c;solid(a,x,0,-15,3,1.1,1.6,[.24,.2,.18],[.3,.25,.2]);box(a,x,2.6,-15.4,3.4,.1,2.6,i%2?[.4,.16,.3]:[.14,.3,.34]);beam(a,[x-1.5,0,-16.4],[x-1.5,2.6,-16.4],.08,NPAL.metal);beam(a,[x+1.5,0,-16.4],[x+1.5,2.6,-16.4],.08,NPAL.metal);box(g,x,2.55,-14.15,3.4,.08,.08,col);box(g,x,2.1,-16.6,.5,.5,.5,[2.4,1.2,.5])/* hangs from the stall roof */});
   for(const x of[-16,16])solid(a,x,0,-12.2,1,1,1,[.25,.22,.2]);
   /* south: a canal behind railings, with a footbridge over it */
   flat(a,-16,15.6,16,19.4,.008,[.05,.12,.16]);box(g,0,.02,17.5,32,.01,.05,[.2,.8,1]);
@@ -87,6 +87,7 @@ function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MA
   /* overhead: cables and hanging signs (out of reach) */
   for(let k=0;k<7;k++){const x=-15+k*5;beam(a,[x,9.5,-19],[x+2,7.5,0],.04,[.05,.05,.05]);beam(a,[x+2,7.5,0],[x,9.5,19],.04,[.05,.05,.05])}
   box(g,-9,6.5,-1,.1,1.6,4,NEON.p);box(g,9,6.5,1,.1,1.6,4,NEON.c);
+  /* the two hanging signs each hang from their own span wire */for(const[x,z]of[[-9,-1],[9,1]]){beam(a,[x,9.4,-19],[x,9.4,19],.04,[.05,.05,.05]);for(const dz of[-1.6,1.6])beam(a,[x,8.1,z+dz],[x,9.4,z+dz],.025,[.05,.05,.05])}
   /* spawn points: open spots inside the outline */
   const cand=[];for(let x=-MAP+2;x<=MAP-2;x+=2.5)for(let z=-MAP+2;z<=MAP-2;z+=2.5)if(inOL(x,z)&&!inNavX(x,z)&&Math.abs(z)<20&&!blockedAt(x,z,.9,0,2))cand.push([x,z]);
   for(const c of cand.sort(()=>rnd()-.5)){if(SPAWNS.every(s=>Math.hypot(s[0]-c[0],s[1]-c[1])>6))SPAWNS.push(c);if(SPAWNS.length>=24)break}
