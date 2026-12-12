@@ -3,7 +3,7 @@
 with nothing drawn there). Uses tools/audit_map.py. Exit 1 on any finding."""
 import json, os, subprocess, sys, tempfile
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-MAPS = ['forest', 'mall', 'ashfall6', 'ashfall', 'yard', 'neon', 'aegean']
+MAPS = ['forest', 'mall', 'ashfall6', 'yard6', 'ashfall', 'yard', 'neon', 'aegean']
 out = os.path.join(tempfile.mkdtemp(), 'audit.json')
 subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'audit_map.py'), '--json', out, *MAPS], check=True, stdout=subprocess.DEVNULL)
 r = json.load(open(out)); fails = []

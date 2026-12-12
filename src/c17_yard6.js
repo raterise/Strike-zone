@@ -1,0 +1,114 @@
+/* ================= STACKYARD v6: the tiny container yard, rebuilt around three lanes =================
+   Plan 72 x 58 m with (0,0) at the north-west corner; world = plan - (36,29). Still small and close-range (it is
+   Stackyard), but mirrored left/right with three clear routes and some height:
+     north lane  = THE QUAY: along the water, a container terrace (2.6 m) on each side overlooking the open middle
+                   under the crane.
+     middle lane = THE STACKS: corridors between two-high stacks, the container tower in the centre (2.6 m, four ways
+                   up) and a two-storey site office on each side whose upper window watches the tower.
+     south lane  = THE WAREHOUSE: pallet racks, close corners and a mezzanine in the middle (3 m) with stairs from both
+                   sides.
+   Stacks two containers high (5.2 m) are walls; single containers (2.6 m) are places to stand, reached by stairs. */
+function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
+  const K=protoKit(a,g,36,29),{X,Z,S,V,ST,SL,ROOM,RAIL,glow}=K,W=72,D=58,P=PAL,C1=2.6,C2=5.2;
+  const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
+  const S2=(x0,z0,x1,z1,y0,y1,c,ct)=>{S(x0,z0,x1,z1,y0,y1,c,ct);S(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
+  const V2=(x0,z0,x1,z1,y0,y1,c,ct)=>{V(x0,z0,x1,z1,y0,y1,c,ct);V(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
+  const ST2=(x0,z0,x1,z1,y0,y1,dir,c,ct)=>{ST(x0,z0,x1,z1,y0,y1,dir,c,ct);ST(mx(x1),z0,mx(x0),z1,y0,y1,md(dir),c,ct)};
+  const RAIL2=(x0,z0,x1,z1,y,h,c)=>{RAIL(x0,z0,x1,z1,y,h,c);RAIL(mx(x1),z0,mx(x0),z1,y,h,c)};
+  const ROOM2=(x0,z0,x1,z1,y0,y1,doors,c,t)=>{ROOM(x0,z0,x1,z1,y0,y1,doors,c,t);ROOM(mx(x1),z0,mx(x0),z1,y0,y1,doors.map(([sd,ce,w,b,h])=>[md(sd),sd==='n'||sd==='s'?mx(ce):ce,w,b,h]),c,t)};
+  const F2=(x0,z0,x1,z1,y,c)=>{flat(a,X(x0),Z(z0),X(x1),Z(z1),y,c);flat(a,X(mx(x1)),Z(z0),X(mx(x0)),Z(z1),y,c)};
+  const both=f=>{f(x=>x,false);f(mx,true)};
+  /* a slope: small invisible steps for collision, one smooth face on top (as on Forest) */
+  const RAMP=(x0,z0,x1,z1,y0,y1,dir,c,side)=>{const n=Math.max(2,Math.round((y1-y0)/.2)),rise=(y1-y0)/n,along=dir==='n'||dir==='s',L=along?z1-z0:x1-x0,dd=L/n;
+    for(let k=0;k<n;k++){let sx0=x0,sx1=x1,sz0=z0,sz1=z1;if(dir==='e'){sx0=x0+dd*k;sx1=sx0+dd}else if(dir==='w'){sx1=x1-dd*k;sx0=sx1-dd}else if(dir==='s'){sz0=z0+dd*k;sz1=sz0+dd}else{sz1=z1-dd*k;sz0=sz1-dd}
+      COLL.push({x0:X(sx0),x1:X(sx1),y0:y0,y1:y0+rise*(k+1),z0:Z(sz0),z1:Z(sz1),stair:along?3:2})}
+    const lo=y0+rise*.5,hi=y1+.02,h=(px,pz)=>{const t=dir==='e'?(px-x0)/(x1-x0):dir==='w'?(x1-px)/(x1-x0):dir==='s'?(pz-z0)/(z1-z0):(z1-pz)/(z1-z0);return lo+(hi-lo)*t};
+    const Q=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];prismFaces(a,Q.map(([px,pz])=>[X(px),y0-.02,Z(pz)]),Q.map(([px,pz])=>[X(px),Math.max(y0+.01,h(px,pz)),Z(pz)]),[side||P.conc2,side||P.conc2,side||P.conc2,side||P.conc2],c||P.asph)};
+  const RAMP2=(x0,z0,x1,z1,y0,y1,dir,c,side)=>{RAMP(x0,z0,x1,z1,y0,y1,dir,c,side);RAMP(mx(x1),z0,mx(x0),z1,y0,y1,md(dir),c,side)};
+  /* rubble: a solid core drawn as a heap of tilted slabs and bricks */
+  const RUB=(x0,z0,x1,z1,h)=>{COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:h,z0:Z(z0),z1:Z(z1)});const w=x1-x0,d=z1-z0;
+    for(let k=0;k<6;k++){const cx=x0+w*PR(.25,.75),cz=z0+d*PR(.25,.75),c=[P.conc,P.conc2,P.brick,P.brick2,P.soot][k%5];box(a,X(cx),-.1,Z(cz),w*PR(.5,.95),(k?h*PR(.4,.9):h)+.1,d*PR(.5,.95),c,c,PR(-.4,.4))}};
+  const RUB2=(x0,z0,x1,z1,h)=>{RUB(x0,z0,x1,z1,h);RUB(mx(x1),z0,mx(x0),z1,h)};
+  const car=(x,z,ry,c)=>{rotSolid(a,X(x),0,Z(z),1.9,1.15,4.3,c,c.map(v=>v*.8),ry);box(a,X(x),1.15,Z(z),1.6,.5,2.2,P.dark,P.soot,ry);for(const s of[-1,1])for(const t of[-1.3,1.3]){const co=Math.cos(ry),si=Math.sin(ry);ncyl(a,[X(x)+s*.98*co+t*si,.35,Z(z)-s*.98*si+t*co],[X(x)+s*1.02*co+t*si,.35,Z(z)-s*1.02*si+t*co],.35,.35,[.08,.08,.08],8)}};
+  const CARC=[[.45,.2,.16],[.32,.33,.35],[.5,.42,.25],[.25,.28,.3],[.4,.36,.32]];
+  const CC=[[.62,.2,.14],[.16,.32,.55],[.2,.42,.3],[.75,.45,.12],[.45,.45,.48],[.55,.52,.45]];let ci=0;
+  /* a container stack: solid, with ribs along the long sides, door bars on the ends and a seam between tiers */
+  const CONT=(x0,z0,x1,z1,y0,h)=>{const c=CC[ci++%CC.length];S(x0,z0,x1,z1,y0,y0+h,c,c.map(v=>v*.85));const alongX=x1-x0>=z1-z0;
+    for(let y=y0+C1;y<y0+h-.1;y+=C1)V(x0-.03,z0-.03,x1+.03,z1+.03,y-.06,y+.06,c.map(v=>v*.6));
+    if(alongX){for(let x=x0+.4;x<x1-.3;x+=.6)for(const z of[z0-.04,z1])V(x,z,x+.18,z+.04,y0+.15,y0+h-.15,c.map(v=>v*.78))}
+    else{for(let z=z0+.4;z<z1-.3;z+=.6)for(const x of[x0-.04,x1])V(x,z,x+.04,z+.18,y0+.15,y0+h-.15,c.map(v=>v*.78))}};
+  const CONT2=(x0,z0,x1,z1,y0,h)=>{CONT(x0,z0,x1,z1,y0,h);CONT(mx(x1),z0,mx(x0),z1,y0,h)};
+
+  /* ---- ground ---- */
+  flat(a,-260,-260,260,260,-.02,[.3,.38,.44]);flat(a,X(0),Z(0),X(W),Z(D),.004,P.asph);
+  for(let x=2;x<W;x+=6)flat(a,X(x),Z(16.3),X(x+3),Z(16.5),.01,P.line);for(let x=2;x<W;x+=6)flat(a,X(x),Z(44.5),X(x+3),Z(44.7),.01,P.line);
+  for(let k=0;k<40;k++){const x=PR(2,70),z=PR(2,56);flat(a,X(x),Z(z),X(x+PR(1,2.5)),Z(z+PR(1,2.5)),.008,prnd()<.5?[.2,.2,.21]:P.asph2)}
+
+  /* ======== NORTH LANE: the quay ======== */
+  flat(a,X(-40),Z(-60),X(W+40),Z(-.1),-.6,[.18,.3,.36]);V(-1,-.4,W+1,0,-.6,0,P.conc2);
+  S(-1,-.5,W+1,0,0,1.1,P.metal,P.metal);for(let x=0;x<W;x+=2)V(x,-.45,x+.08,-.05,0,1.1,P.metal);/* railing along the water */
+  for(const x of[6,14,22,30])for(const xx of[x,mx(x)]){ncyl(a,[X(xx),0,Z(1.6)],[X(xx),.7,Z(1.6)],.3,.25,[.15,.15,.16],8);COLL.push({x0:X(xx)-.3,x1:X(xx)+.3,y0:0,y1:.7,z0:Z(1.6)-.3,z1:Z(1.6)+.3})}
+  /* container terrace on each side: stand on it to watch the middle of the quay */
+  CONT2(14,8.6,26,11,0,C1);CONT2(14,11,26,13.4,0,C1);ST2(10.4,9.2,14,12.8,0,C1,'e',P.metal,P.metal);RAIL2(14,8.45,26,8.6,C1,1,P.metal);
+  /* the ship-to-shore crane straddling the middle: legs and a beam far overhead */
+  for(const x of[27.5,44.5])for(const z of[2,13.5]){S(x-.6,z-.6,x+.6,z+.6,0,30,[.75,.5,.12],[.7,.45,.1])}
+  for(const z of[2,13.5])V(26.9,z-.6,45.1,z+.6,28,30,[.75,.5,.12]);for(const x of[27.5,44.5])V(x-.6,1.4,x+.6,14.1,29,30,[.75,.5,.12]);V(33,-14,39,16,30,32,[.7,.45,.1]);
+  beam(a,[X(36),29.5,Z(6)],[X(36),9,Z(6)],.03,[.15,.15,.15]);box(a,X(36)-1.25,7.2,Z(6)-6,2.5,1.8,12,CC[1],CC[1].map(v=>v*.8));/* a container hanging off the spreader */
+  both((m,f)=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
+    T(4,4,6.4,7.6,0,1.6,[.85,.6,.1],[.8,.55,.1]);V(Math.min(m(4.2),m(6.2)),4.2,Math.max(m(4.2),m(6.2)),5.4,1.6,3,[.2,.2,.2]);/* forklift */
+    for(const[x,z]of[[30,5.5],[33,11]])T(x,z,x+1.3,z+1.3,0,1.1,P.wood,P.wood)});
+  /* ======== separators: two-high stacks between the lanes ======== */
+  CONT2(10,15,20,17.4,0,C2);CONT2(24,15,31,17.4,0,C2);
+  CONT2(7,41,14,43.4,0,C2);CONT2(18,41,28,43.4,0,C2);
+
+  /* ======== MIDDLE LANE: the stacks, the tower, the site offices ======== */
+  /* the tower: one container high, four ways up, a second-tier container in the middle to fight around */
+  CONT(30,23,42,25.4,0,C1);CONT(30,25.4,42,27.8,0,C1);CONT(30,30.2,42,32.6,0,C1);CONT(30,32.6,42,35,0,C1);S(30,27.8,42,30.2,0,C1,P.metal,[.4,.4,.42]);
+  CONT(34.2,27.8,37.8,30.2,C1,C1);
+  ST2(26.4,27.8,30,30.2,0,C1,'e',P.metal,P.metal);ST(34.8,19.4,37.2,23,0,C1,'s',P.metal,P.metal);ST(34.8,35,37.2,38.6,0,C1,'n',P.metal,P.metal);
+  RAIL(30,22.85,34.8,23,C1,1,P.metal);RAIL(37.2,22.85,42,23,C1,1,P.metal);RAIL(30,35,34.8,35.15,C1,1,P.metal);RAIL(37.2,35,42,35.15,C1,1,P.metal);
+  /* site offices: portacabins stacked two high, stair up the outside to the top one */
+  both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))],de=f?'w':'e',dw=f?'e':'w';const[o0,o1]=R(10,19);
+    ROOM(o0,25,o1,29.4,0,2.8,[[de,27.2,2.6,0,2.4],['s',m(14),2.6,0,2.4]],[.85,.82,.72],.2);ROOM(o0,25,o1,29.4,2.8,5.6,[[de,27.2,3.4,3.6,1.2],['n',m(17.5),2.4,2.8,2.4],['s',m(13),3,3.6,1.2]],[.85,.82,.72],.2);
+    S(o0,25,o1,29.4,2.6,2.8,P.metal,[.6,.58,.52]);S(o0,25,o1,29.4,5.6,5.8,P.metal,P.metal);
+    const[s0,s1]=R(11,16.2);ST(s0,22.4,s1,24.8,0,2.8,de,P.metal,P.metal);const[l0,l1]=R(16.2,19);S(l0,22.4,l1,25,2.55,2.8,P.metal,P.metal);RAIL(l0,22.25,l1,22.4,2.8,1,P.metal);
+    const[c0,c1]=R(10.6,12.4);S(c0,28,c1,29.1,0,.9,P.wood,P.wood);const[d0,d1]=R(10.6,13.2);S(d0,28.2,d1,29.2,2.8,3.55,P.wood,P.wood);
+    const[k0,k1]=R(21,26);S(k0,36.5,k1,38.9,0,C1,CC[4],CC[4]);for(const[x,z]of[[22,20.2],[25.5,31.5],[13,34]]){const[q0,q1]=R(x,x+1.3);S(q0,z,q1,z+1.3,0,1.1,P.wood,P.wood)}});
+
+  /* ======== the spawns: the yard gates ======== */
+  both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];const[b0,b1]=R(1,3.4);S(b0,18,b1,21,0,2.6,[.85,.82,.72],P.metal);
+    S(Math.min(m(3.3),m(3.9)),21.4,Math.max(m(3.3),m(3.9)),22,0,1.2,[.85,.82,.72],P.metal);beam(a,[X(m(3.6)),1,Z(22)],[X(m(3.6)),1,Z(32)],.08,[.85,.2,.15]);for(const z of[33,38])V(m(3.5)-.1,z,m(3.5)+.1,z+.1,0,1,P.metal)});
+  for(const[x0,x1]of[[-1.5,0],[W,W+1.5]]){S(x0,0,x1,D,0,5.2,P.metal,P.metal);for(let z=0;z<D;z+=2.4)V(x0===-1.5?-.04:W,z,x0===-1.5?0:W+.04,z+.1,0,5.2,[.3,.3,.32])}/* yard fence */
+
+  /* ======== SOUTH LANE: the warehouse ======== */
+  ROOM(8,46,64,58,0,7,[['n',16,4,0,3.4],['n',26,4,0,3.4],['n',36,6,0,3.6],['n',46,4,0,3.4],['n',56,4,0,3.4],['w',52,3.6,0,3],['e',52,3.6,0,3]],[.55,.56,.58],.3);
+  S(8,46,64,58,7,7.3,[.5,.5,.52],[.45,.46,.48]);for(let x=12;x<62;x+=8)V(x,46.3,x+3,57.7,6.9,7,[.75,.78,.8]);/* skylights */
+  /* pallet racks with gaps, stacked goods on them */
+  both(m=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];for(const[x0,x1]of[[10.5,15],[18,23]])for(const z of[49.2,54.4]){const[r0,r1]=R(x0,x1);S(r0,z,r1,z+1.1,0,.15,P.metal);S(r0,z,r1,z+1.1,1.3,1.42,P.metal);S(r0,z,r1,z+1.1,2.6,2.72,P.metal);
+      for(const x of[r0,r1-.1])S(x,z,x+.1,z+1.1,0,2.8,[.85,.45,.1]);for(let x=r0+.2;x<r1-.6;x+=1.2){box(a,X(x+.5),.15,Z(z+.55),1,PR(.6,1.1),.95,P.wood);box(a,X(x+.5),1.42,Z(z+.55),1,PR(.5,1.1),.95,prnd()<.5?P.wood:[.6,.55,.45])}}
+    for(const[x,z]of[[26,48.5],[14,56.5]]){const[q0,q1]=R(x,x+1.2);S(q0,z,q1,z+1.2,0,1.2,P.wood,P.wood)}});
+  /* mezzanine office in the middle, stairs up from each side */
+  S(31,50,41,56,2.7,3,P.metal,[.5,.5,.52]);ST2(25,52.6,31,55,0,3,'e',P.metal,P.metal);RAIL(31,49.85,41,50,3,1,P.metal);RAIL(31,56,41,56.15,3,1,P.metal);
+  for(const x of[31.2,40.8])for(const z of[50.2,55.8])S(x-.15,z-.15,x+.15,z+.15,0,2.7,P.metal);
+  ROOM(33.5,51,38.5,55,3,5.4,[['w',53,2.4,3,2.2],['e',53,2.4,3,2.2],['n',36,2.6,3.9,1.1],['s',36,2.6,3.9,1.1]],[.8,.78,.7],.15);S(33.5,51,38.5,55,5.4,5.55,P.metal);
+  S(32,57,40,57.7,0,1.3,[.85,.6,.1],[.8,.55,.1]);/* a forklift parked under it, back to the wall */
+
+  /* ======== graphics: stencils, lights, clutter ======== */
+  for(const[x,z]of[[18,12.5],[54,12.5],[36,29],[15,27],[57,27],[16,52],[56,52],[36,53]])glow(x,z<20?3.4:z>45?6.6:3.2,z,.35,[2.3,2.1,1.6]);
+  for(const x of[8,24,36,48,64])glow(x,8,1,.5,[2.4,2,1.4]);
+  for(let k=0;k<90;k++){const x=PR(1,71),z=PR(1,57),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5)||!(y<.05||Math.abs(y-C1)<.05))continue;box(a,X(x),y,Z(z),PR(.12,.35),PR(.04,.12),PR(.12,.35),[P.wood,P.metal,P.rust,[.75,.45,.12]][k%4],null,PR(0,3))}
+  for(const[x,z]of[[20,20],[52,20],[36,44.5]])FIRES.push([X(x),.9,Z(z)]);for(const f of FIRES)SMOKE.push({x:f[0],y:f[1]+.2,z:f[2],h:7,s:1.2,n:5,r:.11});
+  /* the rest of the port: rows of stacks beyond the fence, a ship out on the water */
+  for(const[x0,x1,z0,z1]of[[-30,-3,2,58],[W+3,W+30,2,58],[-30,W+30,61,85]])for(let x=x0;x<x1-6;x+=PR(7,9))for(let z=z0;z<z1-2.4;z+=PR(2.6,3.2)){const n=1+Math.floor(PR(0,3.99));for(let k=0;k<n;k++){const c=CC[Math.floor(PR(0,6))];V(x,z,x+6,z+2.4,k*C1,(k+1)*C1-.04,c,c.map(v=>v*.85))}}
+  V(10,-34,58,-22,-.6,7,[.25,.27,.3],[.4,.38,.36]);V(46,-33,56,-23,7,14,[.85,.85,.82]);for(let x=12;x<44;x+=6.2)for(let k=0;k<2;k++){const c=CC[Math.floor(PR(0,6))];V(x,-32,x+6,-24,7+k*C1,7+(k+1)*C1-.04,c)}
+  for(const[x0,z0,x1,z1]of[[-2,-2,0,60],[W,-2,W+2,60],[-2,-2,W+2,0],[-2,58,W+2,60]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
+
+  /* ---- objectives (attackers come from the west) and spawns ---- */
+  bombSites(a,[{n:'A',x:X(60),z:Z(8),y:0,r:2.8},{n:'B',x:X(54),z:Z(51.8),y:0,r:2.8}]);
+  const sp=[[3,24],[3,30],[3,36],[6,26],[6,34],[3,44],[4,52],[3,10],[6,12],[6,40]];
+  protoSpawns(K,[...sp,...sp.map(([x,z])=>[mx(x),z]),[36,20.5],[36,38],[20,32],[52,32],[36,10],[36,44.8],[20,8],[52,8],[36,29,C1],[18,11,C1],[54,11,C1]].map(([x,z,y])=>[x,z,y==null?.5:y]));
+  ROAMS=[[20,11,8,3,C1,12],[52,11,8,3,C1,12],[36,29,8,6,C1,16],[14.5,27,6,3,2.8,12],[57.5,27,6,3,2.8,12],[36,53,6,4,3,10]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
+  MAT=0;buildHills([{n:'TOWER',x:X(36),z:Z(29),w:10,d:10,y:C1},{n:'QUAY',x:X(36),z:Z(8),w:9,d:9,y:0},{n:'WAREHOUSE',x:X(36),z:Z(53),w:8,d:5,y:3},{n:'WEST OFFICE',x:X(14.5),z:Z(27.2),w:8,d:4,y:0},{n:'EAST OFFICE',x:X(57.5),z:Z(27.2),w:8,d:4,y:0}]);
+  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+PROTO_MAPS.yard6=genYard6;
+{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.yard6)ENVS.yard6=ENVS.def}}
