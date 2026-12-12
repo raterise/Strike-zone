@@ -112,6 +112,12 @@ function botThink(b,dt){const A=b.ai,D=diffOf(b),K=bkOf(b);A.t-=dt;A.strT-=dt;if
     if(curW(b).mag<WS(curW(b)).mag*.5)reload(b)}
   /* spacing from team-mates, stuck recovery, grenade dodging */
   if(A.sep&&!t&&!b.wantAct&&!(b.slideT>0)){const sl=Math.hypot(A.sep[0],A.sep[1]);if(mx||mz){/* only the sideways part, so it never stalls progress along a narrow alley */const d0=A.sep[0]*mx+A.sep[1]*mz,px=A.sep[0]-mx*d0,pz=A.sep[1]-mz*d0;mx+=px*.6;mz+=pz*.6}else if(sl>.9){mx=A.sep[0];mz=A.sep[1];sp=2.4}}
+  /* feelers: if the step ahead runs into something (a door jamb, a table corner), turn the step a little either way
+     until it's clear, preferring the side the path bends toward. Stops bots grinding on corners. */
+  if((mx||mz)&&b.ground&&!(b.slideT>0)){const ml=Math.hypot(mx,mz)||1,ux=mx/ml,uz=mz/ml,y0=b.y+.5,y1=b.y+1.6;
+    if(blockedAt(b.x+ux*.5,b.z+uz*.5,.28,y0,y1)){let pref=1;if(!pathDone(A)){const q=A.path[Math.min(A.path.length-1,A.pi+1)];pref=(ux*(q[1]-b.z)-uz*(q[0]-b.x))>0?1:-1}
+      feel:for(const ang of[.6,1.1,1.6])for(const sg of[pref,-pref]){const c=Math.cos(ang*sg),si=Math.sin(ang*sg),vx=ux*c-uz*si,vz=ux*si+uz*c;
+        if(!blockedAt(b.x+vx*.5,b.z+vz*.5,.28,y0,y1)){mx=vx*ml;mz=vz*ml;break feel}}}}
   const mv=Math.hypot(b.x-A.lx,b.z-A.lz);A.lx=b.x;A.lz=b.z;if((mx||mz)&&mv<dt*.4){A.stuck+=dt;if(A.stuck>.5&&!A.unstuck&&b.ground){A.unstuck=1;jump=true}if(A.stuck>.9){A.path=null;A.pi=0;A.goal=null;A.stuck=0;A.unstuck=0;A.strafe=-(A.strafe||1);A.lk=A.lk&&A.lk.lost?null:A.lk}}else{A.stuck=0;A.unstuck=0}
   for(const n of nades){if(n.t>1.9)continue;const dx=b.x-n.x,dz=b.z-n.z,d=Math.hypot(dx,dz);if(d<5.5&&Math.abs(n.y-b.y)<3){b.wantAct=false;b.crouch=false;mx=dx/(d||1);mz=dz/(d||1);sp=5.5;A.path=null;A.goal=null;break}}
   if(b.wantAct&&!t){mx=mz=0;b.crouch=true}
