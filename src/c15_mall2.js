@@ -10,6 +10,13 @@
    two centre halls. Closed shops are shuttered solid, so there are no empty rooms: every room you can enter has
    two ways through it and stock in it. Heights: ground 0, dock 1.2, balconies 4.5, roof 9 (broken open over the
    fountain and in two places where it has caved in). */
+/* surfaces: every colour gets the finish it would really have (unmapped colours fall back to concrete panels) */
+const M2={FL:[.7,.67,.62],FL2:[.6,.57,.53],DIRT:[.42,.4,.36],SHUT:[.5,.51,.53],SHUT2:[.42,.43,.45],GRAF:[[.6,.24,.44],[.24,.5,.6],[.72,.6,.24],[.3,.55,.3]],
+  out:[.27,.27,.28],dock:[.33,.33,.34],brk:[.5,.36,.29],clad:[.62,.61,.56],rend:[.68,.64,.57],col:[.64,.62,.58],
+  /* closed shop fronts: faded render, brick, timber panelling, tiles, painted render, bare concrete */
+  fac:[[.62,.55,.46],[.5,.35,.28],[.44,.34,.25],[.5,.56,.57],[.6,.48,.45],[.55,.54,.51]],facM:[10,1,6,2,10,2]};
+(function(){const C=MC;for(const[c,m]of[[C.asph,3],[M2.out,3],[C.wall,10],[C.rack,5],[C.dark,5],[C.seat,0],[C.car1,7],[C.car2,7],[C.car3,7],[M2.SHUT,17],[M2.SHUT2,17],[M2.DIRT,4],
+    [M2.brk,1],[M2.clad,16],[M2.rend,10],[M2.col,10],[C.shopA,7],[C.shopB,7],[C.shopC,7],[C.shopD,7],[C.shopE,7]])MATMAP.set(c,m);for(const g of M2.GRAF)MATMAP.set(g,0);M2.fac.forEach((c,i)=>MATMAP.set(c,M2.facM[i]))})();
 function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
   const K=protoKit(a,g,56,40),{X,Z,S,V,ST,SL,RAIL,glow}=K,W=112,B=4.5,RF=9;
   const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
@@ -19,10 +26,10 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   const RAIL2=(x0,z0,x1,z1,y,h,c)=>{RAIL(x0,z0,x1,z1,y,h,c);RAIL(mx(x1),z0,mx(x0),z1,y,h,c)};
   const F2=(x0,z0,x1,z1,y,c)=>{flat(a,X(x0),Z(z0),X(x1),Z(z1),y,c);flat(a,X(mx(x1)),Z(z0),X(mx(x0)),Z(z1),y,c)};
   const both=f=>{f(x=>x,false);f(mx,true)};/* f(xm, mirrored): run a builder for each half */
-  const C=MC,FL=[.7,.67,.62],FL2=[.6,.57,.53],DIRT=[.42,.4,.36],SHUT=[.5,.51,.53],SHUT2=[.42,.43,.45],GRAF=[[.6,.24,.44],[.24,.5,.6],[.72,.6,.24],[.3,.55,.3]];
+  const C=MC,{FL,FL2,DIRT,SHUT,SHUT2,GRAF}=M2;let fi=0;
 
   /* ---- ground ---- */
-  flat(a,-260,-260,260,260,-.02,[.27,.27,.28]);flat(a,X(0),Z(0),X(W),Z(18),.005,C.asph);flat(a,X(0),Z(62),X(W),Z(80),.005,[.33,.33,.34]);
+  flat(a,-260,-260,260,260,-.02,M2.out);flat(a,X(0),Z(0),X(W),Z(18),.005,C.asph);flat(a,X(0),Z(62),X(W),Z(80),.005,M2.dock);
   flat(a,X(0),Z(18),X(W),Z(62),.006,FL);for(let x=10;x<102;x+=4)flat(a,X(x),Z(18),X(x+.06),Z(62),.01,FL2);for(let z=18;z<62;z+=4)flat(a,X(10),Z(z),X(102),Z(z+.06),.01,FL2);
   for(let k=0;k<26;k++){const x=PR(12,100),z=PR(28,52);flat(a,X(x),Z(z),X(x+PR(1,3)),Z(z+PR(1,3)),.012,DIRT)}/* grime and water stains */
   for(let x=3;x<W;x+=3)flat(a,X(x),Z(3),X(x+.1),Z(7),.01,[.8,.8,.75]);for(let x=3;x<W;x+=3)flat(a,X(x),Z(11),X(x+.1),Z(15),.01,[.8,.8,.75]);
@@ -31,8 +38,8 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   /* north facade (z 18): shop doors out to the lot and the wide centre entrance */
   const wallX=(z0,z1,x0,x1,y0,y1,gaps,c)=>{let x=x0;for(const[g0,g1]of[...gaps].sort((p,q)=>p[0]-q[0])){if(g0>x)S(x,z0,g0,z1,y0,y1,c);x=Math.max(x,g1)}if(x<x1)S(x,z0,x1,z1,y0,y1,c)};
   const NG=[[22,26],[38,42],[52,60]],SG=[[16,20],[36,40],[52,60]],mg=G=>[...G,...G.filter(([p,q])=>q<=52).map(([p,q])=>[mx(q),mx(p)])];
-  wallX(18,18.3,10,102,0,4.2,mg(NG),C.wall2);S(10,18,102,18.3,4.2,RF,C.wall2);
-  wallX(61.7,62,10,102,0,4.2,mg(SG),C.wall2);S(10,61.7,102,62,4.2,RF,C.wall2);
+  wallX(18,18.3,10,102,0,4.2,mg(NG),M2.brk);S(10,18,102,18.3,4.2,RF,M2.clad);
+  wallX(61.7,62,10,102,0,4.2,mg(SG),M2.brk);S(10,61.7,102,62,4.2,RF,M2.clad);
   /* end walls: open below 5 m between z 30 and 50 into the entrance halls */
   for(const[x0,x1]of[[10,10.3],[101.7,102]]){S(x0,18.3,x1,30,0,RF,C.wall2);S(x0,50,x1,61.7,0,RF,C.wall2);S(x0,30,x1,50,5,RF,C.wall2)}
   /* roof, broken open over the fountain and caved in over each half */
@@ -46,8 +53,8 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   const NCL=[[10.3,20],[28,36],[44,52]],SCL=[[10.3,14],[22,34],[42,52]];
   const shutter=(x0,x1,z,f)=>{V(x0+.15,z-.04,x1-.15,z+.04,0,4,SHUT);for(let y=.3;y<4;y+=.32)V(x0+.15,z-.07,x1-.15,z+.07,y,y+.05,SHUT2);
     const gc=GRAF[Math.floor(PR(0,4))];V(x0+PR(.6,2),z-.09,x0+PR(3.4,5.5),z+.09,PR(.4,.9),PR(1.4,2.2),gc);V(x0+.3,z-.06,x1-.3,z+.06,4,4.2,C.trim)};
-  for(const[x0,x1]of NCL){S2(x0,18.3,x1,25.8,0,4.2,C.wall,C.trim);both(m=>{const p=m(x0),q=m(x1);shutter(Math.min(p,q),Math.max(p,q),25.9)})}
-  for(const[x0,x1]of SCL){S2(x0,54.2,x1,61.7,0,4.2,C.wall,C.trim);both(m=>{const p=m(x0),q=m(x1);shutter(Math.min(p,q),Math.max(p,q),54.1)})}
+  for(const[x0,x1]of NCL){S2(x0,18.3,x1,25.8,0,4.2,M2.fac[fi++%6],C.trim);both(m=>{const p=m(x0),q=m(x1);shutter(Math.min(p,q),Math.max(p,q),25.9)})}
+  for(const[x0,x1]of SCL){S2(x0,54.2,x1,61.7,0,4.2,M2.fac[fi++%6],C.trim);both(m=>{const p=m(x0),q=m(x1);shutter(Math.min(p,q),Math.max(p,q),54.1)})}
   /* open shops: a ceiling, a sign over the front, and stock you can fight around */
   const OPN=[[20,28,18.3,26,'n'],[36,44,18.3,26,'n'],[14,22,54,61.7,'s'],[34,42,54,61.7,'s']];
   for(const[x0,x1,z0,z1]of OPN)S2(x0,z0,x1,z1,4.2,4.5,C.trim,C.trim);
@@ -70,9 +77,9 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     S1(34.3,56,35.6,59.5,0,1.1,C.trim);S1(40.4,56,41.6,60,0,1.8,C.rack);for(const[x,z,h]of[[40.9,60.6,.6],[34.9,60.6,1.2]])S1(x-.45,z-.45,x+.45,z+.45,0,h,[.5,.4,.25],[.55,.45,.3])});
   /* balconies above the shop fronts, with columns under their edge */
   S(10.3,26,101.7,30,B-.3,B,C.floor,C.tile);S(10.3,50,101.7,54,B-.3,B,C.floor,C.tile);
-  S(10.3,25.8,101.7,26,B,RF,C.wall);S(10.3,54,101.7,54.2,B,RF,C.wall);
+  S(10.3,25.8,101.7,26,B,RF,M2.rend);S(10.3,54,101.7,54.2,B,RF,M2.rend);
   for(let x=12;x<101;x+=PR(5,8)){const c=signs[Math.floor(PR(0,5))];for(const z of[25.75,54.25])V(x,z-.05,x+PR(2.5,4),z+.05,B+1.2,B+1.9,c.map(v=>v*.7))}
-  for(const x of[16,24,34,42,50]){S2(x-.3,29.3,x+.3,29.9,0,B-.3,C.wall2);S2(x-.3,50.1,x+.3,50.7,0,B-.3,C.wall2)}
+  for(const x of[16,24,34,42,50]){S2(x-.3,29.3,x+.3,29.9,0,B-.3,M2.col);S2(x-.3,50.1,x+.3,50.7,0,B-.3,M2.col)}
   /* rails, with gaps where the escalators, stairs and skybridge meet the balconies */
   RAIL2(10.3,29.8,28,30,B,1,C.trim);RAIL2(32,29.8,53,30,B,1,C.trim);RAIL2(10.3,50,44,50.2,B,1,C.trim);RAIL2(48,50,53,50.2,B,1,C.trim);
   /* escalators up to the north balcony (one per side), stairs up to the south balcony */

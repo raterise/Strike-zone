@@ -70,7 +70,7 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   SL(44,30,68,38,3.5,[],PL,PL2);
   ST(45,38,48,45,0,3.5,'n',PL2,PL);ST(64,38,67,45,0,3.5,'n',PL2,PL);
   RAIL(48,38,64,38.25,3.5,1,TB);RAIL(44.3,38,45,38.25,3.5,1,TB);RAIL(67,38,67.7,38.25,3.5,1,TB);
-  gable(a,X(56),6.5,Z(39),25,19,3,FC.roofR,Math.PI/2);S(44,30,68,48,6.5,6.62,PL2,PL);for(let x=47;x<67;x+=4)beam(a,[X(x),6.5,Z(30.3)],[X(x),6.5,Z(47.7)],.18,TR);
+  gable(a,X(56),6.5,Z(39),25,19,3,FC.roofR,0);S(44,30,68,48,6.5,6.62,PL2,PL);for(let x=47;x<67;x+=4)beam(a,[X(x),6.5,Z(30.3)],[X(x),6.5,Z(47.7)],.18,TR);
   flat(a,X(44.3),Z(30.3),X(67.7),Z(47.7),.02,PL2);flat(a,X(54),Z(38.3),X(58),Z(47.7),.025,FC.water);for(let z=38.6;z<47.6;z+=.9)V(53.8,z,58.2,z+.5,.03,.08,PL);
   /* the saw line across the middle of the hall, and crates for cover */
   S(50,41,62,42.2,0,1,MT,[.45,.47,.5]);ncyl(a,[X(56),1.4,Z(40.9)],[X(56),1.4,Z(42.3)],1,1,[.72,.72,.74],16);COLL.push({x0:X(55),x1:X(57),y0:1,y1:2.4,z0:Z(40.9),z1:Z(42.3)});log(a,X(56),Z(41.6),9,Math.PI/2,.38,1);COLL.pop();

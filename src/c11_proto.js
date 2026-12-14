@@ -20,8 +20,18 @@ function pine(a,x,z,h,y,cols,lift){y=y||0;h=h||PR(7,12);cols=cols||[FC.pine,FC.p
   const n=3+(h>9?1:0);for(let i=0;i<n;i++){const t=i/n,y0=y+b0+(h-b0-h*.38)*t*1.0,r=h*.3*(1-t*.62)*(lift?.9:1);ncyl(a,[x,y0,z],[x,y0+h*.38,z],r,.04,cols[Math.floor(prnd()*cols.length)],7)}colBox(x,z,.25,.25,h*.5)}
 function boulder(a,x,z,s,y,c){y=y||0;const ry=PR(0,3);box(a,x,y-s*.15,z,s*PR(.9,1.3),s*PR(.55,.8),s*PR(.8,1.1),c||(prnd()<.5?FC.rock:FC.rock2),null,ry);box(a,x+PR(-.2,.2)*s,y+s*.3,z+PR(-.2,.2)*s,s*.7,s*.45,s*.6,FC.rock2,null,ry+.6);rotColl(x,y,y+s*.6,z,s,s,ry)}
 function fern(a,x,z){for(let k=0;k<5;k++){const r=PR(0,6.28);box(a,x+Math.sin(r)*.25,0,z+Math.cos(r)*.25,.16,PR(.25,.5),.7,prnd()<.5?FC.fern:FC.fern2,null,r)}}
-function log(a,x,z,L,ry,r,y){r=r||.35;y=y||0;const dx=Math.sin(ry)*L/2,dz=Math.cos(ry)*L/2;ncyl(a,[x-dx,y+r,z-dz],[x+dx,y+r,z+dz],r,r*.92,FC.trunk,8);ncyl(a,[x+dx,y+r,z+dz],[x+dx*1.01,y+r,z+dz*1.01],r*.8,r*.8,[.62,.5,.32],8);rotColl(x,y,y+r*2,z,r*2,L,ry)}
-function gable(a,x,y,z,w,d,h,c,ry){placeL(a,propL(L=>{const hw=w/2,hd=d/2;prismFaces(L,[[-hw,0,-hd],[hw,0,-hd],[hw,0,hd],[-hw,0,hd]],[[-hw,h,0],[hw,h,0],[hw,h,0],[-hw,h,0]],[c,c.map(v=>v*.8),c,c.map(v=>v*.8)],c)}),x,y,z,ry||0)}
+/* a felled log: rough bark, and cut ends showing a bark rim, pale sapwood, darker heartwood rings and the pith */
+const LOGC={bark:[.34,.25,.17],sap:[.74,.62,.42],ring:[.64,.51,.33],heart:[.56,.41,.25],pith:[.38,.27,.16]};
+function log(a,x,z,L,ry,r,y){r=r||.35;y=y||0;const dx=Math.sin(ry)*L/2,dz=Math.cos(ry)*L/2,ux=Math.sin(ry),uz=Math.cos(ry),n=12;ncyl(a,[x-dx,y+r,z-dz],[x+dx,y+r,z+dz],r,r*.94,LOGC.bark,n);
+  for(const s of[-1,1]){const R=s>0?r*.94:r,ex=x+s*dx,ez=z+s*dz;let o=0;for(const[f,c]of[[.9,LOGC.sap],[.74,LOGC.ring],[.6,LOGC.sap],[.46,LOGC.heart],[.3,LOGC.ring],[.16,LOGC.heart],[.06,LOGC.pith]]){o+=.004;
+      ncyl(a,[ex+s*ux*(o-.004),y+r,ez+s*uz*(o-.004)],[ex+s*ux*o,y+r,ez+s*uz*o],R*f,R*f,c,n)}}
+  rotColl(x,y,y+r*2,z,r*2,L,ry)}
+/* a pitched roof: the two slopes and gable ends, plus an underside so the overhang never shows sky, fascia boards
+   along the eaves and rafter tails under the overhang, so it sits on the building like a real roof */
+function gable(a,x,y,z,w,d,h,c,ry){placeL(a,propL(L=>{const hw=w/2,hd=d/2;prismFaces(L,[[-hw,0,-hd],[hw,0,-hd],[hw,0,hd],[-hw,0,hd]],[[-hw,h,0],[hw,h,0],[hw,h,0],[-hw,h,0]],[c,c.map(v=>v*.8),c,c.map(v=>v*.8)],c);
+  const cs=LOGC.heart.map(v=>v*.55),dn=[0,-1,0],P=[[-hw,-.005,-hd],[hw,-.005,-hd],[hw,-.005,hd],[-hw,-.005,hd]];VM=matFor(FC.plank2);for(const[i,j,k]of[[0,1,2],[0,2,3],[0,2,1],[0,3,2]])tri(L,P[i],P[j],P[k],dn,cs);
+  const fc=FC.plank2;for(const s of[-1,1])box(L,0,-.2,s*(hd-.04),w+.08,.26,.08,fc);for(const s of[-1,1])box(L,s*(hw-.04),-.2,0,.08,.26,d,fc);
+  for(let xx=-hw+.45;xx<hw-.2;xx+=.9)for(const s of[-1,1])box(L,xx,-.16,s*(hd-.4),.09,.16,.72,fc)}),x,y,z,ry||0)}
 function hip(a,x,y,z,w,d,h,c,ry){placeL(a,propL(L=>{const hw=w/2,hd=d/2;prismFaces(L,[[-hw,0,-hd],[hw,0,-hd],[hw,0,hd],[-hw,0,hd]],[[0,h,0],[0,h,0],[0,h,0],[0,h,0]],[c,c.map(v=>v*.85),c.map(v=>v*.92),c.map(v=>v*.8)],c)}),x,y,z,ry||0)}
 /* a room with four walls (door gap on the front), floor and roof */
 function hut(a,g,x,z,w,d,hw,col,roofC,ry,doorS){placeL(a,propL(L=>{const t=.2;box(L,0,0,0,w,.25,d,FC.plank2);box(L,0,0,-d/2+t/2,w,hw,t,col);for(const s of[-1,1])box(L,s*(w/2-t/2),0,0,t,hw,d,col);

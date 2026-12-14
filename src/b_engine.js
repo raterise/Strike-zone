@@ -55,7 +55,11 @@ bool win=false;vec3 wc=vec3(0.);
 if(m>.5&&em<.5&&uDetail>.5){
  vec2 uv=an.y>.7?vW.xz:(an.x>an.z?vW.zy:vW.xy);bool vert=an.y<.5;
  float k=.84+.28*fb(vW.xz*.11+vW.y*.07);float fine=fq2>0.?n2(uv*26.):.5;/* the 4 cm grain is sub-pixel past a few metres: use its average there (cheaper, no shimmer) */bh=fq*fine*.0012;
- if(m>13.5){/* grass: lush and dark clumps, dry patches, a fine blade grain up close; sides read as soil */
+ if(m>15.5){/* sheet metal: 16 ribbed cladding, 17 roller-shutter slats. Grime streaks running down, rust only low down near the ground */
+  float rib=m>16.5?sin(vW.y*31.4):sin(uv.x*25.13);k=.92+.07*rib;bh=rib*.007*fq2;float st=fb(vec2(uv.x*2.6,vW.y*.35)+1.7);k*=.86+.18*st;
+  float low=1.-smoothstep(.1,1.3,vW.y);float rs=smoothstep(.58,.82,fb(uv*1.8+3.))*low;c=mix(c,vec3(.38,.2,.11),rs*.55);}
+ else if(m>14.5){/* bark: rough furrows and cracks, no plank grain */float f1=fb(uv*vec2(1.6,6.5)),f2=n2(uv*vec2(5.,24.));k=.62+.46*f1*(.72+.28*f2);float cr=smoothstep(.6,.74,n2(uv*vec2(3.,13.)+5.));k*=1.-.38*cr;bh=(f1*.6+f2*.4)*.012*fq2+cr*.012*fq;}
+ else if(m>13.5){/* grass: lush and dark clumps, dry patches, a fine blade grain up close; sides read as soil */
   vec2 p=vW.xz;float b1=fb(p*.16),b2=fb(p*.85+7.),bl=fq2>0.?n2(p*vec2(11.,17.))*.6+n2(p*vec2(23.,31.)+3.)*.4:.5;
   if(!vert){vec3 g=mix(c*vec3(.88,1.06,.82),c*vec3(1.04,.98,.9),smoothstep(.3,.7,b2));g=mix(g,c*vec3(.58,.66,.55),smoothstep(.5,.8,b1)*.75);g=mix(g,vec3(.5,.47,.27),smoothstep(.6,.86,fb(p*.06+3.))*.5);
    g=mix(g,vec3(.33,.26,.17),smoothstep(.78,.95,fb(p*.33+11.))*.6);c=g;k=.78+.34*bl;bh=fq*bl*.005+b2*.008;}
