@@ -87,7 +87,7 @@ function fxBakeAO(){const res=4,N=Math.min(1024,Math.ceil(2*MAP*res)),sc=N/(2*MA
 function fxDynShadow(eye){const S2=1024,Rr=24;FX.sD=fxTarget(S2,S2,false,1,FX.sD);const c=xf(LVIEW,eye),ts=2*Rr/S2,cx=Math.round(c[0]/ts)*ts,cy=Math.round(c[1]/ts)*ts,n=-c[2]-120,f=-c[2]+120;
   FX.LD=mul(orthoM(cx-Rr,cx+Rr,cy-Rr,cy+Rr,n,f),LVIEW);FX.dTs=1/S2;FX.dBias=.03/(f-n);
   fxDepthBegin(FX.sD.fb,S2,S2,FX.LD);
-  for(const p of players){if(p.dead||Math.hypot(p.x-eye[0],p.z-eye[2])>Rr+4)continue;if(p===kcHide)continue;drawChar(p)}
+  for(const p of players){if(p.dead||Math.hypot(p.x-eye[0],p.z-eye[2])>18)continue;/* nobody notices a far character's shadow; 18 m keeps every shadow you can see clearly */if(p===kcHide)continue;drawChar(p)}
   if(typeof turrets!=='undefined')for(const t of turrets){gl.uniformMatrix4fv(U.uM,false,modelM(t.x,t.y,t.z,0,0));draw(M.turBase);gl.uniformMatrix4fv(U.uM,false,modelM(t.x,t.y+1.15,t.z,t.yaw,t.pitch));draw(t.kind==='sam'&&SAM_M?SAM_M:M.turGun)}
   if(typeof helis!=='undefined'&&HELI_M)for(const h of helis)if(h.x!=null&&Math.hypot(h.x-eye[0],h.z-eye[2])<Rr+30){gl.uniformMatrix4fv(U.uM,false,modelM(h.x,h.y,h.z,h.yaw,.08));draw(HELI_M)}
   if(typeof crates!=='undefined'&&CRATE_M)for(const c of crates)if(c.alive&&c.t>=c.land){gl.uniformMatrix4fv(U.uM,false,modelM(c.x,c.y,c.z,c.a,0));draw(CRATE_M)}

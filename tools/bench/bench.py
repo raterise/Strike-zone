@@ -22,7 +22,7 @@ INJECT = open(os.path.join(os.path.dirname(__file__), 'inject.js')).read()
 SEED = 1337
 MAPS = ['ashfall', 'yard', 'neon', 'aegean']
 # fixed camera per map: x, z, yaw, pitch (a busy, representative view)
-POSE = {'ashfall': (-20, -8, .6, -.08), 'yard': (-20, 0, 1.5708, -.08), 'neon': (0, 14, 3.14, -.08), 'aegean': (-9, 11, -.785, .0)}
+POSE = {'ashfall': (-20, -8, .6, -.08), 'yard': (-20, 0, 1.5708, -.08), 'neon': (0, 14, 3.14, -.08), 'aegean': (-9, 11, -.785, .0), 'forest': (-30, 0, 1.5708, -.08), 'mall': (-36, 0, 1.5708, -.08)}
 # scenario: (name, gfx, bots, weapon setup js, scope mode)
 SCEN = [
     ('high_nobots_hip', 'high', 0, "mkWepL('ar',{},[])", None),

@@ -162,7 +162,7 @@ function alUpdate(dt){const t=AL.t+=dt,live=(typeof players!=='undefined'?player
   if(AL.crane){const C=AL.crane;C.t+=dt}}
 /* ---------- drawing ---------- */
 function alDrawAll(eye){const M=AL.M,t=AL.t,lo=S.gfx==='low',far=(x,z,d)=>(x-eye[0])**2+(z-eye[2])**2>d*d;gl.uniform1f(U.uEm,0);
-  if(SWAY_MESH){gl.uniform3fv(U.uTint,AL1);gl.uniformMatrix4fv(U.uM,false,I4);if(AL.vp)drawCulled(SWAY_MESH,AL.vp);else draw(SWAY_MESH)}
+  if(SWAY_MESH){gl.uniform3fv(U.uTint,AL1);gl.uniformMatrix4fv(U.uM,false,I4);if(AL.vp)drawCulled(SWAY_MESH,AL.vp);else draw(SWAY_MESH)}if(typeof DETAIL!=='undefined'&&DETAIL&&DETAIL.sw&&AL.vp&&AL.eye){gl.uniform3fv(U.uTint,AL1);gl.uniformMatrix4fv(U.uM,false,I4);drawDetail(AL.vp,AL.eye,true)}
   const FP=AL.vp?frustum(AL.vp):null,seen=(x,y,z,r)=>!FP||boxVisible(FP,[x-r,y-r,z-r],[x+r,y+r,z+r]);
   /* one per-frame buffer for everything that moves every frame (built once per frame, drawn in each pass) */
   const D=ALB.dyn,fr=AL.frame|0;if(ALB.dynFrame!==fr){ALB.dynFrame=fr;D.n=0;
@@ -221,7 +221,7 @@ function alParticles(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(
 /* ---------- hooks ---------- */
 /* ?alive=0 turns the moving extras off, for a straight before/after benchmark on the same machine */
 let ALIVE_ON=!/[?&]alive=0\b/.test(location.search);const ALWT=new Float32Array(2);
-{const _sw=setWorld;setWorld=function(vp,eye){_sw(vp,eye);AL.vp=vp;const tm=(performance.now()/1000)%3600;ALWT[0]=tm;ALWT[1]=WIND[MAPID]||.4;gl.uniform2fv(U.uWT,ALWT);gl.uniform1f(U.uWT2,tm%64)}}
+{const _sw=setWorld;setWorld=function(vp,eye){_sw(vp,eye);AL.vp=vp;AL.eye=eye;const tm=(performance.now()/1000)%3600;ALWT[0]=tm;ALWT[1]=WIND[MAPID]||.4;gl.uniform2fv(U.uWT,ALWT);gl.uniform1f(U.uWT2,tm%64)}}
 {const _dd=drawDecals;drawDecals=function(){if(ALIVE_ON&&AL.key===staticMesh&&staticMesh)try{alDrawAll(camE||[0,0,0])}catch(e){console.warn('alive draw',e);ALIVE_ON=false}return _dd.apply(this,arguments)}}
 {const _pp=partPass;partPass=function(eye,yaw,pitch){_pp(eye,yaw,pitch);if(ALIVE_ON&&AL.key===staticMesh)try{alParticles(eye,yaw,pitch)}catch(e){console.warn('alive particles',e)}}}
 {const _r=render;render=function(){if(ALIVE_ON&&staticMesh){try{if(AL.key!==staticMesh)alInit();const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(AL.last||now))/1000));AL.last=now;AL.frame=(AL.frame|0)+1;alUpdate(dt)}catch(e){console.warn('alive',e);ALIVE_ON=false}}return _r.apply(this,arguments)}}
