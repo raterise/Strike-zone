@@ -66,7 +66,7 @@ const hqClear=(x,y,z,r,cov)=>!cov(x,y,z,.9)&&!blockedAt(x,z,r,y+.06,y+1.2)&&Math
   const T=Math.max(6,Math.min(10,Math.round(h*.72))),sp=(h-b0)*.92;
   for(let i=0;i<T;i++){const t=i/(T-1),y0=y+b0+sp*t*.86,th=sp*.24*(1-t*.35),r=(h*.31*(1-t*.86)+.22)*(lift?.9:1),c=hsh(pick[i%n],.62+.38*t*hR(.85,1)),jx=hR(-.06,.06),jz=hR(-.06,.06),rot=hR(0,1);
     /* skirt: a short wide frustum gives each tier a drooping edge, then the cone above it */
-    VM=0;ncyl(a,[x+jx,y0-.18+i*.009,z+jz],[x+jx*.5,y0+th*.3+i*.005,z+jz*.5],r*1.02,r*.62,hsh(c,.82),9);ncyl(a,[x+jx*.5,y0+th*.3,z+jz*.5],[x,y0+th,z],r*.62,.03,c,9)}
+    const sd=i%2?8:9;/* neighbouring tiers have different facet counts so their faces can never line up */VM=0;ncyl(a,[x+jx,y0-.18+i*.009,z+jz],[x+jx*.5,y0+th*.3+i*.005,z+jz*.5],r*1.02,r*.62,hsh(c,.82),sd);ncyl(a,[x+jx*.5,y0+th*.3,z+jz*.5],[x,y0+th,z],r*.62,.03,c,sd)}
   ncyl(a,[x,y+h*.86,z],[x,y+h*1.02,z],.14,.01,hsh(pick[0],1),6);colBox(x,z,.25,.25,h*.5)}}
 
 /* ---- Forest: grass, ferns, needle litter, twigs and pebbles ---- */
@@ -137,12 +137,13 @@ function hqHouses(a){const fam=[FC.cabin,FC.plank,FC.plank2];hqIvy(a,fam,()=>tru
   const walls=COLL.filter(b=>b.y0<.2&&b.y1>2.4&&(b.x1-b.x0<.5||b.z1-b.z0<.5)&&!b.nd);for(const w of walls){const thin=w.x1-w.x0<w.z1-w.z0,len=thin?w.z1-w.z0:w.x1-w.x0;
     for(let k=0;k<len*2.2;k++)for(const sd of[-1,1]){const u=hR(0,len),o=hR(.08,.45),x=thin?(sd<0?w.x0-o:w.x1+o):w.x0+u,z=thin?w.z0+u:(sd<0?w.z0-o:w.z1+o);if(hqRoofed(x,0,z)||blockedAt(x,z,.05,.05,1)||Math.abs(floorAt(x,z,.1,.3))>.05)continue;
       hqTuft(a,x,0,z,hR(1.3,2.2),[HQC.blade,HQC.blade2,HQC.weed,HQC.blade3]);if(hr()<.12)hqFern(a,x,0,z,hR(.6,.9))}}
-  /* moss and lichen on the roof slopes */
+  /* moss and lichen on the roof slopes (overlapping patches sit in separate layers) */
+  const MOSS=[];
   for(let t=0;t<a.length;t+=30){const ny=a[t+4];if(ny<.4||ny>.97)continue;const r=a[t+6],k=r/FC.roofR[0];if(!(k>.7&&k<1.01&&Math.abs(a[t+7]-k*FC.roofR[1])<.004))continue;
     const P=[0,1,2].map(v=>[a[t+v*10],a[t+v*10+1],a[t+v*10+2]]),N=[a[t+3],a[t+4],a[t+5]],ar=Math.hypot(...[0,1,2].map(i=>{const e1=[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]],e2=[P[2][0]-P[0][0],P[2][1]-P[0][1],P[2][2]-P[0][2]];return e1[(i+1)%3]*e2[(i+2)%3]-e1[(i+2)%3]*e2[(i+1)%3]}))/2;
     for(let q=0;q<ar*.4;q++){let u=hr(),v=hr();if(u+v>1){u=1-u;v=1-v}const lo=Math.min(P[0][1],P[1][1],P[2][1]),cx=P[0][0]+(P[1][0]-P[0][0])*u+(P[2][0]-P[0][0])*v,cy=P[0][1]+(P[1][1]-P[0][1])*u+(P[2][1]-P[0][1])*v,cz=P[0][2]+(P[1][2]-P[0][2])*u+(P[2][2]-P[0][2])*v;
       if(hr()>.35+.65*(1-(cy-lo)/3))continue;/* more near the eaves where it stays damp */
-      const R=hR(.2,.55),c=hsh(hr()<.55?HQC.roofMoss:HQC.lichen,hR(.8,1)),kk=10,o=.02;const ax=[N[2],0,-N[0]],al=Math.hypot(...ax)||1;ax[0]/=al;ax[2]/=al;const bx=[N[1]*ax[2]-N[2]*ax[1],N[2]*ax[0]-N[0]*ax[2],N[0]*ax[1]-N[1]*ax[0]];
+      const R=hR(.2,.55),c=hsh(hr()<.55?HQC.roofMoss:HQC.lichen,hR(.8,1)),kk=10,usedL=new Set(MOSS.filter(m=>Math.hypot(m.x-cx,m.y-cy,m.z-cz)<m.r+R*1.15+.05).map(m=>m.l));let ml=0;while(usedL.has(ml))ml++;MOSS.push({x:cx,y:cy,z:cz,r:R*1.15,l:ml});const o=.02+ml*.0035;const ax=[N[2],0,-N[0]],al=Math.hypot(...ax)||1;ax[0]/=al;ax[2]/=al;const bx=[N[1]*ax[2]-N[2]*ax[1],N[2]*ax[0]-N[0]*ax[2],N[0]*ax[1]-N[1]*ax[0]];
       const C=[cx+N[0]*o,cy+N[1]*o,cz+N[2]*o],pts=[];for(let i=0;i<kk;i++){const th=i/kk*6.28,rr=R*hR(.65,1.1);pts.push([C[0]+(ax[0]*Math.cos(th)+bx[0]*Math.sin(th))*rr,C[1]+(bx[1]*Math.sin(th))*rr,C[2]+(ax[2]*Math.cos(th)+bx[2]*Math.sin(th))*rr])}
       VM=0;for(let i=0;i<kk;i++)tri2(a,C,pts[i],pts[(i+1)%kk],N,c)}}}
 

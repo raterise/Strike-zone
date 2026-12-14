@@ -2885,6 +2885,262 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 PROTO_MAPS.yard6=genYard6;
 {const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.yard6)ENVS.yard6=ENVS.def}}
+/* ================= DEAD MALL v3: the overgrown atrium mall =================
+   Plan 112 x 80 m, (0,0) at the north-west corner, world = plan - (56,40). Mirrored left/right about x = 56.
+   Same three lanes as v2 (car park north, concourse middle, loading dock south) and the same spawn ends, but:
+     - the concourse doglegs: each wing has a spawn-side section (x 10-26, z 28-44) and an inner section (x 26-43,
+       z 36-50), with a kiosk on the jog, so there is no end-to-end sightline;
+     - the middle is a round two-storey ATRIUM (centre 56,40, radius 13), open to the sky, an overgrown dead tree in a
+       raised planter, a ring balcony (r 10-13) at 4.5 all the way round and stairs up from the floor on each side;
+     - a slab of roof has fallen diagonally across each spawn-side section: a ramp from the floor to the south balcony
+       that you can also walk under at its high end;
+     - a two-storey DEPARTMENT STORE on each side (x 26-43, z 18.3-36) with an open void in the middle: in from the
+       concourse, the north balcony, its upper floor (which is the north balcony of the inner section) and from the
+       car park through the breach where a car went through the front; upper windows look onto the car park;
+     - a two-level CAR PARK deck in each half of the lot (x 28-44, z 2-15, deck 3.2) with a ramp, stairs and parking
+       under it. Bomb site A is on the east deck. Angled parking rows, burnt-out cars and a bus in the open lot;
+     - a SERVICE CORRIDOR behind the south shops (z 56.5-59.5) from the spawn back strip and the dock door to the
+       centre hall, with back stairs up to the south balcony.
+   Heights: ground 0, car park deck 3.2, dock 1.2, balconies / ring / store upper floor 4.5, roof 9. */
+function genMall3(){MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
+  const K=protoKit(a,g,56,40),{X,Z,S,V,ST,SL,RAIL,ROOM,glow}=K,W=112,B=4.5,RF=9,CX=56,CZ=40;
+  const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
+  const S2=(x0,z0,x1,z1,y0,y1,c,ct)=>{S(x0,z0,x1,z1,y0,y1,c,ct);S(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
+  const V2=(x0,z0,x1,z1,y0,y1,c,ct)=>{V(x0,z0,x1,z1,y0,y1,c,ct);V(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
+  const ST2=(x0,z0,x1,z1,y0,y1,dir,c,ct)=>{ST(x0,z0,x1,z1,y0,y1,dir,c,ct);ST(mx(x1),z0,mx(x0),z1,y0,y1,md(dir),c,ct)};
+  const RAIL2=(x0,z0,x1,z1,y,h,c)=>{RAIL(x0,z0,x1,z1,y,h,c);RAIL(mx(x1),z0,mx(x0),z1,y,h,c)};
+  const ROOM2=(x0,z0,x1,z1,y0,y1,doors,c,t)=>{ROOM(x0,z0,x1,z1,y0,y1,doors,c,t);ROOM(mx(x1),z0,mx(x0),z1,y0,y1,doors.map(([s,cc,w,b,h])=>[md(s),s==='n'||s==='s'?mx(cc):cc,w,b,h]),c,t)};
+  const F2=(x0,z0,x1,z1,y,c)=>{flat(a,X(x0),Z(z0),X(x1),Z(z1),y,c);flat(a,X(mx(x1)),Z(z0),X(mx(x0)),Z(z1),y,c)};
+  const both=f=>{f(x=>x,false);f(mx,true)};
+  const C=MC,{FL,FL2,DIRT,SHUT,SHUT2,GRAF}=M2;let fi=0;
+  const signs=[C.shopA,C.shopB,C.shopC,C.shopD,C.shopE];
+  /* a straight ramp: invisible 0.2 m steps under a sloped face */
+  const RAMP=(x0,z0,x1,z1,y0,y1,dir,c,side)=>{const n=Math.max(2,Math.round((y1-y0)/.2)),rise=(y1-y0)/n,along=dir==='n'||dir==='s',L=along?z1-z0:x1-x0,dd=L/n;
+    for(let k=0;k<n;k++){let sx0=x0,sx1=x1,sz0=z0,sz1=z1;if(dir==='e'){sx0=x0+dd*k;sx1=sx0+dd}else if(dir==='w'){sx1=x1-dd*k;sx0=sx1-dd}else if(dir==='s'){sz0=z0+dd*k;sz1=sz0+dd}else{sz1=z1-dd*k;sz0=sz1-dd}
+      COLL.push({x0:X(sx0),x1:X(sx1),y0:y0,y1:y0+rise*(k+1),z0:Z(sz0),z1:Z(sz1),stair:along?3:2})}
+    const lo=y0+rise*.5,hi=y1+.02,h=(px,pz)=>{const t=dir==='e'?(px-x0)/(x1-x0):dir==='w'?(x1-px)/(x1-x0):dir==='s'?(pz-z0)/(z1-z0):(z1-pz)/(z1-z0);return lo+(hi-lo)*t};
+    const Q=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]];prismFaces(a,Q.map(([px,pz])=>[X(px),y0-.02,Z(pz)]),Q.map(([px,pz])=>[X(px),Math.max(y0+.01,h(px,pz)),Z(pz)]),[side,side,side,side],c)};
+  const RAMP2=(x0,z0,x1,z1,y0,y1,dir,c,side)=>{RAMP(x0,z0,x1,z1,y0,y1,dir,c,side);RAMP(mx(x1),z0,mx(x0),z1,y0,y1,md(dir),c,side)};
+  /* the fallen roof slab: a diagonal ramp from (sx,sz) on the floor up to (ex,ez) at height y1, w wide. Its walking
+     surface is many small steps; where it is high enough to stand under, only a slab's thickness is solid */
+  const DRAMP=(sx,sz,ex,ez,w,y1)=>{const L=Math.hypot(ex-sx,ez-sz),ux=(ex-sx)/L,uz=(ez-sz)/L,px=-uz,pz=ux,T=.35,cell=.3;
+    const H=t=>y1*Math.max(0,Math.min(1,t));const x0=Math.min(sx,ex)-w,x1=Math.max(sx,ex)+w,z0=Math.min(sz,ez)-w,z1=Math.max(sz,ez)+w;
+    for(let x=x0;x<x1;x+=cell)for(let z=z0;z<z1;z+=cell){const cx=x+cell/2,cz=z+cell/2,t=((cx-sx)*ux+(cz-sz)*uz)/L,o=(cx-sx)*px+(cz-sz)*pz;if(t<0||t>1.02||Math.abs(o)>w/2)continue;
+      if(Math.abs(o)>w/2-.2)continue;const top=H(t)+.02,bot=top>2.3?top-T:0;COLL.push({x0:X(x),x1:X(x+cell),y0:bot,y1:top,z0:Z(z),z1:Z(z+cell),stair:3})}
+    const P=(t,o,dy)=>[X(sx+ux*L*t+px*o),H(t)+dy,Z(sz+uz*L*t+pz*o)],seg=24;
+    /* low end: the slab rests on rubble right down to the floor (what you see is what blocks); high end: just the slab, you can walk under it */
+    for(let k=0;k<seg;k++){const t0=k/seg,t1=(k+1)/seg,hw=w/2,lo=t=>H(t)+.02>2.3?H(t)-T:-.05;
+      const Bq=[P(t0,-hw,0),P(t1,-hw,0),P(t1,hw,0),P(t0,hw,0)].map((p,i)=>[p[0],lo(i===1||i===2?t1:t0),p[2]]),Tq=[P(t0,-hw,.02),P(t1,-hw,.02),P(t1,hw,.02),P(t0,hw,.02)];
+      prismFaces(a,Bq,Tq,[C.conc2,C.conc2,C.conc2,C.conc2],C.trim)}
+    /* torn edge: rebar sticking out of the top end, a ceiling tile frame still hanging off it */
+    for(let k=0;k<6;k++){const o=-w/2+w*(k+.5)/6,p=P(1,o,-.15);beam(a,p,[p[0]+ux*.6+(k%2?.1:-.1),p[1]+.25,p[2]+uz*.6],.03,[.32,.2,.12])}};
+  /* a rotated wall/rail piece (collision approximated in chunks) */
+  const RW=(x,z,len,th,y0,y1,ry,c,ct)=>rotSolid(a,X(x),y0,Z(z),th,y1-y0,len,c,ct||c,ry);
+
+  /* ---- ground ---- */
+  flat(a,-260,-260,260,260,-.02,M2.out);flat(a,X(0),Z(0),X(W),Z(18),.005,C.asph);flat(a,X(0),Z(62),X(W),Z(80),.005,M2.dock);
+  flat(a,X(0),Z(18),X(W),Z(62),.006,FL);for(let x=10;x<102;x+=4)flat(a,X(x),Z(18),X(x+.06),Z(62),.01,FL2);for(let z=18;z<62;z+=4)flat(a,X(10),Z(z),X(102),Z(z+.06),.01,FL2);
+  for(let k=0;k<26;k++){const x=PR(12,100),z=PR(28,52);flat(a,X(x),Z(z),X(x+PR(1,3)),Z(z+PR(1,3)),.0145,DIRT)}
+  /* parking bays: angled rows in the open lot */
+  both(m=>{for(let k=0;k<4;k++){const x=3+k*4.2;strip(a,X(m(x)),Z(2.4),X(m(x+2.2)),Z(6.6),.1,.012,[.8,.8,.75]);strip(a,X(m(x)),Z(15.6),X(m(x+2.2)),Z(11.4),.1,.012,[.8,.8,.75])}});
+
+  /* ======== the mall shell ======== */
+  const wallX=(z0,z1,x0,x1,y0,y1,gaps,c)=>{let x=x0;for(const[g0,g1]of[...gaps].sort((p,q)=>p[0]-q[0])){if(g0>x)S(x,z0,g0,z1,y0,y1,c);x=Math.max(x,g1)}if(x<x1)S(x,z0,x1,z1,y0,y1,c)};
+  const mg=G=>[...G,...G.filter(([p,q])=>q<=56).map(([p,q])=>[mx(q),mx(p)])];
+  /* north facade: shop door, the store breach, the centre hall; the store's upper windows */
+  wallX(18,18.3,10,102,0,4.2,mg([[16,19],[34,39.5],[52,56]]),M2.brk);
+  wallX(18,18.3,10,102,4.2,5.2,[],M2.clad);wallX(18,18.3,10,102,5.2,6.8,mg([[28,41]]),M2.clad);wallX(18,18.3,10,102,6.8,RF,[],M2.clad);
+  both(m=>{for(let x=28;x<41;x+=1.3)V(Math.min(m(x),m(x+.12)),18,Math.max(m(x),m(x+.12)),18.3,5.2,6.8,C.trim)});/* broken window frames */
+  /* south facade: the service door and the centre hall */
+  wallX(61.7,62,10,102,0,4.2,mg([[18,21],[52,56]]),M2.brk);S(10,61.7,102,62,4.2,RF,M2.clad);
+  /* end walls: the entrance opening (z 30-44) and a service door (z 56.5-59.5) */
+  for(const[x0,x1]of[[10,10.3],[101.7,102]]){S(x0,18.3,x1,30,0,RF,C.wall2);S(x0,30,x1,44,5,RF,C.wall2);S(x0,44,x1,56.5,0,RF,C.wall2);S(x0,56.5,x1,59.5,3,RF,C.wall2);S(x0,59.5,x1,61.7,0,RF,C.wall2)}
+  /* roof: open over the atrium, fallen in over each spawn-side section */
+  SL(10,18,102,62,RF+.3,[[43,27,69,53],[12,32,23,43],[89,32,100,43]],C.trim,C.trim);
+
+  /* ======== spawn-side sections (x 10-26, z 28-44) ======== */
+  const shutter=(x0,x1,z,dz)=>{V(x0+.15,z-.04,x1-.15,z+.04,0,4,SHUT);for(let y=.3;y<4;y+=.32)V(x0+.15,z-.07,x1-.15,z+.07,y,y+.05,SHUT2);
+    const gc=GRAF[Math.floor(PR(0,4))];V(x0+PR(.6,1.6),z-.09,x0+PR(2.6,3.4),z+.09,PR(.4,.9),PR(1.4,2.2),gc);V(x0+.3,z-.06,x1-.3,z+.06,4,4.2,C.trim);
+    for(let k=0;k<2;k++){const x=PR(x0+.4,x1-1.2);V(x,z+dz*(.1+k*.014)-.03,x+PR(.5,.8),z+dz*(.1+k*.014)+.03,PR(1,1.6),PR(1.9,2.5),[[.9,.85,.7],[.85,.3,.2],[.25,.45,.8],[.95,.8,.2]][k%4])}};
+  const closed=(x0,z0,x1,z1,face,fz)=>{S2(x0,z0,x1,z1,0,4.2,M2.fac[fi++%6],C.trim);both(m=>{const p=Math.min(m(x0),m(x1)),q=Math.max(m(x0),m(x1));shutter(p,q,fz,face)})};
+  closed(10.3,18.3,14,28,1,28.1);closed(22,18.3,26,28,1,28.1);
+  closed(10.3,44,14.5,56.5,-1,43.9);closed(21.5,44,26,56.5,-1,43.9);
+  /* open shop north (x 14-22): clothes; door out to the car park */
+  S2(14,18.3,22,28,4.2,4.5,C.trim,C.trim);V2(14.6,27.9,21.4,28.1,3.5,4.15,C.shopA);for(let x=14.8;x<21.2;x+=.9)V2(x,27.85,x+.5,28.15,3.6,4.05,[.12,.12,.12]);
+  both((m,f)=>{const R0=(x,z,ry)=>{rotSolid(a,X(m(x)),0,Z(z),2.6,1.5,.5,C.rack,C.rack,f?-ry:ry);for(let k=0;k<5;k++)box(a,X(m(x))+(Math.cos(f?-ry:ry)*(k-2)*.5),.5,Z(z)-(Math.sin(f?-ry:ry)*(k-2)*.5),.45,.95,.08,signs[k%5].map(v=>v*.8),null,f?-ry:ry)};
+    R0(16,23,Math.PI/2);R0(20,23.6,Math.PI/2+.4);S(Math.min(m(14.4),m(15.6)),20.5,Math.max(m(14.4),m(15.6)),24,0,1.1,C.trim,C.wall);
+    ncyl(a,[X(m(18.2)),0,Z(26.2)],[X(m(18.2)),1.75,Z(26.2)],.22,.18,[.85,.82,.78],8);COLL.push({x0:X(m(18.2))-.22,x1:X(m(18.2))+.22,y0:0,y1:1.75,z0:Z(26.2)-.22,z1:Z(26.2)+.22})});
+  /* open shop south (x 14.5-21.5): pharmacy; back door into the service corridor */
+  S2(14.5,44,21.5,56.5,4.2,4.5,C.trim,C.trim);V2(15,43.9,21,44.1,3.5,4.15,C.shopD);
+  S2(14.5,56.2,16.5,56.5,0,4.2,M2.rend);S2(19.5,56.2,21.5,56.5,0,4.2,M2.rend);S2(16.5,56.2,19.5,56.5,3,4.2,M2.rend);
+  both(m=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
+    S1(15,47,16.2,51,0,1.1,C.trim,C.wall);S1(17.8,48,18.4,53.5,0,1.8,C.rack);S1(20.2,48,20.8,53.5,0,1.8,C.rack);for(let k=0;k<4;k++)V(Math.min(m(17.85),m(18.35)),48.3+k*1.3,Math.max(m(17.85),m(18.35)),49+k*1.3,1.8,2,signs[k%5])});
+  /* balconies over both sides, with columns and a back wall above them */
+  S2(10.3,28,26,31,B-.3,B,C.floor,C.tile);S2(10.3,41,26,44,B-.3,B,C.floor,C.tile);S2(23,44,26,47,B-.3,B,C.floor,C.tile);
+  S2(10.3,27.8,26,28,B,RF,M2.rend);S2(10.3,44,22.8,44.2,B,RF,M2.rend);S2(22.8,44,23,50,B,RF,M2.rend);
+  for(const x of[16,22])S2(x-.3,30.4,x+.3,31,0,B-.3,M2.col);for(const x of[14,25])S2(x-.3,41,x+.3,41.6,0,B-.3,M2.col);
+  /* the dead escalator up to the north balcony: rises west, landing by the end wall */
+  ST2(13,31,23,33.4,0,B,'w',C.trim,[.3,.3,.32]);S2(10.3,31,13,33.4,B-.3,B,C.floor,C.tile);RAIL2(10.3,33.25,13,33.4,B,1,C.trim);
+  both(m=>{for(const z of[30.95,33.45])beam(a,[X(m(23)),.9,Z(z)],[X(m(13)),B+.9,Z(z)],.08,[.6,.62,.65])});
+  RAIL2(13,30.85,26,31,B,1,C.trim);RAIL2(10.3,41,19,41.15,B,1,C.trim);RAIL2(22,41,26,41.15,B,1,C.trim);
+  /* the fallen roof: a ramp from the floor up to the south balcony, across the section */
+  DRAMP(12.4,35.2,20.5,41.4,2.6,B);DRAMP(mx(12.4),35.2,mx(20.5),41.4,2.6,B);
+  /* the kiosk on the jog, and a rubble pile at the ramp's foot */
+  both((m,f)=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
+    S1(23.2,38.6,27,41.8,0,1.2,C.shopB,C.trim);V(Math.min(m(23.4),m(26.8)),38.8,Math.max(m(23.4),m(26.8)),41.6,2.3,2.5,C.shopB);for(const x of[23.5,26.7])V(Math.min(m(x-.08),m(x+.08)),38.8,Math.max(m(x-.08),m(x+.08)),38.95,1.2,2.3,C.trim);
+    for(let k=0;k<5;k++)rotSolid(a,X(m(PR(16.5,19))),0,Z(PR(33.5,35)),PR(.6,1.2),PR(.3,.7),PR(.6,1.1),C.conc2,C.conc,PR(0,3))});
+
+  /* ======== the department stores (x 26-43, z 18.3-36) ======== */
+  ROOM2(26,18.3,43,36,0,4.2,[['w',34.5,3,0,2.8],['s',30,3,0,2.8],['s',39,3,0,2.8],['n',34.5,17.4,0,4.2]],M2.rend);
+  ROOM2(26,18.3,43,36,B,RF,[['w',29.5,2.6,B,2.6],['s',34.5,17.4,B,RF-B],['n',34.5,17.4,B,RF-B]],M2.rend);
+  /* upper floor: the north half, galleries down each side, and the front overhang that is the inner section's north balcony */
+  S2(26.3,18.3,42.7,26.8,B-.3,B,C.floor,C.tile);S2(26.3,26.8,29,36,B-.3,B,C.floor,C.tile);S2(40,26.8,42.7,36,B-.3,B,C.floor,C.tile);
+  S2(26,36,46,39,B-.3,B,C.floor,C.tile);
+  RAIL2(29,26.8,33,26.95,B,1,C.trim);RAIL2(36,26.8,40,26.95,B,1,C.trim);RAIL2(29,26.95,29.15,36,B,1,C.trim);RAIL2(39.85,26.95,40,36,B,1,C.trim);RAIL2(29,35.85,40,36,B,1,C.trim);
+  RAIL2(26,38.85,45,39,B,1,C.trim);RAIL2(26,36,26.15,38.85,B,1,C.trim);
+  for(const x of[30,36,42])S2(x-.3,38.4,x+.3,39,0,B-.3,M2.col);
+  /* stairs up through the void */
+  ST2(33,26.8,36,33.5,0,B,'n',C.trim,C.floor);
+  /* big sign over the front */
+  V2(30.5,36,38.5,36.12,2.9,4,C.shopA);for(let x=31;x<38;x+=1.1)V2(x,36.05,x+.7,36.2,3.1,3.8,[.12,.12,.12]);
+  /* ground floor stock: rack rows, a perfume counter, mannequins; the car through the front */
+  both((m,f)=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
+    for(const[x,z]of[[28.5,22],[31,22],[28.5,30.5],[31.5,31]])S1(x-.3,z-1.6,x+.3,z+1.6,0,1.5,C.rack);
+    S1(37.5,28.5,41,30,0,1.1,C.trim,C.wall);S1(39.5,22,41.5,25,0,1.2,C.shopE,C.trim);
+    for(const[x,z]of[[37,31.5],[38.6,33.5],[30,25.6]]){ncyl(a,[X(m(x)),0,Z(z)],[X(m(x)),1.75,Z(z)],.22,.18,[.85,.82,.78],8);COLL.push({x0:X(m(x))-.22,x1:X(m(x))+.22,y0:0,y1:1.75,z0:Z(z)-.22,z1:Z(z)+.22})}
+    /* upstairs: beds and sofas on the north half, racks on the galleries */
+    for(const[x,z]of[[28.5,21],[32,21.5],[38,22],[41,20.5]])S1(x-.9,z-.8,x+.9,z+.8,B,B+.55,[.42,.32,.3],[.6,.56,.5]);
+    S1(36.8,23.5,40.4,24.4,B,B+1.4,C.rack);S1(26.4,32.4,27.1,35.4,B,B+1.5,C.rack);S1(41.9,32.4,42.6,35.4,B,B+1.5,C.rack);
+    /* the car: nose through the shopfront, rubble round it */
+    const cx=m(38.6),ry=f?-.45:.45;rotSolid(a,X(cx),0,Z(17.4),1.9,1.25,4.3,C.car2,C.car2.map(v=>v*.85),ry);box(a,X(cx),1.25,Z(17.4),1.6,.55,2.3,C.dark,null,ry);
+    for(let k=0;k<6;k++)rotSolid(a,X(m(PR(34.4,36))),0,Z(PR(18.6,20.2)),PR(.5,1),PR(.15,.35),PR(.5,.9),M2.brk,M2.brk,PR(0,3))});
+
+  /* ======== inner sections (x 26-43, z 36-50) ======== */
+  closed(26,50,30,56.5,-1,49.9);closed(37,50,43,56.5,-1,49.9);
+  /* open shop (x 30-37): sports; back door into the service corridor */
+  S2(30,50,37,56.5,4.2,4.5,C.trim,C.trim);V2(30.5,49.9,36.5,50.1,3.5,4.15,C.shopB);S2(30,56.2,32,56.5,0,4.2,M2.rend);S2(35,56.2,37,56.5,0,4.2,M2.rend);S2(32,56.2,35,56.5,3,4.2,M2.rend);
+  both(m=>{const S1=(x0,z0,x1,z1,y0,y1,c)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c);
+    S1(31.6,52,32.2,55,0,1.7,C.rack);S1(34.6,52,35.2,55,0,1.7,C.rack);for(const x of[31.9,34.9])for(let k=0;k<4;k++)V(Math.min(m(x-.4),m(x+.4)),52.2+k*.7,Math.max(m(x-.4),m(x+.4)),52.7+k*.7,1.7,1.95,signs[k%5])});
+  /* the south balcony, its back wall, and the service passage over the shops */
+  S2(23,47,46,50,B-.3,B,C.floor,C.tile);S2(23,50,40,50.2,B,RF,M2.rend);
+  RAIL2(26,47,45,47.15,B,1,C.trim);for(const x of[30,36,42])S2(x-.3,47,x+.3,47.6,0,B-.3,M2.col);
+  /* the fallen sign and a planter in the middle of the section */
+  both((m,f)=>{rotSolid(a,X(m(34)),0,Z(43.2),.4,.9,4.6,C.shopC,C.shopC,f?-1.25:1.25);for(let k=0;k<4;k++)box(a,X(m(32.6+k*.95)),.9,Z(43.2+(k-1.5)*.3*(f?-1:1)),.6,.04,.5,[.12,.12,.12],null,f?-1.25:1.25);
+    const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);S1(39.5,41.5,41.5,43.5,0,.9,C.conc2,C.plant);
+    beam(a,[X(m(40.5)),.9,Z(42.5)],[X(m(40.7)),4.2,Z(42.3)],.16,[.4,.33,.25]);for(let k=0;k<6;k++){const t=k/6*6.28;beam(a,[X(m(40.7)),4.2,Z(42.3)],[X(m(40.7))+Math.cos(t)*1.4,3.5,Z(42.3)+Math.sin(t)*1.4],.07,[.45,.38,.22])}
+    S1(28,46,30.5,46.6,0,.42,C.seat,C.trim)});
+
+  /* ======== the atrium (centre 56,40, radius 13) ======== */
+  const P=(r,t)=>[CX+r*Math.cos(t),CZ+r*Math.sin(t)],dg=Math.PI/180;
+  /* outer walls on the arcs between the openings (west and east into the inner sections, north and south halls) */
+  for(const[a0,a1]of[[50,72],[108,130],[198,252],[288,342]]){const n=Math.ceil((a1-a0)/8);for(let k=0;k<n;k++){const t0=(a0+(a1-a0)*k/n)*dg,t1=(a0+(a1-a0)*(k+1)/n)*dg,tm=(t0+t1)/2,[x,z]=P(13.15,tm),len=2*13.15*Math.sin((t1-t0)/2)+.16;
+    RW(x,z,len,.3,0,RF,Math.atan2(-Math.sin(tm),Math.cos(tm)),M2.fac[k%6],C.trim)}}
+  /* corner blocks behind the arcs, and the centre halls' side walls */
+  S2(43,18.3,52,27.5,0,RF,C.wall2);S2(43,50,47.5,56.5,0,RF,C.wall2);S2(47.5,52.6,52,56.5,0,RF,C.wall2);
+  S2(52,18.3,52.3,27.6,0,RF,C.wall2);S2(52,52.4,52.3,56.5,0,RF,C.wall2);S2(52,59.5,52.3,61.7,0,RF,C.wall2);
+  /* the ring balcony: smooth to look at, solid in strips along x for collision */
+  for(let k=0;k<48;k++){const t0=k/48*6.283,t1=(k+1)/48*6.283,q=[P(10,t0),P(13.1,t0),P(13.1,t1),P(10,t1)];
+    prismFaces(a,q.map(([x,z])=>[X(x),B-.3,Z(z)]),q.map(([x,z])=>[X(x),B-.008,Z(z)]),[C.trim,C.trim,C.trim,C.trim],C.floor)}/* 8 mm under the slabs that join it, so they never flicker */
+  for(let z=26.9;z<53.1;z+=.5){const zc=z+.25,dz=zc-CZ;if(Math.abs(dz)>=13.1)continue;const xo=Math.sqrt(13.1*13.1-dz*dz);
+    const iv=Math.abs(dz)<10?[[CX-xo,CX-Math.sqrt(100-dz*dz)],[CX+Math.sqrt(100-dz*dz),CX+xo]]:[[CX-xo,CX+xo]];for(const[p,q]of iv)if(q-p>.05)COLL.push({x0:X(p),x1:X(q),y0:B-.3,y1:B-.008,z0:Z(z),z1:Z(z+.5)})}
+  /* stairs up from the floor on each side, onto a landing that joins the ring */
+  ST2(47.5,36.3,49.5,46,0,B,'n',C.trim,C.floor);S2(45,33,49.5,36.3,B-.3,B,C.floor,C.tile);RAIL2(49.35,33,49.5,36.3,B,1,C.trim);
+  /* rail round the inner edge, open where the landings meet it */
+  for(let k=0;k<40;k++){const t0=k/40*6.283,t1=(k+1)/40*6.283,tm=(t0+t1)/2,[x,z]=P(10.05,tm);if((x>44.6&&x<49.9&&z>32.6&&z<36.7)||(x>62.1&&x<67.4&&z>32.6&&z<36.7))continue;
+    RW(x,z,2*10.05*Math.sin((t1-t0)/2)+.05,.15,B,B+1,Math.atan2(-Math.sin(tm),Math.cos(tm)),C.trim)}
+  /* roof edge round the opening */
+  for(let k=0;k<32;k++){const t0=k/32*6.283,t1=(k+1)/32*6.283,tm=(t0+t1)/2,[x,z]=P(13.3,tm);rotSolid(a,X(x),RF-.4,Z(z),.5,.7,2*13.3*Math.sin((t1-t0)/2)+.1,C.trim,C.trim,Math.atan2(-Math.sin(tm),Math.cos(tm)))}
+  /* the garden: a raised planter, the dead tree, benches, a toppled kiosk */
+  {ncyl(a,[X(CX),0,Z(CZ)],[X(CX),.8,Z(CZ)],3.2,3.2,C.conc2,16);flat(a,X(CX-2.6),Z(CZ-2.6),X(CX+2.6),Z(CZ+2.6),.81,C.plant);COLL.push({x0:X(CX-2.9),x1:X(CX+2.9),y0:0,y1:.8,z0:Z(CZ-2.9),z1:Z(CZ+2.9)});
+    ncyl(a,[X(CX),.8,Z(CZ)],[X(CX+.3),6.5,Z(CZ-.2)],.55,.3,[.34,.27,.2],9);COLL.push({x0:X(CX)-.5,x1:X(CX)+.5,y0:.8,y1:6.5,z0:Z(CZ)-.5,z1:Z(CZ)+.5});
+    for(let k=0;k<7;k++){const t=k/7*6.28+.3,h=PR(3.6,6),L=PR(2.4,4.2),b0=[X(CX+.15),h,Z(CZ-.1)],b1=[b0[0]+Math.cos(t)*L,h+PR(.8,2.2),b0[2]+Math.sin(t)*L];beam(a,b0,b1,.16,[.36,.29,.21]);
+      for(let j=0;j<3;j++){const t2=t+PR(-.9,.9),L2=PR(.8,1.8);beam(a,b1,[b1[0]+Math.cos(t2)*L2,b1[1]+PR(.2,1),b1[2]+Math.sin(t2)*L2],.07,[.38,.31,.23])}}}
+  for(const[x,z,ry]of[[50.5,32.5,.5],[61.5,32.5,-.5],[52.2,48.6,-.4],[59.8,48.6,.4]]){rotSolid(a,X(x),0,Z(z),2.8,.42,.6,C.seat,C.trim,ry)}
+  rotSolid(a,X(51.3),0,Z(35.2),2.2,1.1,1.6,C.shopE,C.trim,1.1);rotSolid(a,X(mx(51.3)),0,Z(35.2),2.2,1.1,1.6,C.shopE,C.trim,-1.1);
+
+  /* ======== service corridors (z 56.5-59.5) and the back stairs ======== */
+  /* storage strip along the facade, with the passage out to the dock */
+  S2(10.3,59.5,18,61.7,0,4.2,C.wall2);S2(21,59.5,52,61.7,0,4.2,C.wall2);ST2(18,59.5,21,61.7,0,1.2,'s',C.conc2,C.conc);
+  /* ceiling, open over the back stairs; the stairs rise east to a landing, then the passage runs north over the shops */
+  S2(10.3,56.5,30,59.5,4.2,4.5,C.trim,C.trim);S2(43,56.5,52,59.5,4.2,4.5,C.trim,C.trim);
+  ST2(30,56.5,40,59.5,0,B,'e',C.trim,C.conc2);S2(40,50.2,43,59.5,B-.3,B,C.floor,C.tile);
+  S2(39.7,50.2,40,56.5,B,RF,M2.rend);S2(43,56.5,43.3,59.5,B,RF,M2.rend);S2(30,59.5,43,59.8,B,RF,M2.rend);S2(30,56.2,39.7,56.5,B,RF,M2.rend);
+  /* pipes and dead strip lights down the corridor */
+  both(m=>{for(const z of[56.8,59.2])V(Math.min(m(10.5),m(52)),z-.06,Math.max(m(10.5),m(52)),z+.06,3.7,3.82,[.36,.37,.36]);for(let x=12;x<29;x+=5)V(Math.min(m(x),m(x+1.6)),57.9,Math.max(m(x),m(x+1.6)),58.1,4.1,4.2,[.7,.7,.68])});
+  /* centre halls: stairs from the floor up to the dock in the south one */
+  ST(52.3,59.3,59.7,61.7,0,1.2,'s',C.conc2,C.conc);
+
+  /* ======== the entrance halls at each end: spawn ======== */
+  both((m,f)=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct),V1=(x0,z0,x1,z1,y0,y1,c,ct)=>V(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
+    S1(0,28.3,.3,51.7,0,5,C.glass);for(let z=28.5;z<52;z+=3)V1(.3,z,.45,z+.15,0,5,C.trim);
+    S1(0,28,3,28.3,0,5,C.wall2);S1(7,28,10,28.3,0,5,C.wall2);S1(3,28,7,28.3,3,5,C.wall2);
+    S1(0,51.7,3,52,0,5,C.wall2);S1(7,51.7,10,52,0,5,C.wall2);S1(3,51.7,7,52,3,5,C.wall2);
+    S1(0,28,10,52,5,5.3,C.trim,C.trim);V1(.4,39,1,41,1.2,2.6,C.shopA);V1(2,30,9,30.2,4.5,5,f?[.5,.15,.1]:[.12,.3,.5]);
+    S1(4,45,7,48,0,1.1,C.trim,C.wall)});
+
+  /* ======== NORTH LANE: the car park ======== */
+  /* two-level deck in each half: pillars, the deck at 3.2 with a parapet, a ramp up on the outer side, stairs on the inner side */
+  S2(28,2,44,15,2.9,3.2,C.conc,C.conc2);for(const x of[28.3,36,43.7])for(const z of[2.3,8.5,14.7])S2(x-.3,z-.3,x+.3,z+.3,0,2.9,C.conc2);
+  RAIL2(28,2,44,2.25,3.2,1,C.conc2);RAIL2(28,14.75,44,15,3.2,1,C.conc2);RAIL2(28,2.25,28.25,10.6,3.2,1,C.conc2);RAIL2(43.75,5,44,14.75,3.2,1,C.conc2);
+  RAMP2(20,11,28,15,0,3.2,'e',C.asph,C.conc2);RAIL2(20,10.8,28,11,0,.1,C.conc2);
+  ST2(44,5,46.5,12.4,0,3.2,'n',C.conc2,C.conc);S2(44,2,46.5,5,2.9,3.2,C.conc,C.conc2);RAIL2(46.35,2,46.5,5,3.2,1,C.conc2);RAIL2(44,1.85,46.5,2,3.2,1,C.conc2);
+  for(let x=29;x<43;x+=2.6)F2(x,3,x+.1,7.5,3.21,[.8,.8,.75]);
+  /* on the deck: two cars left behind and a barrier (cover round the A site in the east) */
+  both((m,f)=>{const s=f?-1:1;for(const[x,z,ry,c]of[[30.6,5.6,.08,C.car1],[41.4,11.6,-.12,M2.burnt]]){rotSolid(a,X(m(x)),3.2,Z(z),1.9,1.25,4.3,c,c.map(v=>v*.85),ry*s);box(a,X(m(x)),4.45,Z(z),1.6,.55,2.3,c===M2.burnt?[.06,.06,.06]:C.dark,null,ry*s)}
+    S(Math.min(m(33.5),m(36.5)),12.4,Math.max(m(33.5),m(36.5)),13,3.2,4.1,C.conc2,C.conc)});
+  /* cars: under the decks, in the angled rows, burnt-out wrecks, the bus across the middle */
+  const car=(x,z,ry,c)=>{rotSolid(a,X(x),0,Z(z),1.9,1.25,4.3,c,c.map(v=>v*.85),ry);box(a,X(x),1.25,Z(z),1.6,.55,2.3,c===M2.burnt?[.06,.06,.06]:C.dark,null,ry)};
+  both((m,f)=>{const s=f?-1:1;for(const[x,z,ry,c]of[[31,5.5,0,C.car3],[34.5,12,0,C.car1],[40.5,6,.1,C.car2],[5,4.6,.5,C.car1],[9.2,4.6,.5,M2.burnt],[13.4,4.6,.5,C.car3],[5,13.4,-.5,C.car2],[13.4,13.4,-.5,C.car1],[22.5,6,1.3,M2.burnt]])car(m(x),z,ry*s,c)});
+  S(50,7.2,62,9.8,0,2.9,M2.burnt,[.2,.19,.18]);for(let x=50.8;x<61.4;x+=1.4)V(x,7.15,x+.9,9.85,1.5,2.3,[.06,.06,.06]);for(const xx of[51.5,60.5])for(const z of[7.2,9.8])ncyl(a,[X(xx),.5,Z(z)],[X(xx),.5,Z(z)+(z<8?-.12:.12)],.5,.5,[.08,.08,.08],10);glow(56,.4,8.5,.6,[2.2,.9,.3]);
+  both(m=>{for(const[x,z]of[[12,9],[48.5,16]])beam(a,[X(m(x)),0,Z(z)],[X(m(x)),7,Z(z)],.12,[.4,.4,.42]);const x0=Math.min(m(2),m(6)),x1=Math.max(m(2),m(6));RAIL(x0,8.2,x1,8.35,0,1,[.6,.6,.62]);RAIL(x0,9.6,x1,9.75,0,1,[.6,.6,.62])});
+  for(let x=2;x<W;x+=PR(5,9))V(x,-3,x+PR(5,9),-.5,0,PR(5,12),[.4,.39,.38]);
+  V(-.6,-.6,W+.6,0,0,3,C.conc2);for(let x=0;x<W;x+=3)V(x,-.7,x+.15,-.6,3,3.4,[.4,.4,.42]);
+  for(const[x0,x1]of[[-.6,0],[W,W+.6]])for(const[z0,z1]of[[0,28],[52,80]])V(x0,z0,x1,z1,0,3,C.conc2);
+
+  /* ======== SOUTH LANE: the loading dock ======== */
+  S(10,62,102,65,0,1.2,C.conc,C.conc2);V(10,64.9,102,65.05,1.05,1.194,[.6,.5,.24]);
+  ST2(26,65,30,68.6,0,1.2,'n',C.conc2,C.conc);ST2(46,65,50,68.6,0,1.2,'n',C.conc2,C.conc);ST2(7,62.4,10,64.8,0,1.2,'e',C.conc2,C.conc);
+  for(let x=22;x<100;x+=6)if(!mg([[16,21.5],[51,56]]).some(([p,q])=>x+4>p&&x<q))V(x,61.6,x+4,61.7,.1,3.6,[.55,.53,.48]);
+  both((m,f)=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
+    for(const[x0,z1,c]of[[19,78,[.75,.75,.73]],[38,76.5,[.6,.18,.14]]]){S1(x0,66.4,x0+2.6,z1,1,3.8,c,c.map(v=>v*.9));for(const z of[z1-1.2,z1-2.6])for(const xx of[x0+.3,x0+2.3])ncyl(a,[X(m(xx))-.1,.5,Z(z)],[X(m(xx))+.1,.5,Z(z)],.5,.5,[.08,.08,.08],10);
+      S1(x0+.2,66.4,x0+2.4,66.9,0,1,[.2,.2,.2])}
+    S1(27,73,29.2,74.6,0,1.5,[.18,.32,.22],[.14,.26,.18]);S1(31,77,32.6,78.6,0,1.3,[.5,.4,.25],[.55,.45,.3]);S1(44,72.5,45.4,73.9,0,1.6,[.5,.4,.25],[.55,.45,.3]);S1(45.4,72.5,46.6,73.7,0,.8,[.5,.4,.25],[.55,.45,.3]);
+    S1(12,67,14,68.6,0,1.4,[.18,.32,.22],[.14,.26,.18])});
+  S(53.5,70,58.5,74,0,2.2,[.35,.4,.45],[.3,.34,.38]);V(54,69.9,58,70,1.2,2,[.6,.5,.24]);
+  V(0,80,W,80.4,0,3.2,[.45,.45,.46]);for(let x=.4;x<W;x+=3)V(x,79.94,x+.12,80.46,0,3.4,[.35,.35,.36]);
+  for(let x=2;x<W;x+=PR(6,10))V(x,81,x+PR(6,10),84,0,PR(6,11),[.38,.37,.36]);
+  /* lights */
+  for(const[x,z]of[[18,36],[94,36],[34,43],[78,43],[56,27.2],[56,52.8],[34,20],[78,20],[20,58],[92,58],[36,58],[76,58]])glow(x,3.6,z,.35,[2.4,.5,.4]);
+  for(const[x,z]of[[4,40],[108,40]])glow(x,4.6,z,.5,[2,2,1.8]);for(let x=16;x<98;x+=12)glow(x,4.6,61.4,.42,[2.4,2,1.4]);
+  /* invisible map edge */
+  for(const[x0,z0,x1,z1]of[[-2,-2,0,82],[W,-2,W+2,82],[-2,-2,W+2,0],[-2,80,W+2,82]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
+
+  /* ======== polish: detail that doesn't change how it plays ======== */
+  {for(let k=0;k<60;k++){const x=PR(11,101),z=PR(19,61),w=PR(.4,1.2);flat(a,X(x),Z(z),X(x+w),Z(z+w*PR(.5,1)),.019,prnd()<.5?[.36,.35,.33]:[.5,.47,.42])}
+    for(const[x0,z0,x1,z1]of[[46,30,66,50],[12.5,32.5,22.5,42.5],[89.5,32.5,99.5,42.5]])for(let k=0;k<7;k++){const x=PR(x0+.5,x1-.5),z=PR(z0+.5,z1-.5),y=floorAt(X(x),Z(z),.3,1);if(!blockedAt(X(x),Z(z),.6,y+.05,y+1.6)&&y<.1)placeL(a,propL(L=>fern(L,0,0)),X(x),y,Z(z),0)}
+    for(let k=0;k<140;k++){const x=PR(1,111),z=PR(1,79),y=floorAt(X(x),Z(z),.2,1.3);if(blockedAt(X(x),Z(z),.2,y+.03,y+1.5))continue;box(a,X(x),y+.005,Z(z),PR(.15,.35),.015,PR(.2,.3),[[.9,.9,.86],[.8,.75,.6],[.55,.6,.65],[.7,.3,.25]][k%4],null,PR(0,3))}
+    for(const z of[24,58])V(12,z-.5,100,z+.5,RF-.8,RF,[.5,.51,.52]);
+    for(const[x0,x1,z]of[[12,26,36],[28,42,43],[70,84,43],[86,100,36]])for(let x=x0;x<x1;x+=6){if(z>32&&z<43&&(x+2.4>12&&x<23||x+2.4>89&&x<100))continue;V(x,z-.15,x+2.4,z+.15,RF-.15,RF,[.75,.75,.72]);if(prnd()<.35)glow(x+1.2,RF-.2,z,.4,[2.2,2.3,2.4])}
+    both((m,f)=>{for(const[x,z,c]of[[18,30.5,C.shopA],[34,46.5,C.shopB]]){beam(a,[X(m(x)),RF,Z(z)],[X(m(x)),RF-1.4,Z(z)],.02,[.2,.2,.2]);V(Math.min(m(x-1.4),m(x+1.4)),z-.04,Math.max(m(x-1.4),m(x+1.4)),z+.04,RF-3.6,RF-1.4,c)}});
+    for(let k=0;k<30;k++){const x=PR(11,100),side=prnd()<.5;const z=side?18.32:61.68,h=PR(1.5,5);V(x,z-.03,x+PR(.08,.2),z+.03,RF-h,RF-.1,[.3,.29,.26])}
+    for(const[x,z0,z1]of[[10.32,19,29],[10.32,45,56],[101.68,19,29],[101.68,45,56]])for(let k=0;k<6;k++){const z=PR(z0,z1),h=PR(2,6);V(x-.04,z,x+.04,z+.25,0,h,[.26,.4,.2])}
+    both(m=>{for(let k=0;k<6;k++){const x=m(PR(3,50)),z=PR(2,16);flat(a,X(x),Z(z),X(x+PR(.6,1.4)),Z(z+PR(.6,1.4)),.009,[.16,.16,.17])}});
+    for(let x=3;x<W;x+=3){if(x>26&&x<47||x>65&&x<86)continue;box(a,X(x+1.5),0,Z(16.6),1.5,.14,.25,[.6,.6,.58])}
+    for(let x=12;x<101;x+=3.5)V(x,65.02,x+.5,65.2,.3,1,[.08,.08,.08]);for(let x=12;x<101;x+=2)V(x,64.92,x+1,65.06,1.12,1.21,[.08,.08,.08]);
+    for(let k=0;k<24;k++){const x=PR(1,111),z=PR(66,79.5);if(blockedAt(X(x),Z(z),.4,.05,1.5))continue;box(a,X(x),0,Z(z),1.1,.13,1.1,[.5,.4,.25],[.55,.45,.3],PR(0,3))}
+    for(let k=0;k<18;k++){const t=k/18*6.28,r=PR(95,140),x=Math.cos(t)*r,z=Math.sin(t)*r*.8,h=PR(14,36),w=PR(10,18);box(a,x,0,z,w,h,w*PR(.6,1),[.36,.36,.38],[.3,.3,.32],t);
+      for(let j=0;j<4;j++)if(prnd()<.5)box(g,x+PR(-w/3,w/3),PR(4,h-3),z+PR(-w/3,w/3),.8,.6,.8,[1.6,1.4,.9])}}
+
+  /* ---- objectives (attackers come from the west) and spawns ---- */
+  bombSites(a,[{n:'A',x:X(76),z:Z(8.5),y:3.2,r:3},{n:'B',x:X(79),z:Z(70),y:0,r:3.6}]);
+  const sp=[[3,32],[3,38],[3,44],[3,50],[7,34],[7,42],[4,15],[8,22],[4,58],[8,66],[5,74],[6,9]];
+  protoSpawns(K,[...sp,...sp.map(([x,z])=>[mx(x),z]),[56,31.5],[56,48.5],[20,37],[92,37],[24,72],[88,72],[36,9],[76,9],[34,46],[78,46],[27.6,31,B],[84.4,31,B],[56,28.4,B],[56,51.6,B]].map(([x,z,y])=>[x,z,y==null?.5:y]));
+  ROAMS=[[36,8.5,8,6,3.2,14],[76,8.5,8,6,3.2,14],[56,28.4,6,2,B,12],[56,51.6,6,2,B,12],[34,22,6,4,B,12],[78,22,6,4,B,12],[17,42.5,6,2,B,10],[95,42.5,6,2,B,10],[24,64,8,2,1.2,8],[88,64,8,2,1.2,8]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
+  MAT=0;buildHills([{n:'ATRIUM',x:X(56),z:Z(40),w:12,d:12,y:0},{n:'WEST CAR PARK',x:X(36),z:Z(8.5),w:10,d:8,y:3.2},{n:'LOADING DOCK',x:X(56),z:Z(63.5),w:12,d:2.6,y:1.2},
+    {n:'EAST CAR PARK',x:X(76),z:Z(8.5),w:10,d:8,y:3.2},{n:'RING',x:X(56),z:Z(28.4),w:8,d:2.6,y:B}]);
+  if(typeof hqDress==='function')hqDress(a,g);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+M2.burnt=[.22,.2,.19];MATMAP.set(M2.burnt,5);
+PROTO_MAPS.mall2=genMall2;PROTO_MAPS.mall=genMall3;
 /* ===== c10: living maps, the parts baked at map build =====
    - Neon: apartment windows in the empty slots of the tall facades (night rooms drawn by the shader, material 13)
    - every map: a list of window glass (for bullet cracks)
@@ -3218,7 +3474,7 @@ const hqClear=(x,y,z,r,cov)=>!cov(x,y,z,.9)&&!blockedAt(x,z,r,y+.06,y+1.2)&&Math
   const T=Math.max(6,Math.min(10,Math.round(h*.72))),sp=(h-b0)*.92;
   for(let i=0;i<T;i++){const t=i/(T-1),y0=y+b0+sp*t*.86,th=sp*.24*(1-t*.35),r=(h*.31*(1-t*.86)+.22)*(lift?.9:1),c=hsh(pick[i%n],.62+.38*t*hR(.85,1)),jx=hR(-.06,.06),jz=hR(-.06,.06),rot=hR(0,1);
     /* skirt: a short wide frustum gives each tier a drooping edge, then the cone above it */
-    VM=0;ncyl(a,[x+jx,y0-.18+i*.009,z+jz],[x+jx*.5,y0+th*.3+i*.005,z+jz*.5],r*1.02,r*.62,hsh(c,.82),9);ncyl(a,[x+jx*.5,y0+th*.3,z+jz*.5],[x,y0+th,z],r*.62,.03,c,9)}
+    const sd=i%2?8:9;/* neighbouring tiers have different facet counts so their faces can never line up */VM=0;ncyl(a,[x+jx,y0-.18+i*.009,z+jz],[x+jx*.5,y0+th*.3+i*.005,z+jz*.5],r*1.02,r*.62,hsh(c,.82),sd);ncyl(a,[x+jx*.5,y0+th*.3,z+jz*.5],[x,y0+th,z],r*.62,.03,c,sd)}
   ncyl(a,[x,y+h*.86,z],[x,y+h*1.02,z],.14,.01,hsh(pick[0],1),6);colBox(x,z,.25,.25,h*.5)}}
 
 /* ---- Forest: grass, ferns, needle litter, twigs and pebbles ---- */
@@ -3289,12 +3545,13 @@ function hqHouses(a){const fam=[FC.cabin,FC.plank,FC.plank2];hqIvy(a,fam,()=>tru
   const walls=COLL.filter(b=>b.y0<.2&&b.y1>2.4&&(b.x1-b.x0<.5||b.z1-b.z0<.5)&&!b.nd);for(const w of walls){const thin=w.x1-w.x0<w.z1-w.z0,len=thin?w.z1-w.z0:w.x1-w.x0;
     for(let k=0;k<len*2.2;k++)for(const sd of[-1,1]){const u=hR(0,len),o=hR(.08,.45),x=thin?(sd<0?w.x0-o:w.x1+o):w.x0+u,z=thin?w.z0+u:(sd<0?w.z0-o:w.z1+o);if(hqRoofed(x,0,z)||blockedAt(x,z,.05,.05,1)||Math.abs(floorAt(x,z,.1,.3))>.05)continue;
       hqTuft(a,x,0,z,hR(1.3,2.2),[HQC.blade,HQC.blade2,HQC.weed,HQC.blade3]);if(hr()<.12)hqFern(a,x,0,z,hR(.6,.9))}}
-  /* moss and lichen on the roof slopes */
+  /* moss and lichen on the roof slopes (overlapping patches sit in separate layers) */
+  const MOSS=[];
   for(let t=0;t<a.length;t+=30){const ny=a[t+4];if(ny<.4||ny>.97)continue;const r=a[t+6],k=r/FC.roofR[0];if(!(k>.7&&k<1.01&&Math.abs(a[t+7]-k*FC.roofR[1])<.004))continue;
     const P=[0,1,2].map(v=>[a[t+v*10],a[t+v*10+1],a[t+v*10+2]]),N=[a[t+3],a[t+4],a[t+5]],ar=Math.hypot(...[0,1,2].map(i=>{const e1=[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]],e2=[P[2][0]-P[0][0],P[2][1]-P[0][1],P[2][2]-P[0][2]];return e1[(i+1)%3]*e2[(i+2)%3]-e1[(i+2)%3]*e2[(i+1)%3]}))/2;
     for(let q=0;q<ar*.4;q++){let u=hr(),v=hr();if(u+v>1){u=1-u;v=1-v}const lo=Math.min(P[0][1],P[1][1],P[2][1]),cx=P[0][0]+(P[1][0]-P[0][0])*u+(P[2][0]-P[0][0])*v,cy=P[0][1]+(P[1][1]-P[0][1])*u+(P[2][1]-P[0][1])*v,cz=P[0][2]+(P[1][2]-P[0][2])*u+(P[2][2]-P[0][2])*v;
       if(hr()>.35+.65*(1-(cy-lo)/3))continue;/* more near the eaves where it stays damp */
-      const R=hR(.2,.55),c=hsh(hr()<.55?HQC.roofMoss:HQC.lichen,hR(.8,1)),kk=10,o=.02;const ax=[N[2],0,-N[0]],al=Math.hypot(...ax)||1;ax[0]/=al;ax[2]/=al;const bx=[N[1]*ax[2]-N[2]*ax[1],N[2]*ax[0]-N[0]*ax[2],N[0]*ax[1]-N[1]*ax[0]];
+      const R=hR(.2,.55),c=hsh(hr()<.55?HQC.roofMoss:HQC.lichen,hR(.8,1)),kk=10,usedL=new Set(MOSS.filter(m=>Math.hypot(m.x-cx,m.y-cy,m.z-cz)<m.r+R*1.15+.05).map(m=>m.l));let ml=0;while(usedL.has(ml))ml++;MOSS.push({x:cx,y:cy,z:cz,r:R*1.15,l:ml});const o=.02+ml*.0035;const ax=[N[2],0,-N[0]],al=Math.hypot(...ax)||1;ax[0]/=al;ax[2]/=al;const bx=[N[1]*ax[2]-N[2]*ax[1],N[2]*ax[0]-N[0]*ax[2],N[0]*ax[1]-N[1]*ax[0]];
       const C=[cx+N[0]*o,cy+N[1]*o,cz+N[2]*o],pts=[];for(let i=0;i<kk;i++){const th=i/kk*6.28,rr=R*hR(.65,1.1);pts.push([C[0]+(ax[0]*Math.cos(th)+bx[0]*Math.sin(th))*rr,C[1]+(bx[1]*Math.sin(th))*rr,C[2]+(ax[2]*Math.cos(th)+bx[2]*Math.sin(th))*rr])}
       VM=0;for(let i=0;i<kk;i++)tri2(a,C,pts[i],pts[(i+1)%kk],N,c)}}}
 
