@@ -49,6 +49,7 @@ function fxhSceneTarget(w,h,old){if(old&&old.w===w&&old.h===h&&old.dt)return old
   catch(e){console.warn('high FX off',e);FXH.ok=false}return r}}
 /* called by render() straight after the world is drawn, before the scope picture and the gun */
 function fxHigh(vp,fov,asp,eye){if(!FXH.on||!FX.scn||!FX.scn.dt)return;/* the occlusion needs full-precision depth: a GPU without it gets dark smears that slide as you look around, so it goes without */
+  if(FXH.q==null){const q=new URLSearchParams(location.search);FXH.q={ao:q.get('ao')!=='0',shafts:q.get('shafts')!=='0'}}
   if(FXH.aoOk==null){try{const f=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT);FXH.aoOk=!!f&&f.precision>=20}catch(e){FXH.aoOk=false}}const tb0=(gl.activeTexture(gl.TEXTURE0),gl.getParameter(gl.TEXTURE_BINDING_2D)),s=FX.scn,t0=FXH.t0,t1=FXH.t1,U2=FXH.u,ty=Math.tan(fov/2),P4=[ty*asp,ty,.12,420];
   /* where the sun is on screen, and how much of it */
   const sp=[eye[0]+SUN[0]*1000,eye[1]+SUN[1]*1000,eye[2]+SUN[2]*1000,1],cw=vp[3]*sp[0]+vp[7]*sp[1]+vp[11]*sp[2]+vp[15];let sun=[0,0,0];
@@ -62,7 +63,7 @@ function fxHigh(vp,fov,asp,eye){if(!FXH.on||!FX.scn||!FX.scn.dt)return;/* the oc
   gl.bindFramebuffer(gl.FRAMEBUFFER,t0.fb);gl.bindTexture(gl.TEXTURE_2D,t1.tex);gl.uniform2f(U2['blur.uDir'],0,1.5/t0.h);fxQuad(FXH.blur);
   /* lay it over the world: multiply the occlusion in, add the shafts */
   gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);gl.viewport(0,0,s.w,s.h);gl.enable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,t0.tex);
-  if(window.__aoDbg)gl.blendFunc(gl.ONE,gl.ZERO);else gl.blendFunc(gl.DST_COLOR,gl.ZERO);gl.useProgram(FXH.mul);gl.uniform1i(U2['mul.uT'],0);gl.uniform1f(U2['mul.uK'],FXH.aoOk===false?0:LIGHT.ssao!=null?LIGHT.ssao:.9);fxQuad(FXH.mul);
-  if(sun[2]>0){gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(FXH.add);gl.uniform1i(U2['add.uT'],0);gl.uniform3fv(U2['add.uC'],(LIGHT.sun||[1.2,1,.8]).map(v=>v*.32));fxQuad(FXH.add)}
+  if(window.__aoDbg)gl.blendFunc(gl.ONE,gl.ZERO);else gl.blendFunc(gl.DST_COLOR,gl.ZERO);gl.useProgram(FXH.mul);gl.uniform1i(U2['mul.uT'],0);gl.uniform1f(U2['mul.uK'],FXH.aoOk===false||!FXH.q.ao?0:LIGHT.ssao!=null?LIGHT.ssao:.9);fxQuad(FXH.mul);
+  if(sun[2]>0&&FXH.q.shafts){gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(FXH.add);gl.uniform1i(U2['add.uT'],0);gl.uniform3fv(U2['add.uC'],(LIGHT.sun||[1.2,1,.8]).map(v=>v*.32));fxQuad(FXH.add)}
   gl.disable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tb0);/* unit 0 holds the sun shadow map for the rest of the frame */
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true)}
