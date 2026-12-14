@@ -4329,7 +4329,7 @@ function drawDecals(){if(!DECALS.length)return;if(decalDirty){const out=[[],[],[
 const FXH={ok:false,ext:gl.getExtension('WEBGL_depth_texture')};
 (()=>{if(!FXH.ext||!FX.ok)return;try{
   const mk=(vs,fs)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,A.P,'aQ');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw gl.getProgramInfoLog(p);return p};
-  const HP='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n',QV='attribute vec2 aQ;varying vec2 vU;void main(){vU=aQ*.5+.5;gl_Position=vec4(aQ,0.,1.);}';
+  const HP='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;precision highp sampler2D;\n#else\nprecision mediump float;\n#endif\n',QV='attribute vec2 aQ;varying vec2 vU;void main(){vU=aQ*.5+.5;gl_Position=vec4(aQ,0.,1.);}';
   const aoSrc=N=>HP+`#define AON ${N}
 varying vec2 vU;uniform sampler2D uD;uniform vec2 uPx;uniform vec4 uP;uniform vec3 uSunS;
     float lz(vec2 uv){float z=texture2D(uD,uv).r*2.-1.;return 2.*uP.z*uP.w/(uP.w+uP.z-z*(uP.w-uP.z));}
@@ -4338,10 +4338,10 @@ varying vec2 vU;uniform sampler2D uD;uniform vec2 uPx;uniform vec4 uP;uniform ve
     void main(){float d0=texture2D(uD,vU).r;float ao=1.;
       if(d0<.99999){vec3 p=vp(vU);vec3 px1=vp(vU+vec2(uPx.x,0.))-p,px2=p-vp(vU-vec2(uPx.x,0.)),py1=vp(vU+vec2(0.,uPx.y))-p,py2=p-vp(vU-vec2(0.,uPx.y));vec3 n=normalize(cross(abs(px1.z)<abs(px2.z)?px1:px2,abs(py1.z)<abs(py2.z)?py1:py2));if(dot(n,p)>0.)n=-n;
         vec3 rv=normalize(vec3(h(gl_FragCoord.xy),h(gl_FragCoord.yx+3.1),h(gl_FragCoord.xy*.7+9.2))*2.-1.);float R=1.,occ=0.;
-        for(int i=0;i<AON;i++){float fi=float(i);vec3 k=normalize(vec3(sin(fi*2.39996)*.9,cos(fi*2.39996)*.9,.35+.65*fract(fi*.618)));k=reflect(k,rv);if(dot(k,n)<0.)k=-k;
-          vec3 s=p+k*R*(.25+.75*fract(fi*.371+.13));if(s.z<.13)continue;vec2 uv=s.xy/(s.z*uP.xy)*.5+.5;float sz=lz(uv);
-          occ+=step(sz,s.z-.04)*smoothstep(0.,1.,R/max(abs(p.z-sz),.001));}
-        ao=pow(clamp(1.-occ/float(AON)*1.5,0.,1.),1.6);ao=mix(ao,1.,smoothstep(28.,70.,p.z));ao=mix(1.,ao,smoothstep(.6,1.6,p.z));}
+        for(int i=0;i<AON;i++){float fi=float(i);vec3 k=normalize(vec3(sin(fi*2.39996)*.9,cos(fi*2.39996)*.9,.35+.65*fract(fi*.618)));k=reflect(k,rv);if(dot(k,n)<0.)k=-k;k=normalize(k+n*.35);
+          vec3 s=p+n*(.03+.004*p.z)+k*R*(.25+.75*fract(fi*.371+.13));if(s.z<.13)continue;vec2 uv=s.xy/(s.z*uP.xy)*.5+.5;float sz=lz(uv);
+          occ+=step(sz,s.z-.04-.008*s.z)*smoothstep(0.,1.,R/max(abs(p.z-sz),.001));}
+        ao=pow(clamp(1.-occ/float(AON)*1.5,0.,1.),1.6);ao=mix(1.,ao,smoothstep(.06,.25,abs(dot(n,normalize(p)))));ao=mix(ao,1.,smoothstep(28.,70.,p.z));ao=mix(1.,ao,smoothstep(.6,1.6,p.z));}
       float shaft=0.;if(uSunS.z>0.){vec2 dl=(uSunS.xy-vU)/22.;vec2 uv=vU;float w=1.;for(int i=0;i<22;i++){uv+=dl;float sky=step(.99999,texture2D(uD,clamp(uv,0.,1.)).r);shaft+=sky*w;w*=.94;}
         shaft*=uSunS.z/10.*(1.-smoothstep(.0,.9,length((vU-uSunS.xy)*vec2(uPx.y/uPx.x,1.))));}
       shaft*=d0>=.99999?.2:1.;gl_FragColor=vec4(ao,shaft,0.,1.);}`;FXH.ao12=mk(QV,aoSrc(12));FXH.ao8=mk(QV,aoSrc(8));FXH.ao=FXH.ao12;
@@ -4368,7 +4368,8 @@ function fxhSceneTarget(w,h,old){if(old&&old.w===w&&old.h===h&&old.dt)return old
     const hw=Math.max(1,W2>>1),hh=Math.max(1,H2>>1);FXH.t0=fxTarget(hw,hh,true,0,FXH.t0);FXH.t1=fxTarget(hw,hh,true,0,FXH.t1);FXH.on=true;gl.bindFramebuffer(gl.FRAMEBUFFER,FX.scn.fb);gl.viewport(0,0,FX.scn.w,FX.scn.h)}
   catch(e){console.warn('high FX off',e);FXH.ok=false}return r}}
 /* called by render() straight after the world is drawn, before the scope picture and the gun */
-function fxHigh(vp,fov,asp,eye){if(!FXH.on||!FX.scn||!FX.scn.dt)return;const tb0=(gl.activeTexture(gl.TEXTURE0),gl.getParameter(gl.TEXTURE_BINDING_2D)),s=FX.scn,t0=FXH.t0,t1=FXH.t1,U2=FXH.u,ty=Math.tan(fov/2),P4=[ty*asp,ty,.12,420];
+function fxHigh(vp,fov,asp,eye){if(!FXH.on||!FX.scn||!FX.scn.dt)return;/* the occlusion needs full-precision depth: a GPU without it gets dark smears that slide as you look around, so it goes without */
+  if(FXH.aoOk==null){try{const f=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT);FXH.aoOk=!!f&&f.precision>=20}catch(e){FXH.aoOk=false}}const tb0=(gl.activeTexture(gl.TEXTURE0),gl.getParameter(gl.TEXTURE_BINDING_2D)),s=FX.scn,t0=FXH.t0,t1=FXH.t1,U2=FXH.u,ty=Math.tan(fov/2),P4=[ty*asp,ty,.12,420];
   /* where the sun is on screen, and how much of it */
   const sp=[eye[0]+SUN[0]*1000,eye[1]+SUN[1]*1000,eye[2]+SUN[2]*1000,1],cw=vp[3]*sp[0]+vp[7]*sp[1]+vp[11]*sp[2]+vp[15];let sun=[0,0,0];
   if(cw>0){const sx=(vp[0]*sp[0]+vp[4]*sp[1]+vp[8]*sp[2]+vp[12])/cw*.5+.5,sy=(vp[1]*sp[0]+vp[5]*sp[1]+vp[9]*sp[2]+vp[13])/cw*.5+.5,off=Math.max(Math.abs(sx-.5),Math.abs(sy-.5));sun=[sx,sy,cl(1-(off-.5)/.35,0,1)*(LIGHT.shaft!=null?LIGHT.shaft:.55)]}
@@ -4381,7 +4382,7 @@ function fxHigh(vp,fov,asp,eye){if(!FXH.on||!FX.scn||!FX.scn.dt)return;const tb0
   gl.bindFramebuffer(gl.FRAMEBUFFER,t0.fb);gl.bindTexture(gl.TEXTURE_2D,t1.tex);gl.uniform2f(U2['blur.uDir'],0,1.5/t0.h);fxQuad(FXH.blur);
   /* lay it over the world: multiply the occlusion in, add the shafts */
   gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);gl.viewport(0,0,s.w,s.h);gl.enable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,t0.tex);
-  if(window.__aoDbg)gl.blendFunc(gl.ONE,gl.ZERO);else gl.blendFunc(gl.DST_COLOR,gl.ZERO);gl.useProgram(FXH.mul);gl.uniform1i(U2['mul.uT'],0);gl.uniform1f(U2['mul.uK'],LIGHT.ssao!=null?LIGHT.ssao:.9);fxQuad(FXH.mul);
+  if(window.__aoDbg)gl.blendFunc(gl.ONE,gl.ZERO);else gl.blendFunc(gl.DST_COLOR,gl.ZERO);gl.useProgram(FXH.mul);gl.uniform1i(U2['mul.uT'],0);gl.uniform1f(U2['mul.uK'],FXH.aoOk===false?0:LIGHT.ssao!=null?LIGHT.ssao:.9);fxQuad(FXH.mul);
   if(sun[2]>0){gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(FXH.add);gl.uniform1i(U2['add.uT'],0);gl.uniform3fv(U2['add.uC'],(LIGHT.sun||[1.2,1,.8]).map(v=>v*.32));fxQuad(FXH.add)}
   gl.disable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tb0);/* unit 0 holds the sun shadow map for the rest of the frame */
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true)}
