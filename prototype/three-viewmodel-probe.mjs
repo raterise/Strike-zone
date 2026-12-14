@@ -3,14 +3,32 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   const magazine = asset.getObjectByName('Magazine');
   const supportWrist = asset.getObjectByName('wrist_L');
   const supportGrip = asset.getObjectByName('Grip_L');
+  const supportElbow = asset.getObjectByName('elbow_L');
+  const originalSleeve = asset.getObjectByName('Woven_sleeve_L');
+  const originalCuff = asset.getObjectByName('Woven_sleeve_L_1');
+  const foregrip = asset.getObjectByName('Foregrip');
   const sight = asset.getObjectByName('Sight');
   const muzzle = asset.getObjectByName('Muzzle');
-  if (!magazine || !supportWrist || !supportGrip || !sight || !muzzle || !asset.getObjectByName('HandRig_R')) {
+  if (!magazine || !supportWrist || !supportGrip || !supportElbow || !originalSleeve || !originalCuff || !foregrip || !sight || !muzzle || !asset.getObjectByName('HandRig_R')) {
     throw new Error('Kestrel viewmodel is missing required nodes');
   }
   const magazineRest = magazine.position.clone();
   const magazineScale = magazine.scale.y;
   const wristRest = supportWrist.position.clone();
+  const wristTurn = supportWrist.quaternion.clone();
+  const handguardWrist = new THREE.Vector3(-.036, -.03, -.42);
+  const handguardTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), .94)
+    .multiply(wristTurn);
+  const hipElbow = new THREE.Vector3(-.35, -.192, -.105);
+  const aimElbow = new THREE.Vector3(-.29, -.226, -.14);
+  const reloadElbow = new THREE.Vector3(-.32, -.34, .04);
+  const shoulder = new THREE.Vector3(-.25, -.37, .29);
+  const upAxis = new THREE.Vector3(0, 1, 0);
+  const cuffOffset = new THREE.Vector3(-.023, -.024, -.021);
+  const cuffCenter = new THREE.Vector3();
+  const direction = new THREE.Vector3();
+  const cuffTurn = new THREE.Quaternion();
+  const sleeveTurn = new THREE.Quaternion();
   const magazineGrip = [];
   supportWrist.traverse(joint => {
     const pose = joint.userData.magazineGripPose;
@@ -44,6 +62,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   let renderer, scene, camera, model, flash, hemi, light, baseSky;
   let lost = false, disposed = false, visible = false;
   let width, height;
+  let forearm, upperArm, elbow, cuff;
   const geometries = new Set();
   const materials = new Set();
   const skeletons = new Set();
@@ -96,6 +115,30 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     model.matrixAutoUpdate = false;
     scene.add(model);
     model.add(asset);
+    const sleeveMaterial = originalSleeve.material.clone();
+    sleeveMaterial.vertexColors = false;
+    sleeveMaterial.color.setRGB(.071, .075, .060);
+    const cuffMaterial = originalCuff.material.clone();
+    cuffMaterial.vertexColors = false;
+    cuffMaterial.color.setRGB(.019, .023, .018);
+    materials.add(sleeveMaterial);
+    materials.add(cuffMaterial);
+    const sleeveProfile = [[.066, -.5], [.066, -.39], [.063, -.27], [.056, -.10],
+      [.051, .08], [.045, .23], [.046, .28], [.041, .35], [.043, .40], [.039, .5]];
+    const cuffProfile = [[0, -.055], [.041, -.055], [.042, -.046], [.037, -.005],
+      [.034, .010], [.023, .024], [0, .032]];
+    const profileGeometry = profile => new THREE.LatheGeometry(
+      profile.map(([radius, y]) => new THREE.Vector2(radius, y)), 20
+    );
+    upperArm = new THREE.Mesh(new THREE.CylinderGeometry(.066, .085, 1, 16), sleeveMaterial);
+    elbow = new THREE.Mesh(new THREE.SphereGeometry(.066, 16, 10), sleeveMaterial);
+    forearm = new THREE.Mesh(profileGeometry(sleeveProfile), sleeveMaterial);
+    cuff = new THREE.Mesh(profileGeometry(cuffProfile), cuffMaterial);
+    for (const limb of [upperArm, elbow, forearm, cuff]) {
+      geometries.add(limb.geometry);
+      model.add(limb);
+    }
+    originalSleeve.visible = originalCuff.visible = false;
     hemi = new THREE.HemisphereLight(0xffeed9, 0x647383, 2);
     scene.add(hemi);
     light = new THREE.DirectionalLight(0xffeed9, 2.2);
@@ -162,10 +205,31 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     magazine.position.copy(magazineRest).addScaledVector(magazineDrop, pull);
     magazine.rotation.x = startRotation - pull * 0.28;
     magazine.visible = t < 0.46 || t > 0.55;
-    // Translate the wrist joint so the sleeve deforms back to the fixed elbow.
-    supportWrist.position.copy(wristRest)
-      .addScaledVector(moveToMagazine, reach)
+    const handguardHold = pose.foregrip === false;
+    foregrip.visible = !handguardHold;
+    supportWrist.position.copy(handguardHold ? handguardWrist : wristRest)
+      .lerp(direction.copy(wristRest).add(moveToMagazine), reach)
       .addScaledVector(magazineDrop, pull);
+    supportWrist.quaternion.slerpQuaternions(handguardHold ? handguardTurn : wristTurn, wristTurn, reach);
+    supportElbow.position.lerpVectors(hipElbow, aimElbow, pose.ads).lerp(reloadElbow, reach);
+
+    // Fit upper arm and forearm separately. The cuff bends toward the hand at the wrist.
+    cuffCenter.copy(cuffOffset).applyQuaternion(supportWrist.quaternion).add(supportWrist.position);
+    elbow.position.copy(supportElbow.position);
+    direction.subVectors(elbow.position, shoulder);
+    upperArm.position.lerpVectors(shoulder, elbow.position, .5);
+    upperArm.scale.y = direction.length();
+    upperArm.quaternion.setFromUnitVectors(upAxis, direction.normalize());
+    direction.subVectors(cuffCenter, elbow.position);
+    const forearmLength = direction.length();
+    direction.normalize();
+    forearm.position.lerpVectors(elbow.position, cuffCenter, .5).addScaledVector(direction, -.0175);
+    forearm.scale.y = forearmLength - .035;
+    sleeveTurn.setFromUnitVectors(upAxis, direction);
+    forearm.quaternion.copy(sleeveTurn);
+    cuff.position.copy(cuffCenter);
+    cuffTurn.setFromUnitVectors(upAxis, direction.subVectors(supportWrist.position, cuffCenter).normalize());
+    cuff.quaternion.slerpQuaternions(sleeveTurn, cuffTurn, .3);
     for (const grip of magazineGrip) {
       grip.joint.position.lerpVectors(grip.restPosition, grip.position, reach);
       grip.joint.quaternion.slerpQuaternions(grip.restRotation, grip.rotation, reach);

@@ -1,5 +1,6 @@
 /* The Kestrel viewmodel defaults on for the production aliases and is opt-in on previews. */
 let threeViewmodel = null;
+let threeKestrelPreview = false;
 async function initThreeViewmodel() {
   const host = location.hostname;
   const local = host === 'localhost' || host === '127.0.0.1';
@@ -17,6 +18,7 @@ async function initThreeViewmodel() {
     ]);
     const {scene: asset} = await new GLTFLoader().loadAsync('./viewmodel/szd-kestrel-v7.glb');
     threeViewmodel = createViewmodelProbe({THREE, worldCanvas: C, asset});
+    threeKestrelPreview = !live && (preview || local) && preference === 'three';
   } catch (error) {
     console.warn('Three.js viewmodel unavailable', error);
   }
@@ -26,7 +28,7 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
   if (!threeViewmodel) return false;
   const grip = attOn(weapon, 'under') === 'grip';
   const extendedMagazine = attOn(weapon, 'mag') === 'ext';
-  if (!grip || scoped || KC.on || weapon.id !== 'ar' ||
+  if ((!grip && !threeKestrelPreview) || scoped || KC.on || weapon.id !== 'ar' ||
       (weapon.att && Object.keys(weapon.att).some(slot =>
         !(slot === 'under' && grip) && !(slot === 'mag' && extendedMagazine) && attOn(weapon, slot)))) {
     threeViewmodel.hide();
@@ -36,7 +38,7 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
   try {
     const legacySight = sightW(weapon);
     return threeViewmodel.render({
-      matrix, aspect, reloadProgress, flash, extendedMagazine,
+      matrix, aspect, reloadProgress, flash, extendedMagazine, foregrip: grip,
       ads: adsK, legacySightY: legacySight.y, legacyAimZ: legacySight.ez || -.6,
       light: GUNL && {sun: GUNL.sun, amb: GUNL.amb, exp: (LIGHT.exp || 1) * (FX.on ? 1 : 1)}
     });
