@@ -112,14 +112,40 @@ function createGlove(THREE, wrist, skinMeshes, geometries, materials) {
     const x = palmPositions.getX(i), y = palmPositions.getY(i), z = palmPositions.getZ(i);
     // A flatter back of hand, with more volume toward the fingers than the cuff.
     const thickness = x * (.46 + .06 * THREE.MathUtils.smoothstep(y, -.04, .03));
-    if (left) palmPositions.setXYZ(i, y - .017, -thickness - .006, z - .002);
+    if (left) {
+      const core = THREE.MathUtils.smoothstep(y, -.044, -.018)
+        * (1 - THREE.MathUtils.smoothstep(y, .026, .041));
+      const thumbSide = THREE.MathUtils.smoothstep(z, .004, .036) * core;
+      const knuckle = THREE.MathUtils.smoothstep(y, .012, .039);
+      palmPositions.setXYZ(i, y - .012 + knuckle * .004,
+        -thickness * 1.64 - .004 - thumbSide * .007, z - .002 + thumbSide * .009);
+    }
     else palmPositions.setXYZ(i, thickness - .004, y - .003, z + .001);
     const panel = THREE.MathUtils.smoothstep(x, .014, .028)
       * THREE.MathUtils.smoothstep(y, -.035, -.020)
       * (1 - THREE.MathUtils.smoothstep(y, .025, .036));
     const warp = 1 + .055 * Math.sin(y * 340 + z * 265);
-    colors.set([(.109 - panel * .041) * warp, (.094 - panel * .030) * warp, (.067 - panel * .014) * warp], i * 3);
+    const seam = 1 - .24 * Math.exp(-((y + .031) ** 2) / .000015);
+    colors.set([(.181 - panel * .041) * warp * seam, (.136 - panel * .030) * warp * seam,
+      (.080 - panel * .014) * warp * seam], i * 3);
   }
+  const palmRest = palmPositions.array.slice();
+  const palmContact = new Float32Array(palmRest.length / 3 * 2);
+  for (let i = 0; i < palmPositions.count; i++) {
+    const x = palmPositions.getX(i), z = palmPositions.getZ(i);
+    const edge = THREE.MathUtils.smoothstep(z, .014, .051);
+    const middle = THREE.MathUtils.smoothstep(x, -.027, -.003)
+      * (1 - THREE.MathUtils.smoothstep(x, .017, .035));
+    const heel = THREE.MathUtils.smoothstep(x, -.056, -.030)
+      * (1 - THREE.MathUtils.smoothstep(x, .012, .039));
+    palmContact[i * 2] = edge * middle * .6;
+    palmContact[i * 2 + 1] = heel;
+  }
+  const palmWeb = new THREE.Vector3();
+  const liftPalm = new THREE.Vector3();
+  const openPalm = new THREE.Vector3();
+  const inverseTurn = new THREE.Quaternion();
+  const thumbJoint = wrist.getObjectByName('thumb_2_L');
   palmShell.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   palmShell.computeVertexNormals();
   const palm = new THREE.Mesh(palmShell, fabric);
@@ -156,7 +182,7 @@ function createGlove(THREE, wrist, skinMeshes, geometries, materials) {
 
   const digits = [];
   for (const [name, radius, tipLength] of [
-    ['thumb', .014, .018], ['index', .012, left ? .023 : .016], ['middle', .0125, .023],
+    ['thumb', left ? .0125 : .014, left ? .015 : .018], ['index', .012, left ? .023 : .016], ['middle', .0125, .023],
     ['ring', .0115, .022], ['pinky', .010, .019]
   ]) {
     const joints = [1, 2, 3].map(i => wrist.getObjectByName(name + '_' + i + '_' + (left ? 'L' : 'R')));
@@ -168,7 +194,7 @@ function createGlove(THREE, wrist, skinMeshes, geometries, materials) {
       for (let k = 0; k < sides; k++) {
         const pad = THREE.MathUtils.smoothstep(ring[k][0], -.2, .85);
         const seam = j === 11 ? .77 : j === 6 ? .86 : 1;
-        colors.set([(.089 - .048 * pad) * seam, (.078 - .037 * pad) * seam, (.058 - .023 * pad) * seam],
+        colors.set([(.156 - .048 * pad) * seam, (.118 - .037 * pad) * seam, (.071 - .023 * pad) * seam],
           (j * sides + k) * 3);
       }
     }
@@ -191,19 +217,44 @@ function createGlove(THREE, wrist, skinMeshes, geometries, materials) {
   const previous = new THREE.Vector3(), transport = new THREE.Quaternion();
   const span = new THREE.Vector3();
 
-  function fit() {
+  function fit(handguardWeight = 0) {
     wrist.updateWorldMatrix(true, true);
     inverse.copy(wrist.matrixWorld).invert();
+    if (left) {
+      // On the bare handguard the palm flattens into the grip and fills the space behind
+      // the thumb. Ease back to its relaxed shape when the hand moves to the magazine.
+      thumbWeb.visible = handguardWeight < .98;
+      palmWeb.setFromMatrixPosition(thumbJoint.matrixWorld).applyMatrix4(inverse);
+      inverseTurn.copy(wrist.quaternion).invert();
+      liftPalm.set(0, .018 * handguardWeight, 0).applyQuaternion(inverseTurn);
+      openPalm.set(-.006 * handguardWeight, 0, 0).applyQuaternion(inverseTurn);
+      for (let i = 0; i < palmPositions.count; i++) {
+        const x = palmRest[i * 3], y = palmRest[i * 3 + 1], z = palmRest[i * 3 + 2];
+        const w = palmContact[i * 2] * handguardWeight;
+        const heel = palmContact[i * 2 + 1];
+        const pad = THREE.MathUtils.smoothstep(x, -.047, .018);
+        const shapedX = x + (palmWeb.x - x) * w + liftPalm.x * pad + openPalm.x * heel;
+        const shapedY = y + (palmWeb.y - y) * w + liftPalm.y * pad + openPalm.y * heel;
+        const shapedZ = z + (palmWeb.z - z) * w + liftPalm.z * pad + openPalm.z * heel;
+        const cushion = handguardWeight * THREE.MathUtils.smoothstep(shapedX, -.060, -.010)
+          * (1 - THREE.MathUtils.smoothstep(shapedX, .020, .040));
+        palmPositions.setXYZ(i, shapedX, shapedY * (1 + .24 * cushion), shapedZ * (1 + .113 * cushion));
+      }
+      palmPositions.needsUpdate = true;
+      palmShell.computeVertexNormals();
+    }
     for (const {name, radius, tipLength, joints, positions, geometry, curve} of digits) {
       const p = curve.points;
       for (let i = 0; i < joints.length; i++) p[i + 1].setFromMatrixPosition(joints[i].matrixWorld).applyMatrix4(inverse);
       p[0].copy(p[1]).lerp(p[2], -.48);
       if (name === 'thumb') {
-        p[0].lerp(span.set(left ? -.005 : 0, left ? .006 : -.015, .018), .7);
+        p[0].lerp(span.set(left ? -.005 : 0, left ? THREE.MathUtils.lerp(.006, -.006, handguardWeight) : -.015,
+          THREE.MathUtils.lerp(.018, .027, handguardWeight)), .7);
         thumbEnd.lerpVectors(p[1], p[2], .42);
         tangent.subVectors(thumbEnd, thumbRoot);
         thumbWeb.position.lerpVectors(thumbRoot, thumbEnd, .5);
-        thumbWeb.scale.set(.016, tangent.length() * .62, .018);
+        const webVolume = 1 - handguardWeight * .45;
+        thumbWeb.scale.set(.016 * webVolume, tangent.length() * .62, .018 * webVolume);
         thumbWeb.quaternion.setFromUnitVectors(up, tangent.normalize());
       }
       p[4].set(0, tipLength, 0).applyMatrix4(joints[2].matrixWorld).applyMatrix4(inverse);
@@ -264,7 +315,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   const magazineScale = magazine.scale.y;
   const wristRest = supportWrist.position.clone();
   const wristTurn = supportWrist.quaternion.clone();
-  const handguardWrist = new THREE.Vector3(-.063, -.065, -.354);
+  const handguardWrist = new THREE.Vector3(-.059, -.064, -.272);
   const handguardTurn = new THREE.Quaternion().setFromEuler(new THREE.Euler(.65, 1.08, .84, 'YXZ'))
     .multiply(wristTurn);
   const hipElbow = new THREE.Vector3(-.245, -.278, -.083);
@@ -280,9 +331,9 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   // Keep the donor glove's knuckles intact: turn the whole hand across the fore-end,
   // then bring the thumb along the near face and lift the three lower finger pads.
   const handguardFingers = {
-    thumb_1_L: [-.023208, -.012478, -.310218, .950300],
-    thumb_2_L: [-.231106, -.242877, -.187177, .923345],
-    thumb_3_L: [-.150482, -.341324, .071764, .925042],
+    thumb_1_L: [-.055563, -.005593, -.510342, .858157],
+    thumb_2_L: [-.169400, -.172061, .177911, .953964],
+    thumb_3_L: [-.070373, -.346586, .023957, .935068],
     middle_1_L: [.013797, -.052245, -.946918, .316902],
     ring_1_L: [.025364, -.101205, -.922635, .371294],
     pinky_1_L: [.038038, -.158926, -.890795, .424005]
@@ -496,7 +547,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
         finger.magazineTurn, reach);
     }
     if (fittedHandguard !== handguardHold || fittedReach !== reach) {
-      fitSupportGlove();
+      fitSupportGlove(handguardHold ? 1 - reach : 0);
       fittedHandguard = handguardHold;
       fittedReach = reach;
     }
