@@ -33,8 +33,7 @@ function hqFern(a,x,y,z,s){VM=0;const n=6+Math.floor(hr()*4);for(let i=0;i<n;i++
 /* a flat irregular patch (needles under a tree, grime on a floor, a puddle) */
 /* flat patches overlap each other a lot: each takes the next of eight height layers 3.5 mm apart, all above the floor's own grid lines */
 /* heights the map's own ground decals use: patches stay clear of them */let HQ_AVOID=[];let HQB=[];function hqBlob(a,x,y,z,r,c,k){if(!HQB.mid||HQB.mid!==MAPID+staticMeshN()){HQB=[];HQB.mid=MAPID+staticMeshN()}const used=new Set(HQB.filter(b=>Math.hypot(b.x-x,b.z-z)<b.r+r*1.4+.05&&Math.abs(b.y-y)<.05).map(b=>b.l));const base=y;let l=0;const bad=l=>used.has(l)||HQ_AVOID.some(h=>Math.abs(base+.01+l*.0035-h)<.0032);while(bad(l))l++;HQB.push({x,z,y,r:r*1.4,l});y=base+.01+l*.0035;k=Math.max(k||9,14);const pts=[],p1=hR(0,6.28),p2=hR(0,6.28),a1=hR(.08,.18),a2=hR(.05,.12);const fy=base,sup=(px,pz)=>Math.abs(floorAt(px,pz,.02,fy+.06)-fy)<.04;if(!sup(x,z))return;/* every edge point must sit on the surface: pull it in until it does (no patch hangs over a drop) */
-  for(let i=0;i<k;i++){const t=i/k*6.28;let rr=r*(1+a1*Math.sin(t*2+p1)+a2*Math.sin(t*3+p2));for(let q=0;q<8&&!sup(x+Math.cos(t)*rr,z+Math.sin(t)*rr);q++)rr*=.72;if(!sup(x+Math.cos(t)*rr,z+Math.sin(t)*rr))rr=.02;pts.push([x+Math.cos(t)*rr,y,z+Math.sin(t)*rr])}VM=matFor(c);
-  for(let i=0;i<k;i++)tri(a,[x,y,z],pts[(i+1)%k],pts[i],[0,1,0],c)}
+  for(let i=0;i<k;i++){const t=i/k*6.28;let rr=r*(1+a1*Math.sin(t*2+p1)+a2*Math.sin(t*3+p2));for(let q=0;q<8&&!sup(x+Math.cos(t)*rr,z+Math.sin(t)*rr);q++)rr*=.72;if(!sup(x+Math.cos(t)*rr,z+Math.sin(t)*rr))rr=.02;pts.push([x+Math.cos(t)*rr,y,z+Math.sin(t)*rr])}hqBlobDraw(a,x,y,z,pts,c,fy)}
 /* the drawn upward faces of a colour family: where to scatter */
 function hqFaces(a,cols,ymax){const out=[];for(let t=0;t<a.length;t+=30){if(a[t+4]<.9)continue;const r=a[t+6],g=a[t+7],b=a[t+8];let ok=false;
     for(const c of cols){const k=r/c[0];if(k>.5&&k<1.6&&Math.abs(g-k*c[1])<.004&&Math.abs(b-k*c[2])<.004){ok=true;break}}if(!ok)continue;
@@ -99,6 +98,8 @@ function hqMall(a,g){HQ_AVOID=[.006,.01,.012];HQS=51512;const cols=[MC.floor,MC.
     else if(k<.78){/* a fallen ceiling tile or two */const n=1+Math.floor(hr()*3);for(let j=0;j<n;j++){const px=x+hR(-.6,.6),pz=z+hR(-.6,.6),w=hR(.45,.6),d=hR(.45,.6),tc=hr()<.6?HQC.tile:HQC.tile2,ry=hr()*3;if(Math.abs(floorAt(px,pz,.35,y+.05)-y)<.06&&!blockedAt(px,pz,.3,y+.05,y+.4))box(HQO,px,y,pz,w,.05+j*.0065,d,tc,null,ry)}}
     else if(k<.9){/* scattered rubble */for(let j=0;j<5;j++){const s=hR(.05,.16),px=x+hR(-.5,.5),pz=z+hR(-.5,.5),rc=hr()<.5?DT.rub:DT.rub2,ry=hr()*3;if(Math.abs(floorAt(px,pz,.12,y+.05)-y)<.06&&!blockedAt(px,pz,.05,y+.05,y+.4))box(HQO,px,y-.01,pz,s*1.4,.08+j*.013,s,rc,null,ry)}}
     else hqBlob(HQO,x,y+.005,z,hR(.4,1),HQC.stain,7)}
+  /* the map's own stains and oil spots, as soft patches that take the floor's texture */
+  for(const q of (typeof MALL_PATCH!=='undefined'?MALL_PATCH:[])){const fy=floorAt(q.x,q.z,.05,q.y+.05);if(Math.abs(fy-q.y)>.03&&fy<-1)continue;const g=hqGround(q.x,q.z,fy+.001);if(!g)continue;hqBlob(HQO,q.x,fy+.004,q.z,q.r*hR(.95,1.25),q.c,12)}
   {const P=hqFaces(a,[MC.plant],1.5);for(const[x,y,z]of hqSample(P,P.reduce((t,f)=>t+f.ar,0)*3|0))if(!blockedAt(x,z,.05,y+.1,y+1))hqTuft(HQO,x,y,z,hR(1,1.7),[HQC.weed,HQC.weed2,HQC.blade3,HQC.blade])}
   /* weeds out of the cracks in the car park and the dock */
   for(const[x,y,z]of hqRect(F2,9000,-60,60,-44,44,1.5)){if(!hqClear(x,y,z,.1,cov2))continue;hqTuft(HQO,x,y,z,hR(.6,1.2),[HQC.weed,HQC.weed2,HQC.blade3]);if(hr()<.08)hqBlob(HQO,x,y+.006,z,hR(.5,1.4),DK.pud,9)}
@@ -150,7 +151,7 @@ function hqHouses(a){const fam=[FC.cabin,FC.plank,FC.plank2];hqIvy(a,fam,()=>tru
       VM=0;for(let i=0;i<kk;i++)tri2(HQO,C,pts[i],pts[(i+1)%kk],N,c)}}}
 
 let HQO=null,HQ_D=null,DETAIL=null;
-function hqDress(a,g){if(!hqOn())return;HQGEN++;HQO=[];try{if(MAPID==='forest'){hqForest(a);hqHouses(a)}else if(MAPID==='mall')hqMall(a,g)}catch(e){console.warn('hq dress',e)}HQ_D=HQO;HQO=null}
+function hqDress(a,g){if(!hqOn())return;HQGEN++;HQO=[];hqGroundIndex(a);try{if(MAPID==='forest'){hqForest(a);hqHouses(a)}else if(MAPID==='mall')hqMall(a,g)}catch(e){console.warn('hq dress',e)}HQ_D=HQO;HQO=null}
 /* the old box ferns read as lime crates in full sun: on High draw fronds instead (same PR/prnd draws; they are built as
    local props at 0,0 and placed afterwards, so draw at the origin) */
 let HQF=7;{const f0=fern;fern=function(a,x,z){if(!hqOn()||(MAPID!=='forest'&&MAPID!=='mall'))return f0.apply(this,arguments);for(let k=0;k<5;k++){PR(0,6.28);PR(.25,.5);prnd()}
@@ -175,3 +176,29 @@ function freeDetail(){if(!DETAIL)return;for(const k of['m','sw'])if(DETAIL[k]&&D
 function drawNear(m,vp,eye,R){if(!m||!m.n)return;if(!m.chunks)return draw(m);const P=frustum(vp),R2=R*R;gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(A.P,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(A.N,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(A.C,3,gl.FLOAT,false,40,24);gl.vertexAttribPointer(A.M,1,gl.FLOAT,false,40,36);
   for(const c of m.chunks){const dx=Math.max(c.mn[0]-eye[0],0,eye[0]-c.mx[0]),dz=Math.max(c.mn[2]-eye[2],0,eye[2]-c.mx[2]);if(dx*dx+dz*dz>R2)continue;if(boxVisible(P,c.mn,c.mx)){gl.drawArrays(gl.TRIANGLES,c.f,c.c);CHUNKS_DRAWN++}}}
 function drawDetail(vp,eye,sway){if(!DETAIL)return;const m=sway?DETAIL.sw:DETAIL.m;if(!m)return;gl.disable(gl.CULL_FACE);drawNear(m,vp,eye,DETAIL_R);gl.enable(gl.CULL_FACE)}
+
+/* ---- ground patches that belong to the ground: each one takes the material of the floor under it (so the tile grid, the
+   concrete or the asphalt texture carries on through it), is mottled rather than one flat colour, and fades out to the
+   floor's own colour at its edge instead of stopping in a hard line ---- */
+let HQG=null;
+function hqGroundIndex(a){const G=new Map(),cell=4;for(let t=0;t<a.length;t+=30){if(a[t+4]<.9)continue;const P=[0,1,2].map(v=>[a[t+v*10],a[t+v*10+1],a[t+v*10+2]]);
+    const f={P,c:[a[t+6],a[t+7],a[t+8]],m:a[t+9]},x0=Math.floor(Math.min(P[0][0],P[1][0],P[2][0])/cell),x1=Math.floor(Math.max(P[0][0],P[1][0],P[2][0])/cell),z0=Math.floor(Math.min(P[0][2],P[1][2],P[2][2])/cell),z1=Math.floor(Math.max(P[0][2],P[1][2],P[2][2])/cell);
+    if((x1-x0+1)*(z1-z0+1)>400)continue;for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){const k=i*100003+j;let L=G.get(k);if(!L)G.set(k,L=[]);L.push(f)}}HQG={G,cell}}
+/* the visible upward face at (x,z) at or just below height y */
+function hqGround(x,z,y){if(!HQG)return null;const L=HQG.G.get(Math.floor(x/HQG.cell)*100003+Math.floor(z/HQG.cell));if(!L)return null;let best=null,by=-1e9;
+  for(const f of L){const[A,B,C]=f.P,d=(B[2]-C[2])*(A[0]-C[0])+(C[0]-B[0])*(A[2]-C[2]);if(Math.abs(d)<1e-9)continue;const u=((B[2]-C[2])*(x-C[0])+(C[0]-B[0])*(z-C[2]))/d,v=((C[2]-A[2])*(x-C[0])+(A[0]-C[0])*(z-C[2]))/d,w=1-u-v;
+    if(u<-1e-4||v<-1e-4||w<-1e-4)continue;const h=u*A[1]+v*B[1]+w*C[1];if(h<=y+.016&&h>y-.05&&h>by){by=h;best=f}}return best}
+function hqBlobDraw(a,x,y,z,pts,c,fy){const k=pts.length,N=[0,1,0],g0=hqGround(x,z,fy);
+  const water=c===DK.pud;if(!g0){VM=matFor(c);for(let i=0;i<k;i++)tri(a,[x,y,z],pts[(i+1)%k],pts[i],N,c);return}
+  const V=(p,col,m)=>a.push(p[0],p[1],p[2],0,1,0,col[0],col[1],col[2],m),mix=(g,q,w)=>[g[0]+(q[0]-g[0])*w,g[1]+(q[1]-g[1])*w,g[2]+(q[2]-g[2])*w];
+  const gc=(px,pz)=>{const g=hqGround(px,pz,fy);return g&&g.m===g0.m?g.c:g0.c};
+  if(water){/* damp ground: the floor darkened where water has pooled, then a wet rim on the floor's own material that dries out to the floor colour */
+    const R=[.55,.78,1],inn=R.map(f=>pts.map(p=>[x+(p[0]-x)*f,y,z+(p[2]-z)*f])),wc=g0.c.map(v=>v*.45);
+    for(let i=0;i<k;i++){const j=(i+1)%k;V([x,y,z],wc,g0.m);V(inn[0][j],wc,g0.m);V(inn[0][i],wc,g0.m)}
+    const cl=(ri,p)=>{const g=gc(p[0],p[2]);return ri===0?g.map(v=>v*.5):ri===1?g.map(v=>v*hR(.68,.8)):g};
+    for(let ri=0;ri<2;ri++){const A=inn[ri],B=inn[ri+1],cA=A.map(p=>cl(ri,p)),cB=B.map(p=>cl(ri+1,p));for(let i=0;i<k;i++){const j=(i+1)%k;V(A[i],cA[i],g0.m);V(A[j],cA[j],g0.m);V(B[j],cB[j],g0.m);V(A[i],cA[i],g0.m);V(B[j],cB[j],g0.m);V(B[i],cB[i],g0.m)}}return}
+  /* rings out from the centre: full stain to 40%, then fading to nothing at the edge; every vertex gets its own strength so it's blotchy */
+  const R=[0,.4,.72,1],S=[1,1,.55,0],ring=R.map((f,ri)=>pts.map((p,i)=>{const q=[x+(p[0]-x)*f,y,z+(p[2]-z)*f],w=ri===R.length-1?0:S[ri]*hR(.45,1);return{q,col:mix(gc(q[0],q[2]),c,w)}}));
+  const cc=mix(g0.c,c,hR(.6,1));
+  for(let i=0;i<k;i++){const j=(i+1)%k,r1=ring[1];V([x,y,z],cc,g0.m);V(r1[j].q,r1[j].col,g0.m);V(r1[i].q,r1[i].col,g0.m)}
+  for(let ri=1;ri<R.length-1;ri++){const A=ring[ri],B=ring[ri+1];for(let i=0;i<k;i++){const j=(i+1)%k;V(A[i].q,A[i].col,g0.m);V(A[j].q,A[j].col,g0.m);V(B[j].q,B[j].col,g0.m);V(A[i].q,A[i].col,g0.m);V(B[j].q,B[j].col,g0.m);V(B[i].q,B[i].col,g0.m)}}}

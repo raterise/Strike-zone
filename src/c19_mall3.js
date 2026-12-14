@@ -15,7 +15,9 @@
      - a SERVICE CORRIDOR behind the south shops (z 56.5-59.5) from the spawn back strip and the dock door to the
        centre hall, with back stairs up to the south balcony.
    Heights: ground 0, car park deck 3.2, dock 1.2, balconies / ring / store upper floor 4.5, roof 9. */
-function genMall3(){MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
+/* on High the floor stains become soft, textured patches (c18 hqMall); elsewhere they stay simple flats */
+let MALL_PATCH=[];const mPatch=(a,x0,z0,x1,z1,y,c)=>{if(typeof hqOn==='function'&&hqOn())MALL_PATCH.push({x:(x0+x1)/2,z:(z0+z1)/2,r:Math.max(Math.abs(x1-x0),Math.abs(z1-z0))/2,y,c});else flat(a,x0,z0,x1,z1,y,c)};
+function genMall3(){MALL_PATCH=[];MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
   const K=protoKit(a,g,56,40),{X,Z,S,V,ST,SL,RAIL,ROOM,glow}=K,W=112,B=4.5,RF=9,CX=56,CZ=40;
   const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
   const S2=(x0,z0,x1,z1,y0,y1,c,ct)=>{S(x0,z0,x1,z1,y0,y1,c,ct);S(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
@@ -70,7 +72,7 @@ function genMall3(){MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   /* ---- ground ---- */
   flat(a,-260,-260,260,260,-.02,M2.out);flat(a,X(0),Z(0),X(W),Z(18),.005,C.asph);flat(a,X(0),Z(62),X(W),Z(80),.005,M2.dock);
   flat(a,X(0),Z(18),X(W),Z(62),.006,FL);for(let x=10;x<102;x+=4)flat(a,X(x),Z(18),X(x+.06),Z(62),.01,FL2);for(let z=18;z<62;z+=4)flat(a,X(10),Z(z),X(102),Z(z+.06),.01,FL2);
-  for(let k=0;k<26;k++){const x=PR(12,100),z=PR(28,52);flat(a,X(x),Z(z),X(x+PR(1,3)),Z(z+PR(1,3)),.0145,DIRT)}
+  for(let k=0;k<26;k++){const x=PR(12,100),z=PR(28,52);mPatch(a,X(x),Z(z),X(x+PR(1,3)),Z(z+PR(1,3)),.0145,DIRT)}
   /* parking bays: angled rows in the open lot */
   both(m=>{for(let k=0;k<4;k++){const x=3+k*4.2;strip(a,X(m(x)),Z(2.4),X(m(x+2.2)),Z(6.6),.1,.012,[.8,.8,.75]);strip(a,X(m(x)),Z(15.6),X(m(x+2.2)),Z(11.4),.1,.012,[.8,.8,.75])}});
 
@@ -258,7 +260,7 @@ function genMall3(){MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   for(const[x0,z0,x1,z1]of[[-2,-2,0,82],[W,-2,W+2,82],[-2,-2,W+2,0],[-2,80,W+2,82]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
 
   /* ======== polish: detail that doesn't change how it plays ======== */
-  {for(let k=0;k<60;k++){const x=PR(11,101),z=PR(19,61),w=PR(.4,1.2);flat(a,X(x),Z(z),X(x+w),Z(z+w*PR(.5,1)),.019,prnd()<.5?[.36,.35,.33]:[.5,.47,.42])}
+  {for(let k=0;k<60;k++){const x=PR(11,101),z=PR(19,61),w=PR(.4,1.2);mPatch(a,X(x),Z(z),X(x+w),Z(z+w*PR(.5,1)),.019,prnd()<.5?[.36,.35,.33]:[.5,.47,.42])}
     for(const[x0,z0,x1,z1]of[[46,30,66,50],[12.5,32.5,22.5,42.5],[89.5,32.5,99.5,42.5]])for(let k=0;k<7;k++){const x=PR(x0+.5,x1-.5),z=PR(z0+.5,z1-.5),y=floorAt(X(x),Z(z),.3,1);if(!blockedAt(X(x),Z(z),.6,y+.05,y+1.6)&&y<.1)placeL(a,propL(L=>fern(L,0,0)),X(x),y,Z(z),0)}
     for(let k=0;k<140;k++){const x=PR(1,111),z=PR(1,79),y=floorAt(X(x),Z(z),.2,1.3);if(blockedAt(X(x),Z(z),.2,y+.03,y+1.5))continue;box(a,X(x),y+.005,Z(z),PR(.15,.35),.015,PR(.2,.3),[[.9,.9,.86],[.8,.75,.6],[.55,.6,.65],[.7,.3,.25]][k%4],null,PR(0,3))}
     for(const z of[24,58])V(12,z-.5,100,z+.5,RF-.8,RF,[.5,.51,.52]);
@@ -266,7 +268,7 @@ function genMall3(){MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     both((m,f)=>{for(const[x,z,c]of[[18,30.5,C.shopA],[34,46.5,C.shopB]]){beam(a,[X(m(x)),RF,Z(z)],[X(m(x)),RF-1.4,Z(z)],.02,[.2,.2,.2]);V(Math.min(m(x-1.4),m(x+1.4)),z-.04,Math.max(m(x-1.4),m(x+1.4)),z+.04,RF-3.6,RF-1.4,c)}});
     for(let k=0;k<30;k++){const x=PR(11,100),side=prnd()<.5;const z=side?18.32:61.68,h=PR(1.5,5);V(x,z-.03,x+PR(.08,.2),z+.03,RF-h,RF-.1,[.3,.29,.26])}
     for(const[x,z0,z1]of[[10.32,19,29],[10.32,45,56],[101.68,19,29],[101.68,45,56]])for(let k=0;k<6;k++){const z=PR(z0,z1),h=PR(2,6);V(x-.04,z,x+.04,z+.25,0,h,[.26,.4,.2])}
-    both(m=>{for(let k=0;k<6;k++){const x=m(PR(3,50)),z=PR(2,16);flat(a,X(x),Z(z),X(x+PR(.6,1.4)),Z(z+PR(.6,1.4)),.009,[.16,.16,.17])}});
+    both(m=>{for(let k=0;k<6;k++){const x=m(PR(3,50)),z=PR(2,16);mPatch(a,X(x),Z(z),X(x+PR(.6,1.4)),Z(z+PR(.6,1.4)),.009,[.16,.16,.17])}});
     for(let x=3;x<W;x+=3){if(x>26&&x<47||x>65&&x<86)continue;box(a,X(x+1.5),0,Z(16.6),1.5,.14,.25,[.6,.6,.58])}
     for(let x=12;x<101;x+=3.5)V(x,65.02,x+.5,65.2,.3,1,[.08,.08,.08]);for(let x=12;x<101;x+=2)V(x,64.92,x+1,65.06,1.12,1.21,[.08,.08,.08]);
     for(let k=0;k<24;k++){const x=PR(1,111),z=PR(66,79.5);if(blockedAt(X(x),Z(z),.4,.05,1.5))continue;box(a,X(x),0,Z(z),1.1,.13,1.1,[.5,.4,.25],[.55,.45,.3],PR(0,3))}
