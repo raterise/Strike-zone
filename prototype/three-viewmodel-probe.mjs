@@ -84,6 +84,10 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   const breacherReloadElbow = new THREE.Vector3(-.36, -.36, .25);
   const breacherShoulder = new THREE.Vector3(-.50, -.36, .37);
   const shoulderCenter = new THREE.Vector3();
+  const kestrelHipElbow = new THREE.Vector3(-.43, -.33, .12);
+  const kestrelAimElbow = new THREE.Vector3(-.32, -.40, .12);
+  const kestrelReloadElbow = new THREE.Vector3(-.38, -.40, .25);
+  const kestrelShoulder = new THREE.Vector3(-.34, -.39, .49);
   const armRigs = [
     {elbow: supportElbow, wrist: supportWrist, fit: new THREE.Vector3(-.34, -.128, .015)},
     {elbow: gripElbow, wrist: gripWrist, fit: new THREE.Vector3(.22, -.32, .50)}
@@ -149,7 +153,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   });
 
   let renderer, scene, camera, model, flash, rightHandOccluder;
-  let armForearm, armSleeve, armElbow, armUpperArm;
+  let armForearm, armSleeve, armElbow, armUpperArm, straightSleeveGeometry, kestrelSleeveGeometry;
   let lost = false, disposed = false, visible = false;
   let width, height;
   const geometries = new Set();
@@ -209,7 +213,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       gun.root.visible = false;
       model.add(gun.root);
     }
-    if (guns.some(gun => gun.weapon === 'sg' || SCOPED.has(gun.weapon) || gun.mode)) {
+    if (supportSleeve && supportCuff) {
       // Keep the cuff and sleeve on the same straight segment while the glove rotates at the wrist.
       const sleeveMaterial = supportSleeve.material.clone();
       sleeveMaterial.vertexColors = false;
@@ -219,20 +223,27 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       cuffMaterial.color.setRGB(.019, .023, .018);
       materials.add(sleeveMaterial);
       materials.add(cuffMaterial);
-      const sleeveGeometry = new THREE.CylinderGeometry(.039, .066, 1, 16);
+      straightSleeveGeometry = new THREE.CylinderGeometry(.039, .066, 1, 16);
+      // Taper from the elbow to the wrist, with shallow folds where the cuff gathers the fabric.
+      const sleeveProfile = [[.066, -.5], [.066, -.39], [.063, -.27], [.056, -.10],
+        [.051, .08], [.045, .23], [.046, .28], [.041, .35], [.043, .40], [.039, .5]];
+      kestrelSleeveGeometry = new THREE.LatheGeometry(
+        sleeveProfile.map(([radius, y]) => new THREE.Vector2(radius, y)), 20
+      );
       const elbowGeometry = new THREE.SphereGeometry(.066, 16, 10);
       const upperArmGeometry = new THREE.CylinderGeometry(.066, .085, 1, 16);
       const cuffProfile = [[0, -.055], [.041, -.055], [.042, -.046], [.037, -.005],
         [.034, .010], [.023, .024], [0, .032]];
       const cuffGeometry = new THREE.LatheGeometry(cuffProfile.map(([r, y]) => new THREE.Vector2(r, y)), 16);
-      geometries.add(sleeveGeometry);
+      geometries.add(straightSleeveGeometry);
+      geometries.add(kestrelSleeveGeometry);
       geometries.add(cuffGeometry);
       geometries.add(elbowGeometry);
       geometries.add(upperArmGeometry);
       armForearm = new THREE.Group();
       armForearm.name = 'BreacherSupportForearm';
       armForearm.visible = false;
-      armSleeve = new THREE.Mesh(sleeveGeometry, sleeveMaterial);
+      armSleeve = new THREE.Mesh(straightSleeveGeometry, sleeveMaterial);
       armElbow = new THREE.Mesh(elbowGeometry, sleeveMaterial);
       armElbow.name = 'BreacherSupportElbow';
       armElbow.visible = false;
@@ -367,6 +378,11 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       armDirection.subVectors(elbow.position, wrist.position).normalize();
       elbow.quaternion.setFromUnitVectors(restAxis, armDirection).multiply(restRotation);
     }
+    fitSupportSleeve(breacherShoulder, roll);
+  }
+
+  function fitSupportSleeve(shoulder, roll) {
+    if (!armForearm) return;
     cuffCenter.copy(cuffOffset).applyQuaternion(supportWrist.quaternion).add(supportWrist.position);
     armDirection.subVectors(cuffCenter, supportElbow.position);
     const length = armDirection.length();
@@ -375,7 +391,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     armSleeve.position.y = -(length + .035) / 2;
     armSleeve.scale.y = length - .035;
     armElbow.position.copy(supportElbow.position);
-    shoulderCenter.copy(breacherShoulder).applyAxisAngle(forwardAxis, -roll);
+    shoulderCenter.copy(shoulder).applyAxisAngle(forwardAxis, -roll);
     armDirection.subVectors(supportElbow.position, shoulderCenter);
     armUpperArm.position.lerpVectors(supportElbow.position, shoulderCenter, .5);
     armUpperArm.scale.y = armDirection.length();
@@ -494,11 +510,13 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     rifle.visible = !gun;
     if (supportHandRig) supportHandRig.visible = true;
     if (armForearm) {
-      supportSleeve.visible = !breacherActive;
-      supportCuff.visible = !breacherActive;
-      armForearm.visible = breacherActive;
-      armElbow.visible = breacherActive;
-      armUpperArm.visible = breacherActive;
+      const fittedSupportArm = !gun || breacherActive;
+      supportSleeve.visible = !fittedSupportArm;
+      supportCuff.visible = !fittedSupportArm;
+      armSleeve.geometry = gun ? straightSleeveGeometry : kestrelSleeveGeometry;
+      armForearm.visible = fittedSupportArm;
+      armElbow.visible = fittedSupportArm;
+      armUpperArm.visible = fittedSupportArm;
     }
     if (asset.visible && !breacherActive) {
       gripWrist.quaternion.copy(gripRotation);
@@ -576,7 +594,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       magazine.visible = t < 0.46 || t > 0.55;
       const handguardHold = pose.foregrip === false;
       if (kestrelForegrip) kestrelForegrip.visible = !handguardHold;
-      // Translate the wrist joint so the sleeve deforms back to the fixed elbow.
+      // Keep the hand on the grip and fit the sleeve from the cuff back to the elbow.
       gripWrist.position.copy(gripRest);
       kestrelSupport.copy(handguardHold ? kestrelHandguard : wristRest);
       kestrelSupportTurn.copy(handguardHold ? hornetSupportTurn : supportRotation);
@@ -584,6 +602,10 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       supportWrist.position.copy(kestrelSupport)
         .lerp(magazineTarget.copy(wristRest).add(moveToMagazine), reach)
         .addScaledVector(magazineDrop, pull);
+      const roll = pose.viewmodelRoll || 0;
+      supportElbow.position.lerpVectors(kestrelHipElbow, kestrelAimElbow, pose.ads)
+        .lerp(kestrelReloadElbow, reach).applyAxisAngle(forwardAxis, -roll);
+      fitSupportSleeve(kestrelShoulder, roll);
       for (const grip of magazineGrip) {
         grip.joint.position.lerpVectors(grip.restPosition, grip.position, reach);
         grip.joint.quaternion.slerpQuaternions(grip.restRotation, grip.rotation, reach);

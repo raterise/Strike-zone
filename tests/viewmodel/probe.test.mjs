@@ -122,7 +122,7 @@ test('reload pairs the hand and magazine travel and returns to the grip when can
   assert.ok(thumb.quaternion.angleTo(thumbRest) > 0.02);
   probe.render({...pose, reloadProgress: 0.45});
   assert.ok(magazine.position.y < magRest.y - 0.25);
-  assert.ok(elbow.position.distanceTo(elbowRest) < 1e-6);
+  assert.ok(elbow.position.distanceTo(elbowRest) > .05);
   assert.ok(hand.position.clone().sub(reached).distanceTo(magazine.position.clone().sub(magRest)) < 1e-6);
   probe.render({...pose, reloadProgress: 0.5});
   assert.equal(magazine.visible, false);
@@ -131,6 +131,7 @@ test('reload pairs the hand and magazine travel and returns to the grip when can
   assert.ok(magazine.position.distanceTo(magRest) < 1e-6);
   probe.render(pose);
   assert.ok(hand.position.distanceTo(handRest) < 1e-6);
+  assert.ok(elbow.position.distanceTo(elbowRest) < 1e-6);
   assert.ok(thumb.quaternion.angleTo(thumbRest) < 1e-3);
 });
 
@@ -235,10 +236,10 @@ test('Breacher carries the shell in the support hand and restores the shared arm
   probe.render({...pose, weapon: 'ar'});
   assert.equal(shotgun.visible, false);
   assert.ok(opts.asset.getObjectByName('Rifle').visible);
-  assert.ok(elbow.position.distanceTo(originalElbow) < 1e-6);
-  assert.equal(forearm.visible, false);
-  assert.equal(visibleElbow.visible, false);
-  assert.equal(originalSleeve.visible, true);
+  assert.ok(elbow.position.distanceTo(originalElbow) > .05);
+  checkForearm();
+  assert.equal(visibleElbow.visible, true);
+  assert.ok(visibleElbow.position.distanceTo(elbow.position) < 1e-6);
 });
 
 async function loadScene(file) {
