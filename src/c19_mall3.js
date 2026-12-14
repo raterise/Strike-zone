@@ -40,13 +40,30 @@ function genMall3(){MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     const H=t=>y1*Math.max(0,Math.min(1,t));const x0=Math.min(sx,ex)-w,x1=Math.max(sx,ex)+w,z0=Math.min(sz,ez)-w,z1=Math.max(sz,ez)+w;
     for(let x=x0;x<x1;x+=cell)for(let z=z0;z<z1;z+=cell){const cx=x+cell/2,cz=z+cell/2,t=((cx-sx)*ux+(cz-sz)*uz)/L,o=(cx-sx)*px+(cz-sz)*pz;if(t<0||t>1.02||Math.abs(o)>w/2)continue;
       if(Math.abs(o)>w/2-.2)continue;const top=H(t)+.02,bot=top>2.3?top-T:0;COLL.push({x0:X(x),x1:X(x+cell),y0:bot,y1:top,z0:Z(z),z1:Z(z+cell),stair:3})}
-    const P=(t,o,dy)=>[X(sx+ux*L*t+px*o),H(t)+dy,Z(sz+uz*L*t+pz*o)],seg=24;
-    /* low end: the slab rests on rubble right down to the floor (what you see is what blocks); high end: just the slab, you can walk under it */
-    for(let k=0;k<seg;k++){const t0=k/seg,t1=(k+1)/seg,hw=w/2,lo=t=>H(t)+.02>2.3?H(t)-T:-.05;
-      const Bq=[P(t0,-hw,0),P(t1,-hw,0),P(t1,hw,0),P(t0,hw,0)].map((p,i)=>[p[0],lo(i===1||i===2?t1:t0),p[2]]),Tq=[P(t0,-hw,.02),P(t1,-hw,.02),P(t1,hw,.02),P(t0,hw,.02)];
-      prismFaces(a,Bq,Tq,[C.conc2,C.conc2,C.conc2,C.conc2],C.trim)}
-    /* torn edge: rebar sticking out of the top end, a ceiling tile frame still hanging off it */
-    for(let k=0;k<6;k++){const o=-w/2+w*(k+.5)/6,p=P(1,o,-.15);beam(a,p,[p[0]+ux*.6+(k%2?.1:-.1),p[1]+.25,p[2]+uz*.6],.03,[.32,.2,.12])}};
+    /* what you see: the slab broke in three as it came down. Each piece rolls a little to one side and sags a few cm,
+       the cracks between them show rebar, the edges are chewed off in chunks. The low end rests on rubble to the floor
+       (that part blocks to the floor); the high end is only the slab, so you can walk under it. */
+    const pieces=[[0,.33,.05,0],[.36,.645,-.055,-.06],[.675,1,.045,-.025]],hw=w/2;
+    const W=(t,o,roll,sag,dy)=>[X(sx+ux*L*t+px*o),H(t)+o*roll+sag+dy,Z(sz+uz*L*t+pz*o)];
+    for(const[ta,tb,roll,sag]of pieces){const n=8;for(let k=0;k<n;k++){const t0=ta+(tb-ta)*k/n,t1=ta+(tb-ta)*(k+1)/n,lo=(t,o)=>H(t)+.02>2.3?H(t)+o*roll+sag-T:-.05;
+        /* a jagged outline: the corners of each little segment pull in by a random amount */
+        const e0=hw-PR(0,.32),e1=hw-PR(0,.32),f0=hw-PR(0,.32),f1=hw-PR(0,.32);
+        const Tq=[W(t0,-e0,roll,sag,.02),W(t1,-e1,roll,sag,.02),W(t1,f1,roll,sag,.02),W(t0,f0,roll,sag,.02)],Bq=Tq.map((p,i)=>[p[0],lo(i===1||i===2?t1:t0,i<2?-1:1),p[2]]);
+        prismFaces(a,Bq,Tq,[C.conc2,C.conc2,C.conc2,C.conc2],C.trim)}
+      /* cracks across the surface */
+      for(let k=0;k<3;k++){const t=PR(ta+.04,tb-.04),dt=PR(-.03,.03);let prev=W(t,-hw+.2,roll,sag,.03);for(let j=1;j<=4;j++){const o=-hw+.2+(w-.4)*j/4,q=W(t+dt*j/4+PR(-.008,.008),o,roll,sag,.03);beam(a,prev,q,.035,[.1,.1,.1]);prev=q}}
+      /* chunks broken off along the edges, lying against the slab */
+      for(let k=0;k<3;k++){const t=PR(ta+.03,tb-.03),side=PR(0,1)<.5?-1:1,p=W(t,side*(hw+.12),roll,sag,0),s2=PR(.25,.45);if(H(t)>2.3)continue;box(a,p[0],Math.max(0,p[1]-s2*.8),p[2],s2,s2,s2*PR(.7,1.2),C.conc2,C.trim,PR(0,3))}}
+    /* rebar across each crack and out of the torn top end */
+    for(const tc of[.345,.66])for(let k=0;k<9;k++){const o=-hw+w*(k+.5)/9,p0=W(tc-.02,o,0,0,-.1),p1=W(tc+.02,o,0,-.04,-.1);beam(a,p0,[p1[0]+PR(-.08,.08),p1[1]+PR(-.05,.08),p1[2]+PR(-.08,.08)],.025,[.32,.2,.12])}
+    for(let k=0;k<8;k++){const o=-hw+w*(k+.5)/8,p=W(1,o,.025,-.015,-.15);beam(a,p,[p[0]+ux*PR(.3,.8)+PR(-.15,.15),p[1]+PR(.1,.5),p[2]+uz*PR(.3,.8)+PR(-.15,.15)],.025,[.32,.2,.12])}
+    /* the ceiling grid it pulled down, still hanging off the high end */
+    {const p=W(.9,-hw*.6,0,0,-.4),q=W(.9,hw*.6,0,0,-.4);beam(a,p,q,.04,[.7,.7,.68]);for(const o of[-.5,0,.5]){const r=W(.9,o*hw,0,0,-.4);beam(a,r,[r[0]-ux*.3,r[1]-1.1-PR(0,.5),r[2]-uz*.3],.03,[.7,.7,.68])}
+      for(let k=0;k<3;k++){const r=W(.86,PR(-hw,hw)*.6,0,0,-.4);box(a,r[0],r[1]-.6-PR(0,.4),r[2],.6,.02,.6,[.82,.8,.76],null,PR(0,3))}}
+    /* a heap of rubble round the foot, and dust down the slab */
+    for(let k=0;k<9;k++){const o=PR(-hw-.6,hw+.6),b=PR(-.9,.15),x=sx+ux*b+px*o,z=sz+uz*b+pz*o,s2=PR(.2,.5);box(a,X(x),0,Z(z),s2*PR(.8,1.4),s2*PR(.4,.8),s2,prnd()<.5?C.conc2:C.trim,null,PR(0,3))}
+    /* the hole it came out of: a ragged edge of slab and rebar hanging round the opening */
+    {const hx0=Math.min(sx,ex)-1.6,hx1=Math.max(sx,ex)+1.6,hz0=Math.min(sz,ez)-2.2,hz1=Math.max(sz,ez)+1.6;}};
   /* a rotated wall/rail piece (collision approximated in chunks) */
   const RW=(x,z,len,th,y0,y1,ry,c,ct)=>rotSolid(a,X(x),y0,Z(z),th,y1-y0,len,c,ct||c,ry);
 
@@ -71,6 +88,10 @@ function genMall3(){MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   /* roof: open over the atrium, fallen in over each spawn-side section */
   SL(10,18,102,62,RF+.3,[[43,27,69,53],[12,32,23,43],[89,32,100,43]],C.trim,C.trim);
 
+  /* the ragged rim of the holes where the roof fell in: torn slab pieces hanging, rebar */
+  for(const[h0,h1,v0,v1]of[[12,23,32,43],[89,100,32,43]]){for(let k=0;k<26;k++){const side=k%4,u=PR(0,1);let x,z,nx=0,nz=0;if(side===0){x=h0+(h1-h0)*u;z=v0;nz=1}else if(side===1){x=h0+(h1-h0)*u;z=v1;nz=-1}else if(side===2){x=h0;z=v0+(v1-v0)*u;nx=1}else{x=h1;z=v0+(v1-v0)*u;nx=-1}
+      if(k%3===0)rotSolid(a,X(x+nx*.25),RF-.35,Z(z+nz*.25),PR(.4,.9),.3,PR(.5,1),C.trim,C.trim,PR(-.3,.3));
+      else beam(a,[X(x),RF+.1,Z(z)],[X(x+nx*PR(.3,.7)),RF-PR(.3,1.2),Z(z+nz*PR(.3,.7))],.025,[.32,.2,.12])}}
   /* ======== spawn-side sections (x 10-26, z 28-44) ======== */
   const shutter=(x0,x1,z,dz)=>{V(x0+.15,z-.04,x1-.15,z+.04,0,4,SHUT);for(let y=.3;y<4;y+=.32)V(x0+.15,z-.07,x1-.15,z+.07,y,y+.05,SHUT2);
     const gc=GRAF[Math.floor(PR(0,4))];V(x0+PR(.6,1.6),z-.09,x0+PR(2.6,3.4),z+.09,PR(.4,.9),PR(1.4,2.2),gc);V(x0+.3,z-.06,x1-.3,z+.06,4,4.2,C.trim);
@@ -87,7 +108,7 @@ function genMall3(){MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   S2(14.5,44,21.5,56.5,4.2,4.5,C.trim,C.trim);V2(15,43.9,21,44.1,3.5,4.15,C.shopD);
   S2(14.5,56.2,16.5,56.5,0,4.2,M2.rend);S2(19.5,56.2,21.5,56.5,0,4.2,M2.rend);S2(16.5,56.2,19.5,56.5,3,4.2,M2.rend);
   both(m=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
-    S1(15,47,16.2,51,0,1.1,C.trim,C.wall);S1(17.8,48,18.4,53.5,0,1.8,C.rack);S1(20.2,48,20.8,53.5,0,1.8,C.rack);for(let k=0;k<4;k++)V(Math.min(m(17.85),m(18.35)),48.3+k*1.3,Math.max(m(17.85),m(18.35)),49+k*1.3,1.8,2,signs[k%5])});
+    S1(15,47,16.2,51,0,1.1,C.trim,C.wall);S1(17.6,48,18.2,53.5,0,1.8,C.rack);S1(19.7,48,20.3,53.5,0,1.8,C.rack);for(let k=0;k<4;k++)V(Math.min(m(17.65),m(18.15)),48.3+k*1.3,Math.max(m(17.85),m(18.35)),49+k*1.3,1.8,2,signs[k%5])});
   /* balconies over both sides, with columns and a back wall above them */
   S2(10.3,28,26,31,B-.3,B,C.floor,C.tile);S2(10.3,41,26,44,B-.3,B,C.floor,C.tile);S2(23,44,26,47,B-.3,B,C.floor,C.tile);
   S2(10.3,27.8,26,28,B,RF,M2.rend);S2(10.3,44,22.8,44.2,B,RF,M2.rend);S2(22.8,44,23,50,B,RF,M2.rend);
@@ -123,7 +144,7 @@ function genMall3(){MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     for(const[x,z]of[[37,31.5],[38.6,33.5],[30,25.6]]){ncyl(a,[X(m(x)),0,Z(z)],[X(m(x)),1.75,Z(z)],.22,.18,[.85,.82,.78],8);COLL.push({x0:X(m(x))-.22,x1:X(m(x))+.22,y0:0,y1:1.75,z0:Z(z)-.22,z1:Z(z)+.22})}
     /* upstairs: beds and sofas on the north half, racks on the galleries */
     for(const[x,z]of[[28.5,21],[32,21.5],[38,22],[41,20.5]])S1(x-.9,z-.8,x+.9,z+.8,B,B+.55,[.42,.32,.3],[.6,.56,.5]);
-    S1(36.8,23.5,40.4,24.4,B,B+1.4,C.rack);S1(26.4,32.4,27.1,35.4,B,B+1.5,C.rack);S1(41.9,32.4,42.6,35.4,B,B+1.5,C.rack);
+    S1(36.8,24,40.4,24.9,B,B+1.4,C.rack);S1(26.4,32.4,27.1,35.4,B,B+1.5,C.rack);S1(41.9,32.4,42.6,35.4,B,B+1.5,C.rack);
     /* the car: nose through the shopfront, rubble round it */
     const cx=m(38.6),ry=f?-.45:.45;rotSolid(a,X(cx),0,Z(17.4),1.9,1.25,4.3,C.car2,C.car2.map(v=>v*.85),ry);box(a,X(cx),1.25,Z(17.4),1.6,.55,2.3,C.dark,null,ry);
     for(let k=0;k<6;k++)rotSolid(a,X(m(PR(34.4,36))),0,Z(PR(18.6,20.2)),PR(.5,1),PR(.15,.35),PR(.5,.9),M2.brk,M2.brk,PR(0,3))});
@@ -161,6 +182,9 @@ function genMall3(){MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   /* rail round the inner edge, open where the landings meet it */
   for(let k=0;k<40;k++){const t0=k/40*6.283,t1=(k+1)/40*6.283,tm=(t0+t1)/2,[x,z]=P(10.05,tm);if((x>44.6&&x<49.9&&z>32.6&&z<36.7)||(x>62.1&&x<67.4&&z>32.6&&z<36.7))continue;
     RW(x,z,2*10.05*Math.sin((t1-t0)/2)+.05,.15,B,B+1,Math.atan2(-Math.sin(tm),Math.cos(tm)),C.trim)}
+  /* the roof opening is round: fill the square hole's corners out from r 13.3 */
+  for(let k=0;k<64;k++){const t0=k/64*6.2832,t1=(k+1)/64*6.2832,ro=t=>13/Math.max(Math.abs(Math.cos(t)),Math.abs(Math.sin(t)));if(ro(t0)<13.35&&ro(t1)<13.35)continue;
+    const q=[P(13.3,t0),P(ro(t0)+.02,t0),P(ro(t1)+.02,t1),P(13.3,t1)];prismFaces(a,q.map(([x,z])=>[X(x),RF+.002,Z(z)]),q.map(([x,z])=>[X(x),RF+.298,Z(z)]),[C.trim,C.trim,C.trim,C.trim],C.trim)}
   /* roof edge round the opening */
   for(let k=0;k<32;k++){const t0=k/32*6.283,t1=(k+1)/32*6.283,tm=(t0+t1)/2,[x,z]=P(13.3,tm);rotSolid(a,X(x),RF-.4,Z(z),.5,.7,2*13.3*Math.sin((t1-t0)/2)+.1,C.trim,C.trim,Math.atan2(-Math.sin(tm),Math.cos(tm)))}
   /* the garden: a raised planter, the dead tree, benches, a toppled kiosk */
@@ -223,8 +247,9 @@ function genMall3(){MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   V(0,80,W,80.4,0,3.2,[.45,.45,.46]);for(let x=.4;x<W;x+=3)V(x,79.94,x+.12,80.46,0,3.4,[.35,.35,.36]);
   for(let x=2;x<W;x+=PR(6,10))V(x,81,x+PR(6,10),84,0,PR(6,11),[.38,.37,.36]);
   /* lights */
-  for(const[x,z]of[[18,36],[94,36],[34,43],[78,43],[56,27.2],[56,52.8],[34,20],[78,20],[20,58],[92,58],[36,58],[76,58]])glow(x,3.6,z,.35,[2.4,.5,.4]);
-  for(const[x,z]of[[4,40],[108,40]])glow(x,4.6,z,.5,[2,2,1.8]);for(let x=16;x<98;x+=12)glow(x,4.6,61.4,.42,[2.4,2,1.4]);
+  /* emergency lights fixed to the undersides of balconies, the ring, the store's upper floor and the corridor ceiling (top at 4.2) */
+  for(const[x,z]of[[18,29.5],[94,29.5],[14,42.5],[98,42.5],[34,37.5],[78,37.5],[34,48.5],[78,48.5],[56,28.5],[56,51.5],[34,22],[78,22],[24,58],[88,58],[46,58],[66,58]]){glow(x,4,z,.35,[2.4,.5,.4]);V(x-.25,z-.08,x+.25,z+.08,4.19,4.2,[.2,.2,.2])}
+  for(const[x,z]of[[4,40],[108,40]])glow(x,4.8,z,.5,[2,2,1.8]);for(let x=16;x<98;x+=12)glow(x,4.6,62.15,.42,[2.4,2,1.4]);
   /* invisible map edge */
   for(const[x0,z0,x1,z1]of[[-2,-2,0,82],[W,-2,W+2,82],[-2,-2,W+2,0],[-2,80,W+2,82]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
 

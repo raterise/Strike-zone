@@ -94,8 +94,8 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   S(32,57,40,57.7,0,1.3,[.85,.6,.1],[.8,.55,.1]);/* a forklift parked under it, back to the wall */
 
   /* ======== graphics: stencils, lights, clutter ======== */
-  for(const[x,z]of[[18,12.5],[54,12.5],[36,29],[15,27],[57,27],[16,52],[56,52],[36,53]])glow(x,z<20?3.4:z>45?6.6:3.2,z,.35,[2.3,2.1,1.6]);
-  for(const x of[8,24,36,48,64])glow(x,8,1,.5,[2.4,2,1.4]);
+  const LAMPS=[];for(const[x,z]of[[18,12.5],[54,12.5],[36,29],[15,27],[57,27],[16,52],[56,52],[36,53]]){const y=z<20?3.4:z>45?6.6:3.2;glow(x,y,z,.35,[2.3,2.1,1.6]);LAMPS.push([X(x),y,Z(z),.35])}
+  for(const x of[8,24,36,48,64]){glow(x,8,1,.5,[2.4,2,1.4]);LAMPS.push([X(x),8,Z(1),.5])}
   for(let k=0;k<90;k++){const x=PR(1,71),z=PR(1,57),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5)||!(y<.05||Math.abs(y-C1)<.05))continue;box(a,X(x),y,Z(z),PR(.12,.35),PR(.04,.12),PR(.12,.35),[P.wood,P.metal,P.rust,[.75,.45,.12]][k%4],null,PR(0,3))}
   for(const[x,z]of[[20,20],[52,20],[36,44.5]])FIRES.push([X(x),.9,Z(z)]);for(const f of FIRES)SMOKE.push({x:f[0],y:f[1]+.2,z:f[2],h:7,s:1.2,n:5,r:.11});
   /* the rest of the port: rows of stacks beyond the fence, a ship out on the water */
@@ -104,11 +104,11 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   for(const[x0,z0,x1,z1]of[[-2,-2,0,60],[W,-2,W+2,60],[-2,-2,W+2,0],[-2,58,W+2,60]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
 
   /* ---- objectives (attackers come from the west) and spawns ---- */
-  bombSites(a,[{n:'A',x:X(60),z:Z(8),y:0,r:2.8},{n:'B',x:X(54),z:Z(51.8),y:0,r:2.8}]);
+  bombSites(a,[{n:'A',x:X(60),z:Z(8.3),y:0,r:2.8},{n:'B',x:X(54),z:Z(51.8),y:0,r:2.8}]);
   const sp=[[3,24],[3,30],[3,36],[6,26],[6,34],[3,44],[4,52],[3,10],[6,12],[6,40]];
   protoSpawns(K,[...sp,...sp.map(([x,z])=>[mx(x),z]),[36,20.5],[36,38],[20,32],[52,32],[36,10],[36,44.8],[20,8],[52,8],[36,29,C1],[18,11,C1],[54,11,C1]].map(([x,z,y])=>[x,z,y==null?.5:y]));
   ROAMS=[[20,11,8,3,C1,12],[52,11,8,3,C1,12],[36,29,8,6,C1,16],[14.5,27,6,3,2.8,12],[57.5,27,6,3,2.8,12],[36,53,6,4,3,10]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
   MAT=0;buildHills([{n:'TOWER',x:X(36),z:Z(29),w:10,d:10,y:C1},{n:'QUAY',x:X(36),z:Z(8),w:9,d:9,y:0},{n:'WAREHOUSE',x:X(36),z:Z(53),w:8,d:5,y:3},{n:'WEST OFFICE',x:X(14.5),z:Z(27.2),w:8,d:4,y:0},{n:'EAST OFFICE',x:X(57.5),z:Z(27.2),w:8,d:4,y:0}]);
-  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+  mountLamps(a,LAMPS);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 PROTO_MAPS.yard6=genYard6;
 {const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.yard6)ENVS.yard6=ENVS.def}}

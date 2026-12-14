@@ -17,7 +17,7 @@ ENVS.retreat={sky:[.45,.64,.95],fog:[.7,.8,.94],sun:[1.32,1.26,1.14],amb:[.52,.5
 /* ---------- shared pieces ---------- */
 function strip(a,x0,z0,x1,z1,w,y,c){const L=Math.hypot(x1-x0,z1-z0);box(a,(x0+x1)/2,y,(z0+z1)/2,w,.02,L+w*.6,c,null,Math.atan2(x1-x0,z1-z0))}
 function pine(a,x,z,h,y,cols,lift){y=y||0;h=h||PR(7,12);cols=cols||[FC.pine,FC.pine2,FC.pine3];const b0=lift?Math.max(h*.22,lift):h*.22;ncyl(a,[x,y,z],[x,y+b0+h*.13,z],.22*h/9,.16*h/9,FC.trunk,6);
-  const n=3+(h>9?1:0);for(let i=0;i<n;i++){const t=i/n,y0=y+b0+(h-b0-h*.38)*t*1.0,r=h*.3*(1-t*.62)*(lift?.9:1);ncyl(a,[x,y0,z],[x,y0+h*.38,z],r,.04,cols[Math.floor(prnd()*cols.length)],7)}colBox(x,z,.25,.25,h*.5)}
+  const n=3+(h>9?1:0);for(let i=0;i<n;i++){const t=i/n,y0=y+b0+(h-b0-h*.38)*t*1.0,r=h*.3*(1-t*.62)*(lift?.9:1);ncyl(a,[x,y0,z],[x,y0+h*.38,z],r,.04,cols[Math.floor(prnd()*cols.length)],7)}COLL.push({x0:x-.25,x1:x+.25,y0:y||0,y1:(y||0)+h*.6,z0:z-.25,z1:z+.25,nd:1})/* trunk solid from where the tree stands (ridge trees used to start at 0, under the rock) */}
 function boulder(a,x,z,s,y,c){y=y||0;const ry=PR(0,3);box(a,x,y-s*.15,z,s*PR(.9,1.3),s*PR(.55,.8),s*PR(.8,1.1),c||(prnd()<.5?FC.rock:FC.rock2),null,ry);box(a,x+PR(-.2,.2)*s,y+s*.3,z+PR(-.2,.2)*s,s*.7,s*.45,s*.6,FC.rock2,null,ry+.6);rotColl(x,y,y+s*.6,z,s,s,ry)}
 function fern(a,x,z){for(let k=0;k<5;k++){const r=PR(0,6.28);box(a,x+Math.sin(r)*.25,0,z+Math.cos(r)*.25,.16,PR(.25,.5),.7,prnd()<.5?FC.fern:FC.fern2,null,r)}}
 /* a felled log: rough bark, and cut ends showing a bark rim, pale sapwood, darker heartwood rings and the pith */

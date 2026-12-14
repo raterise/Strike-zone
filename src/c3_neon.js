@@ -42,7 +42,7 @@ function neonHouse(a,g,cx,cz,f,skin){const W=(x)=>cx+f*x,Zw=(z)=>cz+f*z,c=skin.w
   S(8.75,0,-10.3,.15,4.5,5.2,NPAL.trim);
   /* inside: counter downstairs, cover upstairs */
   S(-1.5,0,-4,4.5,1.1,1,skin.wall.map(v=>v*1.3));box(g,W(-1.5),1.1,Zw(-4),4.4,.04,.9,skin.neon);
-  S(3.8,0,-6.6,1.2,1.4,1.2,NPAL.metal);
+  S(3.8,0,-6.95,1.2,1.4,1.2,NPAL.metal);
   /* dress the bare cover block as an industrial crate (visual only: corner posts, bands, lid lip, hazard label, status light) */
   {const X=W(3.8),Z=Zw(-6.6),T2=[.4,.42,.47],HZ=[.78,.62,.12],BK=[.06,.06,.07];for(const sx of[-1,1])for(const sz of[-1,1])box(a,X+sx*.57,0,Z+sz*.57,.1,1.42,.1,T2);
     for(const y of[.08,1.22])box(a,X,y,Z,1.24,.1,1.24,T2);box(a,X,1.4,Z,1.1,.04,1.1,[.22,.24,.28]);
@@ -82,7 +82,7 @@ function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MA
   for(const[x,z]of[[-3,-8.5],[3,8.5]]){solid(a,x,0,z,2.4,.8,1.2,[.2,.18,.22],[.18,.3,.2]);box(g,x,.81,z,2.2,.03,1,[.4,1.4,.6])}
   /* north: night market stalls under awnings, lanterns */
   [-14,-8,-2,4,10].forEach((x,i)=>{const col=i%2?NEON.p:NEON.c;solid(a,x,0,-15,3,1.1,1.6,[.24,.2,.18],[.3,.25,.2]);box(a,x,2.6,-15.4,3.4,.1,2.6,i%2?[.4,.16,.3]:[.14,.3,.34]);beam(a,[x-1.5,0,-16.4],[x-1.5,2.6,-16.4],.08,NPAL.metal);beam(a,[x+1.5,0,-16.4],[x+1.5,2.6,-16.4],.08,NPAL.metal);box(g,x,2.55,-14.15,3.4,.08,.08,col);box(g,x,2.1,-16.6,.5,.5,.5,[2.4,1.2,.5])/* hangs from the stall roof */});
-  for(const x of[-16,16])solid(a,x,0,-12.2,1,1,1,[.25,.22,.2]);
+  for(const x of[-15.6,15.6])solid(a,x,0,-12.2,1,1,1,[.25,.22,.2]);
   /* south: a canal behind railings, with a footbridge over it */
   flat(a,-16,15.6,16,19.4,.008,[.05,.12,.16]);box(g,0,.02,17.5,32,.01,.05,[.2,.8,1]);
   for(const s of[-1,1]){solid(a,s*9,0,15.5,14,1.1,.25,NPAL.trim);solid(a,s*9,0,19.5,14,1.1,.25,NPAL.trim);box(g,s*9,1.1,15.5,14,.05,.28,NEON.c)}

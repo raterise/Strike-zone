@@ -36,7 +36,10 @@ const around=(o)=>{const s=new Set(),r=[];for(let i=Math.floor((o.x0-.1)/CS);i<=
 const touch=(a,b,e)=>a.x0<=b.x1+e&&a.x1>=b.x0-e&&a.y0<=b.y1+e&&a.y1>=b.y0-e&&a.z0<=b.z1+e&&a.z1>=b.z0-e;
 const R=v=>+v.toFixed(2),box6=o=>[R(o.x0),R(o.x1),R(o.y0),R(o.y1),R(o.z0),R(o.z1)];
 /* floating */
-const floating=[];for(const o of VIS){if(o.y0<.06||!near(o,(o.x0+o.x1)/2,(o.z0+o.z1)/2))continue;if(Math.max(o.x1-o.x0,o.z1-o.z0,o.y1-o.y0)<.06)continue;
+/* lights and other glowing pieces live in their own mesh: they can float too */
+const GLOWA=new Set(MESH.filter(([arr,r])=>r===glowMesh).map(([arr])=>arr));const GVIS=LOG.filter(o=>GLOWA.has(o.arr)&&(o.x1-o.x0)<300&&(o.z1-o.z0)<300).map(o=>({...o,glow:1}));
+for(const o of GVIS)add(o,'v');
+const floating=[];for(const o of [...VIS,...GVIS]){if(o.y0<.06||!near(o,(o.x0+o.x1)/2,(o.z0+o.z1)/2))continue;if(Math.max(o.x1-o.x0,o.z1-o.z0,o.y1-o.y0)<.06)continue;
   const cx=(o.x0+o.x1)/2,cz=(o.z0+o.z1)/2,f=floorAt(cx,cz,Math.max(.05,Math.min(o.x1-o.x0,o.z1-o.z0)/2),o.y0+.06);if(Math.abs(f-o.y0)<.08)continue;
   let ok=false;for(const[q]of around(o)){if(q===o)continue;if(touch(o,q,.08)){ok=true;break}}if(!ok)floating.push({t:o.t,b:box6(o),gap:R(o.y0-f),src:o.src})}
 /* invisible colliders */

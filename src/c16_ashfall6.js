@@ -80,16 +80,16 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   both(m=>{for(const x of[44.3,47,50.3,52.7])for(const z of[26.5,28.7])beam(a,[X(m(x)),0,Z(z)],[X(m(x)),U,Z(z)],.08,P.metal)});
   /* inside: pews in rows (cover with aisles), the altar, fallen roof */
   for(let z=40;z<=46;z+=2.2)for(const[x0,x1]of[[52.8,55.2],[56.8,59.2]])S(x0,z,x1,z+.5,0,.9,P.wood,P.wood);
-  S(53,31,59,32.6,0,1.1,P.conc,P.side);RUB(57.2,47.4,58.8,48.8,.8);RUB(53.2,47.4,54.8,48.8,.8);
+  S(53,30.3,59,32.6,0,1.1,P.conc,P.side);RUB(57.2,47.4,58.8,48.8,.8);RUB(53.2,47.4,54.8,48.8,.8);
   /* hotel (west) and bank (east): upper floor looks over the boulevard and the church */
   ROOM2(16,22,28,34,0,U,[['n',22.5,3,0,2.8],['e',28,3,0,2.8],['s',24,3,0,2.8],['w',23.7,2.6,0,2.8]],P.brick,.3);
   ROOM2(16,22,28,34,U,U+4,[['e',28,7,U+.9,1.5],['s',23,4,U+.9,1.5],['w',24.5,2.4,U,2.6],['n',21,3,U+.9,1.5]],P.brick,.3);
   SL(16,22,28,34,U,[[16.3,25,18.9,31.6]],P.wood,P.wood);SL(mx(28),22,mx(16),34,U,[[mx(18.9),25,mx(16.3),31.6]],P.wood,P.wood);
   ST2(16.3,25,18.9,31,0,U,'n',P.wood,P.wood);S2(16,22,28,34,U+4,U+4.3,P.conc2,P.soot);
-  ST2(12.5,26,15.4,33,0,U,'n',P.metal,P.metal);S2(12.5,22.6,16,26,U-.25,U,P.metal,P.metal);RAIL2(12.35,22.6,12.5,33,U,1,P.metal);RAIL2(12.5,22.45,16,22.6,U,1,P.metal);
+  ST2(12.5,26,16,33,0,U,'n',P.metal,P.metal);S2(12.5,22.6,16,26,U-.25,U,P.metal,P.metal);RAIL2(12.35,22.6,12.5,33,U,1,P.metal);RAIL2(12.5,22.45,16,22.6,U,1,P.metal);
   both((m,f)=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct),VV=(x0,z0,x1,z1,y0,y1,c,ct)=>V(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
     T(22,26,26.5,27.2,0,1.1,P.wood,P.wood);T(25.6,30.4,27.6,33.6,0,1.9,P.wood,P.wood);/* reception desk, key cabinet / teller counter */
-    T(20,25.4,22.2,26.6,U,U+.8,P.wood,P.wood);T(24,30,27,31,U,U+.75,P.wood,P.wood);/* upstairs: bed frame, table */
+    T(20,25.4,22.2,26.6,U,U+.8,P.wood,P.wood);T(23.6,30,26.6,31,U,U+.75,P.wood,P.wood);/* upstairs: bed frame, table */
     VV(16.5,21.85,27.5,22,U+2.2,U+3.2,f?[.2,.3,.45]:[.55,.2,.15]);/* the hotel / bank sign */
     winZ(m(16)+(f?.05:-.05),22,34,U,U+4,2.6)});
   /* market: rows of stalls, counters waist-high, canvas overhead */
@@ -141,7 +141,7 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   for(const[x,z]of[[20,18],[56,58],[8,66]])for(const xx of[x,mx(x)]){if(xx===56&&x!==56)continue;FIRES.push([X(xx),1.2,Z(z)])}
   for(const f of FIRES)SMOKE.push({x:f[0],y:f[1]+.2,z:f[2],h:9,s:1.5,n:7,r:.11});SMOKE.push({x:X(56),y:0,z:Z(-30),h:80,s:18,n:12,r:.035});
   for(const[x,z]of[[22,40],[40,30],[14,57],[30,57]])for(const xx of[x,mx(x)]){beam(a,[X(xx),0,Z(z)],[X(xx),6,Z(z)+.4],.1,P.metal);box(a,X(xx),5.8,Z(z)+.4,.3,.2,.8,P.dark)}
-  for(const[x,z]of[[56,34],[56,44],[22,28],[90,28],[56,66]])glow(x,3.4,z,.35,[2.4,1.6,.9]);
+  const LAMPS=[];for(const[x,z]of[[56,34],[56,44],[22,28],[90,28],[56,66]]){glow(x,3.4,z,.35,[2.4,1.6,.9]);LAMPS.push([X(x),3.4,Z(z),.35])}
   /* ======== graphics pass: detail that doesn't change how it plays ======== */
   {const ST_=[.62,.58,.52],ST2_=[.52,.48,.43];
     /* church: stone buttresses, window frames, a rose window over the south portal, stained glass glowing in the loft */
@@ -149,7 +149,7 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
     for(const x of[47,53,59,65])S(x-.5,50,x+.5,50.9,0,U+3,ST2_,ST_);
     for(const x of[45.95,66.05])for(const[z0,z1]of[[31,37]]){V(x-.08,z0-.15,x+.08,z1+.15,U+.65,U+.8,ST_);V(x-.08,z0-.15,x+.08,z1+.15,U+2.6,U+2.75,ST_);for(let z=z0;z<=z1;z+=2)V(x-.08,z-.08,x+.08,z+.08,U+.8,U+2.6,ST_)}
     ncyl(a,[X(56),U+2,Z(50.4)],[X(56),U+2,Z(50.5)],1.5,1.5,ST_,16);for(let k=0;k<8;k++){const t=k/8*6.28;box(g,X(56)+Math.cos(t)*.8,U+2+Math.sin(t)*.8-.15,Z(50.55),.3,.3,.04,[[1.6,.4,.3],[.4,.7,1.6],[1.5,1.2,.3]][k%3])}
-    for(const x of[45.9,66.1])for(const z of[32,34,36])box(g,X(x),U+1.1,Z(z),.04,1.2,.7,[[1.2,.35,.25],[.35,.55,1.3],[1.2,1,.3]][(z/2)%3|0]);
+    for(const x of[46.175,65.825])for(const z of[32,34,36])box(g,X(x),U+.8,Z(z),.04,1.8,.7,[[1.2,.35,.25],[.35,.55,1.3],[1.2,1,.3]][(z/2)%3|0]);
     S(55,36,57,36.6,U,U+1.4,ST_,ST_);/* cross stand on the loft (cover) */V(55.85,36.1,56.15,36.5,U+1.4,U+2.6,P.metal);V(55.3,36.1,56.7,36.5,U+2.1,U+2.3,P.metal);
     /* overpass: lane lines, light poles, a gantry sign, cracks */
     for(const[x0,x1]of[[14,46],[66,98]])for(let x=x0+1;x<x1-1;x+=3)flat(a,X(x),Z(7),X(x+1.6),Z(7.15),U+.01,P.line);
@@ -183,6 +183,6 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   protoSpawns(K,[...sp,...sp.map(([x,z])=>[mx(x),z]),[56,54],[56,20],[30,30],[82,30],[40,64.5],[72,64.5],[24,78],[88,78],[56,10],[30,8,U],[82,8,U],[56,34,U]].map(([x,z,y])=>[x,z,y==null?.5:y]));
   ROAMS=[[30,8,8,4,U,14],[82,8,8,4,U,14],[56,34,14,5,U,16],[22,27,6,4,U,12],[90,27,6,4,U,12],[56,7,5,6,0,6]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
   MAT=0;buildHills([{n:'CHURCH',x:X(56),z:Z(43),w:14,d:8,y:0},{n:'CRATER',x:X(56),z:Z(8),w:7,d:9,y:0},{n:'HOTEL',x:X(22),z:Z(28),w:10,d:10,y:0},{n:'BANK',x:X(90),z:Z(28),w:10,d:10,y:0},{n:'COURTYARD',x:X(56),z:Z(72),w:10,d:7,y:0}]);
-  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+  mountLamps(a,LAMPS);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 PROTO_MAPS.ashfall6=genAshfall6;
 {const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.ashfall6)ENVS.ashfall6=ENVS.ashfall}}

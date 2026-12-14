@@ -67,7 +67,7 @@ const hqClear=(x,y,z,r,cov)=>!cov(x,y,z,.9)&&!blockedAt(x,z,r,y+.06,y+1.2)&&Math
   for(let i=0;i<T;i++){const t=i/(T-1),y0=y+b0+sp*t*.86,th=sp*.24*(1-t*.35),r=(h*.31*(1-t*.86)+.22)*(lift?.9:1),c=hsh(pick[i%n],.62+.38*t*hR(.85,1)),jx=hR(-.06,.06),jz=hR(-.06,.06),rot=hR(0,1);
     /* skirt: a short wide frustum gives each tier a drooping edge, then the cone above it */
     const sd=i%2?8:9;/* neighbouring tiers have different facet counts so their faces can never line up */VM=0;ncyl(a,[x+jx,y0-.18+i*.009,z+jz],[x+jx*.5,y0+th*.3+i*.005,z+jz*.5],r*1.02,r*.62,hsh(c,.82),sd);ncyl(a,[x+jx*.5,y0+th*.3,z+jz*.5],[x,y0+th,z],r*.62,.03,c,sd)}
-  ncyl(a,[x,y+h*.86,z],[x,y+h*1.02,z],.14,.01,hsh(pick[0],1),6);colBox(x,z,.25,.25,h*.5)}}
+  ncyl(a,[x,y+h*.86,z],[x,y+h*1.02,z],.14,.01,hsh(pick[0],1),6);COLL.push({x0:x-.25,x1:x+.25,y0:y||0,y1:(y||0)+h*.6,z0:z-.25,z1:z+.25,nd:1})/* trunk solid from where the tree stands (ridge trees used to start at 0, under the rock) */}}
 
 /* ---- Forest: grass, ferns, needle litter, twigs and pebbles ---- */
 function hqForest(a){HQ_AVOID=[.01,.0145,.019,.02,.024,.033,.039];HQS=90321;const fam=[FC.grass,FC.grass2,FC.moss],F=hqFaces(a,fam,8),cov=hqCover(a,fam);
@@ -152,3 +152,11 @@ function hqDress(a,g){if(!hqOn())return;HQGEN++;try{if(MAPID==='forest'){hqFores
    local props at 0,0 and placed afterwards, so draw at the origin) */
 let HQF=7;{const f0=fern;fern=function(a,x,z){if(!hqOn()||(MAPID!=='forest'&&MAPID!=='mall'))return f0.apply(this,arguments);for(let k=0;k<5;k++){PR(0,6.28);PR(.25,.5);prnd()}
   const s0=HQS;HQS=(HQF=HQF*48271%2147483647);hqFern(a,x,0,z,hR(.8,1.25));HQS=s0}}
+
+/* lights must hang off something: a cable up to the ceiling or slab above, else an arm to a wall within reach, else a
+   post down to the floor. Call after the map's geometry is built. pts: [worldX, y (bottom of the light), worldZ, size] */
+function mountLamps(a,pts){for(const[x,y,z,s]of pts){const top=y+.2,h=(s||.35)/2;let ceil=null;for(const b of COLL)if(!b.nd&&x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y0>=top-.02&&b.y0<top+7&&(ceil===null||b.y0<ceil))ceil=b.y0;
+  if(ceil!==null){if(ceil-top>.01)beam(a,[x,top,z],[x,ceil+.01,z],.02,[.14,.14,.15]);continue}
+  let best=null;for(const b of COLL){if(b.nd||b.y0>y||b.y1<top)continue;for(const[d,nx,nz]of[[x-b.x1,-1,0],[b.x0-x,1,0],[z-b.z1,0,-1],[b.z0-z,0,1]]){if(d<h-.02||d>1.2)continue;const inZ=nx?z>b.z0&&z<b.z1:x>b.x0&&x<b.x1;if(inZ&&(!best||d<best[0]))best=[d,nx,nz]}}
+  if(best){beam(a,[x,y+.1,z],[x+best[1]*(best[0]+.02),y+.1,z+best[2]*(best[0]+.02)],.05,[.2,.2,.21]);continue}
+  const f=floorAt(x,z,.05,y-.05);beam(a,[x,f,z],[x,y+.02,z],.09,[.26,.26,.28])}}

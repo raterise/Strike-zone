@@ -48,9 +48,9 @@ function genAshfall2(){DRESS=1;MAP=55;seed=4021;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   /* ---- NE: CHURCH with a bell tower ---- */
   {const x0=20,x1=32,z0=-31,z1=-13,H=7.2,c=PAL.conc;MAT=2;
     shell(a,x0,x1,z0,z1,0,H,c,{s:[[27,30.2,0,3.6]],w:[[-26,-23.4,0,3],[-29,-27.8,3.5,6],[-20,-18.8,3.5,6]],e:[[-29,-27.8,3.5,6],[-20,-18.8,3.5,6]],n:[[27,30,0,3.2]]});
-    flat(a,x0+.15,z0+.15,x1-.15,z1-.15,.02,[.4,.36,.32]);for(const[zz,side]of[[-28.4,'w'],[-19.4,'w'],[-28.4,'e'],[-19.4,'e']])box(g,side==='w'?x0-.02:x1+.02,3.6,zz,.05,2.3,1,[1.6,.9,.4]);
+    flat(a,x0+.15,z0+.15,x1-.15,z1-.15,.02,[.4,.36,.32]);for(const[zz,side]of[[-28.4,'w'],[-19.4,'w'],[-28.4,'e'],[-19.4,'e']])box(g,side==='w'?x0-.02:x1+.02,3.5,zz,.05,2.5,1.2,[1.6,.9,.4]);/* the lit pane fills the window opening */
     for(let z=-28;z<=-18;z+=2.2)for(const[xa,xb]of[[21.6,25.3],[26.7,30.4]])solid(a,(xa+xb)/2,0,z,xb-xa,.85,.6,PAL.wood);
-    solid(a,26,0,-29.6,3,1.1,1.2,PAL.side);box(g,26,1.11,-29.6,.3,.04,.3,[2,1.4,.6]);
+    solid(a,26,0,-30.25,3,1.1,1.2,PAL.side);box(g,26,1.11,-29.6,.3,.04,.3,[2,1.4,.6]);
     slab(a,x0-.1,x1+.1,z0-.1,z1+.1,H,PAL.soot,PAL.conc);parapet(a,x0-.1,x1+.1,z0-.1,z1+.1,H,PAL.conc2,[['e',-26.2,-23.6]]);
     stairRun(a,32.15,34.55,-24,-14,0,H,'n',PAL.conc2,PAL.conc);solid(a,33.35,0,-25.1,2.4,H,2.2,PAL.conc2,PAL.conc);COLL[COLL.length-1].stair=3;solid(a,34.7,0,-19,.15,H+.9,12.5,PAL.conc2);
     /* tower: solid base to roof height, then a belfry you climb into from the roof */

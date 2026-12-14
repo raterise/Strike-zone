@@ -276,7 +276,7 @@
   "blockedCells": 1477,
   "cells": 12100,
   "colliders": 689,
-  "collidersHash": "04a116ec2b40cff1",
+  "collidersHash": "13e87ad93a083aaa",
   "floorHash": "f5d3c3257f16a4b7",
   "hills": [
    [
@@ -531,11 +531,11 @@
  },
  "neon": {
   "MAP": 42,
-  "blockedCells": 618,
+  "blockedCells": 614,
   "cells": 7056,
   "colliders": 262,
-  "collidersHash": "c8c60bcf45a8e820",
-  "floorHash": "40bd10adb8fe4ba0",
+  "collidersHash": "fca431a9470c6eda",
+  "floorHash": "368c99aaec04b6a5",
   "hills": [
    [
     "PLAZA",
@@ -781,9 +781,9 @@
   "MAP": 28,
   "blockedCells": 450,
   "cells": 3136,
-  "colliders": 207,
-  "collidersHash": "3264d27d7d1fd0d5",
-  "floorHash": "52369249f4206e4c",
+  "colliders": 219,
+  "collidersHash": "026145f392d857f8",
+  "floorHash": "e43b028f0ebd47e9",
   "hills": [
    [
     "CENTRE TUNNEL",
@@ -833,7 +833,7 @@
     0,
     7,
     49,
-    53.799
+    54.627
    ],
    [
     1,
@@ -869,7 +869,7 @@
     3,
     7,
     41,
-    43.728
+    44.556
    ],
    [
     4,

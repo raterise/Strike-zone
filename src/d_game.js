@@ -76,8 +76,15 @@ function moveBody(p,dt,wx,wz,speed,jump){const g0=p.ground,tx=wx*speed,tz=wz*spe
   p.x=cl(p.x,-MAP+.5,MAP-.5);p.z=cl(p.z,-MAP+.5,MAP-.5);
   const f=floorAt(p.x,p.z,r*.9,p.y+(p.bot?.35:0));p.y+=p.vy*dt;if(p.y<=f){p.y=f;p.vy=0;p.ground=true}else if(g0&&!jump&&p.vy<=0&&p.y-f<.55){p.y=f;p.vy=0;p.ground=true}else if(p.y>f+.05)p.ground=false;if(!g0&&p.ground)p.landT=T;
   /* a step up the stairs must not put the head into a ceiling or slab: if it would, stay where we were */
-  if(!inside0&&bodyInBox(p,h,r-.02)){p.x=sx;p.z=sz;if(p.y>sy){p.y=sy;p.vy=Math.min(p.vy,0)}p.vx*=.3;p.vz*=.3}
-  if(p.vy>0){const C=cgRect(p.x-r,p.x+r,p.z-r,p.z+r,[]);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(p.x>b.x0-r&&p.x<b.x1+r&&p.z>b.z0-r&&p.z<b.z1+r&&b.y0>p.y&&b.y0<p.y+h){p.vy=0;p.y=b.y0-h}}}}
+  if(!inside0&&bodyInBox(p,h,r-.02)){p.x=sx;p.z=sz;if(p.y>sy){p.y=sy;p.vy=Math.min(p.vy,0)}else if(p.y<sy&&!bodyInBox(p,h,r-.02)===false){/* dropping off the edge of a knee-high box while still overlapping it would put the body inside it: stay on top */const y1=p.y;p.y=sy;if(bodyInBox(p,h,r-.02))p.y=y1;else{p.vy=0;p.ground=true}}p.vx*=.3;p.vz*=.3}
+  if(p.vy>0){const C=cgRect(p.x-r,p.x+r,p.z-r,p.z+r,[]);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(p.x>b.x0-r&&p.x<b.x1+r&&p.z>b.z0-r&&p.z<b.z1+r&&b.y0>p.y&&b.y0<p.y+h){p.vy=0;p.y=b.y0-h}}}
+  /* safety net: never end a move inside something solid. A step or stair box you are inside means you dropped in
+     between steps: stand on it. Anything else: out through the nearest side. (Map-edge volumes excepted.) */
+  if(!p.bot){const rr=r-.05,C=cgRect(p.x-rr,p.x+rr,p.z-rr,p.z+rr,[]);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(b.nd&&b.y1>30)continue;
+    if(!(p.x>b.x0-rr&&p.x<b.x1+rr&&p.z>b.z0-rr&&p.z<b.z1+rr&&b.y1>p.y+.45&&b.y0<p.y+h-.05))continue;
+    if(b.stair&&b.y1-p.y<1.4){const y0=p.y;p.y=b.y1;if(bodyInBox(p,h,r-.02))p.y=y0;else{p.vy=Math.max(p.vy,0);p.ground=true;continue}}
+    const L=[[p.x-(b.x0-r),0,-1],[(b.x1+r)-p.x,0,1],[p.z-(b.z0-r),2,-1],[(b.z1+r)-p.z,2,1]].sort((u,v)=>u[0]-v[0])[0];
+    if(L[0]<1.2){if(L[1]===0)p.x=L[2]<0?b.x0-r:b.x1+r;else p.z=L[2]<0?b.z0-r:b.z1+r}}}}
 function bodyInBox(p,h,r){const C=cgRect(p.x-r,p.x+r,p.z-r,p.z+r,[]);for(const k of C){const b=COLL[k];if(p.x>b.x0-r&&p.x<b.x1+r&&p.z>b.z0-r&&p.z<b.z1+r&&b.y1>p.y+(p.bot&&b.stair?.8:.45)&&b.y0<p.y+h)return true}return false}
 /* ================= Shooting ================= */
 function eyeOf(p){return[p.x,p.y+(p.prone?.42:p.crouch?1.05:1.6),p.z]}

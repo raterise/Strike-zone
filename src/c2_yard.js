@@ -58,4 +58,6 @@ function genYard(){MAP=28;seed=777;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];con
   const cand=[];for(let x=-MAP+2.5;x<=MAP-2.5;x+=2.5)for(let z=-MAP+2.5;z<=MAP-2.5;z+=2.5)if(!blockedAt(x,z,.9,0,2))cand.push([x,z]);
   for(const c of cand.sort(()=>rnd()-.5)){if(SPAWNS.every(s=>Math.hypot(s[0]-c[0],s[1]-c[1])>7))SPAWNS.push(c);if(SPAWNS.length>=26)break}
   MAT=0;buildHills([{n:'CENTRE TUNNEL',x:0,z:0,w:7,d:5,y:0},{n:'NORTH-WEST BAY',x:-13,z:-17,w:6,d:5,y:0},{n:'EAST LANE',x:22,z:-1,w:5,d:7,y:0},{n:'SOUTH-EAST BAY',x:13,z:17,w:6,d:5,y:0},{n:'WEST LANE',x:-22,z:1,w:5,d:7,y:0}]);
-  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+  /* the 0.6 m slits between end-to-end containers looked like a way through but aren't: stuffed with tarp-covered junk */
+  for(const[x0,x1,z0,z1]of[[-22.4, -21.8, -31.45, -28.95], [-31.45, -28.95, -22.4, -21.8], [-22.4, -21.8, 28.95, 31.45], [28.95, 31.45, -22.4, -21.8], [-2.6, -2, -31.45, -28.95], [-31.45, -28.95, -2.6, -2], [-2.6, -2, 28.95, 31.45], [28.95, 31.45, -2.6, -2], [4, 4.6, -31.45, -28.95], [-31.45, -28.95, 4, 4.6], [4, 4.6, 28.95, 31.45], [28.95, 31.45, 4, 4.6]]){const ax=x1-x0<z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,t1=ax?floorAt(x0-.2,cz,.05,20):floorAt(cx,z0-.2,.05,20),t2=ax?floorAt(x1+.2,cz,.05,20):floorAt(cx,z1+.2,.05,20),h=Math.min(t1,t2)-.05;
+    if(h>.5)solid(a,cx,0,cz,x1-x0+.02,h,z1-z0-.3,[.16,.22,.2],[.2,.26,.23])}staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
