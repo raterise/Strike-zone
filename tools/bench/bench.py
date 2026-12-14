@@ -1,3 +1,4 @@
+import os
 #!/usr/bin/env python3
 """Strike Zone baseline benchmark.
 
@@ -22,11 +23,12 @@ INJECT = open(os.path.join(os.path.dirname(__file__), 'inject.js')).read()
 SEED = 1337
 MAPS = ['ashfall', 'yard', 'neon', 'aegean']
 # fixed camera per map: x, z, yaw, pitch (a busy, representative view)
-POSE = {'ashfall': (-20, -8, .6, -.08), 'yard': (-20, 0, 1.5708, -.08), 'neon': (0, 14, 3.14, -.08), 'aegean': (-9, 11, -.785, .0), 'forest': (-30, 0, 1.5708, -.08), 'mall': (-36, 0, 1.5708, -.08)}
+POSE = {'ashfall': (-20, -8, .6, -.08), 'yard': (-20, 0, 1.5708, -.08), 'neon': (0, 14, 3.14, -.08), 'aegean': (-9, 11, -.785, .0), 'forest': (-30, 0, 1.5708, -.08), 'mall': (-36, 0, 1.5708, -.08), 'ashfall6': (-20, -8, .6, -.08), 'yard6': (-20, 0, 1.5708, -.08)}
 # scenario: (name, gfx, bots, weapon setup js, scope mode)
 SCEN = [
     ('high_nobots_hip', 'high', 0, "mkWepL('ar',{},[])", None),
     ('high_bots_hip', 'high', 7, "mkWepL('ar',{},[])", None),
+    ('medium_bots_hip', 'medium', 7, "mkWepL('ar',{},[])", None),
     ('low_bots_hip', 'low', 7, "mkWepL('ar',{},[])", None),
     ('high_bots_ads_iron', 'high', 7, "mkWepL('ar',{},[])", 'ads'),
     ('high_bots_scope_pip', 'high', 7, "mkWepL('snp2',{optic:'scope4'},[])", 'pip'),
@@ -182,6 +184,7 @@ async def scenarios(pg, maps, frames, warm, sync):
     for m in maps:
         x, z, yaw, pitch = POSE[m]
         for name, gfx, bots, wep, smode in SCEN:
+            if os.environ.get('BENCH_SCEN') and name not in os.environ['BENCH_SCEN'].split(','): continue
             ads = 'true' if smode else 'false'
             info = await pg.evaluate(SETUP.format(gfx=gfx, smode=smode if smode in ('pip', 'full') else 'pip', map=m, bots=bots, wep=wep, x=x, z=z, yaw=yaw, pitch=pitch, ads=ads, adsk=1 if smode else 0))
             fr = await pg.evaluate(FRAMES.format(n=frames + warm, warm=warm, x=x, z=z, yaw=yaw, pitch=pitch, ads=ads))
