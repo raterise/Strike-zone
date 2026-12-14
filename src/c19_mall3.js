@@ -177,6 +177,10 @@ function genMall3(){MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     prismFaces(a,q.map(([x,z])=>[X(x),B-.3,Z(z)]),q.map(([x,z])=>[X(x),B-.008,Z(z)]),[C.trim,C.trim,C.trim,C.trim],C.floor)}/* 8 mm under the slabs that join it, so they never flicker */
   for(let z=26.9;z<53.1;z+=.5){const zc=z+.25,dz=zc-CZ;if(Math.abs(dz)>=13.1)continue;const xo=Math.sqrt(13.1*13.1-dz*dz);
     const iv=Math.abs(dz)<10?[[CX-xo,CX-Math.sqrt(100-dz*dz)],[CX+Math.sqrt(100-dz*dz),CX+xo]]:[[CX-xo,CX+xo]];for(const[p,q]of iv)if(q-p>.05)COLL.push({x0:X(p),x1:X(q),y0:B-.3,y1:B-.008,z0:Z(z),z1:Z(z+.5)})}
+  /* columns under the ring all the way round, set against the atrium wall (or at the rim of an opening), with a
+     bracket under the slab, so the ring is visibly held up */
+  for(let k=0;k<16;k++){const t=(k+.5)/16*6.2832,[x,z]=P(12.65,t);if(Math.abs(x-48.5)<2&&z>32&&z<47||Math.abs(x-63.5)<2&&z>32&&z<47)continue;
+    S(x-.3,z-.3,x+.3,z+.3,0,B-.3,M2.col);const[bx,bz]=P(11.4,t);beam(a,[X(x),B-1.6,Z(z)],[X(bx),B-.32,Z(bz)],.22,M2.col)}
   /* stairs up from the floor on each side, onto a landing that joins the ring */
   ST2(47.5,36.3,49.5,46,0,B,'n',C.trim,C.floor);S2(45,33,49.5,36.3,B-.3,B,C.floor,C.tile);RAIL2(49.35,33,49.5,36.3,B,1,C.trim);
   /* rail round the inner edge, open where the landings meet it */
