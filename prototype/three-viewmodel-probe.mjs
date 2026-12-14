@@ -45,7 +45,7 @@ function createSupportSleeve(THREE) {
     if (bendAxis.lengthSq() < .5) bendAxis.crossVectors(incoming, wristDirection).normalize();
     if (bendAxis.lengthSq() < .5) bendAxis.set(1, 0, 0);
     const flex = Math.sqrt(Math.max(0, (1 - incoming.dot(outgoing)) / 2));
-    const round = Math.min(.13, upperLength * .43, lowerLength * .43);
+    const round = Math.min(.085, upperLength * .34, lowerLength * .34);
     start.copy(elbow).addScaledVector(incoming, -round);
     end.copy(elbow).addScaledVector(outgoing, round);
     sleeveEnd.copy(cuff).addScaledVector(outgoing, -.027);
@@ -67,7 +67,7 @@ function createSupportSleeve(THREE) {
         const t = (ring - upperRings - bendRings) / forearmRings;
         center.lerpVectors(end, sleeveEnd, t);
         tangent.copy(outgoing);
-        radius = .053 - .018 * t + .004 * Math.sin(Math.PI * t);
+        radius = .053 - .023 * t + .009 * Math.sin(Math.PI * t) * (1 - t);
         cuffGather = Math.sin(Math.PI * t) * t;
       }
 
@@ -110,13 +110,13 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   const magazineScale = magazine.scale.y;
   const wristRest = supportWrist.position.clone();
   const wristTurn = supportWrist.quaternion.clone();
-  const handguardWrist = new THREE.Vector3(-.036, -.03, -.42);
-  const handguardTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), .94)
+  const handguardWrist = new THREE.Vector3(-.061, -.026, -.354);
+  const handguardTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), .99)
     .multiply(wristTurn);
-  const hipElbow = new THREE.Vector3(-.35, -.192, -.105);
-  const aimElbow = new THREE.Vector3(-.29, -.226, -.14);
+  const hipElbow = new THREE.Vector3(-.245, -.278, -.083);
+  const aimElbow = new THREE.Vector3(-.235, -.291, -.125);
   const reloadElbow = new THREE.Vector3(-.32, -.34, .04);
-  const shoulder = new THREE.Vector3(-.25, -.37, .29);
+  const shoulder = new THREE.Vector3(-.22, -.39, .29);
   const upAxis = new THREE.Vector3(0, 1, 0);
   const cuffOffset = new THREE.Vector3(-.023, -.024, -.021);
   const cuffCenter = new THREE.Vector3();
@@ -129,12 +129,12 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     if (!pose) return;
     const position = new THREE.Vector3().fromArray(pose.position);
     const rotation = new THREE.Quaternion().fromArray(pose.rotation);
-    // Settle the support thumb against the handguard before blending into reload.
-    const curl = joint.name.startsWith('thumb_') ? 0.85 : 0;
+    const thumb = joint.name.startsWith('thumb_');
     magazineGrip.push({
       joint,
-      restPosition: joint.position.clone().lerp(position, curl),
-      restRotation: joint.quaternion.clone().slerp(rotation, curl),
+      restPosition: joint.position.clone(),
+      restRotation: joint.quaternion.clone(),
+      thumb,
       position,
       rotation
     });
@@ -311,8 +311,11 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     sleeve.fit(shoulder, supportElbow.position, cuffCenter, direction);
     cuff.quaternion.slerpQuaternions(sleeveTurn, cuffTurn, .3);
     for (const grip of magazineGrip) {
-      grip.joint.position.lerpVectors(grip.restPosition, grip.position, reach);
-      grip.joint.quaternion.slerpQuaternions(grip.restRotation, grip.rotation, reach);
+      // Bring the thumb onto the handguard side, and tuck it farther around the vertical grip.
+      const holdCurl = grip.thumb ? (handguardHold ? .73 : .85) : 0;
+      const curl = THREE.MathUtils.lerp(holdCurl, 1, reach);
+      grip.joint.position.lerpVectors(grip.restPosition, grip.position, curl);
+      grip.joint.quaternion.slerpQuaternions(grip.restRotation, grip.rotation, curl);
     }
     flash.visible = pose.flash;
     renderer.render(scene, camera);
