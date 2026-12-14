@@ -52,5 +52,6 @@ let BVQ=null;
           if(q.Z[k][s])break}}}
     const m0=MAT;for(const q of mine){BVZ=q.Z;MAT=q.MT;_box(q.a,q.x,q.y,q.z,q.sx,q.sy,q.sz,q.c,q.ct,q.ry);BVZ=null}MAT=m0};
   const _mk=mkVBO;mkVBO=function(a){if(BVQ)flushBV(a);return _mk(a)};
+  window.flushBVNow=flushBV;/* the High dressing reads the map's walls before the mesh is built (c18) */
   const _mc=mkChunked;mkChunked=function(a){if(BVQ)flushBV(a);return _mc(a)};/* the map mesh is chunked: same flush first */
   const _gen=genMap;genMap=function(id){BVQ=[];try{return _gen(id)}finally{flushBV(null);BVQ=null}}}

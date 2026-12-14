@@ -752,6 +752,7 @@ let BVQ=null;
           if(q.Z[k][s])break}}}
     const m0=MAT;for(const q of mine){BVZ=q.Z;MAT=q.MT;_box(q.a,q.x,q.y,q.z,q.sx,q.sy,q.sz,q.c,q.ct,q.ry);BVZ=null}MAT=m0};
   const _mk=mkVBO;mkVBO=function(a){if(BVQ)flushBV(a);return _mk(a)};
+  window.flushBVNow=flushBV;/* the High dressing reads the map's walls before the mesh is built (c18) */
   const _mc=mkChunked;mkChunked=function(a){if(BVQ)flushBV(a);return _mc(a)};/* the map mesh is chunked: same flush first */
   const _gen=genMap;genMap=function(id){BVQ=[];try{return _gen(id)}finally{flushBV(null);BVQ=null}}}
 /* ================= Map: "Ashfall", a ruined city block ================= */
@@ -1164,7 +1165,7 @@ function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MA
   ROAMS=[...[[-26,-2],[26,2]].flatMap(([x,z])=>[{x,z,w:8,d:9,y:3.5},{x,z,w:8,d:9,y:3.5}]),{x:-18.7,z:-2,w:1.4,d:10,y:3.5},{x:18.7,z:2,w:1.4,d:10,y:3.5}];
   bombSites(a,[{n:'A',x:-4,z:-12.5,y:0,r:3.2},{n:'B',x:4,z:13,y:0,r:3.2}]);
   MAT=0;buildHills([{n:'PLAZA',x:0,z:0,w:9,d:7,y:0},{n:'CAPSULE FLOOR',x:-26,z:-2,w:9,d:9,y:3.5},{n:'NIGHT MARKET',x:0,z:-14,w:10,d:4,y:0},{n:'CLINIC FLOOR',x:26,z:2,w:9,d:9,y:3.5},{n:'CANAL WALK',x:0,z:13.5,w:10,d:3,y:0}]);
-  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+  if(typeof hqDress==='function')hqDress(a,g);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 /* ================= ASHFALL (redesign): a tighter ruined block, 110 x 80 m, with buildings you can go inside ================= */
 const ASH_OL=[[-55,-24],[-48,-31],[-30,-31],[-30,-40],[-8,-40],[-8,-34],[8,-34],[8,-40],[34,-40],[42,-32],[55,-32],[55,26],[44,26],[44,40],[14,40],[10,34],[-10,34],[-14,40],[-40,40],[-48,32],[-55,32]];
 /* straight stairs: each step a solid block from the base up to its tread. dir = the way you walk going up (n = toward -z) */
@@ -1526,7 +1527,7 @@ function genAegean(){MAP=68;SPAWN_AX=0;seed=6060;MAT=10;COLL=[];SPAWNS=[];FIRES=
   const pick=(f,n)=>{let c=0;for(const p of cand.filter(f).sort(()=>rnd()-.5)){if(SPAWNS.every(s=>Math.hypot(s[0]-p[0],s[1]-p[1])>5)){SPAWNS.push(p);if(++c>=n)break}}};
   pick(p=>p[0]<-48,8);pick(p=>p[0]>48,8);pick(p=>Math.abs(p[0])<=48,14);
   ROAMS=[];buildHills([{n:'FOUNTAIN SQUARE',x:0,z:-8,w:10,d:8,y:0},{n:'LOOKOUT',x:-20,z:-45,w:10,d:8,y:0},{n:'OLIVE GROVE',x:-33,z:19,w:10,d:10,y:0},{n:'CHURCH SQUARE',x:55,z:6,w:10,d:8,y:0}]);
-  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+  if(typeof hqDress==='function')hqDress(a,g);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 /* ===== baked local light from glowing signs and strips (Neon Block) =====
    While a lit map is built, every box with an emissive colour (a channel above 1) becomes point lights
    (long strips split every ~3 m). Their light is then baked once into a top-down texture with two layers,
@@ -3564,7 +3565,7 @@ function hqMall(a,g){HQ_AVOID=[.006,.01,.012];HQS=51512;const cols=[MC.floor,MC.
 
 /* ivy growing up drawn wall faces from the ground: every leaf is tested to lie on the face itself (so nothing hangs in
    the air), the face must be open in front, and patches taper as they climb */
-function hqIvy(a,fam,where,n,hr2){const F=[];for(let t=0;t<a.length;t+=30){const ny=a[t+4];if(Math.abs(ny)>.05)continue;const r=a[t+6],g=a[t+7],b=a[t+8];let ok=false;
+function hqIvy(a,fam,where,n,hr2,cols){VM=0;const F=[];for(let t=0;t<a.length;t+=30){const ny=a[t+4];if(Math.abs(ny)>.05)continue;const r=a[t+6],g=a[t+7],b=a[t+8];let ok=false;
     for(const c of fam){const k=r/c[0];if(k>.5&&k<1.6&&Math.abs(g-k*c[1])<.004&&Math.abs(b-k*c[2])<.004){ok=true;break}}if(!ok)continue;
     const P=[0,1,2].map(v=>[a[t+v*10],a[t+v*10+1],a[t+v*10+2]]),nx=a[t+3],nz=a[t+5],y0=Math.min(P[0][1],P[1][1],P[2][1]),y1=Math.max(P[0][1],P[1][1],P[2][1]);if(y1-y0<1.6||y0>.4)continue;
     F.push({P,nx,nz,y0,y1,d:nx*P[0][0]+nz*P[0][2]})}
@@ -3577,7 +3578,7 @@ function hqIvy(a,fam,where,n,hr2){const F=[];for(let t=0;t<a.length;t+=30){const
     if(!where(bx,bz,f.nx,f.nz)||!onPlane(L,bx,gy+.3,bz)||blockedAt(bx+f.nx*.35,bz+f.nz*.35,.15,gy+.1,gy+1.6))continue;
     const H=Math.min(hR(hr2[0],hr2[1]),f.y1-gy-.2),W=hR(.7,1.8);made++;
     for(let k=0;k<Math.round(H*W*48);k++){const v=hR(0,H),w=W*(1-v/H*.7)*(.4+.6*hr()),u=hR(-w,w),y=gy+v,x=bx+tx*u,z=bz+tz*u;if(!onPlane(L,x,y,z))continue;
-      const sz=hR(.11,.22),off=.015+hr()*.04,c=hsh(hr()<.5?HQC.ivy:HQC.ivy2,hR(.7,1)),px=x+f.nx*off,pz=z+f.nz*off,lx=tx*sz,lz=tz*sz,tl=hR(-.5,.5);
+      const sz=hR(.11,.22),off=.015+hr()*.04,c=hsh(cols?hPick(cols):hr()<.5?HQC.ivy:HQC.ivy2,hR(.7,1)),px=x+f.nx*off,pz=z+f.nz*off,lx=tx*sz,lz=tz*sz,tl=hR(-.5,.5);
       tri2(HQO,[px-lx,y,pz-lz],[px+lx*.2+f.nx*.05,y-sz*.9,pz+lz*.2+f.nz*.05],[px+lx,y+tl*sz,pz+lz],[f.nx,0,f.nz],c);tri2(HQO,[px-lx,y,pz-lz],[px+lx,y+tl*sz,pz+lz],[px-lx*.2+f.nx*.05,y+sz*.9,pz-lz*.2+f.nz*.05],[f.nx,0,f.nz],c)}
     /* a stem up the middle */
     VM=0;beam(HQO,[bx+f.nx*.03,gy,bz+f.nz*.03],[bx+f.nx*.03+tx*hR(-.3,.3),gy+H*.8,bz+f.nz*.03+tz*hR(-.3,.3)],.02,HQC.twig)}}
@@ -3599,7 +3600,7 @@ function hqHouses(a){const fam=[FC.cabin,FC.plank,FC.plank2];hqIvy(a,fam,()=>tru
       VM=0;for(let i=0;i<kk;i++)tri2(HQO,C,pts[i],pts[(i+1)%kk],N,c)}}}
 
 let HQO=null,HQ_D=null,DETAIL=null;
-function hqDress(a,g){if(!hqOn())return;HQGEN++;HQO=[];hqGroundIndex(a);try{if(MAPID==='forest'){hqForest(a);hqHouses(a)}else if(MAPID==='mall')hqMall(a,g)}catch(e){console.warn('hq dress',e)}HQ_D=HQO;HQO=null}
+function hqDress(a,g){if(!hqOn())return;HQGEN++;if(window.flushBVNow)flushBVNow(a);HQO=[];hqGroundIndex(a);try{if(MAPID==='forest'){hqForest(a);hqHouses(a)}else if(MAPID==='mall')hqMall(a,g);else if(MAPID==='neon')hqNeon(a);else if(MAPID==='aegean')hqAegean(a)}catch(e){console.warn('hq dress',e)}HQ_D=HQO;HQO=null}
 /* the old box ferns read as lime crates in full sun: on High draw fronds instead (same PR/prnd draws; they are built as
    local props at 0,0 and placed afterwards, so draw at the origin) */
 let HQF=7;{const f0=fern;fern=function(a,x,z){if(!hqOn()||(MAPID!=='forest'&&MAPID!=='mall'))return f0.apply(this,arguments);for(let k=0;k<5;k++){PR(0,6.28);PR(.25,.5);prnd()}
@@ -3635,21 +3636,86 @@ function hqGroundIndex(a){const G=new Map(),cell=4;for(let t=0;t<a.length;t+=30)
 /* the visible upward face at (x,z) at or just below height y */
 function hqGround(x,z,y){if(!HQG)return null;const L=HQG.G.get(Math.floor(x/HQG.cell)*100003+Math.floor(z/HQG.cell));if(!L)return null;let best=null,by=-1e9;
   for(const f of L){const[A,B,C]=f.P,d=(B[2]-C[2])*(A[0]-C[0])+(C[0]-B[0])*(A[2]-C[2]);if(Math.abs(d)<1e-9)continue;const u=((B[2]-C[2])*(x-C[0])+(C[0]-B[0])*(z-C[2]))/d,v=((C[2]-A[2])*(x-C[0])+(A[0]-C[0])*(z-C[2]))/d,w=1-u-v;
-    if(u<-1e-4||v<-1e-4||w<-1e-4)continue;const h=u*A[1]+v*B[1]+w*C[1];if(h<=y+.016&&h>y-.05&&h>by){by=h;best=f}}return best}
-function hqBlobDraw(a,x,y,z,pts,c,fy){const k=pts.length,N=[0,1,0],g0=hqGround(x,z,fy);
-  const water=c===DK.pud;if(!g0){VM=matFor(c);for(let i=0;i<k;i++)tri(a,[x,y,z],pts[(i+1)%k],pts[i],N,c);return}
+    if(u<-1e-4||v<-1e-4||w<-1e-4)continue;const h=u*A[1]+v*B[1]+w*C[1];if(h<=y+.001&&h>y-.06&&h>by){by=h;best=f}}return best}
+function hqBlobDraw(a,x,y,z,pts,c,fy){fy=y;const k=pts.length,N=[0,1,0],g0=hqGround(x,z,fy);
+  const water=c===DK.pud||c.wet;if(!g0){VM=matFor(c);for(let i=0;i<k;i++)tri(a,[x,y,z],pts[(i+1)%k],pts[i],N,c);return}
   const V=(p,col,m)=>a.push(p[0],p[1],p[2],0,1,0,col[0],col[1],col[2],m),mix=(g,q,w)=>[g[0]+(q[0]-g[0])*w,g[1]+(q[1]-g[1])*w,g[2]+(q[2]-g[2])*w];
   const gc=(px,pz)=>{const g=hqGround(px,pz,fy);return g&&g.m===g0.m?g.c:g0.c};
   if(water){/* damp ground: the floor darkened where water has pooled, then a wet rim on the floor's own material that dries out to the floor colour */
-    const R=[.55,.78,1],inn=R.map(f=>pts.map(p=>[x+(p[0]-x)*f,y,z+(p[2]-z)*f])),wc=g0.c.map(v=>v*.45);
-    for(let i=0;i<k;i++){const j=(i+1)%k;V([x,y,z],wc,g0.m);V(inn[0][j],wc,g0.m);V(inn[0][i],wc,g0.m)}
+    const R=[.55,.78,1],inn=R.map(f=>pts.map(p=>[x+(p[0]-x)*f,y,z+(p[2]-z)*f])),wc=c.wet?c:g0.c.map(v=>v*.45),wm=c.wet?8:g0.m;
+    for(let i=0;i<k;i++){const j=(i+1)%k;V([x,y,z],wc,wm);V(inn[0][j],wc,wm);V(inn[0][i],wc,wm)}
     const cl=(ri,p)=>{const g=gc(p[0],p[2]);return ri===0?g.map(v=>v*.5):ri===1?g.map(v=>v*hR(.68,.8)):g};
     for(let ri=0;ri<2;ri++){const A=inn[ri],B=inn[ri+1],cA=A.map(p=>cl(ri,p)),cB=B.map(p=>cl(ri+1,p));for(let i=0;i<k;i++){const j=(i+1)%k;V(A[i],cA[i],g0.m);V(A[j],cA[j],g0.m);V(B[j],cB[j],g0.m);V(A[i],cA[i],g0.m);V(B[j],cB[j],g0.m);V(B[i],cB[i],g0.m)}}return}
   /* rings out from the centre: full stain to 40%, then fading to nothing at the edge; every vertex gets its own strength so it's blotchy */
-  const R=[0,.4,.72,1],S=[1,1,.55,0],ring=R.map((f,ri)=>pts.map((p,i)=>{const q=[x+(p[0]-x)*f,y,z+(p[2]-z)*f],w=ri===R.length-1?0:S[ri]*hR(.45,1);return{q,col:mix(gc(q[0],q[2]),c,w)}}));
+  if(c.rel)c=Object.assign(g0.c.map((v,i)=>v*c[i]),{soft:c.soft});
+  const R=c.soft?[0,.3,.65,1]:[0,.4,.72,1],S=c.soft?[.85,.7,.32,0]:[1,1,.55,0],ring=R.map((f,ri)=>pts.map((p,i)=>{const q=[x+(p[0]-x)*f,y,z+(p[2]-z)*f],w=ri===R.length-1?0:S[ri]*hR(.45,1);return{q,col:mix(gc(q[0],q[2]),c,w)}}));
   const cc=mix(g0.c,c,hR(.6,1));
   for(let i=0;i<k;i++){const j=(i+1)%k,r1=ring[1];V([x,y,z],cc,g0.m);V(r1[j].q,r1[j].col,g0.m);V(r1[i].q,r1[i].col,g0.m)}
   for(let ri=1;ri<R.length-1;ri++){const A=ring[ri],B=ring[ri+1];for(let i=0;i<k;i++){const j=(i+1)%k;V(A[i].q,A[i].col,g0.m);V(A[j].q,A[j].col,g0.m);V(B[j].q,B[j].col,g0.m);V(A[i].q,A[i].col,g0.m);V(B[j].q,B[j].col,g0.m);V(B[i].q,B[i].col,g0.m)}}}
+
+/* ---- shared helpers for the town maps ---- */
+let HQDBG={try:0,ok:0};
+const hqNear=(c,q)=>{const k=c[0]/q[0];return k>.5&&k<1.6&&Math.abs(c[1]-k*q[1])<.004&&Math.abs(c[2]-k*q[2])<.004};
+/* upward faces whose colour passes pred, in hqFaces' format */
+function hqUp(a,pred,ymax){const out=[];for(let t=0;t<a.length;t+=30){if(a[t+4]<.9)continue;const c=[a[t+6],a[t+7],a[t+8]];if(!pred(c))continue;
+    const P=[0,1,2].map(v=>[a[t+v*10],a[t+v*10+1],a[t+v*10+2]]);if(P[0][1]>ymax)continue;const ar=Math.abs((P[1][0]-P[0][0])*(P[2][2]-P[0][2])-(P[2][0]-P[0][0])*(P[1][2]-P[0][2]))/2;if(ar>.01)out.push({P,ar})}return out}
+/* the drawn walls whose colour passes pred, grouped into planes, with a test for "is this point on the drawn wall" */
+function hqWalls(a,pred,minH){const planes=new Map();for(let t=0;t<a.length;t+=30){if(Math.abs(a[t+4])>.05)continue;const c=[a[t+6],a[t+7],a[t+8]];if(!pred(c))continue;
+    const P=[0,1,2].map(v=>[a[t+v*10],a[t+v*10+1],a[t+v*10+2]]),nx=a[t+3],nz=a[t+5],y0=Math.min(P[0][1],P[1][1],P[2][1]),y1=Math.max(P[0][1],P[1][1],P[2][1]);if(y1-y0<.05)continue;
+    const d=nx*P[0][0]+nz*P[0][2],k=[Math.round(nx*100),Math.round(nz*100),Math.round(d*20)].join();let L=planes.get(k);if(!L)planes.set(k,L={nx,nz,d,c,m:a[t+9],F:[],y0:1e9,y1:-1e9,u0:1e9,u1:-1e9});
+    L.F.push(P);L.y0=Math.min(L.y0,y0);L.y1=Math.max(L.y1,y1);for(const p of P){const u=-nz*p[0]+nx*p[2];L.u0=Math.min(L.u0,u);L.u1=Math.max(L.u1,u)}}
+  const out=[...planes.values()].filter(L=>L.y1-L.y0>=minH);for(const L of out)L.on=(u,y)=>L.F.some(P=>{const q=p=>[-L.nz*p[0]+L.nx*p[2],p[1]],A=q(P[0]),B=q(P[1]),C=q(P[2]),d=(B[1]-C[1])*(A[0]-C[0])+(C[0]-B[0])*(A[1]-C[1]);if(Math.abs(d)<1e-9)return false;
+      const l1=((B[1]-C[1])*(u-C[0])+(C[0]-B[0])*(y-C[1]))/d,l2=((C[1]-A[1])*(u-C[0])+(A[0]-C[0])*(y-C[1]))/d;return l1>-.001&&l2>-.001&&l1+l2<1.001});return out}
+/* a soft stain painted on a wall in the wall's own material: dirt splashed up from the ground (base) or run-off streaking
+   down from a sill or the roof line (streak). It fades to the wall's colour all round, and is only drawn where the
+   whole patch lies on the drawn wall (never across a window or a door). */
+function hqWallStain(L,u,yb,W,H,c,mode,off){const NU=4,NV=3,o=off||.006,tx=-L.nz,tz=L.nx,pt=(uu,yy)=>[L.nx*L.d+tx*uu+L.nx*o,yy,L.nz*L.d+tz*uu+L.nz*o];
+  HQDBG.try++;for(let i=0;i<=NU;i++)for(let j=0;j<=NV;j++)if(!L.on(u-W/2+W*i/NU,yb+H*j/NV))return false;HQDBG.ok++;
+  const G=[];for(let i=0;i<=NU;i++){G.push([]);for(let j=0;j<=NV;j++){const fu=i/NU,fv=j/NV,eu=1-Math.pow(Math.abs(fu*2-1),2.2),
+      sv=mode==='base'?Math.pow(1-fv,1.3):mode==='streak'?Math.pow(fv,.8)*(1-Math.pow(1-fv,6)*.0):1-Math.pow(Math.abs(fv*2-1),2),edge=i===0||i===NU||(mode!=='base'&&j===0)||j===NV||(mode==='patch'&&j===0);
+      const w=edge?0:eu*sv*hR(.55,1),col=L.c.map((v,k)=>v+(c[k]-v)*w);G[i].push({p:pt(u-W/2+W*fu,yb+H*fv),col})}}
+  const V=q=>HQO.push(q.p[0],q.p[1],q.p[2],L.nx,0,L.nz,q.col[0],q.col[1],q.col[2],L.m);
+  for(let i=0;i<NU;i++)for(let j=0;j<NV;j++){const A=G[i][j],B=G[i+1][j],C=G[i+1][j+1],D=G[i][j+1];V(A);V(B);V(C);V(A);V(C);V(D)}return true}
+
+/* is there ground to stand on in front of this wall at u, at its foot? */
+const hqFront=(L,u)=>{const tx=-L.nz,tz=L.nx,x=L.nx*(L.d+.6)+tx*u,z=L.nz*(L.d+.6)+tz*u,fy=floorAt(x,z,.1,L.y0+.4);if(Math.abs(x)>MAP-1||Math.abs(z)>MAP-1||MAPOL&&typeof dtInPoly==='function'&&!dtInPoly(x,z,MAPOL)||MAPID==='aegean'&&typeof aeWalk==='function'&&!aeWalk(x,z))return false;return Math.abs(fy-L.y0)<.15&&!blockedAt(x,z,.2,fy+.1,fy+1.6)};
+/* ---- Neon Block: a wet, used street. Rain puddles that pick up the neon, grime and run-off on the walls, litter
+   underfoot, pipes up the building fronts. ---- */
+function hqNeon(a){HQS=4242;HQ_AVOID=[.006,.008,.01];const grounds=[[.14,.13,.17],NPAL.tile,[.12,.11,.14],NPAL.floor],F=hqUp(a,c=>grounds.some(q=>hqNear(c,q)),8),cov=hqCover(a,grounds);
+  const tints=[NEON.p,NEON.c,NEON.v,NEON.y];
+  for(const[x,y,z]of hqRect(F,700,-44,44,-24,24,8)){if(!hqClear(x,y,z,.2,cov)||Math.abs(floorAt(x,z,.2,y+.05)-y)>.06)continue;const k=hr();
+    if(k<.3){const t=hPick(tints),wc=[.05+t[0]*.045,.05+t[1]*.045,.06+t[2]*.045];/* the neon above, caught in the water */wc.wet=1;hqBlob(HQO,x,y+.004,z,hR(.4,1.3),wc,14)}
+    else if(k<.55)hqBlob(HQO,x,y+.004,z,hR(.5,1.6),hr()<.5?[.07,.07,.08]:[.1,.09,.1],10);
+    else if(k<.8){/* litter: flattened card, paper, a can */const n=1+Math.floor(hr()*3);for(let j=0;j<n;j++){const px=x+hR(-.7,.7),pz=z+hR(-.7,.7);if(Math.abs(floorAt(px,pz,.15,y+.05)-y)>.04||blockedAt(px,pz,.1,y+.02,y+.3))continue;
+        if(hr()<.6){VM=0;const w=hR(.15,.4);box(HQO,px,y+.002+j*.003,pz,w,.004,w*hR(.6,1),hPick([[.62,.6,.56],[.5,.42,.3],[.45,.44,.5]]),null,hr()*3)}
+        else{VM=7;const ry=hr()*6.28,L=.06;ncyl(HQO,[px-Math.cos(ry)*L,y+.035,pz-Math.sin(ry)*L],[px+Math.cos(ry)*L,y+.035,pz+Math.sin(ry)*L],.033,.033,hPick([[.6,.12,.14],[.15,.4,.6],[.7,.7,.72],[.2,.5,.2]]),8)}}}}
+  /* building fronts: grime splashed up from the street, run-off under the window rows, drain pipes */
+  const W=hqWalls(a,c=>hqNear(c,NPAL.wall)||hqNear(c,NPAL.wall2),2.2);
+  for(const L of W){const len=L.u1-L.u0;if(len<1.5)continue;
+    for(let u=L.u0+.8;u<L.u1-.8;u+=hR(1.4,2.4))if(hqFront(L,u))hqWallStain(L,u,L.y0+.02,hR(1.3,2.2),hR(.4,1.1),[.06,.06,.07],'base');
+    for(let k=0;k<len/5;k++){const u=hR(L.u0+.6,L.u1-.6);if(!hqFront(L,u))continue;const top=hR(Math.min(L.y1-.3,3),L.y1-.2),H=hR(1.2,3.4);hqWallStain(L,u,Math.max(L.y0+.05,top-H),hR(.35,.8),Math.min(H,top-L.y0-.05),[.07,.07,.08],'streak',.009)}
+    if(len>4&&L.y1>4&&hr()<.6){const u=hR(L.u0+.5,L.u1-.5),tx=-L.nz,tz=L.nx,x=L.nx*(L.d+.07)+tx*u,z=L.nz*(L.d+.07)+tz*u;if(L.on(u,L.y0+.5)&&L.on(u,L.y1-.3)&&!blockedAt(x,z,.05,L.y0+.1,L.y0+2)){VM=7;
+      ncyl(HQO,[x,L.y0+.05,z],[x,L.y1-.15,z],.05,.05,[.16,.17,.19],6);for(let y=L.y0+1;y<L.y1-.3;y+=1.6)box(HQO,x,y,z,.14,.05,.14,[.12,.12,.14])}}}}
+
+/* ---- Aegean: lived-in whitewash. Dust splashed up the foot of every wall, rust and rain streaks under sills and
+   roof edges, bougainvillea over the walls, weeds in the paving joints and worn, dirtier paving where people walk. ---- */
+function hqAegean(a){HQS=6161;HQ_AVOID=[];const grounds=[AEC.flag,AEC.stone],F=hqUp(a,c=>grounds.some(q=>hqNear(c,q)),6),cov=hqCover(a,grounds);
+  for(const[x,y,z]of hqRect(F,900,-70,70,-62,62,6)){if(!hqClear(x,y,z,.2,cov)||Math.abs(floorAt(x,z,.2,y+.05)-y)>.06)continue;const k=hr();
+    if(k<.45){const c=hPick([[.84,.8,.74],[.88,.86,.82],[.8,.79,.78]]).slice();c.rel=1;c.soft=1;hqBlob(HQO,x,y+.004,z,hR(.8,2.2),c,12)}
+    else if(k<.49)for(let j=0;j<2;j++){const px=x+hR(-1,1),pz=z+hR(-1,1);if(Math.abs(floorAt(px,pz,.05,y+.05)-y)<.03&&!blockedAt(px,pz,.05,y+.02,y+.5))hqTuft(HQO,px,y,pz,hR(.45,.8),[HQC.weed,HQC.weed2,HQC.blade3])}}
+  const W=hqWalls(a,c=>hqNear(c,AEC.lime)||hqNear(c,AEC.lime2),1.8);
+  for(const L of W){const len=L.u1-L.u0;if(len<1.2)continue;
+    for(let u=L.u0+.7;u<L.u1-.7;u+=hR(1.6,2.8))if(hqFront(L,u))hqWallStain(L,u,L.y0+.01,hR(1.1,1.9),hR(.3,.75),[.44,.39,.32],'base');
+    for(let k=0;k<len/6;k++){const u=hR(L.u0+.5,L.u1-.5);if(!hqFront(L,u))continue;const top=L.y1-hR(.05,.3),H=hR(.6,1.8);hqWallStain(L,u,top-H,hR(.25,.6),H,[.58,.55,.48],'streak',.009)}
+    if(L.y0<.3&&hr()<.18){/* weeds where the wall meets the paving */const tx=-L.nz,tz=L.nx;for(let j=0;j<Math.round(len*1.5);j++){const u=hR(L.u0+.2,L.u1-.2),o=hR(.06,.25),x=L.nx*(L.d+o)+tx*u,z=L.nz*(L.d+o)+tz*u,fy=floorAt(x,z,.05,L.y0+.3);
+      if(Math.abs(fy-L.y0)<.08&&!blockedAt(x,z,.05,fy+.05,fy+.8))hqTuft(HQO,x,fy,z,hR(.5,.9),[HQC.weed,HQC.weed2,HQC.blade])}}}
+  /* bougainvillea spilling over walls beside the doors and along the lanes */
+  const cl=W.filter(L=>L.u1-L.u0>2.5&&L.y1-L.y0>2.6);let made=0;HQDBG.cl=cl.length;for(let t=0;t<4000&&made<34&&cl.length;t++){const L=hPick(cl),u=hR(L.u0+.8,L.u1-.8);if(!hqFront(L,u))continue;
+    const top=Math.min(L.y1-.1,L.y0+hR(2.6,4)),H=hR(1.4,2.6),W2=hR(.8,1.8);if(!L.on(u,top)||!L.on(u,top-H)||!L.on(u-W2,top-.2)||!L.on(u+W2,top-.2))continue;made++;HQDBG.bou=made;
+    const tx=-L.nz,tz=L.nx;VM=0;for(let k=0;k<Math.round(H*W2*60);k++){const v=hR(0,H),w=W2*(1-v/H*.75)*(.35+.65*hr()),uu=u+hR(-w,w),y=top-v;if(!L.on(uu,y))continue;
+      const fl=hr()<.55,c=hsh(fl?hPick([AEC.pink,AEC.pink2,[.86,.3,.6]]):hPick([HQC.ivy,HQC.ivy2]),hR(.75,1)),sz=fl?hR(.06,.12):hR(.09,.17),off=.02+hr()*.06,px=L.nx*(L.d+off)+tx*uu,pz=L.nz*(L.d+off)+tz*uu,lx=tx*sz,lz=tz*sz,tl=hR(-.6,.6);
+      tri2(HQO,[px-lx,y,pz-lz],[px+lx*.2+L.nx*.05,y-sz*.9,pz+lz*.2+L.nz*.05],[px+lx,y+tl*sz,pz+lz],[L.nx,0,L.nz],c);tri2(HQO,[px-lx,y,pz-lz],[px+lx,y+tl*sz,pz+lz],[px-lx*.2+L.nx*.05,y+sz*.9,pz-lz*.2+L.nz*.05],[L.nx,0,L.nz],c)}
+    /* the woody trunk climbing from the ground */const bx=L.nx*(L.d+.04)+tx*u,bz=L.nz*(L.d+.04)+tz*u;beam(HQO,[bx,L.y0,bz],[bx+tx*hR(-.3,.3),top-H*.4,bz+tz*hR(-.3,.3)],.03,HQC.twig)}}
 /* ================= Search & Destroy ================= */
 /* rounds, no respawns, one bomb; Ravens (team 0) attack first, sides swap at half time */
 const FREEZE_T=4;let PLANT_T=4,DEFUSE_T=5,BOMB_T=40,ROUND_T=105,HALF=3;
