@@ -34,7 +34,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   const CC=[[.62,.2,.14],[.16,.32,.55],[.2,.42,.3],[.75,.45,.12],[.45,.45,.48],[.55,.52,.45]];let ci=0;
   /* a container stack: solid, with ribs along the long sides, door bars on the ends and a seam between tiers */
   const CONT=(x0,z0,x1,z1,y0,h)=>{const c=CC[ci++%CC.length];S(x0,z0,x1,z1,y0,y0+h,c,c.map(v=>v*.85));const alongX=x1-x0>=z1-z0;
-    for(let y=y0+C1;y<y0+h-.1;y+=C1)V(x0-.03,z0-.03,x1+.03,z1+.03,y-.06,y+.06,c.map(v=>v*.6));
+    const so=.025+(ci%4)*.009;for(let y=y0+C1;y<y0+h-.1;y+=C1)V(x0-so,z0-so,x1+so,z1+so,y-.06,y+.06,c.map(v=>v*.6));
     if(alongX){for(let x=x0+.4;x<x1-.3;x+=.6)for(const z of[z0-.04,z1])V(x,z,x+.18,z+.04,y0+.15,y0+h-.15,c.map(v=>v*.78))}
     else{for(let z=z0+.4;z<z1-.3;z+=.6)for(const x of[x0-.04,x1])V(x,z,x+.04,z+.18,y0+.15,y0+h-.15,c.map(v=>v*.78))}};
   const CONT2=(x0,z0,x1,z1,y0,h)=>{CONT(x0,z0,x1,z1,y0,h);CONT(mx(x1),z0,mx(x0),z1,y0,h)};
@@ -42,7 +42,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   /* ---- ground ---- */
   flat(a,-260,-260,260,260,-.02,[.3,.38,.44]);flat(a,X(0),Z(0),X(W),Z(D),.004,P.asph);
   for(let x=2;x<W;x+=6)flat(a,X(x),Z(16.3),X(x+3),Z(16.5),.01,P.line);for(let x=2;x<W;x+=6)flat(a,X(x),Z(44.5),X(x+3),Z(44.7),.01,P.line);
-  for(let k=0;k<40;k++){const x=PR(2,70),z=PR(2,56);flat(a,X(x),Z(z),X(x+PR(1,2.5)),Z(z+PR(1,2.5)),.008,prnd()<.5?[.2,.2,.21]:P.asph2)}
+  for(let k=0;k<40;k++){const x=PR(2,70),z=PR(2,56);flat(a,X(x),Z(z),X(x+PR(1,2.5)),Z(z+PR(1,2.5)),.008+(k%4)*.0035,prnd()<.5?[.2,.2,.21]:P.asph2)}
 
   /* ======== NORTH LANE: the quay ======== */
   flat(a,X(-40),Z(-60),X(W+40),Z(-.1),-.6,[.18,.3,.36]);V(-1,-.4,W+1,0,-.6,0,P.conc2);
@@ -52,7 +52,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   CONT2(14,8.6,26,11,0,C1);CONT2(14,11,26,13.4,0,C1);ST2(10.4,9.2,14,12.8,0,C1,'e',P.metal,P.metal);RAIL2(14,8.45,26,8.6,C1,1,P.metal);
   /* the ship-to-shore crane straddling the middle: legs and a beam far overhead */
   for(const x of[27.5,44.5])for(const z of[2,13.5]){S(x-.6,z-.6,x+.6,z+.6,0,30,[.75,.5,.12],[.7,.45,.1])}
-  for(const z of[2,13.5])V(26.9,z-.6,45.1,z+.6,28,30,[.75,.5,.12]);for(const x of[27.5,44.5])V(x-.6,1.4,x+.6,14.1,29,30,[.75,.5,.12]);V(33,-14,39,16,30,32,[.7,.45,.1]);
+  for(const z of[2,13.5])V(26.9,z-.6,45.1,z+.6,28,30.03,[.75,.5,.12]);for(const x of[27.5,44.5])V(x-.6,1.4,x+.6,14.1,29,30.06,[.75,.5,.12]);V(33,-14,39,16,30,32,[.7,.45,.1]);
   beam(a,[X(36),29.5,Z(6)],[X(36),9,Z(6)],.03,[.15,.15,.15]);box(a,X(36)-1.25,7.2,Z(6)-6,2.5,1.8,12,CC[1],CC[1].map(v=>v*.8));/* a container hanging off the spreader */
   both((m,f)=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
     T(4,4,6.4,7.6,0,1.6,[.85,.6,.1],[.8,.55,.1]);V(Math.min(m(4.2),m(6.2)),4.2,Math.max(m(4.2),m(6.2)),5.4,1.6,3,[.2,.2,.2]);/* forklift */
@@ -78,14 +78,14 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   /* ======== the spawns: the yard gates ======== */
   both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];const[b0,b1]=R(1,3.4);S(b0,18,b1,21,0,2.6,[.85,.82,.72],P.metal);
     S(Math.min(m(3.3),m(3.9)),21.4,Math.max(m(3.3),m(3.9)),22,0,1.2,[.85,.82,.72],P.metal);beam(a,[X(m(3.6)),1,Z(22)],[X(m(3.6)),1,Z(32)],.08,[.85,.2,.15]);for(const z of[33,38])V(m(3.5)-.1,z,m(3.5)+.1,z+.1,0,1,P.metal)});
-  for(const[x0,x1]of[[-1.5,0],[W,W+1.5]]){S(x0,0,x1,D,0,5.2,P.metal,P.metal);for(let z=0;z<D;z+=2.4)V(x0===-1.5?-.04:W,z,x0===-1.5?0:W+.04,z+.1,0,5.2,[.3,.3,.32])}/* yard fence */
+  for(const[x0,x1]of[[-1.5,0],[W,W+1.5]]){S(x0,0,x1,D,0,5.2,P.metal,P.metal);for(let z=0;z<D;z+=2.4)V(x0===-1.5?0:W-.05,z,x0===-1.5?.05:W,z+.1,0,5.2,[.3,.3,.32])}/* yard fence */
 
   /* ======== SOUTH LANE: the warehouse ======== */
   ROOM(8,46,64,58,0,7,[['n',16,4,0,3.4],['n',26,4,0,3.4],['n',36,6,0,3.6],['n',46,4,0,3.4],['n',56,4,0,3.4],['w',52,3.6,0,3],['e',52,3.6,0,3]],[.55,.56,.58],.3);
   S(8,46,64,58,7,7.3,[.5,.5,.52],[.45,.46,.48]);for(let x=12;x<62;x+=8)V(x,46.3,x+3,57.7,6.9,7,[.75,.78,.8]);/* skylights */
   /* pallet racks with gaps, stacked goods on them */
   both(m=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];for(const[x0,x1]of[[10.5,15],[18,23]])for(const z of[49.2,54.4]){const[r0,r1]=R(x0,x1);S(r0,z,r1,z+1.1,0,.15,P.metal);S(r0,z,r1,z+1.1,1.3,1.42,P.metal);S(r0,z,r1,z+1.1,2.6,2.72,P.metal);
-      for(const x of[r0,r1-.1])S(x,z,x+.1,z+1.1,0,2.8,[.85,.45,.1]);for(let x=r0+.2;x<r1-.6;x+=1.2){box(a,X(x+.5),.15,Z(z+.55),1,PR(.6,1.1),.95,P.wood);box(a,X(x+.5),1.42,Z(z+.55),1,PR(.5,1.1),.95,prnd()<.5?P.wood:[.6,.55,.45])}}
+      for(const x of[r0-.012,r1-.1])S(x,z,x+.112,z+1.1,0,2.8,[.85,.45,.1]);for(let x=r0+.2;x<r1-.6;x+=1.2){box(a,X(x+.5),.15,Z(z+.55),1,PR(.6,1.1),.95,P.wood);box(a,X(x+.5),1.42,Z(z+.55),1,PR(.5,1.1),.95,prnd()<.5?P.wood:[.6,.55,.45])}}
     for(const[x,z]of[[26,48.5],[14,56.5]]){const[q0,q1]=R(x,x+1.2);S(q0,z,q1,z+1.2,0,1.2,P.wood,P.wood)}});
   /* mezzanine office in the middle, stairs up from each side */
   S(31,50,41,56,2.7,3,P.metal,[.5,.5,.52]);ST2(25,52.6,31,55,0,3,'e',P.metal,P.metal);RAIL(31,49.85,41,50,3,1,P.metal);RAIL(31,56,41,56.15,3,1,P.metal);

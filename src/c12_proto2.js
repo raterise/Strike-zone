@@ -13,7 +13,9 @@ function protoKit(a,g,ox,oz){const X=x=>x-ox,Z=z=>z-oz;
   const SL=(x0,z0,x1,z1,y,holes,c,ct)=>SH(x0,z0,x1,z1,y-.3,y,holes||[],c,ct);
   /* four walls with door and window gaps: [side, centre along the side, width, bottom, height] */
   const ROOM=(x0,z0,x1,z1,y0,y1,doors,c,t)=>{t=t||.3;for(const side of['n','s','w','e']){const along=side==='n'||side==='s',L0=along?x0:z0,L1=along?x1:z1,ds=doors.filter(d=>d[0]===side).sort((p,q)=>p[1]-q[1]);
-      const seg=(u0,u1,v0,v1)=>{if(u1-u0<.05||v1-v0<.05)return;if(along){const zz=side==='n'?z0:z1-t;S(u0,zz,u1,zz+t,v0,v1,c)}else{const xx=side==='w'?x0:x1-t;S(xx,u0,xx+t,u1,v0,v1,c)}};
+      /* walls are drawn 6 mm proud on each face (collision exact) so floor-slab edges and anything else flush with a wall face sit inside it instead of flickering against it */
+      const SW=(x0,z0,x1,z1,y0,y1,c)=>{if(x1-x0<.01||z1-z0<.01||y1-y0<.01)return;const cx=X((x0+x1)/2),cz=Z((z0+z1)/2),sx=x1-x0,sz=z1-z0,e=.006;box(a,cx,y0-.012,cz,sx+2*e,y1-y0,sz+2*e,c,c);COLL.push({x0:cx-sx/2,x1:cx+sx/2,y0,y1:y0+(y1-y0),z0:cz-sz/2,z1:cz+sz/2})};
+      const seg=(u0,u1,v0,v1)=>{if(u1-u0<.05||v1-v0<.05)return;if(along){const zz=side==='n'?z0:z1-t;SW(u0,zz,u1,zz+t,v0,v1,c)}else{const xx=side==='w'?x0:x1-t;SW(xx,u0,xx+t,u1,v0,v1,c)}};
       let u=L0;for(const[,cc,w,db,dh]of ds){seg(u,cc-w/2,y0,y1);seg(cc-w/2,cc+w/2,y0,db);seg(cc-w/2,cc+w/2,db+dh,y1);u=cc+w/2}seg(u,L1,y0,y1)}};
   /* low wall / railing along a line */
   const RAIL=(x0,z0,x1,z1,y,h,c)=>S(x0,z0,x1,z1,y,y+(h||1),c);

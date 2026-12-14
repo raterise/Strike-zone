@@ -132,7 +132,7 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   /* back of the map: tall buildings */
   for(let x=-1;x<W+1;){const w=PR(6,11),h=PR(9,17);S(x,84,Math.min(W+1,x+w),87,0,h,prnd()<.5?P.brick2:P.conc2,P.soot);winX(x,Math.min(W+1,x+w),83.95,0,h,2.6);x+=w}
   for(const[x0,x1]of[[-3,0],[W,W+3]]){S(x0,-1,x1,84,0,PR(10,16),P.conc2,P.soot);winZ(x0===-3?0.05:W-.05,0,84,0,10,3)}
-  for(let x=-4;x<W+4;x+=PR(8,13)){const h=PR(14,30);V(x,-9,x+PR(6,12),-2,0,h,prnd()<.5?P.conc2:P.brick2,P.soot)}/* skyline over the overpass */
+  let jk=0;for(let x=-4;x<W+4;x+=PR(8,13)){const h=PR(14,30),jj=(jk++%4)*.08;V(x,-9-jj,x+PR(6,12),-2+jj,0,h,prnd()<.5?P.conc2:P.brick2,P.soot)}/* skyline over the overpass */
 
   /* ======== polish: ash, debris, fires and smoke ======== */
   for(let k=0;k<140;k++){const x=PR(1,111),z=PR(1,83),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5)||!(y<.05||Math.abs(y-U)<.05))continue;
@@ -165,7 +165,7 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
     both(m=>{for(const[x,z]of[[30,45.5],[41.5,51],[35.6,40.4],[39,57]]){box(a,X(m(x)),0,Z(z),.7,.6,.7,P.wood,null,PR(0,1));box(a,X(m(x))+.1,.6,Z(z),.55,.45,.55,P.wood,null,PR(0,1))}
       for(let k=0;k<12;k++)box(a,X(m(PR(30,42))),0,Z(PR(43,56)),.14,.12,.14,[[.7,.3,.15],[.7,.6,.2],[.35,.5,.2]][k%3],null,PR(0,3))});
     /* apartments: graffiti, AC units, satellite dishes, laundry */
-    for(let k=0;k<26;k++){const side=prnd()<.5,z=side?59.62:70.38,x=PR(13.5,98.5);if(x>50&&x<62)continue;if(!blockedAt(X(x),Z(side?59.85:70.15),.02,.5,1.5)||!blockedAt(X(x+2),Z(side?59.85:70.15),.02,.5,1.5))continue;const c=[[.8,.25,.3],[.25,.55,.8],[.85,.75,.2],[.3,.75,.35]][k%4];V(x,z-.04,x+PR(.8,2),z+.04,PR(.3,.9),PR(1.2,2.2),c)}
+    for(let k=0;k<26;k++){const side=prnd()<.5,z=side?59.62:70.38,x=PR(13.5,98.5);if(x>50&&x<62)continue;if(!blockedAt(X(x),Z(side?59.85:70.15),.02,.5,1.5)||!blockedAt(X(x+2),Z(side?59.85:70.15),.02,.5,1.5))continue;const c=[[.8,.25,.3],[.25,.55,.8],[.85,.75,.2],[.3,.75,.35]][k%4];V(x,z-.04-(k%3)*.012,x+PR(.8,2),z+.04+(k%3)*.012,PR(.3,.9),PR(1.2,2.2),c)}
     for(let k=0;k<24;k++){const z=prnd()<.5?59.45:70.55,x=PR(14,98);if(x>50&&x<62)continue;const y=PR(4,12);V(x,z-.25,x+.7,z+.25,y,y+.5,[.62,.62,.6])}
     both(m=>{for(const x of[20,32,46]){const x0=m(x),x1=x0+(m(1)>m(0)?2:-2);for(let k=1;k<6;k++){const t=k/6,px=x0+(x1-x0)*t,pz=70.4+(83.8-70.4)*t;box(a,X(px),5-.8*t-.7,Z(pz),.5,.6,.05,[[.85,.85,.8],[.6,.2,.2],[.3,.4,.6]][k%3])}}});
     /* street: bent lamp posts, power lines, potholes with ash puddles, burnt tree stumps */

@@ -10,7 +10,7 @@ const HQC={blade:[.34,.46,.19],blade2:[.42,.5,.22],blade3:[.52,.5,.28],fern:[.26
   ply:[.42,.36,.28],cable:[.07,.07,.07],ivy:[.2,.34,.14],ivy2:[.26,.4,.17],sap:[.3,.44,.18],bark:[.33,.25,.17],roofMoss:[.24,.29,.15],lichen:[.42,.41,.3]};
 (function(){MATMAP.set(MC.plant,14);MATMAP.set(LOGC.bark,15);MATMAP.set(FC.trunk,15);MATMAP.set(HQC.bark,15);for(const k in LOGC)if(k!=='bark')MATMAP.set(LOGC[k],0);MC.shopC.splice(0,3,.58,.5,.33);for(const k of['peb','peb2','mossR'])MATMAP.set(HQC[k],9);for(const k of['twig','bark','ply'])MATMAP.set(HQC[k],6);for(const k of['tile','tile2'])MATMAP.set(HQC[k],2);
   for(const k of['roofMoss','lichen','blade','blade2','blade3','fern','fern2','weed','weed2','ivy','ivy2','sap','needle','needle2','grime','grime2','stain','cable'])MATMAP.set(HQC[k],0)})();
-const hqOn=()=>typeof S!=='undefined'&&S.gfx==='high';
+let HQGEN=0;const staticMeshN=()=>HQGEN;const hqOn=()=>typeof S!=='undefined'&&S.gfx==='high';
 /* a preset change rebuilds the map next time it's loaded, so the detail appears or goes */
 let MAP_HQ=null;{const g0=genMapOnce;genMapOnce=function(id){const hq=hqOn();if(MAP_HQ!==null&&MAP_HQ!==hq)MAPID='';MAP_HQ=hq;return g0.apply(this,arguments)}}
 /* every map starts with no spinning signs (the map-file builders skip the base genMap that used to clear them) */
@@ -30,7 +30,8 @@ function hqFern(a,x,y,z,s){VM=0;const n=6+Math.floor(hr()*4);for(let i=0;i<n;i++
   let P=[x,y+.02,z],wd=.1*s;for(let k=1;k<=3;k++){const t=k/3,r=L*t,hh=y+.02+Math.sin(t*2.3)*.34*s,Q=[x+ca*r,hh,z+sa*r],w2=wd*(1-t*.8);
     const px=-sa,pz=ca;tri2(a,[P[0]+px*wd,P[1],P[2]+pz*wd],[P[0]-px*wd,P[1],P[2]-pz*wd],[Q[0]-px*w2,Q[1],Q[2]-pz*w2],[0,1,0],hsh(c,.75+.25*t));tri2(a,[P[0]+px*wd,P[1],P[2]+pz*wd],[Q[0]-px*w2,Q[1],Q[2]-pz*w2],[Q[0]+px*w2,Q[1],Q[2]+pz*w2],[0,1,0],hsh(c,.75+.25*t));P=Q;wd=w2}}}
 /* a flat irregular patch (needles under a tree, grime on a floor, a puddle) */
-function hqBlob(a,x,y,z,r,c,k){k=Math.max(k||9,14);const pts=[],p1=hR(0,6.28),p2=hR(0,6.28),a1=hR(.08,.18),a2=hR(.05,.12);for(let i=0;i<k;i++){const t=i/k*6.28,rr=r*(1+a1*Math.sin(t*2+p1)+a2*Math.sin(t*3+p2));pts.push([x+Math.cos(t)*rr,y,z+Math.sin(t)*rr])}VM=matFor(c);
+/* flat patches overlap each other a lot: each takes the next of eight height layers 3.5 mm apart, all above the floor's own grid lines */
+/* heights the map's own ground decals use: patches stay clear of them */let HQ_AVOID=[];let HQB=[];function hqBlob(a,x,y,z,r,c,k){if(!HQB.mid||HQB.mid!==MAPID+staticMeshN()){HQB=[];HQB.mid=MAPID+staticMeshN()}const used=new Set(HQB.filter(b=>Math.hypot(b.x-x,b.z-z)<b.r+r*1.4+.05&&Math.abs(b.y-y)<.05).map(b=>b.l));const base=y;let l=0;const bad=l=>used.has(l)||HQ_AVOID.some(h=>Math.abs(base+.01+l*.0035-h)<.0032);while(bad(l))l++;HQB.push({x,z,y,r:r*1.4,l});y=base+.01+l*.0035;k=Math.max(k||9,14);const pts=[],p1=hR(0,6.28),p2=hR(0,6.28),a1=hR(.08,.18),a2=hR(.05,.12);for(let i=0;i<k;i++){const t=i/k*6.28,rr=r*(1+a1*Math.sin(t*2+p1)+a2*Math.sin(t*3+p2));pts.push([x+Math.cos(t)*rr,y,z+Math.sin(t)*rr])}VM=matFor(c);
   for(let i=0;i<k;i++)tri(a,[x,y,z],pts[(i+1)%k],pts[i],[0,1,0],c)}
 /* the drawn upward faces of a colour family: where to scatter */
 function hqFaces(a,cols,ymax){const out=[];for(let t=0;t<a.length;t+=30){if(a[t+4]<.9)continue;const r=a[t+6],g=a[t+7],b=a[t+8];let ok=false;
@@ -65,11 +66,11 @@ const hqClear=(x,y,z,r,cov)=>!cov(x,y,z,.9)&&!blockedAt(x,z,r,y+.06,y+1.2)&&Math
   const T=Math.max(6,Math.min(10,Math.round(h*.72))),sp=(h-b0)*.92;
   for(let i=0;i<T;i++){const t=i/(T-1),y0=y+b0+sp*t*.86,th=sp*.24*(1-t*.35),r=(h*.31*(1-t*.86)+.22)*(lift?.9:1),c=hsh(pick[i%n],.62+.38*t*hR(.85,1)),jx=hR(-.06,.06),jz=hR(-.06,.06),rot=hR(0,1);
     /* skirt: a short wide frustum gives each tier a drooping edge, then the cone above it */
-    VM=0;ncyl(a,[x+jx,y0-.18,z+jz],[x+jx*.5,y0+th*.3,z+jz*.5],r*1.02,r*.62,hsh(c,.82),9);ncyl(a,[x+jx*.5,y0+th*.3,z+jz*.5],[x,y0+th,z],r*.62,.03,c,9)}
+    VM=0;ncyl(a,[x+jx,y0-.18+i*.009,z+jz],[x+jx*.5,y0+th*.3+i*.005,z+jz*.5],r*1.02,r*.62,hsh(c,.82),9);ncyl(a,[x+jx*.5,y0+th*.3,z+jz*.5],[x,y0+th,z],r*.62,.03,c,9)}
   ncyl(a,[x,y+h*.86,z],[x,y+h*1.02,z],.14,.01,hsh(pick[0],1),6);colBox(x,z,.25,.25,h*.5)}}
 
 /* ---- Forest: grass, ferns, needle litter, twigs and pebbles ---- */
-function hqForest(a){HQS=90321;const fam=[FC.grass,FC.grass2,FC.moss],F=hqFaces(a,fam,8),cov=hqCover(a,fam);
+function hqForest(a){HQ_AVOID=[.01,.0145,.019,.02,.024,.033,.039];HQS=90321;const fam=[FC.grass,FC.grass2,FC.moss],F=hqFaces(a,fam,8),cov=hqCover(a,fam);
   const bl=[HQC.blade,HQC.blade2,HQC.blade3,HQC.blade];
   const grow=(x,y,z,dense)=>{if(!hqClear(x,y,z,.1,cov)||hqRoofed(x,y,z))return;const s=hR(.85,1.5);hqTuft(a,x,y,z,s,bl);if(hr()<dense)hqTuft(a,x+hR(-.35,.35),y,z+hR(-.35,.35),s*hR(.6,1),bl)};
   for(const[x,y,z]of hqRect(F,11000,-58,58,-42,42,8))grow(x,y,z,.7);
@@ -87,14 +88,14 @@ function hqForest(a){HQS=90321;const fam=[FC.grass,FC.grass2,FC.moss],F=hqFaces(
   for(let i=0;i<400;i++){const side=hr()<.5,x=side?hR(-3.4,-2.05):hR(2.05,3.4),z=hR(-25,40);if(!blockedAt(x,z,.05,.2,1)&&!hqRoofed(x,0,z))hqTuft(a,x,floorAt(x,z,.1,.3),z,hR(1,1.5),[HQC.blade,HQC.blade2,HQC.weed])}}
 
 /* ---- Mall: grime, puddles, fallen ceiling, weeds in the cracks, plants under the holes in the roof, hanging cables ---- */
-function hqMall(a,g){HQS=51512;const cols=[MC.floor,MC.floor2,MC.tile,[.7,.67,.62],[.6,.57,.53],[.42,.4,.36]],out=[MC.asph,MC.conc,MC.conc2,M2.dock,M2.out],F=hqFaces(a,cols,5),F2=hqFaces(a,out,1.5),cov=hqCover(a,cols),cov2=hqCover(a,out);
+function hqMall(a,g){HQ_AVOID=[.006,.01,.012];HQS=51512;const cols=[MC.floor,MC.floor2,MC.tile,[.7,.67,.62],[.6,.57,.53],[.42,.4,.36]],out=[MC.asph,MC.conc,MC.conc2,M2.dock,M2.out],F=hqFaces(a,cols,5),F2=hqFaces(a,out,1.5),cov=hqCover(a,cols),cov2=hqCover(a,out);
   /* is there sky straight above? (a hole in the roof or outdoors) */
   const open=(x,z)=>!COLL.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y0>2.5);
   for(const[x,y,z]of hqRect(F,1800,-56,56,-40,40,5)){if(!hqClear(x,y,z,.3,cov)||Math.abs(floorAt(x,z,.3,y+.05)-y)>.06)continue;/* only on floors that are solid all round */const k=hr(),o=open(x,z);
     if(o&&k<.45){if(hr()<.5)hqBlob(a,x,y+.006,z,hR(.4,1.1),DK.pud,14);for(let j=0;j<6;j++)hqTuft(a,x+hR(-1.6,1.6),y,z+hR(-1.6,1.6),hR(.8,1.3),[HQC.weed,HQC.weed2,HQC.blade])}
     else if(k<.6)hqBlob(a,x,y+.004,z,hR(.8,2.4),hr()<.5?HQC.grime:HQC.grime2,9);
-    else if(k<.78){/* a fallen ceiling tile or two */const n=1+Math.floor(hr()*3);for(let j=0;j<n;j++){const px=x+hR(-.6,.6),pz=z+hR(-.6,.6),w=hR(.45,.6),d=hR(.45,.6),tc=hr()<.6?HQC.tile:HQC.tile2,ry=hr()*3;if(Math.abs(floorAt(px,pz,.35,y+.05)-y)<.06&&!blockedAt(px,pz,.3,y+.05,y+.4))box(a,px,y,pz,w,.03,d,tc,null,ry)}}
-    else if(k<.9){/* scattered rubble */for(let j=0;j<5;j++){const s=hR(.05,.16),px=x+hR(-.5,.5),pz=z+hR(-.5,.5),rc=hr()<.5?DT.rub:DT.rub2,ry=hr()*3;if(Math.abs(floorAt(px,pz,.12,y+.05)-y)<.06&&!blockedAt(px,pz,.05,y+.05,y+.4))box(a,px,y-.01,pz,s*1.4,s*.7,s,rc,null,ry)}}
+    else if(k<.78){/* a fallen ceiling tile or two */const n=1+Math.floor(hr()*3);for(let j=0;j<n;j++){const px=x+hR(-.6,.6),pz=z+hR(-.6,.6),w=hR(.45,.6),d=hR(.45,.6),tc=hr()<.6?HQC.tile:HQC.tile2,ry=hr()*3;if(Math.abs(floorAt(px,pz,.35,y+.05)-y)<.06&&!blockedAt(px,pz,.3,y+.05,y+.4))box(a,px,y,pz,w,.05+j*.0065,d,tc,null,ry)}}
+    else if(k<.9){/* scattered rubble */for(let j=0;j<5;j++){const s=hR(.05,.16),px=x+hR(-.5,.5),pz=z+hR(-.5,.5),rc=hr()<.5?DT.rub:DT.rub2,ry=hr()*3;if(Math.abs(floorAt(px,pz,.12,y+.05)-y)<.06&&!blockedAt(px,pz,.05,y+.05,y+.4))box(a,px,y-.01,pz,s*1.4,.08+j*.013,s,rc,null,ry)}}
     else hqBlob(a,x,y+.005,z,hR(.4,1),HQC.stain,7)}
   {const P=hqFaces(a,[MC.plant],1.5);for(const[x,y,z]of hqSample(P,P.reduce((t,f)=>t+f.ar,0)*3|0))if(!blockedAt(x,z,.05,y+.1,y+1))hqTuft(a,x,y,z,hR(1,1.7),[HQC.weed,HQC.weed2,HQC.blade3,HQC.blade])}
   /* weeds out of the cracks in the car park and the dock */
@@ -145,7 +146,7 @@ function hqHouses(a){const fam=[FC.cabin,FC.plank,FC.plank2];hqIvy(a,fam,()=>tru
       const C=[cx+N[0]*o,cy+N[1]*o,cz+N[2]*o],pts=[];for(let i=0;i<kk;i++){const th=i/kk*6.28,rr=R*hR(.65,1.1);pts.push([C[0]+(ax[0]*Math.cos(th)+bx[0]*Math.sin(th))*rr,C[1]+(bx[1]*Math.sin(th))*rr,C[2]+(ax[2]*Math.cos(th)+bx[2]*Math.sin(th))*rr])}
       VM=0;for(let i=0;i<kk;i++)tri2(a,C,pts[i],pts[(i+1)%kk],N,c)}}}
 
-function hqDress(a,g){if(!hqOn())return;try{if(MAPID==='forest'){hqForest(a);hqHouses(a)}else if(MAPID==='mall')hqMall(a,g)}catch(e){console.warn('hq dress',e)}}
+function hqDress(a,g){if(!hqOn())return;HQGEN++;try{if(MAPID==='forest'){hqForest(a);hqHouses(a)}else if(MAPID==='mall')hqMall(a,g)}catch(e){console.warn('hq dress',e)}}
 /* the old box ferns read as lime crates in full sun: on High draw fronds instead (same PR/prnd draws; they are built as
    local props at 0,0 and placed afterwards, so draw at the origin) */
 let HQF=7;{const f0=fern;fern=function(a,x,z){if(!hqOn()||(MAPID!=='forest'&&MAPID!=='mall'))return f0.apply(this,arguments);for(let k=0;k<5;k++){PR(0,6.28);PR(.25,.5);prnd()}

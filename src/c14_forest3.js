@@ -36,12 +36,12 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
 
   /* ---- ground ---- */
   flat(a,-260,-260,260,260,-.02,FC.moss);flat(a,X(0),Z(0),X(W),Z(80),.005,GR);
-  F2(10,18,44,58,.01,FC.dirt);F2(0,62,54,80,.012,FC.dirt2);F2(2,16,12,68,.011,FC.dirt2);
+  /* ground layers at least 4 mm apart so they never flicker against each other */F2(10,18,44,58,.01,FC.dirt);F2(0,62,54,80,.0145,FC.dirt2);F2(2,16,12,68,.019,FC.dirt2);
   /* rail spur along the log yard */
   for(const z of[69.4,70.6])V(0,z,W,z+.1,0,.14,[.45,.42,.4]);for(let x=.5;x<W;x+=1.1)V(x,68.9,x+.25,71.1,0,.06,TR);
   /* ---- the creek: an open crossing down the middle, from a culvert under the ridge to the south edge ---- */
-  flat(a,X(54),Z(15),X(58),Z(80),.02,FC.water);flat(a,X(53.4),Z(15),X(54),Z(80),.015,FC.dirt2);flat(a,X(58),Z(15),X(58.6),Z(80),.015,FC.dirt2);
-  V(53.6,14.6,58.4,15.05,0,1.6,[.08,.08,.08]);V(53,14.4,59,15.1,1.6,2.1,RK2);
+  flat(a,X(54),Z(15),X(58),Z(80),.02,FC.water);flat(a,X(53.4),Z(15),X(54),Z(80),.024,FC.dirt2);flat(a,X(58),Z(15),X(58.6),Z(80),.024,FC.dirt2);
+  V(53.66,14.6,58.34,15.05,0,1.6,[.08,.08,.08]);V(53,14.4,59,15.1,1.6,2.1,RK2);
   for(const[x,z]of[[52.4,21],[52.6,55],[52.4,76]]){boulder(a,X(x),Z(z),1.4);boulder(a,X(mx(x)),Z(z),1.4)}
 
   /* ======== NORTH LANE: the ridge ======== */
@@ -58,7 +58,7 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   for(const[x0,x1,ze]of[[20,23.5,14.6],[37,40.5,13.9],[50,53,14.2]])ROCK2(x0,ze-.8,x1,ze,3.5,4.4);
   boulder(a,X(35),Z(4),1.3,3.5);boulder(a,X(mx(35)),Z(4),1.3,3.5);logPile2(48,6,5,2,3.5,Math.PI/2);
   /* the north edge: a cliff wall up into the hills */
-  for(let x=-4;x<W+4;x+=PR(4,7)){const h=PR(9,16);V(x,-4,x+PR(5,8),0,0,h,prnd()<.5?RK2:RK3,FC.moss)}
+  let jk=0;for(let x=-4;x<W+4;x+=PR(4,7)){const h=PR(9,16),jj=(jk++%4)*.07;V(x,-4-jj,x+PR(5,8),jj,0,h,prnd()<.5?RK2:RK3,FC.moss)}
   /* timber trestles from the ridge straight into the mill loft */
   for(const x0 of[47,62.5]){S(x0,15,x0+2.5,30,3.2,3.5,PL,PL2);RAIL(x0,15,x0+.15,30,3.5,1,TB);RAIL(x0+2.35,15,x0+2.5,30,3.5,1,TB);
     for(let z=17;z<30;z+=4)for(const x of[x0+.2,x0+2.3])beam(a,[X(x),0,Z(z)],[X(x),3.2,Z(z)],.24,TR);for(let z=17;z<30;z+=4)beam(a,[X(x0+.2),.6,Z(z)],[X(x0+2.3),3,Z(z)],.1,FC.bark)}
@@ -71,7 +71,7 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   ST(45,38,48,45,0,3.5,'n',PL2,PL);ST(64,38,67,45,0,3.5,'n',PL2,PL);
   RAIL(48,38,64,38.25,3.5,1,TB);RAIL(44.3,38,45,38.25,3.5,1,TB);RAIL(67,38,67.7,38.25,3.5,1,TB);
   gable(a,X(56),6.5,Z(39),25,19,3,FC.roofR,0);S(44,30,68,48,6.5,6.62,PL2,PL);for(let x=47;x<67;x+=4)beam(a,[X(x),6.5,Z(30.3)],[X(x),6.5,Z(47.7)],.18,TR);
-  flat(a,X(44.3),Z(30.3),X(67.7),Z(47.7),.02,PL2);flat(a,X(54),Z(38.3),X(58),Z(47.7),.025,FC.water);for(let z=38.6;z<47.6;z+=.9)V(53.8,z,58.2,z+.5,.03,.08,PL);
+  /* mill floor: over the creek at the south end, cut round the open channel in the north half */flat(a,X(44.3),Z(30.3),X(67.7),Z(38.3),.03,PL2);flat(a,X(44.3),Z(38.3),X(54),Z(47.7),.03,PL2);flat(a,X(58),Z(38.3),X(67.7),Z(47.7),.03,PL2);flat(a,X(54),Z(38.3),X(58),Z(47.7),.025,FC.water);for(let z=38.6;z<47.6;z+=.9)V(53.8,z,58.2,z+.5,.03,.08,PL);
   /* the saw line across the middle of the hall, and crates for cover */
   S(50,41,62,42.2,0,1,MT,[.45,.47,.5]);ncyl(a,[X(56),1.4,Z(40.9)],[X(56),1.4,Z(42.3)],1,1,[.72,.72,.74],16);COLL.push({x0:X(55),x1:X(57),y0:1,y1:2.4,z0:Z(40.9),z1:Z(42.3)});log(a,X(56),Z(41.6),9,Math.PI/2,.38,1);COLL.pop();
   S2(46.5,32,48.3,33.8,0,1.2,FC.plank,PL2);S2(50,45,51.6,46.6,0,1.1,FC.plank,PL2);S(53,32,59,33.4,3.5,4.5,PL2,PL);
@@ -120,7 +120,7 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   for(const[x,z]of[[47,36],[65,36],[25,46],[87,46]])glow(x,3,z,.4,[2.3,1.9,1.3]);
   /* the valley walls: rock along the west, east and south edges so the map edge is something you can see */
   for(const[x0,x1]of[[-1.4,0],[W,W+1.4]])for(let z=0;z<80;){const L=PR(2.5,5);V(x0,z,x1,Math.min(80,z+L),0,PR(2.6,4.4),prnd()<.5?RK2:RK3,FC.moss);z+=L}
-  for(let x=-1.4;x<W+1.4;){const L=PR(2.5,5);V(x,80,Math.min(W+1.4,x+L),81.4,0,PR(2.6,4.4),prnd()<.5?RK2:RK3,FC.moss);x+=L}
+  for(let x=-1.4,jb=0;x<W+1.4;){const L=PR(2.5,5);V(x,80-(jb++%4)*.07,Math.min(W+1.4,x+L),81.4,0,PR(2.6,4.4),prnd()<.5?RK2:RK3,FC.moss);x+=L}
   for(let z=2;z<80;z+=PR(2.5,4))for(const x of[PR(-4,-2),PR(W+2,W+4)]){pine(a,X(x),Z(z),PR(9,14),0);COLL.pop()}
   /* invisible map edge */
   for(const[x0,z0,x1,z1]of[[-2,-2,0,82],[W,-2,W+2,82],[-2,-2,W+2,0],[-2,80,W+2,82]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
@@ -128,8 +128,8 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   /* ======== polish: detail that doesn't change how it plays (nothing here blocks or covers at body height) ======== */
   {const SL2=(pts,w,y,c)=>{for(const mir of[0,1])for(let i=0;i<pts.length-1;i++){const[p0,q0]=pts[i],[p1,q1]=pts[i+1],f=v=>mir?mx(v):v;strip(a,X(f(p0)),Z(q0),X(f(p1)),Z(q1),w,y,c)}};
     /* worn paths: spawn to the mill doors, the ridge trail, out to the log yard */
-    SL2([[6,42],[16,46],[28,40],[38,35],[44,34]],2.2,.013,FC.dirt);SL2([[8,52],[18,58],[22,64],[34,66],[46,66]],2,.013,FC.dirt2);
-    SL2([[20,6],[30,11],[40,6],[50,10],[56,11]],1.6,3.513,[.4,.36,.26]);SL2([[33,23],[36,30],[42,34]],1.8,.013,FC.dirt2);
+    SL2([[6,42],[16,46],[28,40],[38,35],[44,34]],2.2,.013,FC.dirt);SL2([[8,52],[18,58],[22,64],[34,66],[46,66]],2,.019,FC.dirt2);
+    SL2([[20,6],[30,11],[40,6],[50,10],[56,11]],1.6,3.513,[.4,.36,.26]);SL2([[33,23],[36,30],[42,34]],1.8,.019,FC.dirt2);
     for(const z of[64.8,66.4,75.2,76.8])flat(a,X(0),Z(z),X(W),Z(z+.5),.014,[.3,.24,.17]);/* skidder tyre ruts */
     /* creek: ripples and stepping stones */
     for(let z=16;z<80;z+=PR(1.2,2.4))if(z<29.5||z>48.5&&(z<62.5||z>69.5))flat(a,X(54.3),Z(z),X(57.7),Z(z+.08),.025,FC.water2);

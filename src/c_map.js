@@ -107,8 +107,8 @@ function bombSites(a,list){SITES=list||[{n:'A',x:30,z:26,y:0,r:4.2},{n:'B',x:-30
 /* ---------- hardpoint zones and their glowing outlines ---------- */
 function buildHills(list){HILLS=list||[{n:'INTERSECTION',x:2,z:2,w:10,d:10,y:0},{n:'WEST ROOFTOP',x:-52,z:24,w:6.6,d:6.6,y:ROOF_Y},{n:'EAST RUIN',x:30,z:26,w:12,d:8,y:0},{n:'EAST ROOFTOP',x:52,z:-24,w:6.6,d:6.6,y:ROOF_Y},{n:'WEST RUIN',x:-30,z:-26,w:12,d:8,y:0}];
   hillMesh=HILLS.map(h=>{const a=[],y=h.y+.03,c=[1.25,1.25,1.25],x0=h.x-h.w/2,x1=h.x+h.w/2,z0=h.z-h.d/2,z1=h.z+h.d/2,t=.16;
-    for(let u=x0;u<x1-.01;u+=1.2){const e=Math.min(u+.8,x1);box(a,(u+e)/2,y,z0,e-u,.05,t,c);box(a,(u+e)/2,y,z1,e-u,.05,t,c)}
-    for(let v=z0;v<z1-.01;v+=1.2){const e=Math.min(v+.8,z1);box(a,x0,y,(v+e)/2,t,.05,e-v,c);box(a,x1,y,(v+e)/2,t,.05,e-v,c)}
+    for(let u=x0;u<x1-.01;u+=1.2){const e=Math.min(u+.8,x1);box(a,(u+e)/2,y,z0,e-u,.058,t,c);box(a,(u+e)/2,y,z1,e-u,.058,t,c)}
+    for(let v=z0;v<z1-.01;v+=1.2){const e=Math.min(v+.8,z1);box(a,x0,y,(v+e)/2,t,.058,e-v,c);box(a,x1,y,(v+e)/2,t,.058,e-v,c)}
     for(const[x,z]of[[x0,z0],[x0,z1],[x1,z0],[x1,z1]])box(a,x,y,z,.12,1.4,.12,c);return mkVBO(a)})}
 function inHill(p,h){return Math.abs(p.x-h.x)<h.w/2&&Math.abs(p.z-h.z)<h.d/2&&p.y>h.y-1&&p.y<h.y+2.6}
 /* ---------- set dressing ---------- */

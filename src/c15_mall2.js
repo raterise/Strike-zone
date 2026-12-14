@@ -105,10 +105,10 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
 
   /* ======== the entrance halls at each end: spawn ======== */
   both((m,f)=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct),V1=(x0,z0,x1,z1,y0,y1,c,ct)=>V(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
-    S1(0,28,.3,52,0,5,C.glass);for(let z=28.5;z<52;z+=3)V1(.3,z,.45,z+.15,0,5,C.trim);
+    S1(0,28.3,.3,51.7,0,5,C.glass);for(let z=28.5;z<52;z+=3)V1(.3,z,.45,z+.15,0,5,C.trim);
     S1(0,28,3,28.3,0,5,C.wall2);S1(7,28,10,28.3,0,5,C.wall2);S1(3,28,7,28.3,3,5,C.wall2);
     S1(0,51.7,3,52,0,5,C.wall2);S1(7,51.7,10,52,0,5,C.wall2);S1(3,51.7,7,52,3,5,C.wall2);
-    S1(0,28,10.3,52,5,5.3,C.trim,C.trim);V1(.4,39,1,41,1.2,2.6,C.shopA);/* mall map board */
+    S1(0,28,10,52,5,5.3,C.trim,C.trim);V1(.4,39,1,41,1.2,2.6,C.shopA);/* mall map board */
     V1(2,30,9,30.2,4.5,5,f?[.5,.15,.1]:[.12,.3,.5])});
 
   /* ======== NORTH LANE: the parking lot ======== */
@@ -128,7 +128,7 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   for(const[x0,x1]of[[-.6,0],[W,W+.6]])for(const[z0,z1]of[[0,28],[52,80]])V(x0,z0,x1,z1,0,3,C.conc2);/* side walls round the lot and the dock: the map edge is a wall you can see */
 
   /* ======== SOUTH LANE: the loading dock ======== */
-  S(10,62,102,65,0,1.2,C.conc,C.conc2);V(10,64.9,102,65.05,1.05,1.2,[.6,.5,.24]);
+  S(10,62,102,65,0,1.2,C.conc,C.conc2);V(10,64.9,102,65.05,1.05,1.194,[.6,.5,.24]);
   ST2(26,65,30,68.6,0,1.2,'n',C.conc2,C.conc);ST2(46,65,50,68.6,0,1.2,'n',C.conc2,C.conc);ST2(7,62.4,10,64.8,0,1.2,'e',C.conc2,C.conc);
   /* roll-up doors: the shop back doors and the centre hall are open, the rest are shut */
   for(let x=14;x<100;x+=6)if(!mg(SG).some(([p,q])=>x+4>p&&x<q))V(x,61.6,x+4,61.7,.1,3.6,[.55,.53,.48]);
@@ -139,7 +139,7 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     S1(27,73,29.2,74.6,0,1.5,[.18,.32,.22],[.14,.26,.18]);S1(31,77,32.6,78.6,0,1.3,[.5,.4,.25],[.55,.45,.3]);S1(44,72.5,45.4,73.9,0,1.6,[.5,.4,.25],[.55,.45,.3]);S1(45.4,72.5,46.6,73.7,0,.8,[.5,.4,.25],[.55,.45,.3]);
     S1(12,67,14,68.6,0,1.4,[.18,.32,.22],[.14,.26,.18])});
   S(53.5,70,58.5,74,0,2.2,[.35,.4,.45],[.3,.34,.38]);V(54,69.9,58,70,1.2,2,[.6,.5,.24]);/* compactor */
-  V(0,80,W,80.4,0,3.2,[.45,.45,.46]);for(let x=0;x<W;x+=3)V(x,80,x+.12,80.4,0,3.4,[.35,.35,.36]);/* back fence */
+  V(0,80,W,80.4,0,3.2,[.45,.45,.46]);for(let x=.4;x<W;x+=3)V(x,79.94,x+.12,80.46,0,3.4,[.35,.35,.36]);/* back fence */
   for(let x=2;x<W;x+=PR(6,10))V(x,81,x+PR(6,10),84,0,PR(6,11),[.38,.37,.36]);
   /* the back strip between the hall and the dock, round the outside of each entrance hall */
   /* lights: emergency lights inside, a few dead signs */

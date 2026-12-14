@@ -30,7 +30,7 @@ function log(a,x,z,L,ry,r,y){r=r||.35;y=y||0;const dx=Math.sin(ry)*L/2,dz=Math.c
    along the eaves and rafter tails under the overhang, so it sits on the building like a real roof */
 function gable(a,x,y,z,w,d,h,c,ry){placeL(a,propL(L=>{const hw=w/2,hd=d/2;prismFaces(L,[[-hw,0,-hd],[hw,0,-hd],[hw,0,hd],[-hw,0,hd]],[[-hw,h,0],[hw,h,0],[hw,h,0],[-hw,h,0]],[c,c.map(v=>v*.8),c,c.map(v=>v*.8)],c);
   const cs=LOGC.heart.map(v=>v*.55),dn=[0,-1,0],P=[[-hw,-.005,-hd],[hw,-.005,-hd],[hw,-.005,hd],[-hw,-.005,hd]];VM=matFor(FC.plank2);for(const[i,j,k]of[[0,1,2],[0,2,3],[0,2,1],[0,3,2]])tri(L,P[i],P[j],P[k],dn,cs);
-  const fc=FC.plank2;for(const s of[-1,1])box(L,0,-.2,s*(hd-.04),w+.08,.26,.08,fc);for(const s of[-1,1])box(L,s*(hw-.04),-.2,0,.08,.26,d,fc);
+  const fc=FC.plank2;for(const s of[-1,1])box(L,0,-.2,s*(hd-.03),w+.1,.26,.08,fc);for(const s of[-1,1])box(L,s*(hw-.03),-.2,0,.08,.26,d+.02,fc);
   for(let xx=-hw+.45;xx<hw-.2;xx+=.9)for(const s of[-1,1])box(L,xx,-.16,s*(hd-.4),.09,.16,.72,fc)}),x,y,z,ry||0)}
 function hip(a,x,y,z,w,d,h,c,ry){placeL(a,propL(L=>{const hw=w/2,hd=d/2;prismFaces(L,[[-hw,0,-hd],[hw,0,-hd],[hw,0,hd],[-hw,0,hd]],[[0,h,0],[0,h,0],[0,h,0],[0,h,0]],[c,c.map(v=>v*.85),c.map(v=>v*.92),c.map(v=>v*.8)],c)}),x,y,z,ry||0)}
 /* a room with four walls (door gap on the front), floor and roof */
