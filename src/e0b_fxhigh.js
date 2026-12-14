@@ -14,13 +14,15 @@ const FXH={ok:false,ext:gl.getExtension('WEBGL_depth_texture')};
 varying vec2 vU;uniform sampler2D uD;uniform vec2 uPx;uniform vec4 uP;uniform vec3 uSunS;
     float lz(vec2 uv){float z=texture2D(uD,uv).r*2.-1.;return 2.*uP.z*uP.w/(uP.w+uP.z-z*(uP.w-uP.z));}
     vec3 vp(vec2 uv){float z=lz(uv);return vec3((uv*2.-1.)*uP.xy*z,z);}
-    float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-    void main(){float d0=texture2D(uD,vU).r;float ao=1.;
-      if(d0<.99999){vec3 p=vp(vU);vec3 px1=vp(vU+vec2(uPx.x,0.))-p,px2=p-vp(vU-vec2(uPx.x,0.)),py1=vp(vU+vec2(0.,uPx.y))-p,py2=p-vp(vU-vec2(0.,uPx.y));vec3 n=normalize(cross(abs(px1.z)<abs(px2.z)?px1:px2,abs(py1.z)<abs(py2.z)?py1:py2));if(dot(n,p)>0.)n=-n;
+    float h(vec2 p){p=mod(p,256.);return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+    void main(){/* this pass runs at half size, so each pixel centre sits exactly on a border between depth texels:
+        snap to a texel centre first, or the neighbour reads round unpredictably and flat walls get striped normals */
+      vec2 u0=(floor(vU/uPx)+.5)*uPx;float d0=texture2D(uD,u0).r;float ao=1.;
+      if(d0<.99999){vec3 p=vp(u0);vec3 px1=vp(u0+vec2(uPx.x,0.))-p,px2=p-vp(u0-vec2(uPx.x,0.)),py1=vp(u0+vec2(0.,uPx.y))-p,py2=p-vp(u0-vec2(0.,uPx.y));vec3 n=normalize(cross(abs(px1.z)<abs(px2.z)?px1:px2,abs(py1.z)<abs(py2.z)?py1:py2));if(dot(n,p)>0.)n=-n;
         vec3 rv=normalize(vec3(h(gl_FragCoord.xy),h(gl_FragCoord.yx+3.1),h(gl_FragCoord.xy*.7+9.2))*2.-1.);float R=1.,occ=0.;
         for(int i=0;i<AON;i++){float fi=float(i);vec3 k=normalize(vec3(sin(fi*2.39996)*.9,cos(fi*2.39996)*.9,.35+.65*fract(fi*.618)));k=reflect(k,rv);if(dot(k,n)<0.)k=-k;k=normalize(k+n*.35);
           vec3 s=p+n*(.03+.004*p.z)+k*R*(.25+.75*fract(fi*.371+.13));if(s.z<.13)continue;vec2 uv=s.xy/(s.z*uP.xy)*.5+.5;float sz=lz(uv);
-          occ+=step(sz,s.z-.04-.008*s.z)*smoothstep(0.,1.,R/max(abs(p.z-sz),.001));}
+          occ+=step(sz,s.z-.04-.008*s.z)*(1.-smoothstep(R*.6,R*1.4,p.z-sz));}
         ao=pow(clamp(1.-occ/float(AON)*1.5,0.,1.),1.6);ao=mix(1.,ao,smoothstep(.06,.25,abs(dot(n,normalize(p)))));ao=mix(ao,1.,smoothstep(28.,70.,p.z));ao=mix(1.,ao,smoothstep(.6,1.6,p.z));}
       float shaft=0.;if(uSunS.z>0.){vec2 dl=(uSunS.xy-vU)/22.;vec2 uv=vU;float w=1.;for(int i=0;i<22;i++){uv+=dl;float sky=step(.99999,texture2D(uD,clamp(uv,0.,1.)).r);shaft+=sky*w;w*=.94;}
         shaft*=uSunS.z/10.*(1.-smoothstep(.0,.9,length((vU-uSunS.xy)*vec2(uPx.y/uPx.x,1.))));}
