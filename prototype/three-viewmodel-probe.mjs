@@ -93,9 +93,163 @@ function createSupportSleeve(THREE) {
   return {geometry, fit};
 }
 
+// The old glove shares its skeleton with the cuff. Build the new shell around the same
+// wrist and finger joints so the grip and reload keep their authored contact points.
+function createGlove(THREE, wrist, skinMeshes, geometries, materials) {
+  const left = wrist.name.endsWith('_L');
+  const group = new THREE.Group();
+  group.name = left ? 'KestrelSupportGlove' : 'KestrelFiringGlove';
+  wrist.add(group);
+  const fabric = new THREE.MeshStandardMaterial({vertexColors: true, roughness: .86});
+  materials.add(fabric);
+  const palmShell = new THREE.LatheGeometry([
+    [0, -.049], [.022, -.047], [.029, -.034], [.037, -.013], [.040, .01],
+    [.037, .028], [.033, .037], [0, .041]
+  ].map(([radius, y]) => new THREE.Vector2(radius, y)), 24);
+  const palmPositions = palmShell.getAttribute('position');
+  const colors = new Float32Array(palmPositions.array.length);
+  for (let i = 0; i < palmPositions.count; i++) {
+    const x = palmPositions.getX(i), y = palmPositions.getY(i), z = palmPositions.getZ(i);
+    // A flatter back of hand, with more volume toward the fingers than the cuff.
+    const thickness = x * (.46 + .06 * THREE.MathUtils.smoothstep(y, -.04, .03));
+    if (left) palmPositions.setXYZ(i, y - .017, -thickness - .006, z - .002);
+    else palmPositions.setXYZ(i, thickness - .004, y - .003, z + .001);
+    const panel = THREE.MathUtils.smoothstep(x, .014, .028)
+      * THREE.MathUtils.smoothstep(y, -.035, -.020)
+      * (1 - THREE.MathUtils.smoothstep(y, .025, .036));
+    const warp = 1 + .055 * Math.sin(y * 340 + z * 265);
+    colors.set([(.109 - panel * .041) * warp, (.094 - panel * .030) * warp, (.067 - panel * .014) * warp], i * 3);
+  }
+  palmShell.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  palmShell.computeVertexNormals();
+  const palm = new THREE.Mesh(palmShell, fabric);
+  geometries.add(palmShell);
+  group.add(palm);
+  const thumbWebGeometry = new THREE.SphereGeometry(1, 16, 12);
+  const webColor = new Float32Array(thumbWebGeometry.getAttribute('position').count * 3);
+  for (let i = 0; i < webColor.length; i += 3) webColor.set([.099, .086, .063], i);
+  thumbWebGeometry.setAttribute('color', new THREE.BufferAttribute(webColor, 3));
+  const thumbWeb = new THREE.Mesh(thumbWebGeometry, fabric);
+  geometries.add(thumbWebGeometry);
+  group.add(thumbWeb);
+  const thumbRoot = new THREE.Vector3(left ? -.006 : -.012, left ? -.004 : -.005, .023);
+  const thumbEnd = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+
+  const segments = 16, sides = 10;
+  const ring = Array.from({length: sides}, (_, i) => {
+    const angle = i * 2 * Math.PI / sides;
+    return [Math.cos(angle), Math.sin(angle)];
+  });
+  const index = [];
+  for (let j = 0; j < segments; j++) {
+    for (let k = 0; k < sides; k++) {
+      const a = j * sides + k, b = j * sides + (k + 1) % sides;
+      index.push(a, b, a + sides, b, b + sides, a + sides);
+    }
+  }
+
+  for (let k = 1; k < sides - 1; k++) {
+    index.push(0, k + 1, k);
+    index.push(segments * sides, segments * sides + k, segments * sides + k + 1);
+  }
+
+  const digits = [];
+  for (const [name, radius, tipLength] of [
+    ['thumb', .014, .018], ['index', .012, left ? .023 : .016], ['middle', .0125, .023],
+    ['ring', .0115, .022], ['pinky', .010, .019]
+  ]) {
+    const joints = [1, 2, 3].map(i => wrist.getObjectByName(name + '_' + i + '_' + (left ? 'L' : 'R')));
+    if (joints.some(joint => !joint)) throw new Error('Kestrel glove is missing finger joints');
+    const positions = new THREE.BufferAttribute(new Float32Array((segments + 1) * sides * 3), 3)
+      .setUsage(THREE.DynamicDrawUsage);
+    const colors = new Float32Array(positions.array.length);
+    for (let j = 0; j <= segments; j++) {
+      for (let k = 0; k < sides; k++) {
+        const pad = THREE.MathUtils.smoothstep(ring[k][0], -.2, .85);
+        const seam = j === 11 ? .77 : j === 6 ? .86 : 1;
+        colors.set([(.089 - .048 * pad) * seam, (.078 - .037 * pad) * seam, (.058 - .023 * pad) * seam],
+          (j * sides + k) * 3);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setIndex(index);
+    geometry.setAttribute('position', positions);
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    const mesh = new THREE.Mesh(geometry, fabric);
+    mesh.frustumCulled = false;
+    group.add(mesh);
+    geometries.add(geometry);
+    const curve = new THREE.CatmullRomCurve3(Array.from({length: 5}, () => new THREE.Vector3()),
+      false, 'catmullrom', .42);
+    digits.push({name, radius, tipLength, joints, positions, geometry, curve});
+  }
+
+  const inverse = new THREE.Matrix4();
+  const centers = Array.from({length: segments + 1}, () => new THREE.Vector3());
+  const tangent = new THREE.Vector3(), normal = new THREE.Vector3(), binormal = new THREE.Vector3();
+  const previous = new THREE.Vector3(), transport = new THREE.Quaternion();
+  const span = new THREE.Vector3();
+
+  function fit() {
+    wrist.updateWorldMatrix(true, true);
+    inverse.copy(wrist.matrixWorld).invert();
+    for (const {name, radius, tipLength, joints, positions, geometry, curve} of digits) {
+      const p = curve.points;
+      for (let i = 0; i < joints.length; i++) p[i + 1].setFromMatrixPosition(joints[i].matrixWorld).applyMatrix4(inverse);
+      p[0].copy(p[1]).lerp(p[2], -.48);
+      if (name === 'thumb') {
+        p[0].lerp(span.set(left ? -.005 : 0, left ? .006 : -.015, .018), .7);
+        thumbEnd.lerpVectors(p[1], p[2], .42);
+        tangent.subVectors(thumbEnd, thumbRoot);
+        thumbWeb.position.lerpVectors(thumbRoot, thumbEnd, .5);
+        thumbWeb.scale.set(.016, tangent.length() * .62, .018);
+        thumbWeb.quaternion.setFromUnitVectors(up, tangent.normalize());
+      }
+      p[4].set(0, tipLength, 0).applyMatrix4(joints[2].matrixWorld).applyMatrix4(inverse);
+      for (let j = 0; j <= segments; j++) curve.getPoint(j / segments, centers[j]);
+
+      for (let j = 0; j <= segments; j++) {
+        const t = j / segments;
+        tangent.subVectors(centers[Math.min(j + 1, segments)], centers[Math.max(0, j - 1)]).normalize();
+        if (j === 0) {
+          normal.set(left ? 0 : 1, left ? 1 : 0, 0);
+          normal.addScaledVector(tangent, -tangent.dot(normal));
+          if (normal.lengthSq() < .02) normal.set(0, 0, 1).addScaledVector(tangent, -tangent.z);
+          normal.normalize();
+        } else {
+          normal.applyQuaternion(transport.setFromUnitVectors(previous, tangent));
+        }
+        binormal.crossVectors(tangent, normal).normalize();
+        previous.copy(tangent);
+        const taper = 1 - .27 * t;
+        const roundTip = Math.sqrt(Math.max(.002, 1 - THREE.MathUtils.smoothstep(t, .85, 1)));
+        const knuckle = 1 + .11 * Math.exp(-((j - 5) ** 2) / 3) + .07 * Math.exp(-((j - 9) ** 2) / 2);
+        const root = .76 + .24 * THREE.MathUtils.smoothstep(t, 0, .23);
+        const r = radius * root * taper * roundTip * knuckle;
+        const center = centers[j];
+        for (let k = 0; k < sides; k++) {
+          const [a, b] = ring[k];
+          positions.setXYZ(j * sides + k,
+            center.x + r * (normal.x * a * .86 + binormal.x * b),
+            center.y + r * (normal.y * a * .86 + binormal.y * b),
+            center.z + r * (normal.z * a * .86 + binormal.z * b));
+        }
+      }
+      positions.needsUpdate = true;
+      geometry.computeVertexNormals();
+    }
+  }
+
+  fit();
+  for (const mesh of skinMeshes) mesh.visible = false;
+  return fit;
+}
+
 export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   const magazine = asset.getObjectByName('Magazine');
   const supportWrist = asset.getObjectByName('wrist_L');
+  const firingWrist = asset.getObjectByName('wrist_R');
   const supportGrip = asset.getObjectByName('Grip_L');
   const supportElbow = asset.getObjectByName('elbow_L');
   const originalSleeve = asset.getObjectByName('Woven_sleeve_L');
@@ -103,7 +257,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   const foregrip = asset.getObjectByName('Foregrip');
   const sight = asset.getObjectByName('Sight');
   const muzzle = asset.getObjectByName('Muzzle');
-  if (!magazine || !supportWrist || !supportGrip || !supportElbow || !originalSleeve || !originalCuff || !foregrip || !sight || !muzzle || !asset.getObjectByName('HandRig_R')) {
+  if (!magazine || !supportWrist || !firingWrist || !supportGrip || !supportElbow || !originalSleeve || !originalCuff || !foregrip || !sight || !muzzle || !asset.getObjectByName('HandRig_R')) {
     throw new Error('Kestrel viewmodel is missing required nodes');
   }
   const magazineRest = magazine.position.clone();
@@ -169,7 +323,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   let renderer, scene, camera, model, flash, hemi, light, baseSky;
   let lost = false, disposed = false, visible = false;
   let width, height;
-  let sleeve, cuff;
+  let sleeve, cuff, fitSupportGlove;
+  let fittedHandguard, fittedReach;
   const geometries = new Set();
   const materials = new Set();
   const skeletons = new Set();
@@ -222,6 +377,16 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     model.matrixAutoUpdate = false;
     scene.add(model);
     model.add(asset);
+    const gloveShells = wrist => {
+      const meshes = [];
+      wrist.parent.traverse(object => {
+        if (object.isSkinnedMesh && object.material.name.startsWith('Glove ')
+          && !object.name.startsWith('Woven_sleeve')) meshes.push(object);
+      });
+      return meshes;
+    };
+    fitSupportGlove = createGlove(THREE, supportWrist, gloveShells(supportWrist), geometries, materials);
+    createGlove(THREE, firingWrist, gloveShells(firingWrist), geometries, materials);
     const sleeveMaterial = originalSleeve.material.clone();
     sleeveMaterial.vertexColors = true;
     sleeveMaterial.color.setRGB(.071, .075, .060);
@@ -329,6 +494,11 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
         THREE.MathUtils.lerp(holdCurl, 1, reach));
       finger.joint.quaternion.slerpQuaternions(handguardHold ? finger.bareTurn : finger.gripTurn,
         finger.magazineTurn, reach);
+    }
+    if (fittedHandguard !== handguardHold || fittedReach !== reach) {
+      fitSupportGlove();
+      fittedHandguard = handguardHold;
+      fittedReach = reach;
     }
     flash.visible = pose.flash;
     renderer.render(scene, camera);

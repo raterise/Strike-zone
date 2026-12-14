@@ -180,3 +180,27 @@ test('bare handguard fingers wrap below the model and restore the foregrip pose 
   probe.render({...pose, foregrip: true});
   assert.ok(wrist.quaternion.angleTo(foregripTurn) < .001);
 });
+
+test('replacement gloves follow the existing joints and retain their mesh buffers', async t => {
+  const {opts} = await setup(t);
+  const probe = createViewmodelProbe(opts);
+  t.after(() => probe.dispose());
+  const support = opts.asset.getObjectByName('KestrelSupportGlove');
+  const firing = opts.asset.getObjectByName('KestrelFiringGlove');
+  assert.equal(support.children.length, 7);
+  assert.equal(firing.children.length, 7);
+  assert.equal(opts.asset.getObjectByName('Sphere').visible, false);
+  assert.equal(opts.asset.getObjectByName('Sphere020').visible, false);
+
+  const supportFinger = support.children[2].geometry.getAttribute('position');
+  const firingFinger = firing.children[2].geometry.getAttribute('position').array.slice();
+  probe.render({...pose, foregrip: false});
+  const resting = supportFinger.array.slice();
+  probe.render({...pose, foregrip: false, reloadProgress: .45});
+  assert.ok(supportFinger.array.every(Number.isFinite));
+  assert.ok(supportFinger.array.some((coordinate, i) => Math.abs(coordinate - resting[i]) > .005));
+  probe.render({...pose, foregrip: false});
+  assert.equal(support.children[2].geometry.getAttribute('position'), supportFinger);
+  supportFinger.array.forEach((coordinate, i) => assert.ok(Math.abs(coordinate - resting[i]) < 1e-6));
+  assert.deepEqual(firing.children[2].geometry.getAttribute('position').array, firingFinger);
+});
