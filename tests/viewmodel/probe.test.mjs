@@ -134,3 +134,24 @@ test('reload pairs the hand and magazine travel and returns to the grip when can
   assert.ok(elbow.position.distanceTo(elbowRest) < 1e-6);
   assert.ok(thumb.quaternion.angleTo(thumbRest) < 1e-3);
 });
+
+test('the continuous support sleeve deforms across aim and reload and returns to idle', async t => {
+  const {opts, calls} = await setup(t);
+  const probe = createViewmodelProbe(opts);
+  t.after(() => probe.dispose());
+  probe.render(pose);
+  const sleeve = calls.scene.getObjectByName('KestrelSupportSleeve');
+  const positions = sleeve.geometry.getAttribute('position').array;
+  const idle = positions.slice();
+  for (const foregrip of [true, false]) {
+    for (const [ads, reloadProgress] of [[.5, 0], [1, 0], [0, .23], [0, .45], [0, .85]]) {
+      assert.ok(probe.render({...pose, foregrip, ads, reloadProgress}));
+      assert.equal(sleeve.geometry.getAttribute('position').array, positions);
+      assert.ok(positions.every(Number.isFinite));
+      assert.ok(sleeve.geometry.getAttribute('normal').array.every(Number.isFinite));
+      assert.ok(positions.some((value, i) => Math.abs(value - idle[i]) > .01));
+    }
+  }
+  probe.render(pose);
+  assert.deepEqual(positions, idle);
+});

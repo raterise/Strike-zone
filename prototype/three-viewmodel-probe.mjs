@@ -1,4 +1,98 @@
 /* The preview build serves this module alongside the pinned Three.js modules. */
+// Sweep a single sleeve through the upper arm, a rounded elbow, and the forearm.
+function createSupportSleeve(THREE) {
+  const sides = 20, upperRings = 7, bendRings = 12, forearmRings = 12;
+  const lastRing = upperRings + bendRings + forearmRings;
+  const positions = new THREE.BufferAttribute(new Float32Array((lastRing + 1) * sides * 3), 3)
+    .setUsage(THREE.DynamicDrawUsage);
+  const colors = new Float32Array(positions.array.length);
+  const geometry = new THREE.BufferGeometry();
+  const indices = [];
+  const hoop = Array.from({length: sides}, (_, side) => {
+    const angle = side * Math.PI * 2 / sides;
+    return {cos: Math.cos(angle), sin: Math.sin(angle)};
+  });
+
+  for (let ring = 0; ring <= lastRing; ring++) {
+    for (let side = 0; side < sides; side++) {
+      const vertex = ring * sides + side;
+      const {cos, sin} = hoop[side];
+      const shade = .94 + .047 * Math.sin(ring * 2.7 + cos * 3 + sin * 5)
+        + .026 * Math.cos(ring * 5.2 - sin * 6);
+      colors.set([shade, shade, shade], vertex * 3);
+      if (ring < lastRing) {
+        const next = ring * sides + ((side + 1) % sides);
+        indices.push(vertex, next, vertex + sides, next, next + sides, vertex + sides);
+      }
+    }
+  }
+  geometry.setIndex(indices);
+  geometry.setAttribute('position', positions);
+  geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  const incoming = new THREE.Vector3(), outgoing = new THREE.Vector3();
+  const bendAxis = new THREE.Vector3(), tangent = new THREE.Vector3(), inside = new THREE.Vector3();
+  const start = new THREE.Vector3(), end = new THREE.Vector3(), center = new THREE.Vector3();
+  const sleeveEnd = new THREE.Vector3();
+
+  function fit(shoulder, elbow, cuff, wristDirection) {
+    incoming.subVectors(elbow, shoulder);
+    outgoing.subVectors(cuff, elbow);
+    const upperLength = incoming.length(), lowerLength = outgoing.length();
+    incoming.normalize();
+    outgoing.normalize();
+    bendAxis.crossVectors(incoming, outgoing).normalize();
+    if (bendAxis.lengthSq() < .5) bendAxis.crossVectors(incoming, wristDirection).normalize();
+    if (bendAxis.lengthSq() < .5) bendAxis.set(1, 0, 0);
+    const flex = Math.sqrt(Math.max(0, (1 - incoming.dot(outgoing)) / 2));
+    const round = Math.min(.13, upperLength * .43, lowerLength * .43);
+    start.copy(elbow).addScaledVector(incoming, -round);
+    end.copy(elbow).addScaledVector(outgoing, round);
+    sleeveEnd.copy(cuff).addScaledVector(outgoing, -.027);
+
+    for (let ring = 0; ring <= lastRing; ring++) {
+      let radius, crease = 0, cuffGather = 0;
+      if (ring < upperRings) {
+        const t = ring / upperRings;
+        center.lerpVectors(shoulder, start, t);
+        tangent.copy(incoming);
+        radius = .079 - .021 * t + .005 * Math.sin(Math.PI * t);
+      } else if (ring <= upperRings + bendRings) {
+        const t = (ring - upperRings) / bendRings, q = 1 - t;
+        center.copy(start).multiplyScalar(q * q).addScaledVector(elbow, 2 * q * t).addScaledVector(end, t * t);
+        tangent.copy(incoming).lerp(outgoing, t).normalize();
+        radius = .058 - .005 * t;
+        crease = Math.sin(Math.PI * t) ** 1.5 * flex;
+      } else {
+        const t = (ring - upperRings - bendRings) / forearmRings;
+        center.lerpVectors(end, sleeveEnd, t);
+        tangent.copy(outgoing);
+        radius = .053 - .018 * t + .004 * Math.sin(Math.PI * t);
+        cuffGather = Math.sin(Math.PI * t) * t;
+      }
+
+      inside.crossVectors(bendAxis, tangent).normalize();
+      for (let side = 0; side < sides; side++) {
+        const {cos, sin} = hoop[side];
+        // Cloth gathers on the inner elbow and stretches over the outside of the bend.
+        const fold = crease * (.003 + .010 * Math.max(0, cos) ** 2)
+          * Math.sin((ring - upperRings) * 1.18 + sin * 1.5);
+        const gather = .004 * cuffGather * Math.sin(ring * 2.5 + 2 * cos + sin);
+        const r = radius + fold + gather;
+        const across = 1 + .09 * (1 - cos * cos);
+        positions.setXYZ(ring * sides + side,
+          center.x + r * (inside.x * cos + bendAxis.x * sin * across),
+          center.y + r * (inside.y * cos + bendAxis.y * sin * across),
+          center.z + r * (inside.z * cos + bendAxis.z * sin * across));
+      }
+    }
+    positions.needsUpdate = true;
+    geometry.computeVertexNormals();
+  }
+
+  return {geometry, fit};
+}
+
 export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   const magazine = asset.getObjectByName('Magazine');
   const supportWrist = asset.getObjectByName('wrist_L');
@@ -62,7 +156,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   let renderer, scene, camera, model, flash, hemi, light, baseSky;
   let lost = false, disposed = false, visible = false;
   let width, height;
-  let forearm, upperArm, elbow, cuff;
+  let sleeve, cuff;
   const geometries = new Set();
   const materials = new Set();
   const skeletons = new Set();
@@ -116,28 +210,25 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     scene.add(model);
     model.add(asset);
     const sleeveMaterial = originalSleeve.material.clone();
-    sleeveMaterial.vertexColors = false;
+    sleeveMaterial.vertexColors = true;
     sleeveMaterial.color.setRGB(.071, .075, .060);
     const cuffMaterial = originalCuff.material.clone();
     cuffMaterial.vertexColors = false;
     cuffMaterial.color.setRGB(.019, .023, .018);
     materials.add(sleeveMaterial);
     materials.add(cuffMaterial);
-    const sleeveProfile = [[.066, -.5], [.066, -.39], [.063, -.27], [.056, -.10],
-      [.051, .08], [.045, .23], [.046, .28], [.041, .35], [.043, .40], [.039, .5]];
     const cuffProfile = [[0, -.055], [.041, -.055], [.042, -.046], [.037, -.005],
       [.034, .010], [.023, .024], [0, .032]];
-    const profileGeometry = profile => new THREE.LatheGeometry(
-      profile.map(([radius, y]) => new THREE.Vector2(radius, y)), 20
-    );
-    upperArm = new THREE.Mesh(new THREE.CylinderGeometry(.066, .085, 1, 16), sleeveMaterial);
-    elbow = new THREE.Mesh(new THREE.SphereGeometry(.066, 16, 10), sleeveMaterial);
-    forearm = new THREE.Mesh(profileGeometry(sleeveProfile), sleeveMaterial);
-    cuff = new THREE.Mesh(profileGeometry(cuffProfile), cuffMaterial);
-    for (const limb of [upperArm, elbow, forearm, cuff]) {
-      geometries.add(limb.geometry);
-      model.add(limb);
-    }
+    sleeve = createSupportSleeve(THREE);
+    const sleeveMesh = new THREE.Mesh(sleeve.geometry, sleeveMaterial);
+    sleeveMesh.name = 'KestrelSupportSleeve';
+    sleeveMesh.frustumCulled = false;
+    cuff = new THREE.Mesh(new THREE.LatheGeometry(
+      cuffProfile.map(([radius, y]) => new THREE.Vector2(radius, y)), 20
+    ), cuffMaterial);
+    geometries.add(sleeve.geometry);
+    geometries.add(cuff.geometry);
+    model.add(sleeveMesh, cuff);
     originalSleeve.visible = originalCuff.visible = false;
     hemi = new THREE.HemisphereLight(0xffeed9, 0x647383, 2);
     scene.add(hemi);
@@ -213,22 +304,11 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     supportWrist.quaternion.slerpQuaternions(handguardHold ? handguardTurn : wristTurn, wristTurn, reach);
     supportElbow.position.lerpVectors(hipElbow, aimElbow, pose.ads).lerp(reloadElbow, reach);
 
-    // Fit upper arm and forearm separately. The cuff bends toward the hand at the wrist.
     cuffCenter.copy(cuffOffset).applyQuaternion(supportWrist.quaternion).add(supportWrist.position);
-    elbow.position.copy(supportElbow.position);
-    direction.subVectors(elbow.position, shoulder);
-    upperArm.position.lerpVectors(shoulder, elbow.position, .5);
-    upperArm.scale.y = direction.length();
-    upperArm.quaternion.setFromUnitVectors(upAxis, direction.normalize());
-    direction.subVectors(cuffCenter, elbow.position);
-    const forearmLength = direction.length();
-    direction.normalize();
-    forearm.position.lerpVectors(elbow.position, cuffCenter, .5).addScaledVector(direction, -.0175);
-    forearm.scale.y = forearmLength - .035;
-    sleeveTurn.setFromUnitVectors(upAxis, direction);
-    forearm.quaternion.copy(sleeveTurn);
     cuff.position.copy(cuffCenter);
+    sleeveTurn.setFromUnitVectors(upAxis, direction.subVectors(cuffCenter, supportElbow.position).normalize());
     cuffTurn.setFromUnitVectors(upAxis, direction.subVectors(supportWrist.position, cuffCenter).normalize());
+    sleeve.fit(shoulder, supportElbow.position, cuffCenter, direction);
     cuff.quaternion.slerpQuaternions(sleeveTurn, cuffTurn, .3);
     for (const grip of magazineGrip) {
       grip.joint.position.lerpVectors(grip.restPosition, grip.position, reach);
