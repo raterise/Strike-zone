@@ -9,7 +9,7 @@ const RC={stone:[.62,.6,.56],stone2:[.5,.49,.46],deck:[.7,.66,.6],timber:[.55,.3
   pool:[.25,.7,.82],pool2:[.45,.85,.92],spring:[.32,.6,.58],glass:[.32,.42,.5],frame:[.18,.16,.15],white:[.92,.92,.9],grass:[.36,.5,.26],grass2:[.42,.56,.3],
   pine:[.14,.3,.2],pine2:[.18,.36,.22],maple:[.72,.24,.14],maple2:[.82,.42,.16],snow:[.94,.96,1],mtn:[.42,.44,.48],mtn2:[.34,.36,.4],valley:[.3,.42,.24],lake:[.3,.55,.7],
   roof:[.25,.23,.22],lantern:[.55,.53,.5],pad:[.36,.36,.36],padY:[.9,.72,.1],lounger:[.94,.93,.9],umb:[.9,.88,.82],moss:[.3,.42,.22]};
-(function(){for(const k of['water','water2'])MATMAP.set(FC[k],8);for(const k of['rock','rock2','rock3'])MATMAP.set(FC[k],9);for(const k of['plank','plank2','cabin','trunk','bark'])MATMAP.set(FC[k],6);
+(function(){for(const k of['grass','grass2','moss'])MATMAP.set(FC[k],14);for(const k of['water','water2'])MATMAP.set(FC[k],8);for(const k of['rock','rock2','rock3'])MATMAP.set(FC[k],9);for(const k of['plank','plank2','cabin','trunk','bark'])MATMAP.set(FC[k],6);MATMAP.set(FC.roofR,5);
   for(const k of['pool','pool2','spring','lake'])MATMAP.set(RC[k],8);for(const k of['stone','stone2','deck','step'])MATMAP.set(RC[k],2);for(const k of['timber','timber2'])MATMAP.set(RC[k],6);for(const k of['mtn','mtn2'])MATMAP.set(RC[k],9)})();
 function protoEnvs(){if(ENVS.forest)return;ENVS.forest={sky:[.86,.76,.56],fog:[.7,.68,.52],sun:[1.42,1.1,.74],amb:[.42,.48,.4],fd:.0042,halo:[1,.85,.6],bloom:.2,bounce:.4};
 ENVS.retreat={sky:[.45,.64,.95],fog:[.7,.8,.94],sun:[1.32,1.26,1.14],amb:[.52,.58,.7],fd:.0016,zen:[.18,.42,.9],halo:[.95,.92,.85],cloud:1,bloom:.14}}

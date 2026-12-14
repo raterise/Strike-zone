@@ -19,7 +19,7 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   const RAIL2=(x0,z0,x1,z1,y,h,c)=>{RAIL(x0,z0,x1,z1,y,h,c);RAIL(mx(x1),z0,mx(x0),z1,y,h,c)};
   const F2=(x0,z0,x1,z1,y,c)=>{flat(a,X(x0),Z(z0),X(x1),Z(z1),y,c);flat(a,X(mx(x1)),Z(z0),X(mx(x0)),Z(z1),y,c)};
   const both=f=>{f(x=>x,false);f(mx,true)};/* f(xm, mirrored): run a builder for each half */
-  const C=MC,FL=[.7,.67,.62],FL2=[.6,.57,.53],DIRT=[.42,.4,.36],SHUT=[.5,.51,.53],SHUT2=[.42,.43,.45],GRAF=[[.7,.2,.5],[.2,.6,.7],[.85,.7,.15],[.3,.7,.3]];
+  const C=MC,FL=[.7,.67,.62],FL2=[.6,.57,.53],DIRT=[.42,.4,.36],SHUT=[.5,.51,.53],SHUT2=[.42,.43,.45],GRAF=[[.6,.24,.44],[.24,.5,.6],[.72,.6,.24],[.3,.55,.3]];
 
   /* ---- ground ---- */
   flat(a,-260,-260,260,260,-.02,[.27,.27,.28]);flat(a,X(0),Z(0),X(W),Z(18),.005,C.asph);flat(a,X(0),Z(62),X(W),Z(80),.005,[.33,.33,.34]);
@@ -121,7 +121,7 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   for(const[x0,x1]of[[-.6,0],[W,W+.6]])for(const[z0,z1]of[[0,28],[52,80]])V(x0,z0,x1,z1,0,3,C.conc2);/* side walls round the lot and the dock: the map edge is a wall you can see */
 
   /* ======== SOUTH LANE: the loading dock ======== */
-  S(10,62,102,65,0,1.2,C.conc,C.conc2);V(10,64.9,102,65.05,1.05,1.2,[.8,.65,.1]);
+  S(10,62,102,65,0,1.2,C.conc,C.conc2);V(10,64.9,102,65.05,1.05,1.2,[.6,.5,.24]);
   ST2(26,65,30,68.6,0,1.2,'n',C.conc2,C.conc);ST2(46,65,50,68.6,0,1.2,'n',C.conc2,C.conc);ST2(7,62.4,10,64.8,0,1.2,'e',C.conc2,C.conc);
   /* roll-up doors: the shop back doors and the centre hall are open, the rest are shut */
   for(let x=14;x<100;x+=6)if(!mg(SG).some(([p,q])=>x+4>p&&x<q))V(x,61.6,x+4,61.7,.1,3.6,[.55,.53,.48]);
@@ -131,7 +131,7 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
       S1(x0+.2,66.4,x0+2.4,66.9,0,1,[.2,.2,.2])}
     S1(27,73,29.2,74.6,0,1.5,[.18,.32,.22],[.14,.26,.18]);S1(31,77,32.6,78.6,0,1.3,[.5,.4,.25],[.55,.45,.3]);S1(44,72.5,45.4,73.9,0,1.6,[.5,.4,.25],[.55,.45,.3]);S1(45.4,72.5,46.6,73.7,0,.8,[.5,.4,.25],[.55,.45,.3]);
     S1(12,67,14,68.6,0,1.4,[.18,.32,.22],[.14,.26,.18])});
-  S(53.5,70,58.5,74,0,2.2,[.35,.4,.45],[.3,.34,.38]);V(54,69.9,58,70,1.2,2,[.8,.65,.1]);/* compactor */
+  S(53.5,70,58.5,74,0,2.2,[.35,.4,.45],[.3,.34,.38]);V(54,69.9,58,70,1.2,2,[.6,.5,.24]);/* compactor */
   V(0,80,W,80.4,0,3.2,[.45,.45,.46]);for(let x=0;x<W;x+=3)V(x,80,x+.12,80.4,0,3.4,[.35,.35,.36]);/* back fence */
   for(let x=2;x<W;x+=PR(6,10))V(x,81,x+PR(6,10),84,0,PR(6,11),[.38,.37,.36]);
   /* the back strip between the hall and the dock, round the outside of each entrance hall */
@@ -181,6 +181,7 @@ function genMall2(){MAP=58;seed=5151;PS=5151;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   ROAMS=[[30,28,6,2,B,14],[82,28,6,2,B,14],[46,52,6,2,B,12],[66,52,6,2,B,12],[56,40,4,14,B,16],[24,64,8,2,1.2,8],[88,64,8,2,1.2,8]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
   MAT=0;buildHills([{n:'FOOD COURT',x:X(56),z:Z(40),w:14,d:10,y:0},{n:'NORTH ENTRANCE',x:X(56),z:Z(22),w:7,d:6,y:0},{n:'LOADING DOCK',x:X(56),z:Z(63.5),w:12,d:2.6,y:1.2},
     {n:'WEST BALCONY',x:X(30),z:Z(28),w:8,d:3.5,y:B},{n:'EAST BALCONY',x:X(82),z:Z(28),w:8,d:3.5,y:B}]);
-  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+  if(typeof hqDress==='function')hqDress(a,g);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 PROTO_MAPS.mall_old=PROTO_MAPS.mall;PROTO_MAPS.mall=genMall2;
-{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.mall_old&&ENVS.mall)ENVS.mall_old=ENVS.mall}}
+{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.mall_old&&ENVS.mall){ENVS.mall_old=ENVS.mall;/* hazy afternoon: dimmer inside so the light through the broken roof stands out */
+  ENVS.mall={sky:[.66,.68,.7],zen:[.42,.5,.62],fog:[.62,.6,.58],sun:[1.36,1.2,.98],amb:[.5,.5,.54],fd:.0032,halo:[1,.9,.76],cloud:1,bloom:.18,bounce:.38,shaft:.7}}}}

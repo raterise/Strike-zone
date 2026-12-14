@@ -45,7 +45,7 @@ if(uMode>2.5){/* cracked glass round a bullet strike */vec2 q=vC.xy*2.-1.;float 
 if(uMode>1.5){float a=(1.-smoothstep(.0,1.,abs(vC.y*2.-1.)))*vC.z;if(a<.004)discard;gl_FragColor=vec4(uPC,a);return;}
 if(uMode>.5){vec2 q=vC.xy*2.-1.;float a=(1.-smoothstep(.15,1.,length(q)))*vC.z;if(a<.004)discard;vec3 c=uPC*(uAmb*.8+uSunC*.35);gl_FragColor=vec4(fogit(c),a);return;}
 vec3 c=vC;float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}vec3 n=normalize(vN);vec3 an=abs(n);
-float m=floor(vM+.5);vec3 enc=vC;if(m>12.5){float on=step(.55,enc.z);c=mix(vec3(.05,.06,.08),vec3(1.,.75,.45),on);if(uDetail<.5)em=on;}
+float m=floor(vM+.5);vec3 enc=vC;if(m>12.5&&m<13.5){float on=step(.55,enc.z);c=mix(vec3(.05,.06,.08),vec3(1.,.75,.45),on);if(uDetail<.5)em=on;}
 float bh=0.,fq=1.,fq2=1.;
 #ifdef BUMP
 {float fp=length(fwidth(vW));fq=1.-smoothstep(.002,.008,fp);fq2=1.-smoothstep(.01,.03,fp);}
@@ -55,7 +55,12 @@ bool win=false;vec3 wc=vec3(0.);
 if(m>.5&&em<.5&&uDetail>.5){
  vec2 uv=an.y>.7?vW.xz:(an.x>an.z?vW.zy:vW.xy);bool vert=an.y<.5;
  float k=.84+.28*fb(vW.xz*.11+vW.y*.07);float fine=fq2>0.?n2(uv*26.):.5;/* the 4 cm grain is sub-pixel past a few metres: use its average there (cheaper, no shimmer) */bh=fq*fine*.0012;
- if(m<1.5){ if(vert){vec2 b=vec2(uv.x*2.8,uv.y*6.5);b.x+=step(1.,mod(floor(b.y),2.))*.5;vec2 f=fract(b);float mort=max(step(f.x,.07),step(f.y,.12));float bv=h(floor(b));k*=mix(.82+.34*bv,1.28,mort);k*=1.-.18*smoothstep(.6,.95,n2(vec2(uv.x*1.5,vW.y*.3)));
+ if(m>13.5){/* grass: lush and dark clumps, dry patches, a fine blade grain up close; sides read as soil */
+  vec2 p=vW.xz;float b1=fb(p*.16),b2=fb(p*.85+7.),bl=fq2>0.?n2(p*vec2(11.,17.))*.6+n2(p*vec2(23.,31.)+3.)*.4:.5;
+  if(!vert){vec3 g=mix(c*vec3(.88,1.06,.82),c*vec3(1.04,.98,.9),smoothstep(.3,.7,b2));g=mix(g,c*vec3(.58,.66,.55),smoothstep(.5,.8,b1)*.75);g=mix(g,vec3(.5,.47,.27),smoothstep(.6,.86,fb(p*.06+3.))*.5);
+   g=mix(g,vec3(.33,.26,.17),smoothstep(.78,.95,fb(p*.33+11.))*.6);c=g;k=.78+.34*bl;bh=fq*bl*.005+b2*.008;}
+  else{c=mix(c,vec3(.32,.25,.17),.7);k=.8+.25*fb(uv*1.3);bh=fq*fine*.003;}}
+ else if(m<1.5){ if(vert){vec2 b=vec2(uv.x*2.8,uv.y*6.5);b.x+=step(1.,mod(floor(b.y),2.))*.5;vec2 f=fract(b);float mort=max(step(f.x,.07),step(f.y,.12));float bv=h(floor(b));k*=mix(.82+.34*bv,1.28,mort);k*=1.-.18*smoothstep(.6,.95,n2(vec2(uv.x*1.5,vW.y*.3)));
    /* damaged brickwork: a few bricks pushed out (lit on top, shaded below), a rare missing one low on the wall, chipped corners */
    {float hb=h(floor(b)+17.3),inb=1.-mort;float disp=step(.93,hb)*inb,miss=step(.988,hb)*inb*step(vW.y,2.6);k*=1.+disp*(f.y>.55?.14:-.1);c=mix(c,vec3(.1,.07,.06),miss*.85);k*=1.-.35*miss;
     float chip=step(.84,h(floor(b)+3.1))*smoothstep(.78,.96,max(abs(f.x-.5)*2.,abs(f.y-.5)*2.))*inb;c=mix(c,vec3(.64,.52,.43),chip*.55);bh+=disp*.012+miss*.01;}
@@ -63,8 +68,8 @@ if(m>.5&&em<.5&&uDetail>.5){
  else if(m<2.5){k*=.9+.14*fine;bh=fq*fine*.0016+n2(uv*7.)*.0018;if(!vert){vec2 f=fract(uv/1.2+.5);float g=min(min(smoothstep(0.,.02,f.x),smoothstep(1.,.98,f.x)),min(smoothstep(0.,.02,f.y),smoothstep(1.,.98,f.y)));k*=.86+.14*g;bh+=g*.004;k*=.94+.12*h(floor(uv/1.2+.5));}if(vert){vec2 f=fract(vec2(uv.x/3.,uv.y/1.4));float sx=min(smoothstep(0.,.012,f.x),smoothstep(1.,.988,f.x)),sy=min(smoothstep(0.,.025,f.y),smoothstep(1.,.975,f.y));k*=1.-.16*(1.-min(sx,sy));bh+=min(sx,sy)*.006;k*=1.-.28*smoothstep(.5,.92,n2(vec2(uv.x*2.6,vW.y*.22)));k*=1.-.12*smoothstep(.62,.8,fb(uv*.9));}}
  else if(m<3.5){k*=.86+.22*fine;float c1=abs(n2(vW.xz*.32)-.5),c2=abs(n2(vW.xz*.85+5.)-.5);float g1=smoothstep(0.,.022,c1),g2=smoothstep(0.,.018,c2);k*=mix(.5,1.,g1)*mix(.72,1.,g2);k*=mix(1.,.82,step(.7,n2(vW.xz*.07+2.)));bh=g1*g2*.006+fq*fine*.0025+(fq>0.?fq*n2(uv*60.)*.001:0.);}
  else if(m<4.5){float lump=fb(vW.xz*1.4);k*=.78+.36*lump+.1*fine;float pb=step(.965,h(floor(vW.xz*11.)));k*=1.+.18*pb;bh=lump*.03+fq*fine*.0015;}
- else if(m<5.5){float r=fb(uv*1.6);c=mix(c,vec3(.42,.2,.09),smoothstep(.42,.78,r)*.8);k*=.84+.22*fine;bh=fq*fine*.0015+r*.002;if(vert){k*=1.-.2*smoothstep(.55,.9,n2(vec2(uv.x*4.,vW.y*.4)));float rib=sin(uv.x*25.13);bh+=rib*.006*fq2;k*=.94+.08*rib;}}
- else if(m>11.5){k=1.;bh=0.;/* window glass: a room behind the pane, traced inside a box (interior mapping), with sky reflected at grazing angles */
+ else if(m<5.5){float r=fb(uv*1.6);c=mix(c,vec3(.42,.2,.09),smoothstep(.42,.78,r)*.8);k*=.84+.22*fine;bh=fq*fine*.0015+r*.002;if(vert){k*=1.-.2*smoothstep(.55,.9,n2(vec2(uv.x*4.,vW.y*.4)));float rib=sin(uv.x*25.13);bh+=rib*.006*fq2;k*=.94+.08*rib;}else if(an.y<.97){/* sloped tin roof: ribs run down the slope */float rib=sin(dot(vW.xz,normalize(vec2(-n.z,n.x)+1e-4))*25.13);bh+=rib*.006*fq2;k*=.93+.09*rib;}}
+ else if(m>11.5&&m<13.5){k=1.;bh=0.;/* window glass: a room behind the pane, traced inside a box (interior mapping), with sky reflected at grazing angles */
   vec3 nn=normalize(vN);if(vert){vec3 tg=normalize(vec3(nn.z,0.,-nn.x)),vd=normalize(vW-uCam);float dtg=dot(vd,tg),dd=-dot(vd,nn),dy=vd.y;
   if(dd>.02){bool nt=m>12.5;float RW=nt?3.:2.6,RH=nt?2.6:3.;vec2 pc=nt?vec2(dot(vW,tg)/RW-enc.x+.5,vW.y/RH-enc.y+.5):vec2(dot(vW,tg)/RW,vW.y/RH);vec2 cell=floor(pc);float lx=fract(pc.x)*RW,ly=fract(pc.y)*RH,Dp=2.6+1.6*h(cell+3.);
    float tx=dtg>.001?(RW-lx)/dtg:dtg<-.001?-lx/dtg:1e4,ty=dy>.001?(RH-ly)/dy:dy<-.001?-ly/dy:1e4,tz=Dp/dd,tt=min(tx,min(ty,tz));vec3 hp=vec3(lx+dtg*tt,ly+dy*tt,dd*tt);
@@ -86,7 +91,8 @@ if(m>.5&&em<.5&&uDetail>.5){
  else if(m>10.5){if(vert){k=.9+.1*fb(uv*.8);}else{vec2 b=vec2(uv.x*1.9,uv.y*2.6);b.x+=h(vec2(floor(b.y),3.))*.9;vec2 f=fract(b);float sv=h(floor(b));float j=1.-min(min(smoothstep(0.,.06,f.x),smoothstep(1.,.94,f.x)),min(smoothstep(0.,.08,f.y),smoothstep(1.,.92,f.y)));k=.82+.24*sv+.08*fine;{float ck=step(.9,h(floor(b)+7.)),cl=1.-smoothstep(.006,.016,abs(f.x-.15-f.y*.65));k*=1.-.45*ck*cl*fq2;k*=1.-.14*step(.97,h(floor(b)+2.))*(1.-j);}c=mix(c*k,vec3(.84,.83,.8),j*.85);k=1.;bh=(1.-j)*.006+fq*fine*.002;}}
  else if(m>9.5){float st=fb(uv*.9);float und=fb(uv*.45+vW.y*.2);k=.93+.07*st+.03*fine;bh=und*.03+st*.008+fq*fine*.0015;if(vert){/* plaster walls: trowel patches, warm grime rising unevenly from the ground, faint rain streaks, and rare chips showing stone */float pt=fb(uv*.22+3.7);k*=.9+.14*smoothstep(.3,.75,pt);c*=mix(vec3(1.),vec3(1.02,1.,.95),smoothstep(.45,.8,fb(uv*.17+9.)));float gl=.35+.6*n2(vec2(uv.x*.8,1.7));float gr=1.-smoothstep(gl*.35,gl,vW.y);c=mix(c,c*vec3(.78,.72,.62),gr*(.55+.45*n2(uv*2.3)));if(fq2>0.){float rs=smoothstep(.62,.9,n2(vec2(uv.x*7.,vW.y*.18)))*smoothstep(.2,1.,fract(vW.y*.12+h(vec2(floor(uv.x*7.),2.))));k*=1.-.1*rs*fq2;if(vW.y<1.4){float chip=smoothstep(.71,.76,fb(uv*1.1+1.3))*(1.-smoothstep(.3,1.3,vW.y))*fq2;c=mix(c,vec3(.62,.56,.47),chip*.85);bh+=chip*.01;}}}}
  else if(m>8.5){if(vert){float sb=fract(vW.y*.9+n2(uv*.3)*.7);float gr=smoothstep(0.,.1,sb)*smoothstep(1.,.86,sb);float big=fb(uv*.8);k=(.78+.3*big)*(.8+.2*gr);bh=gr*.025+fb(uv*1.7)*.05+fq*fine*.003;c*=mix(vec3(1.),vec3(1.1,1.,.88),n2(uv*.35));}else{float big=fb(uv*1.3);k=.84+.26*big+.08*fine;bh=big*.025+fq*fine*.003;}}
- else if(m>7.5){k=1.;bh=0.;}
+ else if(m>7.5){k=1.;bh=0.;if(!vert&&fq>0.){/* water: small wind ripples (loop every 64 s with uWT2) */vec2 p=vW.xz;float T=uWT2*.0982;
+  bh=(sin(dot(p,vec2(2.1,1.3))+T*4.)+sin(dot(p,vec2(-1.4,2.6))+T*6.)*.7+sin(dot(p,vec2(3.7,-2.2))+T*10.)*.4)*.0035*(.6+.8*n2(p*.4))*fq;}}
  else if(m>6.5){float r=fb(uv*2.4+vW.y*.5);float low=1.-smoothstep(.25,.9,vW.y);float rs=smoothstep(.55-.25*low,.85-.2*low,r);c=mix(c,vec3(.36,.17,.08),rs*.85);k=(.9+.08*fine)*(1.-.12*smoothstep(.6,.9,n2(uv*9.)));bh=rs*.0025+fq*fine*.0006;}
  else{float gr=n2(vec2(uv.x*.7,uv.y*16.));k*=.8+.25*gr+.08*fine;float pl=fract(uv.y*5.);float gp=min(smoothstep(0.,.05,pl),smoothstep(1.,.95,pl));k*=.8+.2*gp;bh=gr*.002+gp*.004+fq*fine*.0008;}
  /* everyday wear on brick, concrete, stone and plaster walls: scuffs at hip height and water stains running down */
@@ -103,10 +109,11 @@ if(uShOn>.5&&d>0.){vec3 sp=vW+n*.05;sh=shM(uShS,uLS,sp+n*.05,uShT.x,uShT.y);
   if(uShOn>1.5&&sh>0.)sh=min(sh,shM(uShD,uLD,sp,uShT.z,uShT.w));}/* already fully shadowed: the moving-shadow map cannot darken it further */
 if(uAOOn>.5){float w=n.y>.7?step(vW.y,.15):exp(-max(vW.y,0.)*1.25);if(w>.01){vec2 q=(vW.xz+n.xz*.3-uAOM.xy)*uAOM.z;occ=mix(1.,texture2D(uAO,q).r,w);}}
 vec3 lit=c*(uAmb*(.55+.45*hemi)*occ+uSunC*d*sh*mix(1.,occ,.4));if(win)lit=wc;
-if(uHF>0.&&em<.5){vec3 v=normalize(uCam-vW);float sp2=pow(max(dot(n,normalize(uSun+v)),0.),m>4.5&&m<5.5?18.:m>7.5?120.:m>6.5?40.:28.);lit+=uSunC*sh*sp2*d*(m>4.5&&m<5.5?.16:m>7.5?1.2:m>6.5?.35:.07);if(m>7.5&&!win){vec3 v2=normalize(uCam-vW);lit+=uFog*.35*pow(1.-max(v2.y,0.),3.);}}
+if(uHF>0.&&em<.5){vec3 v=normalize(uCam-vW);float sp2=pow(max(dot(n,normalize(uSun+v)),0.),m>4.5&&m<5.5?18.:m>7.5&&m<13.5?120.:m>6.5&&m<13.5?40.:28.);lit+=uSunC*sh*sp2*d*(m>4.5&&m<5.5?.16:m>7.5&&m<13.5?1.2:m>6.5&&m<13.5?.35:.07);if(m>7.5&&m<13.5&&!win){vec3 v2=normalize(uCam-vW);lit+=uFog*.35*pow(1.-max(v2.y,0.),3.);}}
 if(uHQ>.5&&em<.5&&!win){vec3 v=normalize(uCam-vW);float fr=pow(1.-max(dot(n,v),0.),4.);/* High: light bounced off the sunlit ground warms faces that look down or sideways; sky sheen at grazing angles */
  lit+=c*uSunC*(.1+.06*d)*(1.-hemi)*occ*(1.-exp(-max(vW.y,0.)*.6-.3));lit+=mix(uFog,uHalo,.3)*fr*.07*occ*(.4+.6*hemi);
- lit*=mix(.86,1.,occ);}
+ lit*=mix(.86,1.,occ);
+ if(m>7.5&&m<8.5&&n.y>.5){/* water on High: deep and dark looking down, the sky mirrored at a low angle */float fw=.03+.97*pow(1.-max(dot(n,v),0.),5.);lit=mix(lit*vec3(.42,.52,.5),mix(uFog,uHalo,.25)*1.05,clamp(fw*1.1,0.,.9));}}
 if(uFireOn>.5&&uNF>.5){vec3 fl=vec3(0.);for(int i=0;i<6;i++){if(float(i)>=uNF)break;vec3 dv=uFL[i].xyz-vW;float L=length(dv);fl+=uFL[i].w*(max(dot(n,dv/max(L,.01)),0.)*.75+.25)/(1.+L*L*.09);}lit+=c*fl*vec3(1.,.55,.22);}
 if(uLTOn>.5){vec2 q=clamp((vW.xz+n.xz*.6-uLTB.xy)*uLTB.zw,.002,.998);vec3 la=texture2D(uLT,vec2(q.x*.5,q.y)).rgb,lb=texture2D(uLT,vec2(.5+q.x*.5,q.y)).rgb;lit+=c*mix(la,lb,smoothstep(2.6,3.9,vW.y))*4.*(.8+.2*max(n.y,0.))*mix(1.,occ,.5);}
 lit=mix(lit,c,max(em,uEm));vec3 oc=fogit(lit);

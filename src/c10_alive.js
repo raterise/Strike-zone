@@ -4,7 +4,7 @@
    - cloth, foliage and weeds move into their own small mesh that the vertex shader sways in the wind
    Nothing here touches collision, spawns or the seeded map random streams. */
 let SWAY_MESH=null,GLASS=[],ALIVE_BUILD=null,VIS=[],ALIVE_ARR=null;
-const WIND={aegean:1,ashfall:.7,yard:.6,neon:.3};
+const WIND={aegean:1,ashfall:.7,yard:.6,neon:.3,forest:.8,mall:.25};
 function alFract(v){return((v%1)+1)%1}
 /* record what the map builds: Aegean glass, Neon facades and their lit panels */
 {const _gm=genMap;genMap=function(id){const rec={glass:[],fac:[],pan:[]},_b=box;ALIVE_BUILD=rec;GLASS=[];VIS=[];
@@ -31,11 +31,13 @@ function alSway(arr){if(!WIND[MAPID])return null;const groups=[];
   if(typeof DS2!=='undefined')add(DS2.cloth,(x,y)=>y>2.4&&y<3.32?Math.round(Math.min(1,Math.max(0,(3.3-y)/.7))*10):-1);
   if(typeof AEC!=='undefined')add([AEC.leaf,AEC.olive,AEC.pink,AEC.pink2],()=>3),add([AEC.sail],()=>2);
   if(typeof DT!=='undefined')add([DT.weed,DT.weed2],(x,y)=>y<.35?Math.round(Math.min(1,y/.26)*5):-1);
-  const match=(o)=>{const r=arr[o+6],g=arr[o+7],b=arr[o+8];for(const[c,wf]of groups){if(c[0]<=0)continue;const k=r/c[0];if(k<.55||k>1.0001)continue;
-      if(Math.abs(g-k*c[1])<2e-3&&Math.abs(b-k*c[2])<2e-3)return wf}return null};
+  if(typeof HQC!=='undefined'&&(MAPID==='forest'||MAPID==='mall')){/* High dressing: grass and fern tips and the upper tiers of the pines (their colour is brighter than the root) */
+    add([HQC.blade,HQC.blade2,HQC.blade3,HQC.weed,HQC.weed2],(x,y,k)=>k>.9?4:0);add([HQC.fern,HQC.fern2],(x,y,k)=>Math.max(0,Math.round((k-.72)*12)));add([FC.pine,FC.pine2,FC.pine3],(x,y,k)=>Math.max(0,Math.round((k-.6)*8)))}
+  let MK=1;const match=(o)=>{const r=arr[o+6],g=arr[o+7],b=arr[o+8];for(const[c,wf]of groups){if(c[0]<=0)continue;const k=r/c[0];if(k<.55||k>1.0001)continue;
+      if(Math.abs(g-k*c[1])<2e-3&&Math.abs(b-k*c[2])<2e-3){MK=k;return wf}}return null};
   const sw=[];let moved=0,wi=0;
   for(let t=0;t<arr.length;t+=30){const f0=match(t);let ok=false;
-    if(f0&&match(t+10)===f0&&match(t+20)===f0){const w=[0,1,2].map(v=>f0(arr[t+v*10],arr[t+v*10+1]));if(w.every(v=>v>=0)&&Math.max(...w)>0){ok=true;
+    if(f0&&match(t+10)===f0&&match(t+20)===f0){const w=[0,1,2].map(v=>{match(t+v*10);return f0(arr[t+v*10],arr[t+v*10+1],MK)});if(w.every(v=>v>=0)&&Math.max(...w)>0){ok=true;
       for(let v=0;v<3;v++){const o=t+v*10;for(let j=0;j<10;j++)sw.push(j===9?(arr[o+9]%100)+100*Math.max(1,w[v]):arr[o+j])}moved++}}
     if(!ok){if(wi!==t)for(let j=0;j<30;j++)arr[wi+j]=arr[t+j];wi+=30}}
   if(!moved)return null;arr.length=wi;return sw}

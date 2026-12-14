@@ -30,7 +30,7 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
     const along=Math.abs(Math.sin(ry))>.5;for(let r=0;r<rows;r++){const w=(rows-r)*.72,y0=y+r*.62,y1=y+r*.62+.72;COLL.push(along?{x0:X(x-L/2),x1:X(x+L/2),y0,y1,z0:Z(z)-w/2,z1:Z(z)+w/2}:{x0:X(x)-w/2,x1:X(x)+w/2,y0,y1,z0:Z(z-L/2),z1:Z(z+L/2)})}};
   /* a rock outcrop: one collision box, drawn as a cluster of tilted blocks so it reads as stone, not a crate */
   const ROCK=(x0,z0,x1,z1,y0,y1)=>{COLL.push({x0:X(x0),x1:X(x1),y0,y1,z0:Z(z0),z1:Z(z1)});const w=x1-x0,d=z1-z0,h=y1-y0;
-    for(let k=0;k<4;k++){const cx=x0+w*PR(.3,.7),cz=z0+d*PR(.3,.7),sx=w*PR(.55,.9),sz=d*PR(.55,.9),sy=h*(k?PR(.5,.85):1),c=[RK,RK2,RK3][k%3];box(a,X(cx),y0-.1,Z(cz),sx,sy+.1,sz,c,k%2?FC.moss:c,PR(-.35,.35))}};
+    for(let k=0;k<4;k++){const cx=x0+w*PR(.3,.7),cz=z0+d*PR(.3,.7),sx=w*PR(.55,.9),sz=d*PR(.55,.9),sy=h*(k?PR(.5,.85):1),c=[RK,RK2,RK3][k%3];box(a,X(cx),y0-.1,Z(cz),sx,sy+.1,sz,c,k%2?(typeof HQC!=='undefined'?HQC.mossR:FC.moss):c,PR(-.35,.35))}};
   const ROCK2=(x0,z0,x1,z1,y0,y1)=>{ROCK(x0,z0,x1,z1,y0,y1);ROCK(mx(x1),z0,mx(x0),z1,y0,y1)};
   const logPile2=(x,z,L,rows,y,ry)=>{logPile(x,z,L,rows,y,ry);logPile(mx(x),z,L,rows,y,ry)};
 
@@ -164,6 +164,7 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   protoSpawns(K,[...sp,...sp.map(([x,z])=>[mx(x),z]),[56,52],[40,46],[72,46],[30,66],[82,66],[56,10,4],[30,8,4],[82,8,4],[56,76],[22,32],[90,32]]);
   ROAMS=[[34,12,10,3,3.5,14],[78,12,10,3,3.5,14],[56,11,6,4,3.5,10],[56,34,20,5,3.5,16],[25,47,6,3,3.2,12],[87,47,6,3,3.2,12],[56,66,10,4,1.4,8]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
   MAT=0;buildHills([{n:'SAWMILL',x:X(56),z:Z(44),w:18,d:6,y:0},{n:'THE RIDGE',x:X(56),z:Z(10),w:14,d:8,y:3.5},{n:'LOG DECK',x:X(56),z:Z(66),w:12,d:5,y:1.4},{n:'WEST OFFICE',x:X(25),z:Z(49),w:9,d:9,y:0},{n:'EAST OFFICE',x:X(87),z:Z(49),w:9,d:9,y:0}]);
-  staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+  if(typeof hqDress==='function')hqDress(a,g);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 PROTO_MAPS.forest_old=PROTO_MAPS.forest;PROTO_MAPS.forest=genForest3;
-{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.forest_old)ENVS.forest_old=ENVS.forest}}
+{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.forest_old){ENVS.forest_old=ENVS.forest;/* clear mountain morning: blue sky, cool haze in the distance, warm sun */
+  ENVS.forest={sky:[.56,.7,.88],zen:[.26,.46,.8],fog:[.66,.74,.8],sun:[1.4,1.24,1.0],amb:[.44,.5,.58],fd:.0026,halo:[1,.92,.76],cloud:1,bloom:.15,bounce:.45,shaft:.6}}}}

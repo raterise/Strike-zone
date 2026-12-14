@@ -1,0 +1,120 @@
+/* ================= High graphics: ground cover and finer trees for Forest and Mall =================
+   Built only when the graphics preset is High. Everything here is decoration below knee height (or a finer copy of a
+   tree that keeps the tree's own hitbox), so collisions, spawns and bot routes are identical on every preset and in
+   multiplayer. It uses its own random numbers, never prnd()/PR(), so the map layout can't shift.
+   Grass, ferns and litter are scattered over the surfaces the map actually drew as grass, then checked against
+   anything lying on top (roads, decking, rails) and anything standing there (walls, logs, rocks). */
+const HQC={blade:[.34,.46,.19],blade2:[.42,.5,.22],blade3:[.52,.5,.28],fern:[.26,.46,.19],fern2:[.32,.52,.22],
+  needle:[.3,.22,.14],needle2:[.36,.27,.17],twig:[.3,.21,.13],peb:[.46,.45,.42],peb2:[.37,.36,.34],mossR:[.33,.38,.24],
+  weed:[.36,.44,.2],weed2:[.44,.46,.24],grime:[.52,.5,.46],grime2:[.44,.42,.38],stain:[.46,.4,.32],tile:[.58,.58,.55],tile2:[.5,.5,.47],
+  ply:[.42,.36,.28],cable:[.07,.07,.07],ivy:[.2,.34,.14],ivy2:[.26,.4,.17],sap:[.3,.44,.18],bark:[.33,.25,.17]};
+(function(){MATMAP.set(MC.plant,14);MC.shopC.splice(0,3,.58,.5,.33);for(const k of['peb','peb2','mossR'])MATMAP.set(HQC[k],9);for(const k of['twig','bark','ply'])MATMAP.set(HQC[k],6);for(const k of['tile','tile2'])MATMAP.set(HQC[k],2);
+  for(const k of['blade','blade2','blade3','fern','fern2','weed','weed2','ivy','ivy2','sap','needle','needle2','grime','grime2','stain','cable'])MATMAP.set(HQC[k],0)})();
+const hqOn=()=>typeof S!=='undefined'&&S.gfx==='high';
+/* a preset change rebuilds the map next time it's loaded, so the detail appears or goes */
+let MAP_HQ=null;{const g0=genMapOnce;genMapOnce=function(id){const hq=hqOn();if(MAP_HQ!==null&&MAP_HQ!==hq)MAPID='';MAP_HQ=hq;return g0.apply(this,arguments)}}
+{const gm=genMap;genMap=function(){MAP_HQ=hqOn();return gm.apply(this,arguments)}}
+
+/* own random stream */
+let HQS=1;const hr=()=>(HQS=(HQS*16807)%2147483647)/2147483647,hR=(a,b)=>a+(b-a)*hr(),hPick=l=>l[Math.floor(hr()*l.length)];
+const hsh=(c,k)=>c.map(v=>v*k);
+/* a two-sided triangle: shading uses one normal for both sides (n) */
+function tri2(a,p,q,r,n,c){tri(a,p,q,r,n,c);tri(a,p,r,q,n,c)}
+/* a grass tuft: thin leaning blades, darker at the root (the wind sways the tips: see alSway) */
+function hqTuft(a,x,y,z,s,cols){const n=6+Math.floor(hr()*6);for(let i=0;i<n;i++){const an=hr()*6.28,lean=hR(.05,.22)*s,h=hR(.16,.42)*s,w=hR(.025,.045),c=hPick(cols),cb=hsh(c,.6);
+  const ox=x+Math.cos(an)*hR(0,.09),oz=z+Math.sin(an)*hR(0,.09),px=Math.cos(an+1.57)*w,pz=Math.sin(an+1.57)*w,tx=ox+Math.cos(an)*lean,tz=oz+Math.sin(an)*lean,nx=Math.cos(an)*.35,nz=Math.sin(an)*.35;
+  const V=[[ox-px,y,oz-pz,cb],[ox+px,y,oz+pz,cb],[tx,y+h,tz,c]];for(const o of[[0,1,2],[0,2,1]])for(const j of o){const v=V[j];a.push(v[0],v[1],v[2],nx,.94,nz,v[3][0],v[3][1],v[3][2],0)}}}
+/* a fern: arching fronds from the middle, each three segments wide at the base and thin at the tip */
+function hqFern(a,x,y,z,s){VM=0;const n=6+Math.floor(hr()*4);for(let i=0;i<n;i++){const an=i/n*6.28+hR(-.25,.25),L=hR(.5,.85)*s,c=hr()<.5?HQC.fern:HQC.fern2,ca=Math.cos(an),sa=Math.sin(an);
+  let P=[x,y+.02,z],wd=.1*s;for(let k=1;k<=3;k++){const t=k/3,r=L*t,hh=y+.02+Math.sin(t*2.3)*.34*s,Q=[x+ca*r,hh,z+sa*r],w2=wd*(1-t*.8);
+    const px=-sa,pz=ca;tri2(a,[P[0]+px*wd,P[1],P[2]+pz*wd],[P[0]-px*wd,P[1],P[2]-pz*wd],[Q[0]-px*w2,Q[1],Q[2]-pz*w2],[0,1,0],hsh(c,.75+.25*t));tri2(a,[P[0]+px*wd,P[1],P[2]+pz*wd],[Q[0]-px*w2,Q[1],Q[2]-pz*w2],[Q[0]+px*w2,Q[1],Q[2]+pz*w2],[0,1,0],hsh(c,.75+.25*t));P=Q;wd=w2}}}
+/* a flat irregular patch (needles under a tree, grime on a floor, a puddle) */
+function hqBlob(a,x,y,z,r,c,k){k=Math.max(k||9,14);const pts=[],p1=hR(0,6.28),p2=hR(0,6.28),a1=hR(.08,.18),a2=hR(.05,.12);for(let i=0;i<k;i++){const t=i/k*6.28,rr=r*(1+a1*Math.sin(t*2+p1)+a2*Math.sin(t*3+p2));pts.push([x+Math.cos(t)*rr,y,z+Math.sin(t)*rr])}VM=matFor(c);
+  for(let i=0;i<k;i++)tri(a,[x,y,z],pts[(i+1)%k],pts[i],[0,1,0],c)}
+/* the drawn upward faces of a colour family: where to scatter */
+function hqFaces(a,cols,ymax){const out=[];for(let t=0;t<a.length;t+=30){if(a[t+4]<.9)continue;const r=a[t+6],g=a[t+7],b=a[t+8];let ok=false;
+    for(const c of cols){const k=r/c[0];if(k>.5&&k<1.6&&Math.abs(g-k*c[1])<.004&&Math.abs(b-k*c[2])<.004){ok=true;break}}if(!ok)continue;
+    const P=[0,1,2].map(v=>[a[t+v*10],a[t+v*10+1],a[t+v*10+2]]);if(P[0][1]>ymax)continue;const ar=Math.abs((P[1][0]-P[0][0])*(P[2][2]-P[0][2])-(P[2][0]-P[0][0])*(P[1][2]-P[0][2]))/2;if(ar>.01)out.push({P,ar})}
+  return out}
+/* everything facing up that isn't in the family: what may lie on top of a point */
+function hqCover(a,cols){const G=new Map(),cell=4,key=(i,j)=>i*4096+j;for(let t=0;t<a.length;t+=30){if(a[t+4]<.6)continue;const r=a[t+6],g=a[t+7],b=a[t+8];let fam=false;
+    for(const c of cols){const k=r/c[0];if(k>.5&&k<1.6&&Math.abs(g-k*c[1])<.004&&Math.abs(b-k*c[2])<.004){fam=true;break}}if(fam)continue;
+    const P=[0,1,2].map(v=>[a[t+v*10],a[t+v*10+1],a[t+v*10+2]]);const x0=Math.min(P[0][0],P[1][0],P[2][0]),x1=Math.max(P[0][0],P[1][0],P[2][0]),z0=Math.min(P[0][2],P[1][2],P[2][2]),z1=Math.max(P[0][2],P[1][2],P[2][2]);
+    if(x1-x0>200||z1-z0>200)continue;for(let i=Math.floor(x0/cell);i<=Math.floor(x1/cell);i++)for(let j=Math.floor(z0/cell);j<=Math.floor(z1/cell);j++){const k2=key(i+2048,j+2048);if(!G.has(k2))G.set(k2,[]);G.get(k2).push(P)}}
+  return (x,y,z,up)=>{const L=G.get(key(Math.floor(x/cell)+2048,Math.floor(z/cell)+2048));if(!L)return false;for(const P of L){const yy=(P[0][1]+P[1][1]+P[2][1])/3;if(yy<=y+.001||yy>y+up)continue;
+      const d=(P[1][2]-P[2][2])*(P[0][0]-P[2][0])+(P[2][0]-P[1][0])*(P[0][2]-P[2][2]);if(Math.abs(d)<1e-9)continue;const l1=((P[1][2]-P[2][2])*(x-P[2][0])+(P[2][0]-P[1][0])*(z-P[2][2]))/d,l2=((P[2][2]-P[0][2])*(x-P[2][0])+(P[0][0]-P[2][0])*(z-P[2][2]))/d;
+      if(l1>=-.02&&l2>=-.02&&l1+l2<=1.02)return true}return false}}
+function hqRect(F,n,x0,x1,z0,z1,ymax){const G=new Map(),cell=4,key=(i,j)=>(i+2048)*4096+j+2048;
+  for(const f of F){const P=f.P,a0=Math.min(P[0][0],P[1][0],P[2][0]),a1=Math.max(P[0][0],P[1][0],P[2][0]),b0=Math.min(P[0][2],P[1][2],P[2][2]),b1=Math.max(P[0][2],P[1][2],P[2][2]);
+    for(let i=Math.floor(Math.max(a0,x0)/cell);i<=Math.floor(Math.min(a1,x1)/cell);i++)for(let j=Math.floor(Math.max(b0,z0)/cell);j<=Math.floor(Math.min(b1,z1)/cell);j++){const k=key(i,j);if(!G.has(k))G.set(k,[]);G.get(k).push(P)}}
+  const out=[];for(let t=0;t<n;t++){const x=hR(x0,x1),z=hR(z0,z1),L=G.get(key(Math.floor(x/cell),Math.floor(z/cell)));if(!L)continue;let best=null;
+    for(const P of L){const d=(P[1][2]-P[2][2])*(P[0][0]-P[2][0])+(P[2][0]-P[1][0])*(P[0][2]-P[2][2]);if(Math.abs(d)<1e-9)continue;const l1=((P[1][2]-P[2][2])*(x-P[2][0])+(P[2][0]-P[1][0])*(z-P[2][2]))/d,l2=((P[2][2]-P[0][2])*(x-P[2][0])+(P[0][0]-P[2][0])*(z-P[2][2]))/d,l3=1-l1-l2;
+      if(l1<-1e-4||l2<-1e-4||l3<-1e-4)continue;const y=P[0][1]*l1+P[1][1]*l2+P[2][1]*l3;if(y<=ymax&&(best===null||y>best))best=y}
+    if(best!==null)out.push([x,best,z])}return out}
+const hqRoofed=(x,y,z)=>COLL.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y0>y+1.9&&b.y0<y+12&&(b.x1-b.x0)*(b.z1-b.z0)>6);
+function hqSample(F,n){const tot=F.reduce((s,f)=>s+f.ar,0),out=[];if(!tot)return out;for(let i=0;i<n;i++){let r=hr()*tot,f=F[0];for(const q of F){r-=q.ar;if(r<=0){f=q;break}}
+  let u=hr(),v=hr();if(u+v>1){u=1-u;v=1-v}const P=f.P;out.push([P[0][0]+(P[1][0]-P[0][0])*u+(P[2][0]-P[0][0])*v,P[0][1]+(P[1][1]-P[0][1])*u+(P[2][1]-P[0][1])*v,P[0][2]+(P[1][2]-P[0][2])*u+(P[2][2]-P[0][2])*v])}return out}
+const hqClear=(x,y,z,r,cov)=>!cov(x,y,z,.9)&&!blockedAt(x,z,r,y+.06,y+1.2)&&Math.abs(x)<MAP+40&&Math.abs(z)<MAP+40;
+
+/* ---- a finer pine on High: more, flared tiers on a tapered trunk. Same hitbox and the same prnd() draws as before. ---- */
+{const p0=pine;pine=function(a,x,z,h,y,cols,lift){if(!hqOn()||!(MAPID==='forest'))return p0.apply(this,arguments);
+  y=y||0;h=h||PR(7,12);cols=cols||[FC.pine,FC.pine2,FC.pine3];const b0=lift?Math.max(h*.22,lift):h*.22,n=3+(h>9?1:0),pick=[];for(let i=0;i<n;i++)pick.push(cols[Math.floor(prnd()*cols.length)]);
+  HQS=(Math.floor(x*73.1+z*197.3)&0x7fffffff)%2147483646+1;hr();
+  ncyl(a,[x,y-.1,z],[x,y+h*.9,z],.24*h/9,.04,HQC.bark,7);ncyl(a,[x,y-.05,z],[x,y+.35,z],.36*h/9,.22*h/9,HQC.bark,7);
+  const T=Math.max(6,Math.min(10,Math.round(h*.72))),sp=(h-b0)*.92;
+  for(let i=0;i<T;i++){const t=i/(T-1),y0=y+b0+sp*t*.86,th=sp*.24*(1-t*.35),r=(h*.31*(1-t*.86)+.22)*(lift?.9:1),c=hsh(pick[i%n],.62+.38*t*hR(.85,1)),jx=hR(-.06,.06),jz=hR(-.06,.06),rot=hR(0,1);
+    /* skirt: a short wide frustum gives each tier a drooping edge, then the cone above it */
+    VM=0;ncyl(a,[x+jx,y0-.18,z+jz],[x+jx*.5,y0+th*.3,z+jz*.5],r*1.02,r*.62,hsh(c,.82),9);ncyl(a,[x+jx*.5,y0+th*.3,z+jz*.5],[x,y0+th,z],r*.62,.03,c,9)}
+  ncyl(a,[x,y+h*.86,z],[x,y+h*1.02,z],.14,.01,hsh(pick[0],1),6);colBox(x,z,.25,.25,h*.5)}}
+
+/* ---- Forest: grass, ferns, needle litter, twigs and pebbles ---- */
+function hqForest(a){HQS=90321;const fam=[FC.grass,FC.grass2,FC.moss],F=hqFaces(a,fam,8),cov=hqCover(a,fam);
+  const bl=[HQC.blade,HQC.blade2,HQC.blade3,HQC.blade];
+  const grow=(x,y,z,dense)=>{if(!hqClear(x,y,z,.1,cov)||hqRoofed(x,y,z))return;const s=hR(.85,1.5);hqTuft(a,x,y,z,s,bl);if(hr()<dense)hqTuft(a,x+hR(-.35,.35),y,z+hR(-.35,.35),s*hR(.6,1),bl)};
+  for(const[x,y,z]of hqRect(F,11000,-58,58,-42,42,8))grow(x,y,z,.7);
+  for(const[x,y,z]of hqRect(F,3000,-78,78,-62,62,8))if(Math.abs(x)>58||Math.abs(z)>42)grow(x,y,z,.3);
+  /* ferns gather under trees and along the edges of the clearings */
+  const trees=COLL.filter(b=>b.nd&&b.x1-b.x0<.6&&b.y1>2);
+  for(const t of trees){const cx=(t.x0+t.x1)/2,cz=(t.z0+t.z1)/2,gy=floorAt(cx,cz,.6,8);if(cov(cx,gy,cz,.9))continue;if(Math.abs(cx)<MAP+30&&Math.abs(cz)<MAP+30)hqBlob(a,cx,gy+.012,cz,hR(1.6,2.6),hr()<.5?HQC.needle:HQC.needle2,10);
+    if(Math.abs(cx)>MAP+4||Math.abs(cz)>MAP+4)continue;for(let k=0;k<3;k++){const an=hr()*6.28,r=hR(.8,2.2),x=cx+Math.cos(an)*r,z=cz+Math.sin(an)*r;if(hqClear(x,gy,z,.2,cov))hqFern(a,x,gy,z,hR(.7,1.1))}}
+  for(const[x,y,z]of hqRect(F,1400,-58,58,-42,42,8)){if(!hqClear(x,y,z,.3,cov)||hqRoofed(x,y,z))continue;const k=hr();
+    if(k<.35)hqFern(a,x,y,z,hR(.6,1));
+    else if(k<.6){VM=matFor(HQC.twig);const an=hr()*6.28,L=hR(.6,1.6);ncyl(a,[x,y+.03,z],[x+Math.cos(an)*L,y+.04,z+Math.sin(an)*L],.035,.015,HQC.twig,5);if(hr()<.6){const b=hR(.3,.7),a2=an+hR(-.8,.8);ncyl(a,[x+Math.cos(an)*L*b,y+.04,z+Math.sin(an)*L*b],[x+Math.cos(an)*L*b+Math.cos(a2)*.4,y+.05,z+Math.sin(an)*L*b+Math.sin(a2)*.4],.015,.008,HQC.twig,4)}}
+    else{for(let j=0;j<3;j++){const s=hR(.08,.22);box(a,x+hR(-.3,.3),y-.03,z+hR(-.3,.3),s*1.3,s*.6,s,hr()<.5?HQC.peb:HQC.peb2,null,hr()*3)}}}
+  /* weeds along the rails and the creek banks, where grass would really push through */
+  for(let i=0;i<500;i++){const x=hR(-56,56),z=hR(28.5,31.5);if(!blockedAt(x,z,.05,.2,1)&&!hqRoofed(x,0,z))hqTuft(a,x,floorAt(x,z,.1,.3),z,hR(.6,1),[HQC.weed,HQC.weed2,HQC.blade3])}
+  for(let i=0;i<400;i++){const side=hr()<.5,x=side?hR(-3.4,-2.05):hR(2.05,3.4),z=hR(-25,40);if(!blockedAt(x,z,.05,.2,1)&&!hqRoofed(x,0,z))hqTuft(a,x,floorAt(x,z,.1,.3),z,hR(1,1.5),[HQC.blade,HQC.blade2,HQC.weed])}}
+
+/* ---- Mall: grime, puddles, fallen ceiling, weeds in the cracks, plants under the holes in the roof, hanging cables ---- */
+function hqMall(a,g){HQS=51512;const cols=[MC.floor,MC.floor2,MC.tile,[.7,.67,.62],[.6,.57,.53],[.42,.4,.36]],out=[MC.asph,MC.conc,MC.conc2,[.33,.33,.34],[.27,.27,.28]],F=hqFaces(a,cols,5),F2=hqFaces(a,out,1.5),cov=hqCover(a,cols),cov2=hqCover(a,out);
+  /* is there sky straight above? (a hole in the roof or outdoors) */
+  const open=(x,z)=>!COLL.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y0>2.5);
+  for(const[x,y,z]of hqRect(F,1800,-56,56,-40,40,5)){if(!hqClear(x,y,z,.3,cov)||Math.abs(floorAt(x,z,.3,y+.05)-y)>.06)continue;/* only on floors that are solid all round */const k=hr(),o=open(x,z);
+    if(o&&k<.45){if(hr()<.5)hqBlob(a,x,y+.006,z,hR(.4,1.1),DK.pud,14);for(let j=0;j<6;j++)hqTuft(a,x+hR(-1.6,1.6),y,z+hR(-1.6,1.6),hR(.8,1.3),[HQC.weed,HQC.weed2,HQC.blade])}
+    else if(k<.6)hqBlob(a,x,y+.004,z,hR(.8,2.4),hr()<.5?HQC.grime:HQC.grime2,9);
+    else if(k<.78){/* a fallen ceiling tile or two */const n=1+Math.floor(hr()*3);for(let j=0;j<n;j++){const px=x+hR(-.6,.6),pz=z+hR(-.6,.6),w=hR(.45,.6),d=hR(.45,.6),tc=hr()<.6?HQC.tile:HQC.tile2,ry=hr()*3;if(Math.abs(floorAt(px,pz,.35,y+.05)-y)<.06&&!blockedAt(px,pz,.3,y+.05,y+.4))box(a,px,y,pz,w,.03,d,tc,null,ry)}}
+    else if(k<.9){/* scattered rubble */for(let j=0;j<5;j++){const s=hR(.05,.16),px=x+hR(-.5,.5),pz=z+hR(-.5,.5),rc=hr()<.5?DT.rub:DT.rub2,ry=hr()*3;if(Math.abs(floorAt(px,pz,.12,y+.05)-y)<.06&&!blockedAt(px,pz,.05,y+.05,y+.4))box(a,px,y-.01,pz,s*1.4,s*.7,s,rc,null,ry)}}
+    else hqBlob(a,x,y+.005,z,hR(.4,1),HQC.stain,7)}
+  {const P=hqFaces(a,[MC.plant],1.5);for(const[x,y,z]of hqSample(P,P.reduce((t,f)=>t+f.ar,0)*3|0))if(!blockedAt(x,z,.05,y+.1,y+1))hqTuft(a,x,y,z,hR(1,1.7),[HQC.weed,HQC.weed2,HQC.blade3,HQC.blade])}
+  /* weeds out of the cracks in the car park and the dock */
+  for(const[x,y,z]of hqRect(F2,9000,-60,60,-44,44,1.5)){if(!hqClear(x,y,z,.1,cov2))continue;hqTuft(a,x,y,z,hR(.6,1.2),[HQC.weed,HQC.weed2,HQC.blade3]);if(hr()<.08)hqBlob(a,x,y+.006,z,hR(.5,1.4),DK.pud,9)}
+  /* the open roof over the fountain and the cave-ins: a thicket of weeds and saplings has taken hold under the light */
+  const holes=[];for(let x=-54;x<=54;x+=2)for(let z=-20;z<=20;z+=2)if(open(x,z)&&!blockedAt(x,z,.4,.1,2)&&Math.abs(floorAt(x,z,.4,.4))<.1){let inside=COLL.some(b=>b.y0>2.5&&Math.abs((b.x0+b.x1)/2-x)<12&&Math.abs((b.z0+b.z1)/2-z)<12);if(inside)holes.push([x,z])}
+  for(const[x,z]of holes){for(let j=0;j<10;j++){const px=x+hR(-1,1),pz=z+hR(-1,1);if(!blockedAt(px,pz,.05,.1,1))hqTuft(a,px,0,pz,hR(.9,1.5),[HQC.weed,HQC.weed2,HQC.blade,HQC.blade2])}
+    if(hr()<.25){const px=x+hR(-.6,.6),pz=z+hR(-.6,.6);if(!blockedAt(px,pz,.3,.1,1))hqFern(a,px,0,pz,hR(.7,1))}}
+  /* cables and broken light fittings hanging from the ceiling inside */
+  const ceil=COLL.filter(b=>b.y0>4.6&&b.y0<9.5&&b.x1-b.x0>3&&b.z1-b.z0>3);
+  for(let i=0;i<70&&ceil.length;i++){const c=hPick(ceil),x=hR(c.x0+.5,c.x1-.5),z=hR(c.z0+.5,c.z1-.5),top=c.y0,fl=floorAt(x,z,.1,top-1.2);const L=Math.min(hR(.8,2.6),top-fl-2.3);if(L<.3)continue;
+    VM=0;const sw=hR(-.25,.25),sw2=hR(-.25,.25);beam(a,[x,top,z],[x+sw*.5,top-L*.55,z+sw2*.5],.018,HQC.cable);beam(a,[x+sw*.5,top-L*.55,z+sw2*.5],[x+sw,top-L,z+sw2],.018,HQC.cable);}
+  /* ivy down the outside walls */
+  const walls=COLL.filter(b=>b.y1>6&&(b.x1-b.x0<1.2||b.z1-b.z0<1.2)&&(Math.abs(b.x0)>40||Math.abs(b.z0)>16));
+  for(let i=0;i<46&&walls.length;i++){const w=hPick(walls),thin=w.x1-w.x0<w.z1-w.z0,side=hr()<.5?-1:1;const x=thin?(side<0?w.x0-.03:w.x1+.03):hR(w.x0+.5,w.x1-.5),z=thin?hR(w.z0+.5,w.z1-.5):(side<0?w.z0-.03:w.z1+.03);
+    if(blockedAt(x+(thin?side*.3:0),z+(thin?0:side*.3),.1,.2,1.8))continue;const H=hR(2.5,w.y1-.5),W2=hR(.8,2.2),n=thin?[side,0,0]:[0,0,side];
+    for(let k=0;k<26;k++){const u=hR(-W2/2,W2/2)*(1-k/30),v=hR(0,H)*(1-Math.abs(u)/W2),s=hR(.14,.3),c=hr()<.5?HQC.ivy:HQC.ivy2,px=thin?x:x+u,pz=thin?z+u:z;VM=0;
+      if(thin)tri2(a,[px,v,pz-s],[px,v,pz+s],[px,v+s*1.4,pz+hR(-.1,.1)],n,c);else tri2(a,[px-s,v,pz],[px+s,v,pz],[px+hR(-.1,.1),v+s*1.4,pz],n,c)}}}
+
+function hqDress(a,g){if(!hqOn())return;try{if(MAPID==='forest')hqForest(a);else if(MAPID==='mall')hqMall(a,g)}catch(e){console.warn('hq dress',e)}}
+/* the old box ferns read as lime crates in full sun: on High draw fronds instead (same PR/prnd draws; they are built as
+   local props at 0,0 and placed afterwards, so draw at the origin) */
+let HQF=7;{const f0=fern;fern=function(a,x,z){if(!hqOn()||(MAPID!=='forest'&&MAPID!=='mall'))return f0.apply(this,arguments);for(let k=0;k<5;k++){PR(0,6.28);PR(.25,.5);prnd()}
+  const s0=HQS;HQS=(HQF=HQF*48271%2147483647);hqFern(a,x,0,z,hR(.8,1.25));HQS=s0}}
