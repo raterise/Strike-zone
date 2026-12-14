@@ -155,3 +155,28 @@ test('the continuous support sleeve deforms across aim and reload and returns to
   probe.render(pose);
   assert.deepEqual(positions, idle);
 });
+
+test('bare handguard fingers wrap below the model and restore the foregrip pose on switch', async t => {
+  const {opts} = await setup(t);
+  const probe = createViewmodelProbe(opts);
+  t.after(() => probe.dispose());
+  const names = ['index', 'middle', 'ring', 'pinky'];
+  const tips = names.map(name => opts.asset.getObjectByName(name + '_3_L'));
+  probe.render({...pose, foregrip: true});
+  const wrist = opts.asset.getObjectByName('wrist_L');
+  const foregripTurn = wrist.quaternion.clone();
+  probe.render({...pose, foregrip: false});
+  opts.asset.updateWorldMatrix(true, true);
+
+  for (const [i, tip] of tips.entries()) {
+    const pad = opts.asset.worldToLocal(tip.localToWorld(new THREE.Vector3(0, .02, 0)));
+    assert.ok(pad.y < -.020 && pad.y > -.045, names[i] + ' pad sits against the underside');
+    assert.ok(Math.abs(pad.x) < .046, names[i] + ' pad reaches under the handguard');
+  }
+  const thumb = opts.asset.getObjectByName('thumb_3_L');
+  const thumbPad = opts.asset.worldToLocal(thumb.localToWorld(new THREE.Vector3(0, .02, 0)));
+  assert.ok(thumbPad.x < -.046 && thumbPad.x > -.064, 'thumb pad stays along the near side');
+  probe.render({...pose, foregrip: false, reloadProgress: .45});
+  probe.render({...pose, foregrip: true});
+  assert.ok(wrist.quaternion.angleTo(foregripTurn) < .001);
+});

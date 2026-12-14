@@ -110,8 +110,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   const magazineScale = magazine.scale.y;
   const wristRest = supportWrist.position.clone();
   const wristTurn = supportWrist.quaternion.clone();
-  const handguardWrist = new THREE.Vector3(-.061, -.026, -.354);
-  const handguardTurn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), .99)
+  const handguardWrist = new THREE.Vector3(-.063, -.065, -.354);
+  const handguardTurn = new THREE.Quaternion().setFromEuler(new THREE.Euler(.65, 1.08, .84, 'YXZ'))
     .multiply(wristTurn);
   const hipElbow = new THREE.Vector3(-.245, -.278, -.083);
   const aimElbow = new THREE.Vector3(-.235, -.291, -.125);
@@ -123,20 +123,33 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
   const direction = new THREE.Vector3();
   const cuffTurn = new THREE.Quaternion();
   const sleeveTurn = new THREE.Quaternion();
-  const magazineGrip = [];
+  // Keep the donor glove's knuckles intact: turn the whole hand across the fore-end,
+  // then bring the thumb along the near face and lift the three lower finger pads.
+  const handguardFingers = {
+    thumb_1_L: [-.023208, -.012478, -.310218, .950300],
+    thumb_2_L: [-.231106, -.242877, -.187177, .923345],
+    thumb_3_L: [-.150482, -.341324, .071764, .925042],
+    middle_1_L: [.013797, -.052245, -.946918, .316902],
+    ring_1_L: [.025364, -.101205, -.922635, .371294],
+    pinky_1_L: [.038038, -.158926, -.890795, .424005]
+  };
+  const fingerPoses = [];
   supportWrist.traverse(joint => {
-    const pose = joint.userData.magazineGripPose;
-    if (!pose) return;
-    const position = new THREE.Vector3().fromArray(pose.position);
-    const rotation = new THREE.Quaternion().fromArray(pose.rotation);
+    const magazine = joint.userData.magazineGripPose;
+    const underHandguard = handguardFingers[joint.name];
+    if (!magazine && !underHandguard) return;
+    const restPosition = joint.position.clone();
+    const restTurn = joint.quaternion.clone();
+    const magazinePosition = magazine ? new THREE.Vector3().fromArray(magazine.position) : restPosition;
+    const magazineTurn = magazine ? new THREE.Quaternion().fromArray(magazine.rotation).normalize() : restTurn;
     const thumb = joint.name.startsWith('thumb_');
-    magazineGrip.push({
-      joint,
-      restPosition: joint.position.clone(),
-      restRotation: joint.quaternion.clone(),
-      thumb,
-      position,
-      rotation
+    const gripCurl = thumb ? .85 : 0;
+    const bareCurl = thumb ? .73 : 0;
+    fingerPoses.push({
+      joint, restPosition, magazinePosition, magazineTurn, gripCurl, bareCurl,
+      gripTurn: restTurn.clone().slerp(magazineTurn, gripCurl),
+      bareTurn: underHandguard ? new THREE.Quaternion().fromArray(underHandguard).normalize()
+        : restTurn.clone().slerp(magazineTurn, bareCurl)
     });
   });
   const moveToMagazine = magazineRest.clone().add(new THREE.Vector3(-0.036, -0.075, -0.015))
@@ -310,12 +323,12 @@ export function createViewmodelProbe({THREE, worldCanvas, asset}) {
     cuffTurn.setFromUnitVectors(upAxis, direction.subVectors(supportWrist.position, cuffCenter).normalize());
     sleeve.fit(shoulder, supportElbow.position, cuffCenter, direction);
     cuff.quaternion.slerpQuaternions(sleeveTurn, cuffTurn, .3);
-    for (const grip of magazineGrip) {
-      // Bring the thumb onto the handguard side, and tuck it farther around the vertical grip.
-      const holdCurl = grip.thumb ? (handguardHold ? .73 : .85) : 0;
-      const curl = THREE.MathUtils.lerp(holdCurl, 1, reach);
-      grip.joint.position.lerpVectors(grip.restPosition, grip.position, curl);
-      grip.joint.quaternion.slerpQuaternions(grip.restRotation, grip.rotation, curl);
+    for (const finger of fingerPoses) {
+      const holdCurl = handguardHold ? finger.bareCurl : finger.gripCurl;
+      finger.joint.position.lerpVectors(finger.restPosition, finger.magazinePosition,
+        THREE.MathUtils.lerp(holdCurl, 1, reach));
+      finger.joint.quaternion.slerpQuaternions(handguardHold ? finger.bareTurn : finger.gripTurn,
+        finger.magazineTurn, reach);
     }
     flash.visible = pose.flash;
     renderer.render(scene, camera);
