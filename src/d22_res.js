@@ -9,12 +9,17 @@ const drsSaved=g=>{try{const v=+JSON.parse(localStorage.getItem('szd_drs')||'{}'
 const DRS={gfx:S.gfx,scale:drsSaved(S.gfx),min:.6,acc:0,n:0,cool:0,upBlock:0,lastUp:-1e9,beforeUp:1,ceil:1,ceilUntil:0};
 function drsReset(){DRS.acc=DRS.n=0}
 /* switching preset picks up the level this machine settled at on that preset */
-function drsPreset(){if(DRS.gfx===S.gfx)return;DRS.gfx=S.gfx;DRS.scale=drsSaved(S.gfx);DRS.ceil=1;DRS.ceilUntil=0;drsReset()}
+function drsPreset(){if(DRS.gfx===S.gfx)return;DRS.gfx=S.gfx;if(typeof FXH!=="undefined")FXH.lite=false;DRS.scale=drsSaved(S.gfx);DRS.ceil=1;DRS.ceilUntil=0;drsReset()}
 function drsSave(){try{const o=JSON.parse(localStorage.getItem('szd_drs')||'{}');o[S.gfx]=+DRS.scale.toFixed(3);localStorage.setItem('szd_drs',JSON.stringify(o))}catch(e){}}
 function drsTick(rawMs){
   if(S.drs===false||state!=='play'||paused||document.hidden){drsReset();return}
   DRS.acc+=Math.min(rawMs,100);DRS.n++;/* one long hitch should not swing a whole window */if(DRS.n<30&&DRS.acc<1000)return;
   const avg=DRS.acc/DRS.n,now=performance.now();drsReset();
+  /* High chosen on a machine that can't hold it: once the resolution is already at its floor and frames are still slow
+     for a few windows running, drop High's screen-space extras (occlusion and sun rays) for this session. They cost the
+     same per pixel however low the resolution goes, and a GPU-bound browser also queues frames, which is felt as input lag. */
+  if(S.gfx==='high'&&typeof FXH!=='undefined'&&!FXH.lite){if(DRS.scale<=DRS.min+.001&&avg>22)DRS.slow=(DRS.slow||0)+1;else DRS.slow=0;
+    if(DRS.slow>=3){FXH.lite=true;DRS.slow=0;if(typeof msg==='function')msg('HIGH EFFECTS EASED OFF','Your computer was struggling on High - Medium will run smoother',4,true)}}
   if(avg>19&&now>DRS.cool&&DRS.scale>DRS.min+.001){
     /* a rise that failed straight away marks a ceiling: stay at the last good scale for two minutes */
     if(now-DRS.lastUp<3000){DRS.ceil=DRS.beforeUp;DRS.ceilUntil=now+120000;DRS.scale=DRS.beforeUp;DRS.lastUp=-1e9}

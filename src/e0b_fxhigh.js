@@ -50,7 +50,7 @@ function fxhSceneTarget(w,h,old){if(old&&old.w===w&&old.h===h&&old.dt)return old
     const hw=Math.max(1,W2>>1),hh=Math.max(1,H2>>1);FXH.t0=fxTarget(hw,hh,true,0,FXH.t0);FXH.t1=fxTarget(hw,hh,true,0,FXH.t1);FXH.on=true;gl.bindFramebuffer(gl.FRAMEBUFFER,FX.scn.fb);gl.viewport(0,0,FX.scn.w,FX.scn.h)}
   catch(e){console.warn('high FX off',e);FXH.ok=false}return r}}
 /* called by render() straight after the world is drawn, before the scope picture and the gun */
-function fxHigh(vp,fov,asp,eye){if(!FXH.on||!FX.scn||!FX.scn.dt)return;/* the occlusion needs full-precision depth: a GPU without it gets dark smears that slide as you look around, so it goes without */
+function fxHigh(vp,fov,asp,eye){if(!FXH.on||!FX.scn||!FX.scn.dt||FXH.lite)return;/* the occlusion needs full-precision depth: a GPU without it gets dark smears that slide as you look around, so it goes without */
   if(FXH.q==null){const q=new URLSearchParams(location.search);FXH.q={ao:q.get('ao')!=='0',shafts:q.get('shafts')!=='0'}}
   if(FXH.aoOk==null){try{const f=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT);FXH.aoOk=!!f&&f.precision>=20}catch(e){FXH.aoOk=false}}const tb0=(gl.activeTexture(gl.TEXTURE0),gl.getParameter(gl.TEXTURE_BINDING_2D)),s=FX.scn,t0=FXH.t0,t1=FXH.t1,U2=FXH.u,ty=Math.tan(fov/2),P4=[ty*asp,ty,.12,420];
   /* where the sun is on screen, and how much of it */
