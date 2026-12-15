@@ -16,13 +16,15 @@ function padRumble(g,ms,weak,strong){try{const a=g&&g.vibrationActuator;if(a&&a.
 /* ---- menus: move a highlight between the things you can press on the screen on top ---- */
 /* the layer you're looking at: the open screen or dialog on top (settings over the pause screen, the pause screen over the match) */
 function padRoot(){let best=null,bz=-1e9;for(const el of document.querySelectorAll('section.screen,[role=dialog],.modal')){if(el.hidden||el.closest('[hidden]'))continue;const st=getComputedStyle(el);if(st.display==='none'||st.visibility==='hidden')continue;
-    const r=el.getBoundingClientRect();if(r.width<50||r.height<50)continue;const z=parseInt(st.zIndex)||0;if(z>=bz){bz=z;best=el}}return best||document.body}
+    const r=el.getBoundingClientRect();if(r.width<50||r.height<50)continue;const z=parseInt(st.zIndex)||0;if(z>=bz){bz=z;best=el}}
+  /* the game settings drawer sits inside the menu screen but is a layer of its own */
+  if(best&&best.id==='menu'&&typeof cfgOpen!=='undefined'&&cfgOpen){const mc=$('modeCfg');if(mc&&!mc.hidden)return mc}return best||document.body}
 /* everything you can press there: real controls, plus anything drawn with a pointer cursor (map and mode cards), outermost only.
    Left out: the settings close cross (B does that) and the key-binding buttons (those need a keyboard). */
-const PAD_SKIP='#setX,#binds *,#ngBack';
+const PAD_SKIP='#setX,#binds *,#ngBack,[data-pad] *';
 let PTC={t:0,list:[]};
 function padTargets(){const now=performance.now(),root=padRoot();if(now-PTC.t<150&&PTC.root===root)return PTC.list;const out=[];
-  for(const el of root.querySelectorAll('*')){if(el.disabled||el.closest('[hidden]')||el.matches(PAD_SKIP))continue;const tag=el.tagName,ctl=tag==='BUTTON'||tag==='SELECT'||tag==='INPUT'&&el.type!=='hidden'||tag==='A'&&el.hasAttribute('href');
+  for(const el of root.querySelectorAll('*')){if(el.disabled||el.closest('[hidden]')||el.matches(PAD_SKIP))continue;const tag=el.tagName,ctl=el.hasAttribute('data-pad')||tag==='BUTTON'||tag==='SELECT'||tag==='INPUT'&&el.type!=='hidden'||tag==='A'&&el.hasAttribute('href');
     if(!ctl){const c=getComputedStyle(el).cursor;if(c!=='pointer')continue;const pe=el.parentElement;if(pe&&pe!==root&&getComputedStyle(pe).cursor==='pointer')continue}
     else{const pe=el.parentElement&&el.parentElement.closest('button,a[href]');if(pe&&root.contains(pe))continue}
     const r=el.getBoundingClientRect();if(r.width<4||r.height<4)continue;const st=getComputedStyle(el);if(st.visibility==='hidden'||+st.opacity===0)continue;out.push(el)}
@@ -32,6 +34,7 @@ function padKeyOf(el){const host=el.closest('[id]');const d=Object.entries(el.da
 function padFocus(el,quiet){if(PAD.focus&&PAD.focus!==el)PAD.focus.classList.remove('padfocus');PAD.focus=el;if(!el)return;el.classList.add('padfocus');
   const r=el.getBoundingClientRect();PAD.fKey=padKeyOf(el);PAD.fPos=[r.left+r.width/2,r.top+r.height/2];const root=padRoot();PAD.mem[root.id||'body']=PAD.fKey;
   try{el.focus({preventScroll:true})}catch(e){}el.scrollIntoView&&el.scrollIntoView({block:'nearest',inline:'nearest'});
+  if(el.closest&&el.closest('#setM .setp')&&typeof setDescShow==='function')setDescShow(el.closest('#setM .setp>label,#setM .setp>.so'));
   /* settings: resting on a tab opens it, like a console menu */
   if(!quiet&&el.parentElement&&el.parentElement.id==='setTabs'&&el.dataset.st&&!el.classList.contains('on')){setTabGo(el.dataset.st);PTC.t=0}}
 const padFind=key=>padTargets().find(e=>padKeyOf(e)===key);
@@ -39,7 +42,7 @@ const padFind=key=>padTargets().find(e=>padKeyOf(e)===key);
 function padDefault(root){const T0=padTargets();if(!T0.length)return null;const id=root.id||'body';
   if(PAD.mem[id]){const e=padFind(PAD.mem[id]);if(e)return e}
   const pick=sel=>{for(const s of sel)for(const e of root.querySelectorAll(s))if(T0.includes(e))return e;return null};
-  return pick({pause:['#resume'],setM:['#setTabs button.on'],loadout:['#loGrid .it.on','#loOk'],over:['#again'],lobby:['#lbStart','#lbLeave']}[id]||['#mapCards .mc.on','#ngCustom','.mc.on','button.big'])||T0[0]}
+  return pick({pause:['#resume'],setM:['#setTabs button.on'],modeCfg:['.cfr'],loadout:['#loGrid .it.on','#loOk'],over:['#again'],lobby:['#lbStart','#lbLeave']}[id]||['#mapCards .mc.on','#quickPlay','.mc.on','button.big'])||T0[0]}
 /* nearest thing in the direction pushed, judged edge to edge: things lined up with you (overlapping across the move) win easily */
 function padBest(cur,dx,dy,T0){const a=cur.getBoundingClientRect();let best=null,bs=1e9;
   for(const el of T0){if(el===cur)continue;const r=el.getBoundingClientRect();
@@ -60,13 +63,18 @@ function padMove(dx,dy){const T0=padTargets();if(!T0.length)return;const cur=PAD
 function padPress(){const el=PAD.focus;if(!el||!document.contains(el))return;const T0=padTargets();
   /* settings: A on a setting (or a tab) sends the highlight on: a tab into its page, a setting to DONE */
   if(el.closest('#setTabs')){padMove(1,0);return}
-  if(el.closest('#setM .setg')){if(!(el.tagName==='INPUT'&&el.type==='range')&&el.tagName!=='SELECT')el.click();const ok=$('setOk');PTC.t=0;if(ok)padFocus(ok);return}
+  if(el.closest('#setM .setg')){if(!(el.tagName==='INPUT'&&el.type==='range')&&el.tagName!=='SELECT'&&!el.hasAttribute('data-pad'))el.click();const ok=$('setOk');PTC.t=0;if(ok)padFocus(ok);return}
   /* class select in a match: A on a class picks it and readies up, like Enter */
   if(el.closest('#loGrid')&&el.dataset.cl){el.click();if(typeof closeLoadout==='function')closeLoadout();return}
   /* main menu: A on the class that's already picked deploys */
   if(el.closest('#loCards')&&el.dataset.cl&&el.classList.contains('on')){const nb=el.querySelector('.nextb');if(nb){nb.click();return}}
+  /* game settings row: A steps a toggle along */
+  if(el.classList.contains('cfr')){padRange(1,0);return}
   if(el.tagName==='INPUT'&&el.type==='range')return;el.click()}
-function padRange(d,held){const el=PAD.focus;if(el&&el.tagName==='SELECT'){const i=el.selectedIndex;el.selectedIndex=Math.max(0,Math.min(el.options.length-1,i+d));if(el.selectedIndex===i)return false;el.dispatchEvent(new Event('change',{bubbles:true}));return true}
+function padRange(d,held){const el=PAD.focus;
+  if(el&&el.hasAttribute&&el.hasAttribute('data-pad')){const inp=el.querySelector('input[type=range],select');if(inp){const f=PAD.focus;PAD.focus=inp;const r=padRange(d,held);PAD.focus=f;if(r&&typeof setDescShow==='function')setDescShow(el);return r}
+    const sb=el.querySelector('.stp button[data-d="'+d+'"]');if(sb){if(sb.disabled)return true;sb.click();return true}
+    const ch=[...el.querySelectorAll('.chips .chip,.chips button')];if(ch.length){const i=ch.findIndex(b=>b.getAttribute('aria-pressed')==='true'),n=ch[i+d];if(n){n.click();PTC.t=0}return true}return false}if(el&&el.tagName==='SELECT'){const i=el.selectedIndex;el.selectedIndex=Math.max(0,Math.min(el.options.length-1,i+d));if(el.selectedIndex===i)return false;el.dispatchEvent(new Event('change',{bubbles:true}));return true}
   if(!el||el.tagName!=='INPUT'||el.type!=='range')return false;const st=+(el.step||1)||1,mn=+el.min||0,mx=el.max===''?100:+el.max,steps=(mx-mn)/st,v0=+el.value;
   /* long sliders speed up while you hold */
   const k=steps>40&&held>.8?5:1;el.value=Math.max(mn,Math.min(mx,v0+d*st*k));if(+el.value===v0)return false;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return true}
@@ -129,7 +137,11 @@ function padTick(){requestAnimationFrame(padTick);const now=performance.now(),dt
   else{PAD.f=PAD.s=0;if(PAD.rt||PAD.lt){mouse.l=false;mouse.r=false;PAD.rt=PAD.lt=false}if(PAD.sprint){PAD.sprint=false;padKey('sprint',false)}
     /* menus */
     if(dn(PBN.MENU)){if(state==='play'&&paused&&$('setM').hidden){paused=false;$('pause').hidden=true;updLockUI();PAD.prev=bt;return}
+      if(state!=='play'&&$('setM').hidden&&!$('menu').hidden&&(typeof cfgOpen!=='undefined'&&cfgOpen||menuStep===1&&!$('stepC').hidden)&&typeof uiDeploy==='function'){uiDeploy();PAD.prev=bt;return}
       if(state!=='play'&&$('setM').hidden&&typeof openSettings==='function'){openSettings(false);PAD.prev=bt;return}}
+    if(dn(PBN.Y)&&!$('setM').hidden&&typeof setResetSection==='function'){setResetSection();PAD.prev=bt;return}
+    if(dn(PBN.X)&&typeof cfgOpen!=='undefined'&&cfgOpen){const rb=$('modeCfg').querySelector('[data-a=reset]');if(rb&&!rb.disabled)rb.click();PAD.prev=bt;return}
+    if(dn(PBN.VIEW)&&state==='play'&&paused&&!$('pause').hidden&&typeof pauseBoard==='function'){pauseBoard();PAD.prev=bt;return}
     if(dn(PBN.LB)&&padTab(-1)||dn(PBN.RB)&&padTab(1)){PAD.prev=bt;return}
     /* a new screen came up: start on its obvious choice (or wherever you were last time) */
     const root=padRoot();if(root!==PAD.root){PAD.root=root;PTC.t=0;const e=padDefault(root);if(e)padFocus(e,true)}
