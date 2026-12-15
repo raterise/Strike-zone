@@ -251,3 +251,11 @@ if(/[?&]keys=1\b/.test(location.search)){const el=document.createElement('div');
         t=(vy+Math.sqrt(vy*vy+2*9*.88))/9;parts.push({x:f.x,y:2.83,z:f.z,vx:Math.cos(a)*v,vy,vz:Math.sin(a)*v,t,c:[.5,.72,.95],s:.06+Math.random()*.04})}
     for(let n=Math.floor(dt*90+Math.random());n>0;n--){const a=Math.random()*6.2832,r=.74,v=.25+Math.random()*.25;
         parts.push({x:f.x+Math.cos(a)*r,y:1.93,z:f.z+Math.sin(a)*r,vx:Math.cos(a)*v,vy:-.2,vz:Math.sin(a)*v,t:.5,c:[.48,.68,.92],s:.06+Math.random()*.04})}}}}
+
+/* ---- the Ashfall metro train: kills anyone on the line as it passes (decided by the host, or locally offline); bots step off
+   the tracks when the warning lamps start ---- */
+{const u0=update;update=function(dt){u0.apply(this,arguments);if(!TRAIN||state!=='play'||preT>0)return;const s=TRAIN.at(1000-matchT),hw=1.3+.35,hl=TRAIN.len/2+.35;
+  if(s.run&&!(NET.on&&NET.inMatch&&!NET.host))for(const p of players){if(p.dead||p.y>-1||Math.abs(p.z-TRAIN.z)>hw||Math.abs(p.x-s.x)>hl)continue;if(damage(p,999,null))p.killedBy='the train'}
+  if(s.warn||s.run)for(const b of players){if(!b.bot||b.dead||b.y>-1||Math.abs(b.z-TRAIN.z)>hw+.4)continue;const A=b.ai;if(!A)continue;
+    const south=b.z>TRAIN.z&&Math.abs(b.x)<10,z=south?TRAIN.z+2.3:TRAIN.z-2.3;if(!A.goal||A.goal.why!=='flee'||Math.abs(A.goal.z-z)>.5)botGo(b,A,b.x,z,TRAIN.y,'flee',1);
+    /* and actually step off: a bot fighting can ignore its goal */moveBody(b,dt,0,Math.sign(z-b.z),5,false)}}}

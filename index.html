@@ -795,7 +795,7 @@ function barrel(a,g,x,z,fire){solid(a,x,0,z,.7,1,.7,PAL.rust,PAL.rust2);if(fire)
 const MAPS={aegean:{n:'AEGEAN',d:'Sunlit Greek island town. A cliff walk by the sea, a fountain square, an olive grove and a covered cistern.',tags:['132 × 116 M','THREE LANES','BOMB MAP']},ashfall:{n:'ASHFALL',d:'Ruined city. A broken overpass, a church over a metro station, a hotel and a bank, and tunnels underneath linking them.',tags:['112 × 84 M','THREE LANES','TUNNELS']},yard:{n:'STACKYARD',d:'Container port. The quay under a crane, a container tower in the stacks, and a warehouse with a mezzanine.',tags:['72 × 58 M','THREE LANES','CLOSE RANGE']},
   neon:{n:'NEON BLOCK',d:'Cyberpunk street at night. Two buildings face off across a neon plaza.',tags:['84 × 44 M','CLOSE RANGE','2 FLOORS']},forest:{n:'FOREST',d:'Logging camp in the pines. A ridge path, a working sawmill with a loft, and a log yard by the river.',tags:['112 × 80 M','THREE LANES','ELEVATION']},mall:{n:'MALL',d:'Overgrown shopping centre. A round atrium with a ring balcony, car-park decks either side, and the loading dock out back.',tags:['112 × 80 M','TWO FLOORS','THREE LANES']}};
 /* signs and other pieces that turn: {m: mesh built at its own origin, x,y,z, w: turn speed in rad/s}, drawn lit */
-let SPINNERS=[];function drawSpinners(){if(!SPINNERS.length)return;const t=performance.now()/1000;for(const s of SPINNERS){gl.uniformMatrix4fv(U.uM,false,s.ax?modelM(s.x,s.y,s.z,s.ry||0,t*s.w):modelM(s.x,s.y,s.z,t*s.w,0));draw(s.m)}gl.uniformMatrix4fv(U.uM,false,I4)}
+let SPINNERS=[];function drawSpinners(){if(!SPINNERS.length)return;const t=performance.now()/1000;for(const s of SPINNERS){if(s.fn){const P=s.fn();if(!P)continue;gl.uniformMatrix4fv(U.uM,false,modelM(P[0],P[1],P[2],P[3]||0,0));draw(s.m);continue}gl.uniformMatrix4fv(U.uM,false,s.ax?modelM(s.x,s.y,s.z,s.ry||0,t*s.w):modelM(s.x,s.y,s.z,t*s.w,0));draw(s.m)}gl.uniformMatrix4fv(U.uM,false,I4)}
 function genMap(id){id=MAPS[id]?id:'ashfall';MAPID=id;GROUNDF=null;for(const s of SPINNERS)if(s.m&&s.m.b)gl.deleteBuffer(s.m.b);SPINNERS=[];MAPOL=null;NAVX=[];ROAMS=[];if(typeof clearDecals==='function')clearDecals();for(const m of[staticMesh,glowMesh,siteMesh,...hillMesh])if(m&&m.b)gl.deleteBuffer(m.b);staticMesh=glowMesh=siteMesh=null;hillMesh=[];applyEnv(id);SPAWN_AX=1;if(id==='yard')genYard();else if(id==='neon')genNeon();else if(id==='aegean')genAegean();else genAshfall2()}
 function genAshfall(){MAP=75;seed=4021;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];const a=[],g=[];
   /* ground: dirt base, cracked asphalt avenues, sidewalks */
@@ -937,7 +937,7 @@ function cgRect(xa,xb,za,zb,out){if(CG.arr!==COLL||CG.len!==COLL.length)cgBuild(
   if(i0!==i1||j0!==j1)out.sort((a,b)=>a-b);return out}
 function blockedAt(x,z,r,y0,y1){y0=y0==null?.45:y0;y1=y1==null?1.6:y1;const C=cgRect(x-r,x+r,z-r,z+r);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1>y0&&b.y0<y1)return true}return false}
 /* GROUNDF: a map with ground below street level (Ashfall v6's tunnels) gives the ground height at (x,z); null = flat at 0 */
-let GROUNDF=null,FOUNTAINS=[];const groundY=(x,z)=>GROUNDF?GROUNDF(x,z):0;
+let GROUNDF=null,FOUNTAINS=[],TRAIN=null;const groundY=(x,z)=>GROUNDF?GROUNDF(x,z):0;
 function floorAt(x,z,r,y){let f=GROUNDF?GROUNDF(x,z):0;const C=cgRect(x-r,x+r,z-r,z+r);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1<=y+.5&&b.y1>f)f=b.y1}return f}
 function rayBox(o,d,b,maxT){let t0=0,t1=maxT;for(let i=0;i<3;i++){const mn=i===0?b.x0:i===1?b.y0:b.z0,mx=i===0?b.x1:i===1?b.y1:b.z1;
   if(Math.abs(d[i])<1e-9){if(o[i]<mn||o[i]>mx)return-1}else{let ta=(mn-o[i])/d[i],tb=(mx-o[i])/d[i];if(ta>tb){const q=ta;ta=tb;tb=q}t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)return-1}}return t0}
@@ -2645,7 +2645,7 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
 
   /* ---- the tunnels: where the ground is below the street (TD), and the openings down into them ---- */
   const TD=-3.6,mr=r=>[mx(r[2]),r[1],mx(r[0]),r[3]],both2=L=>[...L,...L.map(mr)];
-  const TUN=[...both2([[17,23,27.8,33.6],[24,33.6,27.8,36.6],[24,36.6,46,41.4],[46.4,30.6,52,35],[50.6,43,56,63]]),[46,35,66,43],[54,6.8,58,35]];
+  const TUN=[...both2([[16,38.4,24,41.4],[17,23,27.8,33.6],[24,33.6,27.8,36.6],[24,36.6,46,41.4],[46.4,30.6,52,35],[50.6,43,56,63]]),[46,35,66,43],[54,6.8,58,35]];
   const HOLES=[...both2([[20,28.4,26,30.2],[46.4,32.2,49.4,36.4],[50.6,57.4,53,63]]),[54.8,7.6,57.2,11.6]];
   const inR=(r,x,z)=>x>r[0]&&x<r[2]&&z>r[1]&&z<r[3];
   GROUNDF=(wx,wz)=>{const x=wx+W/2,z=wz+D/2;for(const r of TUN)if(inR(r,x,z))return TD;return 0};
@@ -2823,20 +2823,20 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
       T(17.2,23.2,19.4,25.4,TD,TD+2.2,P.rust,P.rust2);T(20.5,23.2,26.5,23.9,TD,TD+2,P.metal,P.metal);T(17.2,31.4,18.4,33.4,TD,TD+1.1,P.wood,P.wood);T(21,32.6,22.2,33.4,TD,TD+.9,P.wood,P.wood)});
     /* the metro line: a burnt-out carriage in each tunnel, a gap left along one side; rubble across the other side by the basements */
     both(m=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct),VV=(x0,z0,x1,z1,y0,y1,c,ct)=>V(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
-      T(31,37.1,41,39.9,TD,TD+2.6,[.32,.3,.28],[.22,.21,.2]);for(let x=31.8;x<40.4;x+=1.6)VV(x,37.05,x+.9,39.95,TD+1.2,TD+2,P.dark);
-      for(const z of[39.9,40.9])VV(24.2,z,45.8,z+.08,TD,TD+.1,P.rust2);
-      const x0=Math.min(m(27.2),m(29.6)),x1=Math.max(m(27.2),m(29.6));COLL.push({x0:X(x0),x1:X(x1),y0:TD,y1:TD+1.2,z0:Z(36.7),z1:Z(39.4)});
-      for(let k=0;k<5;k++)box(a,X(PR(x0,x1)),TD-.05,Z(PR(36.9,39.2)),PR(.8,1.6),PR(.6,1.25),PR(.8,1.6),[P.conc,P.conc2,P.brick][k%3],null,PR(0,3))});
+      /* the line is live (trains, see below): the walkway along the north side has pillars and a few crates for cover */
+      for(const z of[39.4,40.4])VV(16.2,z,45.8,z+.08,TD,TD+.1,P.rust2);for(let x=17;x<46;x+=1.2)VV(x,39.2,x+.25,40.8,TD,TD+.05,[.22,.18,.14]);
+      for(const x of[30,36,42])T(x-.3,36.6,x+.3,37.2,TD,-.35,[.5,.48,.44],[.5,.48,.44]);T(32.4,36.7,33.6,37.5,TD,TD+1,P.wood,P.wood);T(39,36.7,40,37.4,TD,TD+.8,P.wood,P.wood);
+      flat(a,X(Math.min(m(24),m(46))),Z(38.4),X(Math.max(m(24),m(46))),Z(38.6),TD+.012,[.6,.5,.15])});
     /* the station under the church: pillars, the platform edge, benches */
-    for(const x of[50,54,58,62])for(const z of[37.6,40.4])S(x-.3,z-.3,x+.3,z+.3,TD,-.35,[.5,.48,.44],[.5,.48,.44]);
-    flat(a,X(46),Z(38.6),X(66),Z(38.8),TD+.012,[.6,.5,.15]);for(const z of[39.9,40.9])V(46.2,z,65.8,z+.08,TD,TD+.1,P.rust2);
+    for(const x of[50,54,58,62])for(const z of[37.6])S(x-.3,z-.3,x+.3,z+.3,TD,-.35,[.5,.48,.44],[.5,.48,.44]);
+    flat(a,X(46),Z(38.6),X(66),Z(38.8),TD+.012,[.6,.5,.15]);for(const z of[39.4,40.4])V(46.2,z,65.8,z+.08,TD,TD+.1,P.rust2);for(let x=46.2;x<65.8;x+=1.2)V(x,39.2,x+.25,40.8,TD,TD+.05,[.22,.18,.14]);flat(a,X(46),Z(41.2),X(50.6),Z(41.4),TD+.012,[.6,.5,.15]);flat(a,X(61.4),Z(41.2),X(66),Z(41.4),TD+.012,[.6,.5,.15]);
     for(const x of[47.6,63.2])S(x,35.4,x+1.6,35.9,TD,TD+.45,P.wood,P.wood);
     /* storm drain: a channel down the middle, a grate halfway */
     flat(a,X(55.4),Z(12),X(56.6),Z(34.6),TD+.01,[.16,.18,.2]);for(let z=21;z<22.4;z+=.25)V(55.3,z,56.7,z+.06,TD+.004,TD+.03,P.rust2);/* a grate over the channel */
     /* service hall under the boulevard's south side: pillars, pallets, a forklift-sized crate stack */
     for(const z of[47,52])S(55.7,z-.3,56.3,z+.3,TD,-.35,[.5,.48,.44],[.5,.48,.44]);both(m=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);T(51,45,52.8,46.6,TD,TD+1.3,P.wood,P.wood);T(53.4,53.6,54.8,55.2,TD,TD+.9,P.wood,P.wood)});
     /* lights: caged bulkhead lamps on the walls, a cable running between them, as in an old mine */
-    LAMP_BOOST=8;for(const R of RUNS){const L=R.a1-R.a0;if(L<2.4)continue;const n=Math.max(1,Math.round(L/4.5)),cable=[];
+    LAMP_BOOST=8;for(const R of RUNS){const L=R.a1-R.a0;if(L<2.4)continue;if(R.h?(R.a1<=24.3||R.a0>=87.7)&&R.c>38&&R.c<42:(R.c<24||R.c>88))continue;const n=Math.max(1,Math.round(L/4.5)),cable=[];
       for(let k=0;k<n;k++){const t=R.a0+L*(k+.5)/n,px=R.h?t:R.c+R.d*.08,pz=R.h?R.c+R.d*.08:t,wx=X(px),wz=Z(pz);if(blockedAt(X(R.h?t:R.c+R.d*.3),Z(R.h?R.c+R.d*.3:t),.12,-1.6,-.95)||HOLES.some(h=>inR(h,px,pz)))continue;cable.push([wx,wz]);
         const ry=R.h?0:Math.PI/2,ox=R.h?0:R.d*.05,oz=R.h?R.d*.05:0;
         box(a,wx,-1.5,wz,.26,.34,.05,[.16,.16,.17],null,ry);box(g,wx+ox,-1.42,wz+oz,.15,.17,.07,[2.6,1.8,.85],null,ry);
@@ -2844,6 +2844,18 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
         box(a,wx+ox*1.6,-1.25,wz+oz*1.6,R.h?.18:.014,.014,R.h?.014:.18,[.12,.12,.12])}
       if(cable.length>1)for(let k=0;k+1<cable.length;k++){const[a0x,a0z]=cable[k],[a1x,a1z]=cable[k+1];beam(a,[a0x,-1.1,a0z],[(a0x+a1x)/2,-1.25,(a0z+a1z)/2],.012,[.1,.1,.1]);beam(a,[(a0x+a1x)/2,-1.25,(a0z+a1z)/2],[a1x,-1.1,a1z],.012,[.1,.1,.1])}}
     LAMP_BOOST=1}
+    /* ======== the trains: every 45 s a three-car train runs the line, alternating direction. Red lamps flash along the line for 4 s
+       before it comes. Anyone on the tracks when it passes is killed. Timed off the match clock (synced from the host), so everyone sees the same train. ======== */
+    {const tm=[],L=9,GAP=.6,W2=2.6,H=2.9,body=[.5,.53,.56],stripe=[.72,.16,.12],dark=[.08,.09,.1],lit=[1.7,1.55,1.2],head=[3.2,2.9,2.2];
+      for(let k=0;k<3;k++){const cx=(k-1)*(L+GAP);box(tm,cx,.12,0,L,H,W2,body,body);box(tm,cx,.12,0,L+.04,.1,W2+.04,dark);box(tm,cx,1.05,0,L+.03,.18,W2+.03,stripe);
+        for(let w=-3.6;w<=3.6;w+=1.8)box(tm,cx+w,1.45,0,1.3,.85,W2+.04,lit);for(const d of[-L/2+.8,L/2-.8])box(tm,cx+d,.25,0,1.1,2.2,W2+.05,[.3,.32,.34]);box(tm,cx,H+.12,0,L-.4,.12,W2-.4,[.35,.36,.37])}
+      const end=1.5*L+GAP;for(const s of[-1,1]){box(tm,s*end,.6,0,.08,1.7,W2-.3,dark);for(const zz of[-.8,.8])box(tm,s*(end+.02),.55,zz,.06,.22,.3,head)}
+      const TR={P:45,warn:4,speed:22,z:Z(39.9),y:TD,len:3*L+2*GAP,x0:X(16)-17,x1:X(96)+17};TRAIN=TR;
+      TR.at=t=>{const c=Math.floor((t+15)/TR.P),ph=(t+15)-c*TR.P-TR.warn,dir=c%2?-1:1,dur=(TR.x1-TR.x0)/TR.speed;return{warn:ph<0&&ph>-TR.warn,run:ph>=0&&ph<dur,x:dir>0?TR.x0+ph*TR.speed:TR.x1-ph*TR.speed,dir}};
+      SPINNERS.push({m:mkVBO(tm),fn:()=>{if(state!=='play')return null;const s=TR.at(1000-matchT);return s.run?[s.x,TR.y,TR.z,s.dir>0?0:Math.PI]:null}});
+      /* warning lamps along the north wall of the line */
+      const wl=[];for(let x=18;x<=94;x+=6){const zz=x>46&&x<66?35.15:36.75;box(wl,X(x),-1.1,Z(zz),.22,.22,.12,[3.4,.35,.25])}
+      SPINNERS.push({m:mkVBO(wl),fn:()=>{if(state!=='play')return null;const s=TR.at(1000-matchT);return(s.warn||s.run)&&Math.floor(T*3)%2===0?[0,0,0]:null}})}
 
   /* invisible map edge (every edge has something solid and visible along it) */
   for(const[x0,z0,x1,z1]of[[-2,-2,0,86],[W,-2,W+2,86],[-2,-2,W+2,0],[-2,84,W+2,86]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
@@ -3558,7 +3570,7 @@ let HQGEN=0;const staticMeshN=()=>HQGEN;const hqOn=()=>typeof S!=='undefined'&&S
 /* a preset change rebuilds the map next time it's loaded, so the detail appears or goes */
 let MAP_HQ=null;{const g0=genMapOnce;genMapOnce=function(id){const hq=hqOn();if(MAP_HQ!==null&&MAP_HQ!==hq)MAPID='';MAP_HQ=hq;return g0.apply(this,arguments)}}
 /* every map starts with no spinning signs (the map-file builders skip the base genMap that used to clear them) */
-{const gm=genMap;genMap=function(){MAP_HQ=hqOn();GROUNDF=null;FOUNTAINS=[];for(const s of SPINNERS)if(s.m&&s.m.b)gl.deleteBuffer(s.m.b);SPINNERS=[];MAPOL=null;NAVX=[];ROAMS=[];if(typeof clearDecals==='function')clearDecals();return gm.apply(this,arguments)}}
+{const gm=genMap;genMap=function(){MAP_HQ=hqOn();GROUNDF=null;FOUNTAINS=[];TRAIN=null;for(const s of SPINNERS)if(s.m&&s.m.b)gl.deleteBuffer(s.m.b);SPINNERS=[];MAPOL=null;NAVX=[];ROAMS=[];if(typeof clearDecals==='function')clearDecals();return gm.apply(this,arguments)}}
 
 /* own random stream */
 let HQS=1;const hr=()=>(HQS=(HQS*16807)%2147483647)/2147483647,hR=(a,b)=>a+(b-a)*hr(),hPick=l=>l[Math.floor(hr()*l.length)];
@@ -5095,6 +5107,14 @@ if(/[?&]keys=1\b/.test(location.search)){const el=document.createElement('div');
         t=(vy+Math.sqrt(vy*vy+2*9*.88))/9;parts.push({x:f.x,y:2.83,z:f.z,vx:Math.cos(a)*v,vy,vz:Math.sin(a)*v,t,c:[.5,.72,.95],s:.06+Math.random()*.04})}
     for(let n=Math.floor(dt*90+Math.random());n>0;n--){const a=Math.random()*6.2832,r=.74,v=.25+Math.random()*.25;
         parts.push({x:f.x+Math.cos(a)*r,y:1.93,z:f.z+Math.sin(a)*r,vx:Math.cos(a)*v,vy:-.2,vz:Math.sin(a)*v,t:.5,c:[.48,.68,.92],s:.06+Math.random()*.04})}}}}
+
+/* ---- the Ashfall metro train: kills anyone on the line as it passes (decided by the host, or locally offline); bots step off
+   the tracks when the warning lamps start ---- */
+{const u0=update;update=function(dt){u0.apply(this,arguments);if(!TRAIN||state!=='play'||preT>0)return;const s=TRAIN.at(1000-matchT),hw=1.3+.35,hl=TRAIN.len/2+.35;
+  if(s.run&&!(NET.on&&NET.inMatch&&!NET.host))for(const p of players){if(p.dead||p.y>-1||Math.abs(p.z-TRAIN.z)>hw||Math.abs(p.x-s.x)>hl)continue;if(damage(p,999,null))p.killedBy='the train'}
+  if(s.warn||s.run)for(const b of players){if(!b.bot||b.dead||b.y>-1||Math.abs(b.z-TRAIN.z)>hw+.4)continue;const A=b.ai;if(!A)continue;
+    const south=b.z>TRAIN.z&&Math.abs(b.x)<10,z=south?TRAIN.z+2.3:TRAIN.z-2.3;if(!A.goal||A.goal.why!=='flee'||Math.abs(A.goal.z-z)>.5)botGo(b,A,b.x,z,TRAIN.y,'flee',1);
+    /* and actually step off: a bot fighting can ignore its goal */moveBody(b,dt,0,Math.sign(z-b.z),5,false)}}}
 /* ================= Loadouts: classes, attachments, perks, equipment, sidearms ================= */
 /* ---- extra sidearms (reuse the pistol model, recoloured, with their own parts) ---- */
 Object.assign(WEP,{
