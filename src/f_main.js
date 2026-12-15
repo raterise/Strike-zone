@@ -26,7 +26,7 @@ function lockMouse(){if(isLocked())return;lockTry=performance.now();const plain=
   try{const r=C.requestPointerLock({unadjustedMovement:true});if(r&&r.catch)r.catch(plain);else if(!r)return}catch(e){plain()}}
 let failTry=-1;function lockFailed(){if(failTry===lockTry)return;failTry=lockTry;setTimeout(()=>{if(isLocked())return;lockFails++;noLock=true;if(lockFails===1)lockHint();updLockUI()},450)}
 function lockHint(){if(state==='play')msg('MOUSE NOT CAPTURED','Open the game in its own Chrome/Edge tab (not a preview window) so the mouse can be captured',4)}
-function updLockUI(){document.body.classList.toggle('playing',state==='play'&&!paused);const el=$('clk');if(el)el.hidden=!(state==='play'&&!paused&&!isLocked())}
+function updLockUI(){document.body.classList.toggle('playing',state==='play'&&!paused);const el=$('clk');if(el)el.hidden=!(state==='play'&&!paused&&!isLocked()&&!PAD.on)}
 document.addEventListener('pointerlockerror',lockFailed);
 document.addEventListener('pointerlockchange',()=>{const L=isLocked();if(L){wasLocked=true;noLock=false;lockFails=0;lastMX=null;if($('msg').textContent==='MOUSE NOT CAPTURED')msgT=0}
   if(!L&&state==='play'&&wasLocked){clearPlayInput();if(!paused&&!loadoutOpen&&!bmapOpen&&!window.__noPause){paused=true;$('pause').hidden=false}}updLockUI()});
@@ -71,7 +71,7 @@ addEventListener('keyup',e=>{releaseKey(e);if(isK(e,'score'))$('board').hidden=t
   const forwardAxis=forwardReleased||isK(e,'back'),strafeAxis=isK(e,'left')||isK(e,'right');
   /* releasing a key stops you dead on the ground, but not at bunny-hop speed or just after landing (key swaps mid-hop) */
   if((forwardAxis||strafeAxis)&&state==='play'&&!me.dead&&me.ground&&!(me.slideT>0)&&!me.mantle&&T-(me.landT||-9)>.2&&Math.hypot(me.vx,me.vz)<7.2){
-    const forwardHeld=K('fwd')||K('back'),strafeHeld=K('left')||K('right');
+    const forwardHeld=K('fwd')||K('back')||Math.abs(PAD.f)>.3,strafeHeld=K('left')||K('right')||Math.abs(PAD.s)>.3;
     if(!forwardHeld&&!strafeHeld){me.vx=0;me.vz=0}
     else if((forwardAxis&&!forwardHeld)||(strafeAxis&&!strafeHeld)){
       // Stop on the released axis while preserving any direction still held.
@@ -92,7 +92,7 @@ function update(dt){if(state!=='play')return;if(preT>0){preTick(dt);netTick(dt);
   const frozen=MODE.snd&&(snd.phase==='freeze'||snd.phase==='post'),busy=MODE.snd&&me&&me.plantP>0;
   if(me&&!me.dead&&(me.drone||me.msl)){moveBody(me,dt,0,0,0,false);tickWeapon(me,dt);adsK=0}
   else if(me&&!me.dead){const input=playInputActive(),ak=input?2.2*(1-adsK*.5)*dt*(S.sens/7):0;me.yaw+=((keys.ArrowLeft?1:0)-(keys.ArrowRight?1:0))*ak;me.pitch=cl(me.pitch+((keys.ArrowUp?1:0)-(keys.ArrowDown?1:0))*ak*.7,-1.45,1.45);
-    const f=input?(K('fwd')?1:0)-(K('back')?1:0):0,s=input?(K('right')?1:0)-(K('left')?1:0):0;
+    const f=input?cl((K('fwd')?1:0)-(K('back')?1:0)+PAD.f,-1,1):0,s=input?cl((K('right')?1:0)-(K('left')?1:0)+PAD.s,-1,1):0;
     /* hold crouch ~0.4 s to go prone (after a slide: 0.4 s after it ends; slides are never cut short). Not in hold-to-crouch
        mode, which uses the prone key. Double-tap crouch while moving dives. Sprint gets you up */
     if(input&&!me.prone&&!me.pHold&&K('crouch')&&me.cDown!=null&&S.crouchMode!=='hold'&&T-Math.max(me.cDown,me.slideEndT||-9)>.4&&!me.mantle&&me.ground&&!(me.slideT>0)){me.pHold=true;goProne(me)}
