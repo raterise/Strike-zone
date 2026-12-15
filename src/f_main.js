@@ -102,9 +102,9 @@ function update(dt){if(state!=='play')return;if(preT>0){preTick(dt);netTick(dt);
     /* hold crouch ~0.4 s to go prone (after a slide: 0.4 s after it ends; slides are never cut short). Not in hold-to-crouch
        mode, which uses the prone key. Double-tap crouch while moving dives. Sprint gets you up */
     if(input&&!me.prone&&!me.pHold&&K('crouch')&&me.cDown!=null&&S.crouchMode!=='hold'&&T-Math.max(me.cDown,me.slideEndT||-9)>.4&&!me.mantle&&me.ground&&!(me.slideT>0)){me.pHold=true;goProne(me)}
-    if(me.prone&&input&&f>0&&(K('sprint')||me.dsprint||S.sprintMode==='auto')&&T-(me.diveT||-9)>.6&&canCrouchUp(me)&&canStand(me)){me.prone=false;me.crouch=false}
+    if(me.prone&&input&&f>0&&(K('sprint')||me.dsprint||S.sprintMode==='auto'&&!PAD.on)&&T-(me.diveT||-9)>.6&&canCrouchUp(me)&&canStand(me)){me.prone=false;me.crouch=false}
 adsK+=((input&&mouse.r&&!(me.slideT>0)&&!WS(curW(me)).melee&&!WS(curW(me)).akimbo?1:0)-adsK)*Math.min(1,dt*11*(WS(curW(me)).adsMul||1));
-    const wasSp=me.sprint;me.sprint=(me.dsprint||S.sprintMode==='auto'?true:S.sprintMode==='toggle'?!!me.sprintT:(K('sprint')||(B('sprint')==='ShiftLeft'&&keys.ShiftRight)))&&f>0&&!mouse.r&&adsK<.2&&(!mouse.l||hasPerk(me,'firesprint'))&&curW(me).rl<=0&&!(me.slideT>0)&&!me.prone;
+    const wasSp=me.sprint,kbSp=PAD.on?'hold':S.sprintMode;me.sprint=(me.dsprint||kbSp==='auto'?true:kbSp==='toggle'?!!me.sprintT:(K('sprint')||(B('sprint')==='ShiftLeft'&&keys.ShiftRight)))&&f>0&&!mouse.r&&adsK<.2&&(!mouse.l||hasPerk(me,'firesprint'))&&curW(me).rl<=0&&!(me.slideT>0)&&!me.prone;
     if(me.sprint&&me.crouch){if(canStand(me))me.crouch=false;else me.sprint=false}if(wasSp&&!me.sprint)me.sprintOut=T+.12;if(f<=0){me.sprintT=false;me.dsprint=false}
     const fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw),rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw);let wx=fx*f+rx*s,wz=fz*f+rz*s;const L=Math.hypot(wx,wz);if(L>0){wx/=L;wz/=L}
     const W=wd(me);let sp=(me.sprint?6.9:me.prone?1.3:me.crouch?2.9:4.8)*W.spd*(1-adsK*.38)*(me.stunT>T?.5:1);
