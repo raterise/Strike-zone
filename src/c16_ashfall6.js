@@ -39,10 +39,23 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   const winX=(x0,x1,z,y0,y1,sp)=>{for(let x=x0+1;x<x1-1;x+=sp)for(let y=y0+1;y<y1-1.2;y+=3)V(x,z-.06,x+1.1,z+.06,y,y+1.5,prnd()<.25?P.dark:[.16,.15,.15])};
   const winZ=(x,z0,z1,y0,y1,sp)=>{for(let z=z0+1;z<z1-1;z+=sp)for(let y=y0+1;y<y1-1.2;y+=3)V(x-.06,z,x+.06,z+1.1,y,y+1.5,prnd()<.25?P.dark:[.16,.15,.15])};
 
+  /* ---- the tunnels: where the ground is below the street (TD), and the openings down into them ---- */
+  const TD=-3.6,mr=r=>[mx(r[2]),r[1],mx(r[0]),r[3]],both2=L=>[...L,...L.map(mr)];
+  const TUN=[...both2([[17,23,27.8,33.6],[24,33.6,27.8,36.6],[24,36.6,46,41.4],[46.4,30.6,52,35],[50.6,43,56,63]]),[46,35,66,43],[54,6.8,58,35]];
+  const HOLES=[...both2([[20,28.4,26,30.2],[46.4,32.2,49.4,36.4],[50.6,57.4,53,63]]),[54.8,7.6,57.2,11.6]];
+  const inR=(r,x,z)=>x>r[0]&&x<r[2]&&z>r[1]&&z<r[3];
+  GROUNDF=(wx,wz)=>{const x=wx+W/2,z=wz+D/2;for(const r of TUN)if(inR(r,x,z))return TD;return 0};
+  /* a flat ground layer with the openings cut out of it */
+  const cut=(R,H)=>{let out=[R];for(const h of H){const nx=[];for(const r of out){if(h[0]>=r[2]||h[2]<=r[0]||h[1]>=r[3]||h[3]<=r[1]){nx.push(r);continue}
+      if(h[1]>r[1])nx.push([r[0],r[1],r[2],h[1]]);if(h[3]<r[3])nx.push([r[0],h[3],r[2],r[3]]);const z0=Math.max(r[1],h[1]),z1=Math.min(r[3],h[3]);
+      if(h[0]>r[0])nx.push([r[0],z0,h[0],z1]);if(h[2]<r[2])nx.push([h[2],z0,r[2],z1])}out=nx}return out};
+  const FH=(x0,z0,x1,z1,y,c)=>{for(const r of cut([x0,z0,x1,z1],HOLES))flat(a,X(r[0]),Z(r[1]),X(r[2]),Z(r[3]),y,c)};
+  const FH2=(x0,z0,x1,z1,y,c)=>{FH(x0,z0,x1,z1,y,c);FH(mx(x1),z0,mx(x0),z1,y,c)};
+  const onHole=(x0,z0,x1,z1)=>HOLES.some(h=>!(h[0]>=x1||h[2]<=x0||h[1]>=z1||h[3]<=z0));
   /* ---- ground ---- */
-  flat(a,-260,-260,260,260,-.02,P.ash);flat(a,X(0),Z(0),X(W),Z(D),.004,P.asph);
-  F2(10,22,46,58,.006,P.asph2);flat(a,X(44),Z(22),X(68),Z(58),.007,P.side);F2(0,58,52,84,.006,P.asph2);
-  for(const z of[22.2,57.6])flat(a,X(0),Z(z),X(W),Z(z+.25),.009,P.side);/* kerbs */
+  FH(-204,-218,316,302,-.02,P.ash);FH(0,0,W,D,.004,P.asph);
+  FH2(10,22,46,58,.006,P.asph2);FH(44,22,68,58,.007,P.side);FH2(0,58,52,84,.006,P.asph2);
+  for(const z of[22.2,57.6])FH(0,z,W,z+.25,.009,P.side);/* kerbs */
   for(let x=2;x<W;x+=4)flat(a,X(x),Z(39.9),X(x+2),Z(40.1),.01,P.line);
 
   /* ======== NORTH LANE: the overpass ======== */
@@ -137,7 +150,7 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   /* ======== polish: ash, debris, fires and smoke ======== */
   for(let k=0;k<140;k++){const x=PR(1,111),z=PR(1,83),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5)||!(y<.05||Math.abs(y-U)<.05))continue;
     box(a,X(x),y,Z(z),PR(.15,.5),PR(.05,.18),PR(.15,.5),[P.conc,P.brick,P.soot,P.conc2][k%4],null,PR(0,3))}
-  for(let k=0;k<40;k++){const x=PR(2,110),z=PR(2,82);flat(a,X(x),Z(z),X(x+PR(1,3)),Z(z+PR(1,3)),.012,prnd()<.5?P.soot:P.ash)}
+  for(let k=0;k<40;k++){const x=PR(2,110),z=PR(2,82),w=PR(1,3),d=PR(1,3),c=prnd()<.5?P.soot:P.ash;if(!onHole(x,z,x+w,z+d))flat(a,X(x),Z(z),X(x+w),Z(z+d),.012,c)}
   for(const[x,z]of[[20,18],[56,58],[8,66]])for(const xx of[x,mx(x)]){if(xx===56&&x!==56)continue;FIRES.push([X(xx),1.2,Z(z)])}
   for(const f of FIRES)SMOKE.push({x:f[0],y:f[1]+.2,z:f[2],h:9,s:1.5,n:7,r:.11});SMOKE.push({x:X(56),y:0,z:Z(-30),h:80,s:18,n:12,r:.035});
   for(const[x,z]of[[22,40],[40,30],[14,57],[30,57]])for(const xx of[x,mx(x)]){beam(a,[X(xx),0,Z(z)],[X(xx),6,Z(z)+.4],.1,P.metal);box(a,X(xx),5.8,Z(z)+.4,.3,.2,.8,P.dark)}
@@ -171,17 +184,65 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
     /* street: bent lamp posts, power lines, potholes with ash puddles, burnt tree stumps */
     for(const[x,z]of[[22,40],[40,30],[14,57],[30,57]])for(const xx of[x,mx(x)])glow(xx,5.7,z+.4,.3,[2.2,1.5,.7]);
     for(const z of[23,57]){for(const[x0,x1]of[[0,46],[66,W]])beam(a,[X(x0),7.5,Z(z)],[X(x1),7.2,Z(z)],.03,P.dark)}
-    for(let k=0;k<14;k++){const x=PR(10,102),z=PR(24,57);flat(a,X(x),Z(z),X(x+PR(.8,1.6)),Z(z+PR(.8,1.6)),.014,[.2,.2,.22])}
+    for(let k=0;k<14;k++){const x=PR(10,102),z=PR(24,57),w=PR(.8,1.6),d=PR(.8,1.6);if(!onHole(x,z,x+w,z+d))flat(a,X(x),Z(z),X(x+w),Z(z+d),.014,[.2,.2,.22])}
     for(const[x,z]of[[12,20],[44,20],[12,57],[44,57]])for(const xx of[x,mx(x)]){ncyl(a,[X(xx),0,Z(z)],[X(xx),2.4,Z(z)],.25,.12,P.soot,6);COLL.push({x0:X(xx)-.22,x1:X(xx)+.22,y0:0,y1:2.4,z0:Z(z)-.22,z1:Z(z)+.22});beam(a,[X(xx),1.8,Z(z)],[X(xx)+.7,2.6,Z(z)+.3],.06,P.soot)}}
+
+  /* ======== UNDERGROUND: hotel and bank basements, the metro line and its station under the church, the church crypt
+     stairs, a storm drain you drop into from the crater, and a service hall coming up in the courtyard ======== */
+  {const GS=.2,gx0=10,gz0=0,NX=Math.round(92/GS),NZ=Math.round(70/GS),cx=i=>gx0+(i+.5)*GS,cz=j=>gz0+(j+.5)*GS;
+    const IN=new Uint8Array(NX*NZ);for(let i=0;i<NX;i++)for(let j=0;j<NZ;j++){const x=cx(i),z=cz(j);if(TUN.some(r=>inR(r,x,z)))IN[i*NZ+j]=HOLES.some(h=>inR(h,x,z))?2:1}
+    const at=(i,j)=>i<0||j<0||i>=NX||j>=NZ?0:IN[i*NZ+j];
+    /* cells -> rectangles (greedy) */
+    const rects=want=>{const used=new Uint8Array(NX*NZ),out=[];for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){if(used[i*NZ+j]||!want(at(i,j)))continue;let i1=i;while(i1+1<NX&&!used[(i1+1)*NZ+j]&&want(at(i1+1,j)))i1++;
+        let j1=j;grow:while(j1+1<NZ){for(let k=i;k<=i1;k++)if(used[k*NZ+j1+1]||!want(at(k,j1+1)))break grow;j1++}
+        for(let k=i;k<=i1;k++)for(let l=j;l<=j1;l++)used[k*NZ+l]=1;out.push([gx0+i*GS,gz0+j*GS,gx0+(i1+1)*GS,gz0+(j1+1)*GS])}return out};
+    /* the street over the tunnels: a slab you stand on, its concrete underside is the tunnel ceiling */
+    for(const r of rects(v=>v===1)){COLL.push({x0:X(r[0]),x1:X(r[2]),y0:-.35,y1:0,z0:Z(r[1]),z1:Z(r[3])});V(r[0],r[1],r[2],r[3],-.35,-.014,[.36,.35,.33],[.36,.35,.33])}
+    /* the tunnel floor */
+    for(const r of rects(v=>v>0))flat(a,X(r[0]),Z(r[1]),X(r[2]),Z(r[3]),TD+.004,[.3,.29,.27]);
+    /* walls: along every edge between tunnel and solid ground, 0.4 m into the ground */
+    const wc=[.42,.4,.37],wt=[.3,.29,.27];
+    for(let j=0;j<=NZ;j++){let i=0;while(i<NX){const a0=at(i,j-1)>0,b0=at(i,j)>0;if(a0===b0){i++;continue}let i1=i;while(i1+1<NX&&(at(i1+1,j-1)>0)===a0&&(at(i1+1,j)>0)===b0)i1++;
+        const z=gz0+j*GS,x0=gx0+i*GS,x1=gx0+(i1+1)*GS;if(b0)S(x0-.4,z-.4,x1+.4,z,TD,-.02,wc,wt);else S(x0-.4,z,x1+.4,z+.4,TD,-.02,wc,wt);i=i1+1}}
+    for(let i=0;i<=NX;i++){let j=0;while(j<NZ){const a0=at(i-1,j)>0,b0=at(i,j)>0;if(a0===b0){j++;continue}let j1=j;while(j1+1<NZ&&(at(i-1,j1+1)>0)===a0&&(at(i,j1+1)>0)===b0)j1++;
+        const x=gx0+i*GS,z0=gz0+j*GS,z1=gz0+(j1+1)*GS;if(b0)S(x-.4,z0,x,z1,TD,-.02,wc,wt);else S(x,z0,x+.4,z1,TD,-.02,wc,wt);j=j1+1}}
+    /* stairs down, with rails round the openings at street level */
+    ST2(20,28.4,26,30.2,TD,0,'e',P.conc2,P.conc);RAIL2(20,28.25,26,28.4,0,1,P.metal);RAIL2(20,30.2,26,30.35,0,1,P.metal);RAIL2(19.85,28.25,20,30.35,0,1,P.metal);
+    ST2(46.4,32.2,49.4,36.4,TD,0,'s',P.conc,P.conc2);RAIL2(49.4,32.2,49.55,36.4,0,1,P.metal);RAIL2(46.4,32.05,49.55,32.2,0,1,P.metal);
+    ST2(50.6,57.4,53,63,TD,0,'s',P.conc2,P.conc);RAIL2(53,57.4,53.15,63,0,1,P.metal);RAIL2(50.6,57.25,53.15,57.4,0,1,P.metal);RAIL2(50.45,57.4,50.6,59.7,0,1,P.metal);
+    /* the crater: the road gave way into the storm drain; broken slab edges round the hole, a heap of it at the bottom */
+    for(const[x0,z0,x1,z1]of[[54.5,7.3,57.5,7.6],[54.5,11.6,57.5,11.9],[54.5,7.6,54.8,11.6],[57.2,7.6,57.5,11.6]])V(x0,z0,x1,z1,-.4,.12,P.conc2,P.asph);
+    for(let k=0;k<6;k++)beam(a,[X(PR(55,57)),-.2,Z(k<3?7.6:11.6)],[X(PR(55,57)),-PR(.8,1.6),Z(PR(8,11))],.03,P.rust2);
+    COLL.push({x0:X(54),x1:X(58),y0:TD,y1:TD+.4,z0:Z(6.8),z1:Z(12)});for(let k=0;k<7;k++)box(a,X(PR(54.8,57.2)),TD-.05,Z(PR(7.6,11.2)),PR(.8,2),PR(.3,.45),PR(.8,2),[P.conc,P.conc2,P.asph,P.soot][k%4],null,PR(0,3));
+    /* hotel and bank basements: boiler, shelving, crates */
+    both(m=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
+      T(17.2,23.2,19.4,25.4,TD,TD+2.2,P.rust,P.rust2);T(20.5,23.2,26.5,23.9,TD,TD+2,P.metal,P.metal);T(17.2,31.4,18.4,33.4,TD,TD+1.1,P.wood,P.wood);T(21,32.6,22.2,33.4,TD,TD+.9,P.wood,P.wood)});
+    /* the metro line: a burnt-out carriage in each tunnel, a gap left along one side; rubble across the other side by the basements */
+    both(m=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct),VV=(x0,z0,x1,z1,y0,y1,c,ct)=>V(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
+      T(31,37.1,41,39.9,TD,TD+2.6,[.32,.3,.28],[.22,.21,.2]);for(let x=31.8;x<40.4;x+=1.6)VV(x,37.05,x+.9,39.95,TD+1.2,TD+2,P.dark);
+      for(const z of[39.9,40.9])VV(24.2,z,45.8,z+.08,TD,TD+.1,P.rust2);
+      const x0=Math.min(m(27.2),m(29.6)),x1=Math.max(m(27.2),m(29.6));COLL.push({x0:X(x0),x1:X(x1),y0:TD,y1:TD+1.2,z0:Z(36.7),z1:Z(39.4)});
+      for(let k=0;k<5;k++)box(a,X(PR(x0,x1)),TD-.05,Z(PR(36.9,39.2)),PR(.8,1.6),PR(.6,1.25),PR(.8,1.6),[P.conc,P.conc2,P.brick][k%3],null,PR(0,3))});
+    /* the station under the church: pillars, the platform edge, benches */
+    for(const x of[50,54,58,62])for(const z of[37.6,40.4])S(x-.3,z-.3,x+.3,z+.3,TD,-.35,[.5,.48,.44],[.5,.48,.44]);
+    flat(a,X(46),Z(38.6),X(66),Z(38.8),TD+.012,[.6,.5,.15]);for(const z of[39.9,40.9])V(46.2,z,65.8,z+.08,TD,TD+.1,P.rust2);
+    for(const x of[47.6,63.2])S(x,35.4,x+1.6,35.9,TD,TD+.45,P.wood,P.wood);
+    /* storm drain: a channel down the middle, a grate halfway */
+    flat(a,X(55.4),Z(12),X(56.6),Z(34.6),TD+.01,[.16,.18,.2]);for(let z=21;z<22.4;z+=.3)V(54.1,z,57.9,z+.08,TD,TD+2.6,P.rust2);
+    /* service hall under the boulevard's south side: pillars, pallets, a forklift-sized crate stack */
+    for(const z of[47,52])S(55.7,z-.3,56.3,z+.3,TD,-.35,[.5,.48,.44],[.5,.48,.44]);both(m=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);T(51,45,52.8,46.6,TD,TD+1.3,P.wood,P.wood);T(53.4,53.6,54.8,55.2,TD,TD+.9,P.wood,P.wood)});
+    /* lights, hung from the ceiling */
+    for(const[x,z]of[[22,26],[26,35],[28,39],[44,39],[49,32.6],[56,14],[56,26],[52,50],[52,56]])for(const xx of(x===56?[56]:[x,mx(x)])){glow(xx,-.75,z,.3,[2,1.35,.7]);LAMPS.push([X(xx),-.75,Z(z),.3])}
+    for(const x of[50,56,62]){glow(x,-.75,39,.3,[2,1.35,.7]);LAMPS.push([X(x),-.75,Z(39),.3])}}
 
   /* invisible map edge (every edge has something solid and visible along it) */
   for(const[x0,z0,x1,z1]of[[-2,-2,0,86],[W,-2,W+2,86],[-2,-2,W+2,0],[-2,84,W+2,86]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
 
   /* ---- objectives (attackers come from the west) and spawns ---- */
-  bombSites(a,[{n:'A',x:X(88.6),z:Z(31.6),y:0,r:2.6},{n:'B',x:X(86),z:Z(80),y:0,r:3.2}]);
+  bombSites(a,[{n:'A',x:X(91),z:Z(32.3),y:0,r:1.9},{n:'B',x:X(86),z:Z(80),y:0,r:3.2}]);
   const sp=[[3,34],[3,40],[3,46],[3,52],[7,36],[7,44],[7,52],[4,58],[5,64],[9,30],[4,20],[6,72]];
   protoSpawns(K,[...sp,...sp.map(([x,z])=>[mx(x),z]),[56,54],[56,20],[30,30],[82,30],[40,64.5],[72,64.5],[24,78],[88,78],[56,10],[30,8,U],[82,8,U],[56,34,U]].map(([x,z,y])=>[x,z,y==null?.5:y]));
-  ROAMS=[[30,8,8,4,U,14],[82,8,8,4,U,14],[56,34,14,5,U,16],[22,27,6,4,U,12],[90,27,6,4,U,12],[56,7,5,6,0,6]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
+  ROAMS=[[30,8,8,4,U,14],[82,8,8,4,U,14],[56,34,14,5,U,16],[22,27,6,4,U,12],[90,27,6,4,U,12],[56,7,5,6,0,6],[56,39,8,3,-3.6,10],[22,30,4,3,-3.6,8],[90,30,4,3,-3.6,8],[56,52,4,4,-3.6,8]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
   MAT=0;buildHills([{n:'CHURCH',x:X(56),z:Z(43),w:14,d:8,y:0},{n:'CRATER',x:X(56),z:Z(8),w:7,d:9,y:0},{n:'HOTEL',x:X(22),z:Z(28),w:10,d:10,y:0},{n:'BANK',x:X(90),z:Z(28),w:10,d:10,y:0},{n:'COURTYARD',x:X(56),z:Z(72),w:10,d:7,y:0}]);
   mountLamps(a,LAMPS);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 PROTO_MAPS.ashfall6=genAshfall6;

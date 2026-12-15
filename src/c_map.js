@@ -37,7 +37,7 @@ const MAPS={aegean:{n:'AEGEAN',d:'Sunlit Greek island town. A cliff walk by the 
   neon:{n:'NEON BLOCK',d:'Cyberpunk street at night. Two buildings face off across a neon plaza.',tags:['84 × 44 M','CLOSE RANGE','2 FLOORS']},forest:{n:'FOREST',d:'Logging camp in the pines. A ridge path, a working sawmill with a loft, and a log yard by the river.',tags:['112 × 80 M','THREE LANES','OFFLINE ONLY'],local:true},mall:{n:'MALL',d:'Abandoned shopping centre. A car park, a two-level concourse with escalators, and the loading dock out back.',tags:['112 × 80 M','TWO FLOORS','OFFLINE ONLY'],local:true}};
 /* signs and other pieces that turn: {m: mesh built at its own origin, x,y,z, w: turn speed in rad/s}, drawn lit */
 let SPINNERS=[];function drawSpinners(){if(!SPINNERS.length)return;const t=performance.now()/1000;for(const s of SPINNERS){gl.uniformMatrix4fv(U.uM,false,modelM(s.x,s.y,s.z,t*s.w,0));draw(s.m)}gl.uniformMatrix4fv(U.uM,false,I4)}
-function genMap(id){id=MAPS[id]?id:'ashfall';MAPID=id;for(const s of SPINNERS)if(s.m&&s.m.b)gl.deleteBuffer(s.m.b);SPINNERS=[];MAPOL=null;NAVX=[];ROAMS=[];if(typeof clearDecals==='function')clearDecals();for(const m of[staticMesh,glowMesh,siteMesh,...hillMesh])if(m&&m.b)gl.deleteBuffer(m.b);staticMesh=glowMesh=siteMesh=null;hillMesh=[];applyEnv(id);SPAWN_AX=1;if(id==='yard')genYard();else if(id==='neon')genNeon();else if(id==='aegean')genAegean();else genAshfall2()}
+function genMap(id){id=MAPS[id]?id:'ashfall';MAPID=id;GROUNDF=null;for(const s of SPINNERS)if(s.m&&s.m.b)gl.deleteBuffer(s.m.b);SPINNERS=[];MAPOL=null;NAVX=[];ROAMS=[];if(typeof clearDecals==='function')clearDecals();for(const m of[staticMesh,glowMesh,siteMesh,...hillMesh])if(m&&m.b)gl.deleteBuffer(m.b);staticMesh=glowMesh=siteMesh=null;hillMesh=[];applyEnv(id);SPAWN_AX=1;if(id==='yard')genYard();else if(id==='neon')genNeon();else if(id==='aegean')genAegean();else genAshfall2()}
 function genAshfall(){MAP=75;seed=4021;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];const a=[],g=[];
   /* ground: dirt base, cracked asphalt avenues, sidewalks */
   flat(a,-140,-140,140,140,-.01,[.3,.26,.2]);flat(a,-MAP,-MAP,MAP,MAP,0,PAL.dirt);
@@ -177,7 +177,9 @@ function cgRect(xa,xb,za,zb,out){if(CG.arr!==COLL||CG.len!==COLL.length)cgBuild(
   for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const c=i*CG.nz+j;for(let q=S0[c];q<S0[c+1];q++){const k=L[q];if(st[k]!==t){st[k]=t;out.push(k)}}}
   if(i0!==i1||j0!==j1)out.sort((a,b)=>a-b);return out}
 function blockedAt(x,z,r,y0,y1){y0=y0==null?.45:y0;y1=y1==null?1.6:y1;const C=cgRect(x-r,x+r,z-r,z+r);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1>y0&&b.y0<y1)return true}return false}
-function floorAt(x,z,r,y){let f=0;const C=cgRect(x-r,x+r,z-r,z+r);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1<=y+.5&&b.y1>f)f=b.y1}return f}
+/* GROUNDF: a map with ground below street level (Ashfall v6's tunnels) gives the ground height at (x,z); null = flat at 0 */
+let GROUNDF=null;const groundY=(x,z)=>GROUNDF?GROUNDF(x,z):0;
+function floorAt(x,z,r,y){let f=GROUNDF?GROUNDF(x,z):0;const C=cgRect(x-r,x+r,z-r,z+r);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1<=y+.5&&b.y1>f)f=b.y1}return f}
 function rayBox(o,d,b,maxT){let t0=0,t1=maxT;for(let i=0;i<3;i++){const mn=i===0?b.x0:i===1?b.y0:b.z0,mx=i===0?b.x1:i===1?b.y1:b.z1;
   if(Math.abs(d[i])<1e-9){if(o[i]<mn||o[i]>mx)return-1}else{let ta=(mn-o[i])/d[i],tb=(mx-o[i])/d[i];if(ta>tb){const q=ta;ta=tb;tb=q}t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)return-1}}return t0}
 /* walks the grid cells the ray crosses (in x and z) in order, stopping once a cell starts beyond the nearest hit so far;
@@ -190,7 +192,9 @@ function rayWorld(o,d,maxT){if(CG.arr!==COLL||CG.len!==COLL.length)cgBuild();let
     let txn=sx?((gx0+(i+(sx>0?1:0))*cs)-o[0])/d[0]:Infinity,tzn=sz?((gz0+(j+(sz>0?1:0))*cs)-o[2])/d[2]:Infinity;const dtx=sx?cs/Math.abs(d[0]):Infinity,dtz=sz?cs/Math.abs(d[2]):Infinity;let tc=tA;
     while(i>=0&&j>=0&&i<nx&&j<nz&&tc<=best&&tc<=tB){const c=i*nz+j;for(let q=S0[c];q<S0[c+1];q++){const k=L[q];if(st[k]===tk)continue;st[k]=tk;const b=COLL[k],t=rayBox(o,d,b,best);if(t>=0&&(t<best||(hb&&t===best&&k<bi))){best=t;hb=b;bi=k}}
       if(txn<tzn){tc=txn;txn+=dtx;i+=sx}else{tc=tzn;tzn+=dtz;j+=sz}}}
-  if(o[1]+d[1]*best<0&&d[1]<0){const tg=-o[1]/d[1];if(tg<best){best=tg;hb='ground'}}return{t:best,b:hb}}
+  if(d[1]<0){if(!GROUNDF){if(o[1]+d[1]*best<0){const tg=-o[1]/d[1];if(tg<best){best=tg;hb='ground'}}}
+    /* ground below street level: from underground, the tunnel floor; from above, the street, or the tunnel floor where the ray drops through an opening */
+    else{let gy=o[1]<0?GROUNDF(o[0],o[2]):0,tg=(gy-o[1])/d[1];if(o[1]>=0&&tg<best){const g2=GROUNDF(o[0]+d[0]*tg,o[2]+d[2]*tg);if(g2<0)tg=(g2-o[1])/d[1]}if(tg>=0&&tg<best){best=tg;hb='ground'}}}return{t:best,b:hb}}
 function los(a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d);if(L<.01)return true;const n=d.map(v=>v/L);return rayWorld(a,n,L).t>=L-.05}
 /* ---------- nav grid for bots: every cell can hold several walkable floors stacked above each other ---------- */
 let ROAMS=[];/* extra places bots like to visit (upstairs rooms, balconies) */
@@ -204,7 +208,7 @@ function buildNav(){NAVR=null;NN=Math.ceil(2*MAP/NC);const NC2=NN*NN,N=NC2*NL;NA
   COLL.forEach((b,bi)=>{const i0=Math.max(0,Math.floor((b.x0-M+MAP)/NC)),i1=Math.min(NN-1,Math.floor((b.x1+M+MAP)/NC)),j0=Math.max(0,Math.floor((b.z0-M+MAP)/NC)),j1=Math.min(NN-1,Math.floor((b.z1+M+MAP)/NC));
     if(i1-i0>NN||j1-j0>NN)return;for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)cells[i*NN+j].push(bi)});
   for(let i=0;i<NN;i++)for(let j=0;j<NN;j++){const x=-MAP+(i+.5)*NC,z=-MAP+(j+.5)*NC,c=i*NN+j;if(!inOL(x,z)||inNavX(x,z))continue;const L=cells[c];
-    const cand=[[0,0]];for(const bi of L){const b=COLL[bi];if(x>b.x0-.05&&x<b.x1+.05&&z>b.z0-.05&&z<b.z1+.05&&b.y1>.05&&b.y1<40)cand.push([b.y1,b.stair||0])}
+    const g0=GROUNDF?GROUNDF(x,z):0,cand=[[g0,0]];for(const bi of L){const b=COLL[bi];if(x>b.x0-.05&&x<b.x1+.05&&z>b.z0-.05&&z<b.z1+.05&&b.y1>g0+.05&&b.y1<40)cand.push([b.y1,b.stair||0])}
     cand.sort((a,b)=>a[0]-b[0]);let n=0,last=-9;
     for(const[h,st]of cand){if(n>=NL)break;if(h-last<1.5&&n){/* no headroom between them: one floor, keep the higher top (stairs, kerbs) */const k=c*NL+n-1;if(h>NAVH[k]){NAVH[k]=h;NAVS[k]=st}continue}
       let inside=false,blk=false;const r=h>.5?.5:.45;

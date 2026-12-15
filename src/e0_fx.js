@@ -123,7 +123,7 @@ function fxEnd(){if(!FX.on)return;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND)
 let DECALS=[],decalDirty=true;const dbuf=gl.createBuffer();
 function boxNormal(b,p){const d=[[p[0]-b.x0,[-1,0,0]],[b.x1-p[0],[1,0,0]],[p[1]-b.y0,[0,-1,0]],[b.y1-p[1],[0,1,0]],[p[2]-b.z0,[0,0,-1]],[b.z1-p[2],[0,0,1]]];d.sort((a,c)=>Math.abs(a[0])-Math.abs(c[0]));return d[0][1]}
 function addDecal(p,n,kind){DECALS.push({p,n,k:kind||0,s:kind===2?.16+Math.random()*.1:kind?R(1.1,1.5):R(.065,.09),a:kind===2?Math.random()*6.28:R(0,6.28)});if(DECALS.length>160)DECALS.splice(DECALS.findIndex(d=>!d.k)>=0&&DECALS.filter(d=>d.k).length<20?DECALS.findIndex(d=>!d.k):0,1);decalDirty=true}
-function decalHit(b,end){if(!b||b.tur||b.nd)return;if(b==='ground'){addDecal([end[0],.004,end[2]],[0,1,0],0);return}addDecal(end,boxNormal(b,end),0)}
+function decalHit(b,end){if(!b||b.tur||b.nd)return;if(b==='ground'){addDecal([end[0],(GROUNDF?GROUNDF(end[0],end[2]):0)+.004,end[2]],[0,1,0],0);return}addDecal(end,boxNormal(b,end),0)}
 function clearDecals(){DECALS=[];decalDirty=true}
 function drawDecals(){if(!DECALS.length)return;if(decalDirty){const out=[[],[],[]];for(const d of DECALS){const n=d.n,up=Math.abs(n[1])>.9?[1,0,0]:[0,1,0];let t=[up[1]*n[2]-up[2]*n[1],up[2]*n[0]-up[0]*n[2],up[0]*n[1]-up[1]*n[0]];const tl=Math.hypot(...t);t=t.map(v=>v/tl);const bt=[n[1]*t[2]-n[2]*t[1],n[2]*t[0]-n[0]*t[2],n[0]*t[1]-n[1]*t[0]];
       const ca=Math.cos(d.a)*d.s,sa=Math.sin(d.a)*d.s,U1=t.map((v,i)=>v*ca+bt[i]*sa),V1=t.map((v,i)=>-v*sa+bt[i]*ca),o=d.p.map((v,i)=>v+n[i]*(d.k===2?.002:d.k?.012:.006)),al=d.k===2?1:d.k?.72:.92,arr=out[d.k===2?2:d.k?1:0];
