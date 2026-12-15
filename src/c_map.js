@@ -209,12 +209,12 @@ function buildNav(){NAVR=null;NN=Math.ceil(2*MAP/NC);const NC2=NN*NN,N=NC2*NL;NA
     if(i1-i0>NN||j1-j0>NN)return;for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)cells[i*NN+j].push(bi)});
   for(let i=0;i<NN;i++)for(let j=0;j<NN;j++){const x=-MAP+(i+.5)*NC,z=-MAP+(j+.5)*NC,c=i*NN+j;if(!inOL(x,z)||inNavX(x,z))continue;const L=cells[c];
     const g0=GROUNDF?GROUNDF(x,z):0,cand=[[g0,0]];for(const bi of L){const b=COLL[bi];if(x>b.x0-.05&&x<b.x1+.05&&z>b.z0-.05&&z<b.z1+.05&&b.y1>g0+.05&&b.y1<40)cand.push([b.y1,b.stair||0])}
-    cand.sort((a,b)=>a[0]-b[0]);let n=0,last=-9;
-    for(const[h,st]of cand){if(n>=NL)break;if(h-last<1.5&&n){/* no headroom between them: one floor, keep the higher top (stairs, kerbs) */const k=c*NL+n-1;if(h>NAVH[k]){NAVH[k]=h;NAVS[k]=st}continue}
+    cand.sort((a,b)=>a[0]-b[0]);let n=0,last=-9,acc=false;
+    for(const[h,st]of cand){if(n>=NL)break;if(h-last<1.5&&n&&acc){/* no headroom between them: one floor, keep the higher top (stairs, kerbs) */const k=c*NL+n-1;if(h>NAVH[k]){NAVH[k]=h;NAVS[k]=st}continue}
       let inside=false,blk=false;const r=h>.5?.5:.45;
       for(const bi of L){const b=COLL[bi];if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y0<h+.05&&b.y1>h+.05){inside=true;break}
         if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1>h+.45&&b.y0<h+1.6)blk=true}
-      if(inside)continue;last=h;if(blk)continue;const k=c*NL+n;NAV[k]=0;NAVH[k]=h;NAVS[k]=st;n++}}}
+      if(inside)continue;last=h;/* a blocked floor (a wall stands on it) must not be merged into the floor below it */acc=!blk;if(blk)continue;const k=c*NL+n;NAV[k]=0;NAVH[k]=h;NAVS[k]=st;n++}}}
 const cellOf=(x,z)=>[cl(Math.floor((x+MAP)/NC),0,NN-1),cl(Math.floor((z+MAP)/NC),0,NN-1)];
 /* the walkable floor in a cell closest to height h (within tol), or -1 */
 function layerNear(c,h,tol){let best=-1,bd=tol;for(let l=0;l<NL;l++){const k=c*NL+l;if(NAV[k])continue;const d=Math.abs(NAVH[k]-h);if(d<=bd){bd=d;best=k}}return best}
