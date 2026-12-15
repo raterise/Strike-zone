@@ -112,6 +112,7 @@ function padTick(){requestAnimationFrame(padTick);const now=performance.now(),dt
   if(!PAD.on){PAD.prev=bt;return}
   const rumble=(ms,w,st)=>{if(S.padRumble!==0)padRumble(g,ms,w,st)};
   const inMatch=state==='play'&&!paused&&!loadoutOpen&&!bmapOpen&&$('setM').hidden;
+  if(state==='play'&&!paused&&bmapOpen&&me&&typeof padBombMap==='function'){padFocus(null);padBombMap(g,bt,dn,dt,lx,ly,rx);PAD.prev=bt;return}
   if(inMatch&&me){if(PAD.focus)padFocus(null);PAD.root=null;
     /* kill cam / spectating: A skips, like Space */
     if((dn(PBN.A)||dn(padBtn('jump')))&&typeof KC!=='undefined'&&KC.on){kcEnd();PAD.prev=bt;return}
@@ -127,8 +128,10 @@ function padTick(){requestAnimationFrame(padTick);const now=performance.now(),dt
     if(dn(padBtn('swap'))&&me.w&&me.w.length)swapW(me,(me.wi+1)%me.w.length);
     /* triggers */
     const rt=val(PBN.RT)>.35,lt=val(PBN.LT)>.35;
+    if(me.placing){if(rt&&!PAD.rt)placeConfirm();if(lt&&!PAD.lt)placeCancel();PAD.rt=rt;PAD.lt=lt}else{
     if(rt&&!PAD.rt){if(me.msl)me.msl.boost=true;else mouse.l=true}if(!rt&&PAD.rt){mouse.l=false;mouse.fired=false}PAD.rt=rt;
     if(lt!==PAD.lt){if(S.adsMode==='toggle'){if(lt)mouse.r=!mouse.r}else mouse.r=lt;if(lt)PAD.aimT=T}PAD.lt=lt;
+    }
     if(dn(PBN.MENU)){paused=true;$('pause').hidden=false;clearPlayInput();PAD.f=PAD.s=0;updLockUI();PAD.prev=bt;return}
     /* look: squared response, faster at full tilt; its own speed while aiming down sights */
     const hip=S.padSens||5,adsS=S.padAdsSens??padAdsDef(),sens=lerp(hip,adsS,adsK)*.55,stun=me.stunT>T?.35:1,inv=+(S.padInvert??S.invertY)?-1:1;

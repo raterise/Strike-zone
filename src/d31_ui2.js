@@ -103,6 +103,7 @@ const PB_GLYPH=k=>/^[ABXY]$/.test(k)?`<i class="kp ${k}">${k}</i>`:`<i class="kp
 let PB_LAST='';
 function pbarCtx(){const sv=!$('setM').hidden,pz=state==='play'&&paused&&!$('pause').hidden,men=!$('menu').hidden&&state!=='play';
   if(sv)return PAD.capture?[['MENU','Cancel']]:PAD.on?[['◀ ▶','Adjust'],['Y','Reset section'],['LB','RB'],['B','Back']]:null;
+  if(state==='play'&&typeof bmapOpen!=='undefined'&&bmapOpen)return PAD.on?[['L-STICK','Move'],['LB','Turn'],['A','Call it in'],['B','Cancel']]:null;
   if(pz)return PAD.on?[['A','Select'],['B','Resume'],['VIEW','Scoreboard']]:[['ESC','Resume']];
   if(state==='play'&&typeof loadoutOpen!=='undefined'&&loadoutOpen)return PAD.on?[['A','Pick and go'],['LB/RB','Classes / streaks']]:null;
   if(!men||!$('onM').hidden||!$('lobby').hidden)return PAD.on&&(!$('onM').hidden||!$('lobby').hidden)?[['A','Select'],['B','Back']]:null;
