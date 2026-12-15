@@ -76,7 +76,14 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   S(50,41,62,42.2,0,1,MT,[.45,.47,.5]);ncyl(a,[X(56),1.4,Z(40.9)],[X(56),1.4,Z(42.3)],1,1,[.72,.72,.74],16);COLL.push({x0:X(55),x1:X(57),y0:1,y1:2.4,z0:Z(40.9),z1:Z(42.3)});log(a,X(56),Z(41.6),9,Math.PI/2,.38,1);COLL.pop();
   S2(46.5,32,48.3,33.8,0,1.2,FC.plank,PL2);S2(50,45,51.6,46.6,0,1.1,FC.plank,PL2);S(53,32,59,33.4,3.5,4.5,PL2,PL);
   /* water wheel on the creek, north wall */
-  ncyl(a,[X(51.2),2.4,Z(27.6)],[X(52.8),2.4,Z(27.6)],2.3,2.3,TR,14);ncyl(a,[X(50.9),2.4,Z(27.6)],[X(53.1),2.4,Z(27.6)],.3,.3,MT,8);COLL.push({x0:X(51.1),x1:X(52.9),y0:.1,y1:4.7,z0:Z(25.3),z1:Z(29.9)});
+  /* the wheel turns (drawn each frame, see drawSpinners): hub and axle, spokes, two rims and the paddles; its hitbox stays the whole drum */
+  {const wm=[],N=14,R=2.3,HW=.8;ncyl(wm,[-HW-.3,0,0],[HW+.3,0,0],.3,.3,MT,8);for(const sx of[-HW+.08,HW-.08]){for(let k=0;k<N;k++){const t0=k/N*6.2832,t1=(k+1)/N*6.2832;beam(wm,[sx,Math.cos(t0)*R,Math.sin(t0)*R],[sx,Math.cos(t1)*R,Math.sin(t1)*R],.09,TR)}
+      for(let k=0;k<6;k++){const t=k/6*6.2832+(sx>0?.26:0);beam(wm,[sx,0,0],[sx,Math.cos(t)*(R-.1),Math.sin(t)*(R-.1)],.07,TR)}}
+    for(let k=0;k<N;k++){const t=(k+.5)/N*6.2832,c=Math.cos(t),s2=Math.sin(t);/* paddle: a board between the rims, along the radius, both faces */
+      const A=[-HW+.1,c*(R+.05),s2*(R+.05)],B=[HW-.1,c*(R+.05),s2*(R+.05)],C2=[HW-.1,c*(R-.65),s2*(R-.65)],D2=[-HW+.1,c*(R-.65),s2*(R-.65)],n1=[0,-s2,c],n2=[0,s2,-c];
+      const vm0=VM;VM=6;tri(wm,A,B,C2,n1,TR);tri(wm,A,C2,D2,n1,TR);tri(wm,A,C2,B,n2,TR);tri(wm,A,D2,C2,n2,TR);VM=vm0}
+    SPINNERS.push({m:mkVBO(wm),x:X(52),y:2.4,z:Z(27.6),w:-.55,ax:1})}
+  COLL.push({x0:X(51.1),x1:X(52.9),y0:.1,y1:4.7,z0:Z(25.3),z1:Z(29.9)});
   V(52.9,27,54.3,28.2,3.9,4.3,PL2);V(52.9,27,54.3,28.2,4.3,4.5,FC.water);/* flume from the creek */
   /* west camp office (mirrored east): upstairs looks across the yard at the mill and down the log yard */
   for(const sgn of[0,1]){const xs=v=>sgn?mx(v):v,xx=(p,q)=>sgn?[mx(q),mx(p)]:[p,q];const[ox0,ox1]=xx(20,30),de=sgn?'w':'e',dw=sgn?'e':'w';

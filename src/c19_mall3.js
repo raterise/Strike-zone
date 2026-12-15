@@ -82,7 +82,13 @@ function genMall3(){MALL_PATCH=[];MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=
   /* north facade: shop door, the store breach, the centre hall; the store's upper windows */
   wallX(18,18.3,10,102,0,4.2,mg([[16,19],[34,39.5],[52,56]]),M2.brk);
   wallX(18,18.3,10,102,4.2,5.2,[],M2.clad);wallX(18,18.3,10,102,5.2,6.8,mg([[28,41]]),M2.clad);wallX(18,18.3,10,102,6.8,RF,[],M2.clad);
-  both(m=>{for(let x=28;x<41;x+=1.3)V(Math.min(m(x),m(x+.12)),18,Math.max(m(x),m(x+.12)),18.3,5.2,6.8,C.trim)});/* broken window frames */
+  /* the store's upper windows: five glazed bays in a frame; two panes still in, three smashed out with shards round the edges */
+  both(m=>{const L=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];
+    for(let k=0;k<=5;k++){const x=28+k*2.6,[p,q]=L(x-.07,x+.07);S(p,17.95,q,18.35,5.2,6.8,C.trim,C.trim)}
+    {const[p,q]=L(28,41);S(p,17.93,q,18.42,5.05,5.215,C.trim,C.trim);V(p,17.93,q,18.37,6.79,6.92,C.trim)}
+    for(let k=0;k<5;k++){const x0=28+k*2.6+.07,x1=x0+2.46,[p,q]=L(x0,x1);
+      if(k===0||k===3)S(p,18.13,q,18.19,5.2,6.8,C.glass,C.glass);
+      else{for(let u=x0+.05;u<x1-.1;u+=PR(.18,.34)){const w=PR(.1,.26),[a0,a1]=L(u,u+w);V(a0,18.14,a1,18.18,5.2,5.2+PR(.06,.34),C.glass);if(PR(0,1)<.6){const[b0,b1]=L(u+.04,u+.04+PR(.08,.2));V(b0,18.14,b1,18.18,6.8-PR(.05,.28),6.8,C.glass)}}}}});
   /* south facade: the service door and the centre hall */
   wallX(61.7,62,10,102,0,4.2,mg([[18,21],[52,56]]),M2.brk);S(10,61.7,102,62,4.2,RF,M2.clad);
   /* end walls: the entrance opening (z 30-44) and a service door (z 56.5-59.5) */

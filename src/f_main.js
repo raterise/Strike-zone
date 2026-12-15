@@ -43,7 +43,7 @@ addEventListener('keydown',e=>{if(KC.on&&state==='play'&&(isK(e,'jump')||e.code=
   if(e.code==='Escape'&&!$('setM').hidden){$('setOk').click();return}if(e.code==='Escape'&&!isLocked()){if(e.repeat)return;paused=!paused;$('pause').hidden=!paused;clearPlayInput();if(!paused)lockMouse();updLockUI();return}
   // An already-held key may keep repeating after the match loses and regains focus.
   if(!me||!playInputActive()||(e.repeat&&!keys[e.code]))return;
-  keys[e.code]=true;if(isK(e,'load')&&me.dead){openLoadout();return}if(isK(e,'score')){e.preventDefault();$('board').hidden=false;renderBoard()}
+  keys[e.code]=true;if(isK(e,'load')&&me.dead){openLoadout();return}if(isK(e,'score')){e.preventDefault();$('board').hidden=false;renderBoard()}if(isK(e,'map')&&state==='play'){FULLMAP=!FULLMAP}
   if(me.drone||me.msl){if(isK(e,'act')&&me.drone)endDrone();return}if(isK(e,'reload'))reload(me);if(isK(e,'w1'))swapW(me,0);if(isK(e,'w2'))swapW(me,1);if(isK(e,'w3'))swapW(me,2);if(isK(e,'s1'))useSlot(0);if(isK(e,'s2'))useSlot(1);if(isK(e,'s3'))useSlot(2);if(isK(e,'s4'))useBonus();if(isK(e,'crouch')&&!e.repeat){const tap2=T-(me.cDown??-9)<.3;me.cDown=T;me.pHold=false;const hs0=Math.hypot(me.vx,me.vz);
     /* double-tap crouch while moving: dive */
     if(tap2&&!me.prone&&!me.mantle&&hs0>3&&(me.ground||me.slideT>0)){goProne(me,true);me.cWasUp=true}
@@ -179,6 +179,7 @@ function overlay(){const W2=OV.width,H2=OV.height,dp=devicePixelRatio||1;ox.clea
   ox.restore();ox.fillStyle='#ffb02e';ox.beginPath();ox.moveTo(cx,cy-7*dp);ox.lineTo(cx+5*dp,cy+6*dp);ox.lineTo(cx-5*dp,cy+6*dp);ox.closePath();ox.fill();ox.strokeStyle='rgba(255,255,255,.22)';ox.lineWidth=1.5*dp;ox.beginPath();ox.arc(cx,cy,R0,0,7);ox.stroke();
   if(uavFor(me)){ox.fillStyle='rgba(0,0,0,.6)';ox.fillRect(cx-22*dp,cy+R0-20*dp,44*dp,15*dp);ox.fillStyle='#4fa3ff';ox.font=`700 ${11*dp}px Rajdhani,Arial,sans-serif`;ox.textAlign='center';ox.textBaseline='middle';ox.fillText('UAV',cx,cy+R0-12*dp)}
   {const na=-Math.PI/2+me.yaw,nx=cx+Math.cos(na)*(R0-9*dp),ny=cy+Math.sin(na)*(R0-9*dp);ox.fillStyle='rgba(0,0,0,.6)';ox.beginPath();ox.arc(nx,ny,8*dp,0,7);ox.fill();ox.fillStyle='#ffb02e';ox.font=`700 ${11*dp}px Rajdhani,Arial,sans-serif`;ox.textAlign='center';ox.textBaseline='middle';ox.fillText('N',nx,ny+.5*dp)}
+  if(FULLMAP&&state==='play'&&!loadoutOpen)drawFullMap(W2,H2,dp);
   /* compass strip (top centre) */
   {const cw=380*dp,x0=W2/2-cw/2,y0=12*dp,hd=-me.yaw*180/Math.PI,px=cw/150;ox.save();const cg=ox.createLinearGradient(x0,0,x0+cw,0);cg.addColorStop(0,'rgba(0,0,0,0)');cg.addColorStop(.2,'rgba(0,0,0,.42)');cg.addColorStop(.8,'rgba(0,0,0,.42)');cg.addColorStop(1,'rgba(0,0,0,0)');ox.fillStyle=cg;ox.fillRect(x0,y0,cw,24*dp);
     ox.beginPath();ox.rect(x0,y0,cw,30*dp);ox.clip();ox.textAlign='center';ox.textBaseline='middle';const L={0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SW',270:'W',315:'NW'};
@@ -214,8 +215,8 @@ function overlay(){const W2=OV.width,H2=OV.height,dp=devicePixelRatio||1;ox.clea
   for(const f of FIRES){const s=project(f);if(!s)continue;const d=Math.hypot(f[0]-camE[0],f[2]-camE[2]);if(d>60||!los(camE,[f[0],f[1]+.2,f[2]]))continue;const r=(40-d*.5)*dp*(1+Math.sin(T*19+f[0])*.1);if(r<4)continue;const gr=ox.createRadialGradient(s[0],s[1],0,s[0],s[1],r);gr.addColorStop(0,'rgba(255,170,60,.35)');gr.addColorStop(1,'rgba(255,120,30,0)');ox.fillStyle=gr;ox.fillRect(s[0]-r,s[1]-r,r*2,r*2)};{const R0=84*dp,cx=16*dp+R0,cy=16*dp+R0;if(jammed(me)||empd(me)){ox.save();ox.beginPath();ox.arc(cx,cy,R0,0,7);ox.clip();for(let i=0;i<260;i++){const g=Math.random()*200|0;ox.fillStyle=`rgba(${g},${g},${g},.55)`;ox.fillRect(cx-R0+Math.random()*2*R0,cy-R0+Math.random()*2*R0,3*dp,2*dp)}ox.fillStyle='#ff5a46';ox.font=`700 ${12*dp}px Rajdhani,sans-serif`;ox.textAlign='center';ox.fillText(empd(me)?'NO SIGNAL':'JAMMED',cx,cy);ox.restore()}}streakOverlay(W2,H2,dp)}
 /* hardpoint x-ray: the zone's floor, corner posts, top edge and a light beam, drawn over walls so you can find it */
 function hillXray(W2,H2,dp){const h=HILLS[hill.i];if(!h||inHill(me,h))return;
-  /* fade out as you close in (full beyond ~30 m from the zone's edge, gone within ~10 m); the zone's own border on the ground stays */
-  const ed=Math.hypot(Math.max(0,Math.abs(me.x-h.x)-h.w/2),Math.max(0,Math.abs(me.z-h.z)-h.d/2)),fade=cl((ed-10)/20,0,1);if(fade<=.01)return;const m=VP,y0=(h.y||0)+.05,y1=y0+2.6,hw=h.w/2,hd=h.d/2;
+  /* faint, so you can still see into the zone through it: a little stronger from far away, where it's small */
+  const ed=Math.hypot(Math.max(0,Math.abs(me.x-h.x)-h.w/2),Math.max(0,Math.abs(me.z-h.z)-h.d/2)),fade=.28+.17*cl((ed-8)/30,0,1);const m=VP,y0=(h.y||0)+.05,y1=y0+2.6,hw=h.w/2,hd=h.d/2;
   const cp=P=>[m[0]*P[0]+m[4]*P[1]+m[8]*P[2]+m[12],m[1]*P[0]+m[5]*P[1]+m[9]*P[2]+m[13],m[3]*P[0]+m[7]*P[1]+m[11]*P[2]+m[15]],N=.12;
   const scr=c=>[(c[0]/c[2]*.5+.5)*W2,(1-(c[1]/c[2]*.5+.5))*H2],lerpC=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
   /* clip against the near plane so corners behind the camera don't flip */
@@ -224,12 +225,12 @@ function hillXray(W2,H2,dp){const h=HILLS[hill.i];if(!h||inHill(me,h))return;
   const rgb=hill.state==='ours'?'79,163,255':hill.state==='theirs'?'255,90,70':hill.state==='contested'?'255,176,46':'255,255,255',pu=.8+.2*Math.sin(performance.now()/260);
   const C=(y)=>[[h.x-hw,y,h.z-hd],[h.x+hw,y,h.z-hd],[h.x+hw,y,h.z+hd],[h.x-hw,y,h.z+hd]],F=C(y0),Tp=C(y1);
   ox.save();ox.globalAlpha=fade;ox.lineJoin='round';
-  const fl=poly(F);if(fl.length>2){ox.beginPath();fl.forEach(([x,y],i)=>i?ox.lineTo(x,y):ox.moveTo(x,y));ox.closePath();ox.fillStyle=`rgba(${rgb},${.2*pu})`;ox.fill();ox.strokeStyle='rgba(0,0,0,.5)';ox.lineWidth=5.5*dp;ox.stroke();ox.shadowColor=`rgba(${rgb},.9)`;ox.shadowBlur=10*dp;ox.strokeStyle=`rgba(${rgb},${.95*pu})`;ox.lineWidth=2.6*dp;ox.stroke();ox.shadowBlur=0}
+  const fl=poly(F);if(fl.length>2){ox.beginPath();fl.forEach(([x,y],i)=>i?ox.lineTo(x,y):ox.moveTo(x,y));ox.closePath();ox.fillStyle=`rgba(${rgb},${.07*pu})`;ox.fill();ox.strokeStyle='rgba(0,0,0,.18)';ox.lineWidth=4*dp;ox.stroke();ox.shadowColor=`rgba(${rgb},.9)`;ox.shadowBlur=10*dp;ox.strokeStyle=`rgba(${rgb},${.95*pu})`;ox.lineWidth=2.6*dp;ox.stroke();ox.shadowBlur=0}
   ox.strokeStyle=`rgba(${rgb},${.65*pu})`;ox.lineWidth=1.8*dp;ox.setLineDash([6*dp,5*dp]);ox.beginPath();
   for(let i=0;i<4;i++){for(const s2 of[seg(F[i],Tp[i]),seg(Tp[i],Tp[(i+1)%4])])if(s2){ox.moveTo(s2[0][0],s2[0][1]);ox.lineTo(s2[1][0],s2[1][1])}}ox.stroke();ox.setLineDash([]);
   /* beam: bright at the zone, fading upward */
   const b=seg([h.x,y0,h.z],[h.x,y0+34,h.z]);if(b){const g=ox.createLinearGradient(b[0][0],b[0][1],b[1][0],b[1][1]);g.addColorStop(0,`rgba(${rgb},${.8*pu})`);g.addColorStop(.6,`rgba(${rgb},${.3*pu})`);g.addColorStop(1,`rgba(${rgb},0)`);
-    const d=Math.max(4,Math.hypot(h.x-camE[0],h.z-camE[2]));ox.strokeStyle=g;ox.lineWidth=Math.max(5,Math.min(16,120/d))*dp;ox.shadowColor=`rgba(${rgb},.8)`;ox.shadowBlur=14*dp;ox.lineCap='round';const lw=ox.lineWidth;const gd=ox.createLinearGradient(b[0][0],b[0][1],b[1][0],b[1][1]);gd.addColorStop(0,'rgba(0,0,0,.7)');gd.addColorStop(.7,'rgba(0,0,0,.3)');gd.addColorStop(1,'rgba(0,0,0,0)');ox.save();ox.shadowBlur=0;ox.strokeStyle=gd;ox.lineWidth=lw+6*dp;ox.beginPath();ox.moveTo(b[0][0],b[0][1]);ox.lineTo(b[1][0],b[1][1]);ox.stroke();ox.restore();ox.beginPath();ox.moveTo(b[0][0],b[0][1]);ox.lineTo(b[1][0],b[1][1]);ox.stroke()}
+    const d=Math.max(4,Math.hypot(h.x-camE[0],h.z-camE[2]));ox.strokeStyle=g;ox.lineWidth=Math.max(5,Math.min(16,120/d))*dp;ox.shadowColor=`rgba(${rgb},.8)`;ox.shadowBlur=14*dp;ox.lineCap='round';const lw=ox.lineWidth;const gd=ox.createLinearGradient(b[0][0],b[0][1],b[1][0],b[1][1]);gd.addColorStop(0,'rgba(0,0,0,.25)');gd.addColorStop(.7,'rgba(0,0,0,.1)');gd.addColorStop(1,'rgba(0,0,0,0)');ox.save();ox.shadowBlur=0;ox.strokeStyle=gd;ox.lineWidth=lw+6*dp;ox.beginPath();ox.moveTo(b[0][0],b[0][1]);ox.lineTo(b[1][0],b[1][1]);ox.stroke();ox.restore();ox.beginPath();ox.moveTo(b[0][0],b[0][1]);ox.lineTo(b[1][0],b[1][1]);ox.stroke()}
   ox.restore()}
 /* screen-space waypoint, clamped to the screen edge (same style as the hardpoint marker) */
 function drawWP(P,lab,col,dist,W2,H2,dp){const m=VP,w=m[3]*P[0]+m[7]*P[1]+m[11]*P[2]+m[15];let sx=(m[0]*P[0]+m[4]*P[1]+m[8]*P[2]+m[12])/Math.abs(w),sy=(m[1]*P[0]+m[5]*P[1]+m[9]*P[2]+m[13])/Math.abs(w);
@@ -309,7 +310,7 @@ function renderMenu(){
   chips('diff',[['easy','Easy'],['normal','Normal'],['hard','Hard'],['mixed','Mixed']],'diff');chips('bcount',[[3,'3'],[5,'5'],[7,'7'],[9,'9']],'bots');graphicsChips();
   $('sens').value=S.sens;$('sensV').textContent=S.sens;$('fov').value=S.fov;$('fovV').textContent=S.fov+'°'}
 $('mBack').onclick=()=>goStep(Math.max(0,menuStep-1));document.querySelectorAll('#crumbs span').forEach(sp=>sp.onclick=()=>{if(+sp.dataset.s<=menuStep)goStep(+sp.dataset.s)});
-const ACTIONS=[['fwd','Move forward'],['back','Move back'],['left','Move left'],['right','Move right'],['jump','Jump'],['sprint','Sprint'],['crouch','Crouch / slide'],['prone','Prone'],['reload','Reload'],['melee','Quick melee'],['nade','Grenade'],['ads','Toggle aim'],['act','Plant / defuse'],['w1','Primary'],['w2','Pistol'],['w3','Knife'],['tac','Tactical (flash / smoke / stun)'],['s1','Scorestreak 1'],['s2','Scorestreak 2'],['s3','Scorestreak 3'],['s4','Bonus streak (care package)'],['score','Scoreboard'],['load','Change loadout']];
+const ACTIONS=[['map','Full map'],['fwd','Move forward'],['back','Move back'],['left','Move left'],['right','Move right'],['jump','Jump'],['sprint','Sprint'],['crouch','Crouch / slide'],['prone','Prone'],['reload','Reload'],['melee','Quick melee'],['nade','Grenade'],['ads','Toggle aim'],['act','Plant / defuse'],['w1','Primary'],['w2','Pistol'],['w3','Knife'],['tac','Tactical (flash / smoke / stun)'],['s1','Scorestreak 1'],['s2','Scorestreak 2'],['s3','Scorestreak 3'],['s4','Bonus streak (care package)'],['score','Scoreboard'],['load','Change loadout']];
 const keyName=c=>c?c.replace(/^Key/,'').replace(/^Digit/,'').replace('ShiftLeft','L-Shift').replace('ShiftRight','R-Shift').replace('ControlLeft','L-Ctrl').replace('AltLeft','L-Alt').replace('Space','Space').replace('Arrow',''):'—';
 let rebinding=null;
 function renderSettings(){$('sens').value=S.sens;$('sensV').textContent=S.sens;$('fov').value=S.fov;$('fovV').textContent=S.fov+'°';$('adsS').value=Math.round(S.adsSens*100);$('adsSV').textContent=Math.round(S.adsSens*100)+'%';$('vol').value=S.vol;$('volV').textContent=S.vol+'%';$('mus').value=S.music==null?60:S.music;$('musV').textContent=(S.music==null?60:S.music)+'%';
@@ -372,8 +373,31 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=perf
   if(!bgW){try{bgW=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));bgW.onmessage=bgTick}catch(e){bgW={};setInterval(bgTick,50)}}});
 let perfN=0,perfS=0;function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;const pf0=PERF&&performance.now();if(PERF){PERF.frame(raw*1000);PERF.begin()}
   drsTick(raw*1000);if(BENCH)benchTick(raw*1000);if(state==='play'&&!paused&&T>6&&T<12&&S.gfx!=='low'&&!S.gfxUser&&!(BENCH&&BENCH.on)&&(S.drs===false||DRS.scale<=DRS.min+.001)){perfN++;perfS+=raw;if(perfN>=60){if(perfS/perfN>.03){S.gfx='low';save();resize();renderMenu();msg('GRAPHICS SET TO LOW','Your computer was struggling - change it on the main menu',3,true)}perfN=-1e9}}if(!paused||(NET.on&&NET.inMatch)){update(dt/2);update(dt/2)}/* the muzzle flash timer only runs down inside a live update: in the end replay, the pre-match countdown or a pause it stayed lit and flickered every frame */if(paused&&!(NET.on&&NET.inMatch)||state!=='play'||preT>0||(typeof ES!=='undefined'&&ES.on))flashT=Math.max(0,flashT-Math.min(.1,raw));kcRecord();kcTick(Math.min(.1,raw));{const kc=kcBegin();lobbyPreview();try{musicTick()}catch(e){}render();if(PERF)PERF.end(performance.now()-pf0);if(kc)kcEndFrame()}hud();overlay();scopeOv();if(PERF&&(PERF.n=(PERF.n||0)+1)%15===0)PERF.show();requestAnimationFrame(loop)}
+/* ---- full map (M): the whole map north-up, at your level (the tunnels when you're underground), objectives, your team, and
+   enemies only where the minimap would show them ---- */
+let FULLMAP=false;
+function drawFullMap(W2,H2,dp){const S2=Math.min(W2,H2)*.82,ox0=(W2-S2)/2,oy0=(H2-S2)/2;
+  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const b of COLL){if(b.y1<1.3&&!(b.y1<0))continue;if(Math.abs(b.x0)>MAP+8||Math.abs(b.z0)>MAP+8)continue;x0=Math.min(x0,b.x0);x1=Math.max(x1,b.x1);z0=Math.min(z0,b.z0);z1=Math.max(z1,b.z1)}
+  if(MAPOL)for(const[x,z]of MAPOL){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
+  if(!(x1>x0)){x0=z0=-MAP;x1=z1=MAP}x0=Math.max(x0,-MAP-4);x1=Math.min(x1,MAP+4);z0=Math.max(z0,-MAP-4);z1=Math.min(z1,MAP+4);
+  const sc=S2/Math.max(x1-x0,z1-z0),cx=ox0+S2/2-(x0+x1)/2*sc,cz=oy0+S2/2-(z0+z1)/2*sc,X=x=>cx+x*sc,Z=z=>cz+z*sc;
+  ox.save();ox.fillStyle='rgba(8,10,12,.82)';ox.fillRect(ox0-14*dp,oy0-14*dp,S2+28*dp,S2+28*dp);ox.strokeStyle='rgba(79,214,232,.35)';ox.lineWidth=1.5*dp;ox.strokeRect(ox0-14*dp,oy0-14*dp,S2+28*dp,S2+28*dp);
+  if(MAPOL){ox.fillStyle='rgba(30,36,40,.9)';ox.beginPath();MAPOL.forEach(([x,z],i)=>i?ox.lineTo(X(x),Z(z)):ox.moveTo(X(x),Z(z)));ox.closePath();ox.fill()}
+  const ug=me.y<-1;
+  /* the other level, faint: the tunnels under the street, or the street above the tunnels */
+  if(GROUNDF){ox.fillStyle='rgba(205,192,170,.12)';for(const b of COLL){if(ug?!(b.y1>=1.3&&b.y0<2):!(b.y1<0&&b.y1-b.y0>1.5))continue;ox.fillRect(X(b.x0),Z(b.z0),(b.x1-b.x0)*sc,(b.z1-b.z0)*sc)}}
+  ox.fillStyle='rgba(205,192,170,.55)';for(const b of COLL){if(ug?(b.y1<me.y+1.3||b.y0>me.y+2):b.y1<1.3)continue;ox.fillRect(X(b.x0),Z(b.z0),(b.x1-b.x0)*sc,(b.z1-b.z0)*sc)}
+  ox.textAlign='center';ox.textBaseline='middle';
+  if(MODE.snd)for(const st of SITES){ox.strokeStyle='#ffb02e';ox.lineWidth=2*dp;ox.beginPath();ox.arc(X(st.x),Z(st.z),Math.max(8*dp,st.r*sc),0,7);ox.stroke();ox.fillStyle='#ffb02e';ox.font=`800 ${16*dp}px Rajdhani,Arial,sans-serif`;ox.fillText(st.n,X(st.x),Z(st.z))}
+  if(MODE===MODES.hp&&HILLS[hill.i]){const h=HILLS[hill.i],col=hill.state==='ours'?'#4fa3ff':hill.state==='theirs'?'#ff5a46':hill.state==='contested'?'#ffb02e':'#fff';ox.strokeStyle=col;ox.lineWidth=2.5*dp;ox.strokeRect(X(h.x-h.w/2),Z(h.z-h.d/2),h.w*sc,h.d*sc);ox.fillStyle=col;ox.font=`700 ${12*dp}px Rajdhani,Arial,sans-serif`;ox.fillText(h.n,X(h.x),Z(h.z-h.d/2)-9*dp)}
+  const uavOn=uavFor(me);
+  for(const p of players){if(p===me||p.dead)continue;const f=foe(me,p);if(f&&!(uavOn&&!p.ghost||markedFor(me,p)||spotted(p)||T-(p.lastShot||-9)<1.6&&!empd(me)))continue;ox.fillStyle=f?'#ff3b2f':'#4fa3ff';ox.beginPath();ox.arc(X(p.x),Z(p.z),(f?4.5:4)*dp,0,7);ox.fill()}
+  if(!me.dead){ox.save();ox.translate(X(me.x),Z(me.z));ox.rotate(-me.yaw);ox.fillStyle='#ffb02e';ox.strokeStyle='rgba(0,0,0,.6)';ox.lineWidth=1.5*dp;ox.beginPath();ox.moveTo(0,-9*dp);ox.lineTo(6*dp,7*dp);ox.lineTo(0,3*dp);ox.lineTo(-6*dp,7*dp);ox.closePath();ox.fill();ox.stroke();ox.restore()}
+  ox.fillStyle='#ffb02e';ox.font=`700 ${13*dp}px Rajdhani,Arial,sans-serif`;ox.fillText('N',ox0+S2/2,oy0-4*dp);
+  ox.fillStyle='rgba(255,255,255,.6)';ox.font=`600 ${12*dp}px Rajdhani,Arial,sans-serif`;ox.fillText((MAPS[S.map]?MAPS[S.map].n:'')+(ug?' · UNDERGROUND':'')+'   ·   M to close',ox0+S2/2,oy0+S2+4*dp);ox.restore()}
 resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();initThreeViewmodel();requestAnimationFrame(loop);
 window.__sz={get st(){return state},get me(){return me},get P(){return players},step(n){for(let i=0;i<n;i++)update(1/60)},key(k,v){keys[k]=v},mouse,get COLL(){return COLL},start:startMatch,set pz(v){paused=v},fire:()=>fire(me),melee:()=>melee(me),nade:()=>throwNade(me),get nades(){return nades},get spawns(){return SPAWNS},S};
 </script>
 </body>
 </html>
+

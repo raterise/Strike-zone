@@ -30,7 +30,8 @@ function stall(a,x,z,ry,c){placeL(a,propL(L=>{box(L,0,0,0,3.4,1.05,1.2,AEC.wood)
   for(let k=0;k<6;k++)box(L,-1.3+k*.52,1.11,DR(-.3,.3),.3,.2,.3,[[.85,.5,.15],[.6,.75,.2],[.8,.2,.15]][k%3])}),x,0,z,ry);rotColl(x,0,1.05,z,3.4,1.2,ry)}
 function fountain(a,g,x,z){const n=8,R=2.4;solid(a,x,0,z,4.6,.7,4.6,AEC.stone,AEC.lime2,true);COLL.push({x0:x-2.3,x1:x+2.3,y0:0,y1:.7,z0:z-2.3,z1:z+2.3});
   for(let k=0;k<n;k++){const t=(k+.5)/n*6.2832;box(a,x+Math.cos(t)*R*.98,0,z+Math.sin(t)*R*.98,1.95,.75,.35,AEC.lime,AEC.stone,-t+1.5708)}
-  flat(a,x-2,z-2,x+2,z+2,.62,AEC.sea);ncyl(a,[x,.6,z],[x,1.8,z],.35,.25,AEC.stone,10);ncyl(a,[x,1.8,z],[x,1.95,z],.75,.75,AEC.lime,12);ncyl(a,[x,1.95,z],[x,2.6,z],.18,.12,AEC.stone,8);dome(a,x,2.55,z,.25,AEC.blue)}
+  flat(a,x-2,z-2,x+2,z+2,.62,AEC.sea);ncyl(a,[x,.6,z],[x,1.8,z],.35,.25,AEC.stone,10);ncyl(a,[x,1.8,z],[x,1.95,z],.75,.75,AEC.lime,12);ncyl(a,[x,1.95,z],[x,2.6,z],.18,.12,AEC.stone,8);dome(a,x,2.55,z,.25,AEC.blue);
+  /* water in the top bowl; the jets and the overflow are particles (FOUNTAINS, e2_alive) */VM=8;ncyl(a,[x,1.94,z],[x,1.955,z],.68,.68,[.16,.36,.44],12);VM=0;FOUNTAINS.push({x,z})}
 function well(a,x,z){ncyl(a,[x,0,z],[x,.9,z],.8,.8,AEC.lime,12);ncyl(a,[x,.88,z],[x,.95,z],.9,.9,AEC.stone,12);for(const s of[-1,1])beam(a,[x+s*.75,.9,z],[x+s*.75,2.2,z],.1,AEC.wood);beam(a,[x-.85,2.15,z],[x+.85,2.15,z],.1,AEC.wood);colBox(x,z,.8,.8,.95)}
 function windmill(a,x,z){/* round whitewashed tower, thatched cap, a bowsprit with rope rigging and triangular sails */
   ncyl(a,[x,0,z],[x,.6,z],2.85,2.8,AEC.stone,24);ncyl(a,[x,.6,z],[x,8,z],2.7,2.3,AEC.lime,24);colBox(x,z,2.5,2.5,8);ncyl(a,[x,7.9,z],[x,8.25,z],2.5,2.5,AEC.wood,24);
