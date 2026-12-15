@@ -41,7 +41,7 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
 
   /* ---- the tunnels: where the ground is below the street (TD), and the openings down into them ---- */
   const TD=-3.6,mr=r=>[mx(r[2]),r[1],mx(r[0]),r[3]],both2=L=>[...L,...L.map(mr)];
-  const TUN=[...both2([[16,38.4,24,41.4],[17,23,27.8,33.6],[24,33.6,27.8,36.6],[24,36.6,46,41.4],[46.4,30.6,52,35],[50.6,43,56,63]]),[46,35,66,43],[54,6.8,58,35]];
+  const TUN=[...both2([[-16,38.4,24,41.4],[17,23,27.8,33.6],[24,33.6,27.8,36.6],[24,36.6,46,41.4],[46.4,30.6,52,35],[50.6,43,56,63]]),[46,35,66,43],[54,6.8,58,35]];
   const HOLES=[...both2([[20,28.4,26,30.2],[46.4,32.2,49.4,36.4],[50.6,57.4,53,63]]),[54.8,7.6,57.2,11.6]];
   const inR=(r,x,z)=>x>r[0]&&x<r[2]&&z>r[1]&&z<r[3];
   GROUNDF=(wx,wz)=>{const x=wx+W/2,z=wz+D/2;for(const r of TUN)if(inR(r,x,z))return TD;return 0};
@@ -189,7 +189,7 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
 
   /* ======== UNDERGROUND: hotel and bank basements, the metro line and its station under the church, the church crypt
      stairs, a storm drain you drop into from the crater, and a service hall coming up in the courtyard ======== */
-  {const GS=.2,gx0=10,gz0=0,NX=Math.round(92/GS),NZ=Math.round(70/GS),cx=i=>gx0+(i+.5)*GS,cz=j=>gz0+(j+.5)*GS;
+  {const GS=.2,gx0=-18,gz0=0,NX=Math.round(148/GS),NZ=Math.round(70/GS),cx=i=>gx0+(i+.5)*GS,cz=j=>gz0+(j+.5)*GS;
     const IN=new Uint8Array(NX*NZ);for(let i=0;i<NX;i++)for(let j=0;j<NZ;j++){const x=cx(i),z=cz(j);if(TUN.some(r=>inR(r,x,z)))IN[i*NZ+j]=HOLES.some(h=>inR(h,x,z))?2:1}
     const at=(i,j)=>i<0||j<0||i>=NX||j>=NZ?0:IN[i*NZ+j];
     /* cells -> rectangles (greedy) */
@@ -220,7 +220,7 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
     /* the metro line: a burnt-out carriage in each tunnel, a gap left along one side; rubble across the other side by the basements */
     both(m=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct),VV=(x0,z0,x1,z1,y0,y1,c,ct)=>V(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
       /* the line is live (trains, see below): the walkway along the north side has pillars and a few crates for cover */
-      for(const z of[39.4,40.4])VV(16.2,z,45.8,z+.08,TD,TD+.1,P.rust2);for(let x=17;x<46;x+=1.2)VV(x,39.2,x+.25,40.8,TD,TD+.05,[.22,.18,.14]);
+      for(const z of[39.4,40.4])VV(-15.8,z,45.8,z+.08,TD,TD+.1,P.rust2);for(let x=-15;x<46;x+=1.2)VV(x,39.2,x+.25,40.8,TD,TD+.05,[.22,.18,.14]);
       for(const x of[30,36,42])T(x-.3,36.6,x+.3,37.2,TD,-.35,[.5,.48,.44],[.5,.48,.44]);T(32.4,36.7,33.6,37.5,TD,TD+1,P.wood,P.wood);T(39,36.7,40,37.4,TD,TD+.8,P.wood,P.wood);
       flat(a,X(Math.min(m(24),m(46))),Z(38.4),X(Math.max(m(24),m(46))),Z(38.6),TD+.012,[.6,.5,.15])});
     /* the station under the church: pillars, the platform edge, benches */
@@ -246,7 +246,8 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
       for(let k=0;k<3;k++){const cx=(k-1)*(L+GAP);box(tm,cx,.12,0,L,H,W2,body,body);box(tm,cx,.12,0,L+.04,.1,W2+.04,dark);box(tm,cx,1.05,0,L+.03,.18,W2+.03,stripe);
         for(let w=-3.6;w<=3.6;w+=1.8)box(tm,cx+w,1.45,0,1.3,.85,W2+.04,lit);for(const d of[-L/2+.8,L/2-.8])box(tm,cx+d,.25,0,1.1,2.2,W2+.05,[.3,.32,.34]);box(tm,cx,H+.12,0,L-.4,.12,W2-.4,[.35,.36,.37])}
       const end=1.5*L+GAP;for(const s of[-1,1]){box(tm,s*end,.6,0,.08,1.7,W2-.3,dark);for(const zz of[-.8,.8])box(tm,s*(end+.02),.55,zz,.06,.22,.3,head)}
-      const TR={P:45,warn:4,speed:22,z:Z(39.9),y:TD,len:3*L+2*GAP,x0:X(16)-17,x1:X(96)+17};TRAIN=TR;
+      const TR={P:45,warn:4,speed:22,z:Z(39.9),y:TD,len:3*L+2*GAP,x0:X(-16)-16,x1:X(128)+16};TRAIN=TR;
+      /* beyond each portal the tunnel carries on and fades to black (shader, uDK): fully dark ~22 m past the mouth */TR.dk=[X(88)+2,X(88)+24,Z(38.2),Z(41.6)];
       TR.at=t=>{const c=Math.floor((t+15)/TR.P),ph=(t+15)-c*TR.P-TR.warn,dir=c%2?-1:1,dur=(TR.x1-TR.x0)/TR.speed;return{warn:ph<0&&ph>-TR.warn,run:ph>=0&&ph<dur,x:dir>0?TR.x0+ph*TR.speed:TR.x1-ph*TR.speed,dir}};
       SPINNERS.push({m:mkVBO(tm),fn:()=>{if(state!=='play')return null;const s=TR.at(1000-matchT);return s.run?[s.x,TR.y,TR.z,s.dir>0?0:Math.PI]:null}});
       /* warning lamps along the north wall of the line */

@@ -102,6 +102,6 @@ function lightBake(){const t0=performance.now();if(LTEX){gl.deleteTexture(LTEX.t
 function lightAt(x,y,z){if(!LTEX)return[0,0,0];const{cpu,w,h,x0,z0,cell}=LTEX,W=w*2,fx=Math.max(0,Math.min(w-1.001,(x-x0)/cell)),fz=Math.max(0,Math.min(h-1.001,(z-z0)/cell)),i=fx|0,j=fz|0,u=fx-i,v=fz-j,t=Math.max(0,Math.min(1,(y-2.6)/1.3)),o=[0,0,0];
   for(const[L,lw]of[[0,1-t],[1,t]]){if(lw<=0)continue;for(const[di,dj,ww]of[[0,0,(1-u)*(1-v)],[1,0,u*(1-v)],[0,1,(1-u)*v],[1,1,u*v]]){const k=((j+dj)*W+L*w+i+di)*3;for(let c=0;c<3;c++)o[c]+=cpu[k+c]*ww*lw}}return o}
 /* called by setWorld for the main colour pass */
-function lightTexBind(){if(!LTEX){gl.uniform1f(U.uLTOn,0);return}gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,LTEX.t);gl.activeTexture(gl.TEXTURE0);gl.uniform4fv(U.uLTB,LTEX.b);gl.uniform1f(U.uLTN,LTEX.nl||2);gl.uniform1f(U.uLTOn,1)}
+function lightTexBind(){gl.uniform4fv(U.uDK,TRAIN&&TRAIN.dk||[0,0,0,0]);if(!LTEX){gl.uniform1f(U.uLTOn,0);return}gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,LTEX.t);gl.activeTexture(gl.TEXTURE0);gl.uniform4fv(U.uLTB,LTEX.b);gl.uniform1f(U.uLTN,LTEX.nl||2);gl.uniform1f(U.uLTOn,1)}
 genNeon=lightsRecord(genNeon);genAshfall2=lightsRecord(genAshfall2);
 {const _g=genMap;genMap=function(){LIGHTS=[];if(LTEX){gl.deleteTexture(LTEX.t);LTEX=null}return _g.apply(this,arguments)}}
