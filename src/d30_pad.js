@@ -1,12 +1,18 @@
 /* ======== Controller support (Gamepad API, standard mapping: Xbox / PlayStation pads, incl. the Xbox's Edge browser) ========
    In a match:  left stick move (click L3 to sprint; with the stick pushed sideways it dashes), right stick look (click R3 to melee),
                 RT fire, LT aim, A jump, B crouch (hold: prone), X reload / use (hold for objectives), Y switch weapon,
-                RB lethal, LB tactical, D-pad up/left/right streaks, D-pad down full map, View scoreboard, Menu pause.
+                RB lethal, LB tactical (all of these can be moved in Settings › Controller), D-pad up/left/right streaks, D-pad down full map, View scoreboard, Menu pause.
    Menus:       D-pad or left stick moves between buttons, A presses, B goes back.
    Buttons are fed to the game as the player's bound keys, so everything that works on the keyboard works here. Aim assist
    (slowdown near a target, a gentle pull while you're both moving, and a nudge when you start aiming) is only for controllers. */
 const PAD={on:false,f:0,s:0,prev:[],sprint:false,focus:null,navT:0,lastShot:0,lastHp:100,aimT:-9,mem:{},root:null,nav:[0,0],holdT:0};
 const PBN={A:0,B:1,X:2,Y:3,LB:4,RB:5,LT:6,RT:7,VIEW:8,MENU:9,L3:10,R3:11,UP:12,DOWN:13,LEFT:14,RIGHT:15};
+const PBN_NAME=['A','B','X','Y','LB','RB','LT','RT','View','Menu','L3','R3','D-pad ↑','D-pad ↓','D-pad ←','D-pad →'];
+/* actions you can move to another button (triggers, Menu and the sticks stay put) */
+const PAD_ACTS=[['jump','Jump',0],['crouch','Crouch / slide',1],['reload','Reload · hold to plant / defuse',2],['swap','Switch weapon',3],['tac','Tactical',4],['nade','Lethal',5],
+  ['sprint','Sprint · with the stick sideways: dash',10],['melee','Melee',11],['s1','Scorestreak 1',12],['map','Full map',13],['s2','Scorestreak 2',14],['s3','Scorestreak 3',15],['score','Scoreboard',8]];
+const padBtn=a=>{const b=S.padBinds&&S.padBinds[a];if(b!=null)return b;const d=PAD_ACTS.find(x=>x[0]===a);return d?d[2]:-1};
+const PAD_FIXED=[PBN.LT,PBN.RT,PBN.MENU];
 const padKey=(a,down)=>{const code=B(a);dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,key:code,bubbles:true,cancelable:true}))};
 const padEsc=()=>dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true,cancelable:true}));
 const dz=(v,d)=>{const a=Math.abs(v);return a<d?0:Math.sign(v)*(a-d)/(1-d)};
@@ -34,7 +40,8 @@ function padKeyOf(el){const host=el.closest('[id]');const d=Object.entries(el.da
 function padFocus(el,quiet){if(PAD.focus&&PAD.focus!==el)PAD.focus.classList.remove('padfocus');PAD.focus=el;if(!el)return;el.classList.add('padfocus');
   const r=el.getBoundingClientRect();PAD.fKey=padKeyOf(el);PAD.fPos=[r.left+r.width/2,r.top+r.height/2];const root=padRoot();PAD.mem[root.id||'body']=PAD.fKey;
   try{el.focus({preventScroll:true})}catch(e){}el.scrollIntoView&&el.scrollIntoView({block:'nearest',inline:'nearest'});
-  if(el.closest&&el.closest('#setM .setp')&&typeof setDescShow==='function')setDescShow(el.closest('#setM .setp>label,#setM .setp>.so'));
+  {const sc=el.closest&&el.closest('#setM .setg');if(sc){const L=padTargets().filter(e=>sc.contains(e));if(L[L.length-1]===el)sc.scrollTop=sc.scrollHeight;else if(L[0]===el)sc.scrollTop=0}}
+  if(el.closest&&el.closest('#setM .setp')&&typeof setDescShow==='function')setDescShow(el.closest('#setM .setp>label,#setM .setp>.so,#padBinds .bd'));
   /* settings: resting on a tab opens it, like a console menu */
   if(!quiet&&el.parentElement&&el.parentElement.id==='setTabs'&&el.dataset.st&&!el.classList.contains('on')){setTabGo(el.dataset.st);PTC.t=0}}
 const padFind=key=>padTargets().find(e=>padKeyOf(e)===key);
@@ -63,6 +70,7 @@ function padMove(dx,dy){const T0=padTargets();if(!T0.length)return;const cur=PAD
 function padPress(){const el=PAD.focus;if(!el||!document.contains(el))return;const T0=padTargets();
   /* settings: A on a setting (or a tab) sends the highlight on: a tab into its page, a setting to DONE */
   if(el.closest('#setTabs')){padMove(1,0);return}
+  if(el.dataset&&el.dataset.pa){padBindWait(el.dataset.pa);return}
   if(el.closest('#setM .setg')){if(!(el.tagName==='INPUT'&&el.type==='range')&&el.tagName!=='SELECT'&&!el.hasAttribute('data-pad'))el.click();const ok=$('setOk');PTC.t=0;if(ok)padFocus(ok);return}
   /* class select in a match: A on a class picks it and readies up, like Enter */
   if(el.closest('#loGrid')&&el.dataset.cl){el.click();if(typeof closeLoadout==='function')closeLoadout();return}
@@ -106,18 +114,17 @@ function padTick(){requestAnimationFrame(padTick);const now=performance.now(),dt
   const inMatch=state==='play'&&!paused&&!loadoutOpen&&!bmapOpen&&$('setM').hidden;
   if(inMatch&&me){if(PAD.focus)padFocus(null);PAD.root=null;
     /* kill cam / spectating: A skips, like Space */
-    if(dn(PBN.A)&&typeof KC!=='undefined'&&KC.on){kcEnd();PAD.prev=bt;return}
+    if((dn(PBN.A)||dn(padBtn('jump')))&&typeof KC!=='undefined'&&KC.on){kcEnd();PAD.prev=bt;return}
     PAD.f=-ly;PAD.s=lx;
     /* sprint: click L3 (or, on Auto, push the stick all the way forward); stays on while you keep moving */
     const autoSp=S.padSprint==='auto'&&ly<-.85&&Math.abs(lx)<.6;
     /* L3 with the stick pushed sideways dashes that way (like double-tapping A/D); in the air, forward or back works too */
-    let dashed=false;if(dn(PBN.L3)){const side=Math.abs(lx)>.45&&Math.abs(lx)>Math.abs(ly)*1.1;dashed=side?tryDash(lx<0?'l':'r'):!me.ground&&Math.abs(ly)>.45?tryDash(ly<0?'f':'b'):false;if(side&&!dashed)dashed=true}
-    if(!dashed&&dn(PBN.L3)||autoSp&&!PAD.sprint){if(!PAD.sprint){PAD.sprint=true;PAD.spT=T;padKey('sprint',true)}me.dsprint=true}
+    const SPB=padBtn('sprint');let dashed=false;if(dn(SPB)){const side=Math.abs(lx)>.45&&Math.abs(lx)>Math.abs(ly)*1.1;dashed=side?tryDash(lx<0?'l':'r'):!me.ground&&Math.abs(ly)>.45?tryDash(ly<0?'f':'b'):false;if(side&&!dashed)dashed=true}
+    if(!dashed&&dn(SPB)||autoSp&&!PAD.sprint){if(!PAD.sprint){PAD.sprint=true;PAD.spT=T;padKey('sprint',true)}me.dsprint=true}
     if(PAD.sprint){if(Math.hypot(lx,ly)>=.25||PAD.f>0)PAD.spT=T;if(T-PAD.spT>.6||PAD.f<-.3){PAD.sprint=false;me.dsprint=false;padKey('sprint',false)}}
-    const binds=[[PBN.A,'jump'],[PBN.B,'crouch'],[PBN.RB,'nade'],[PBN.LB,'tac'],[PBN.R3,'melee'],[PBN.UP,'s1'],[PBN.LEFT,'s2'],[PBN.RIGHT,'s3'],[PBN.DOWN,'map'],[PBN.VIEW,'score']];
-    for(const[i,a]of binds){if(dn(i))padKey(a,true);if(up(i))padKey(a,false)}
-    if(dn(PBN.X)){padKey('reload',true);padKey('act',true)}if(up(PBN.X)){padKey('reload',false);padKey('act',false)}
-    if(dn(PBN.Y)&&me.w&&me.w.length)swapW(me,(me.wi+1)%me.w.length);
+    for(const a of ['jump','crouch','nade','tac','melee','s1','s2','s3','map','score']){const i=padBtn(a);if(dn(i))padKey(a,true);if(up(i))padKey(a,false)}
+    {const i=padBtn('reload');if(dn(i)){padKey('reload',true);padKey('act',true)}if(up(i)){padKey('reload',false);padKey('act',false)}}
+    if(dn(padBtn('swap'))&&me.w&&me.w.length)swapW(me,(me.wi+1)%me.w.length);
     /* triggers */
     const rt=val(PBN.RT)>.35,lt=val(PBN.LT)>.35;
     if(rt&&!PAD.rt){if(me.msl)me.msl.boost=true;else mouse.l=true}if(!rt&&PAD.rt){mouse.l=false;mouse.fired=false}PAD.rt=rt;
@@ -136,6 +143,9 @@ function padTick(){requestAnimationFrame(padTick);const now=performance.now(),dt
     if((me.lastShot||0)!==PAD.lastShot){PAD.lastShot=me.lastShot||0;rumble(40,.25,.05)}if(me.hp<PAD.lastHp-1)rumble(160,.3,.6);PAD.lastHp=me.hp}
   else{PAD.f=PAD.s=0;if(PAD.rt||PAD.lt){mouse.l=false;mouse.r=false;PAD.rt=PAD.lt=false}if(PAD.sprint){PAD.sprint=false;padKey('sprint',false)}
     /* menus */
+    if(PAD.capture){const i=bt.findIndex((b,j)=>b&&!was(j));if(i>=0){if(i!==PBN.MENU&&!PAD_FIXED.includes(i))padBindSet(PAD.capture,i);PAD.capture=null;padBindsShow();sfx&&sfx('swap')}PAD.prev=bt;return}
+    /* right stick scrolls the page you're on */
+    if(Math.abs(ry)>.2){const sc=!$('setM').hidden?document.querySelector('#setM .setp:not([hidden])')&&document.querySelector('#setM .setg'):(PAD.focus&&PAD.focus.closest('#modeCfg,.ngmain,#pause .pz'))||null;if(sc)sc.scrollTop+=ry*900*dt}
     if(dn(PBN.MENU)){if(state==='play'&&paused&&$('setM').hidden){paused=false;$('pause').hidden=true;updLockUI();PAD.prev=bt;return}
       if(state!=='play'&&$('setM').hidden&&!$('menu').hidden&&(typeof cfgOpen!=='undefined'&&cfgOpen||menuStep===1&&!$('stepC').hidden)&&typeof uiDeploy==='function'){uiDeploy();PAD.prev=bt;return}
       if(state!=='play'&&$('setM').hidden&&typeof openSettings==='function'){openSettings(false);PAD.prev=bt;return}}
@@ -175,3 +185,12 @@ function padSetShow(){
 padSetShow();
 $('padS').oninput=e=>{S.padSens=+e.target.value;padSetShow();save()};$('padAS').oninput=e=>{S.padAdsSens=+e.target.value;padSetShow();save()};
 $('aaS').oninput=e=>{S.aimAssist=+e.target.value;padSetShow();save()};$('dzS').oninput=e=>{S.padDz=+e.target.value;padSetShow();save()};
+
+/* ---- controller button remapping (Settings › Controller › Buttons) ---- */
+function padBindSet(a,i){S.padBinds=Object.assign({},S.padBinds||{});const old=padBtn(a);for(const[x]of PAD_ACTS)if(x!==a&&padBtn(x)===i)S.padBinds[x]=old;S.padBinds[a]=i;
+  for(const[x,,d]of PAD_ACTS)if(S.padBinds[x]===d)delete S.padBinds[x];save()}
+function padBindWait(a){PAD.capture=a;padBindsShow()}
+function padBindsShow(){const el=$('padBinds');if(!el)return;
+  el.innerHTML=PAD_ACTS.map(([a,n])=>`<div class="bd ${PAD.capture===a?'wait':''}" data-pad data-pa="${a}"><span>${n}</span><button class="chip" type="button">${PAD.capture===a?'Press a button…':PBN_NAME[padBtn(a)]}</button></div>`).join('');
+  el.onclick=e=>{const r=e.target.closest('[data-pa]');if(r)padBindWait(r.dataset.pa)};PTC.t=0}
+padBindsShow();

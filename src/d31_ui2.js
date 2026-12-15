@@ -66,22 +66,23 @@ function setRowId(r){if(!r)return null;if(r.tagName==='LABEL'){const i=r.querySe
 function setDescShow(row){const d=$('setDesc');if(!d)return;const id=setRowId(row),tab=(document.querySelector('#setTabs button.on')||{}).dataset||{};
   let t,p;if(id&&SET_DESC[id]){t=row.tagName==='LABEL'?row.firstChild.textContent.trim():(row.querySelector(':scope>span')||row).textContent.trim();p=SET_DESC[id]}
   else if(row&&row.closest&&row.closest('#binds')){t='Keys';p='Click a key, then press the new one. Esc cancels.'}
+  else if(row&&row.dataset&&row.dataset.pa){t=row.querySelector('span').textContent;p='Press A (or click), then press the button you want for this. If another action is on that button, the two swap. Menu cancels.'}
   else{const b=document.querySelector('#setTabs button.on');t=b?b.textContent.trim():'';p=SEC_DESC[tab.st]||''}
   d.querySelector('b').textContent=t;d.querySelector('p').textContent=p}
 function setRowsMark(){document.querySelectorAll('#setM .setp>label,#setM .setp>.so').forEach(r=>r.setAttribute('data-pad',''))}
 setRowsMark();
-$('setM').addEventListener('mouseover',e=>{const r=e.target.closest('#setM .setp>label,#setM .setp>.so,#binds .bd');if(r)setDescShow(r)});
+$('setM').addEventListener('mouseover',e=>{const r=e.target.closest('#setM .setp>label,#setM .setp>.so,#binds .bd,#padBinds .bd');if(r)setDescShow(r)});
 $('setM').addEventListener('mouseleave',()=>setDescShow(null));
 {const _tg=setTabGo;setTabGo=function(t){_tg(t);setDescShow(null)}}
 {const _rs=renderSettings;renderSettings=function(){_rs();setRowsMark();setDescShow(PAD.on&&PAD.focus&&PAD.focus.closest&&PAD.focus.closest('#setM .setp>label,#setM .setp>.so'))}}
 /* reset the section that's open back to its defaults */
 function setResetSection(){const t=(document.querySelector('#setTabs button.on')||{dataset:{}}).dataset.st;
-  const D={mk:{sens:7,adsSens:.55,invertY:false,sprintMode:'hold',binds:{}},pad:{padSens:5,padAdsSens:null,aimAssist:70,padDz:18,padInvert:0,padSprint:'click',padRumble:1},
+  const D={mk:{sens:7,adsSens:.55,invertY:false,sprintMode:'hold',binds:{}},pad:{padSens:5,padAdsSens:null,aimAssist:70,padDz:18,padInvert:0,padSprint:'click',padRumble:1,padBinds:{}},
     game:{fov:90,adsMode:'hold',crouchMode:'both',autoRl:true,xhair:'#ffffff',centerDot:false,killcam:true,dmgNums:1,scopeMode:'pip'},audio:{vol:80,music:60},gfx:{gfx:'high',showFps:false}}[t];
   if(!D)return;for(const k in D){if(D[k]===null)delete S[k];else S[k]=typeof D[k]==='object'?{}:D[k]}if(t==='pad')S.padAdsSens=padAdsDef();
-  save();renderSettings();applySettings();padSetShow();if(t==='gfx'&&typeof resize==='function')resize();sfx('swap')}
+  save();renderSettings();applySettings();padSetShow();padBindsShow();if(t==='gfx'&&typeof resize==='function')resize();sfx('swap')}
 $('setRst').onclick=setResetSection;
-{const _os=openSettings;openSettings=function(){_os.apply(this,arguments);setRowsMark();setDescShow(null)}}
+{const _os=openSettings;openSettings=function(){PAD.capture=null;_os.apply(this,arguments);setRowsMark();setDescShow(null);padBindsShow()}}
 
 /* ---- pause: the match so far, and the scoreboard button ---- */
 function pauseCard(){const c=$('pCard'),sub=$('pSub');if(!c)return;if(state!=='play'||!me){c.innerHTML='';sub.textContent='';return}
@@ -101,7 +102,7 @@ $('pScore').onclick=pauseBoard;
 const PB_GLYPH=k=>/^[ABXY]$/.test(k)?`<i class="kp ${k}">${k}</i>`:`<i class="kpl">${k}</i>`;
 let PB_LAST='';
 function pbarCtx(){const sv=!$('setM').hidden,pz=state==='play'&&paused&&!$('pause').hidden,men=!$('menu').hidden&&state!=='play';
-  if(sv)return PAD.on?[['◀ ▶','Adjust'],['Y','Reset section'],['LB','RB'],['B','Back']]:null;
+  if(sv)return PAD.capture?[['MENU','Cancel']]:PAD.on?[['◀ ▶','Adjust'],['Y','Reset section'],['LB','RB'],['B','Back']]:null;
   if(pz)return PAD.on?[['A','Select'],['B','Resume'],['VIEW','Scoreboard']]:[['ESC','Resume']];
   if(state==='play'&&typeof loadoutOpen!=='undefined'&&loadoutOpen)return PAD.on?[['A','Pick and go'],['LB/RB','Classes / streaks']]:null;
   if(!men||!$('onM').hidden||!$('lobby').hidden)return PAD.on&&(!$('onM').hidden||!$('lobby').hidden)?[['A','Select'],['B','Back']]:null;
