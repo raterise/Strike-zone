@@ -6065,7 +6065,7 @@ const IRON_EYE=.19;
   if(op==='iron'&&m&&m.rail)return Object.assign({},s,{ez:-(IRON_EYE+.75*(m.rail[1]+.2))});return s}}
 /* ================= Performance overlay (?perf=1, Vercel previews and localhost only) =================
    Frame time, the GPU time of each render pass, draw calls and render resolution, plus live switches to see what
-   helps on a given machine: Alt+1 render scale, Alt+2 post-processing, Alt+3 sky, Alt+4 detail preset, Alt+5 automatic resolution,
+   helps on a given machine: Alt+1 render scale, Alt+2 post-processing, Alt+3 sky, Alt+4 detail preset, Alt+5 automatic resolution, Alt+8 occlusion and sun rays (High),
    Alt+G per-pass timing by waiting on the GPU (when the browser has no GPU timer), Alt+C copy a report. */
 PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
   /* allowlist: only Vercel previews and localhost, never the live aliases or any other host (custom domains, portals) */
@@ -6089,7 +6089,8 @@ PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
     if(pending.length>8)pending.splice(0,pending.length-8);keep('cpu',cpu);keep('draws',P.draws)};
   P.frame=ms=>{P.frames.push(ms);if(P.frames.length>180)P.frames.shift()};
   P.report=()=>{const f=P.frames,sorted=[...f].sort((a,b)=>b-a),out={};for(const k in P.pass)out[k]=+avg(P.pass[k]).toFixed(2);
-    return{ua:navigator.userAgent,gfx:S.gfx,dpr:devicePixelRatio,window:[innerWidth,innerHeight],canvas:[C.width,C.height],mpix:+(C.width*C.height/1e6).toFixed(2),scale:P.scale,fx:FX.on?1:0,sky:P.noSky?0:1,
+    let gpu='?';try{const x=gl.getExtension('WEBGL_debug_renderer_info');if(x)gpu=gl.getParameter(x.UNMASKED_RENDERER_WEBGL)}catch(e){}
+    return{ua:navigator.userAgent,gpu,aoRays:typeof FXH!=='undefined'&&FXH.on&&!FXH.lite?1:0,gfx:S.gfx,dpr:devicePixelRatio,window:[innerWidth,innerHeight],canvas:[C.width,C.height],mpix:+(C.width*C.height/1e6).toFixed(2),scale:P.scale,fx:FX.on?1:0,sky:P.noSky?0:1,
       map:MAPID,auto:S.drs===false?0:+DRS.scale.toFixed(2),timer:P.gpuTimer?(P.finish?'finish':'gpu'):(P.finish?'finish':'none'),fps:+(1000/Math.max(1,avg(f))).toFixed(1),frameMs:+avg(f).toFixed(1),worst1pc:+(sorted[Math.floor(f.length*.01)]||0).toFixed(1),pass:out}};
   P.show=()=>{const r=P.report(),pa=r.pass,gpuK=['shadow','sky','world','scope','gun','post'].filter(k=>pa[k]!==undefined),gpuSum=gpuK.reduce((s,k)=>s+pa[k],0);
     const tm=r.timer==='none'?'no GPU timer (Alt+G: time passes by waiting on the GPU)':r.timer==='finish'?'timing by waiting on the GPU (Alt+G off)':'GPU timer';
@@ -6107,6 +6108,7 @@ PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
     else if(k==='Digit5'){S.drs=S.drs===false?true:false;DRS.scale=1;resize();say('automatic resolution '+(S.drs===false?'off':'on')+' (not saved)')}
     else if(k==='Digit6'){P.noPrepass=!P.noPrepass;say('depth prepass '+(P.noPrepass?'off':'on'))}
     else if(k==='Digit7'){P.noCull=!P.noCull;say('map culling '+(P.noCull?'off':'on'))}
+    else if(k==='Digit8'&&typeof FXH!=='undefined'){FXH.lite=!FXH.lite;say('occlusion + sun rays '+(FXH.lite?'off':'on'))}
     else if(k==='KeyG'){P.finish=!P.finish;P.pass={};say(P.finish?'timing passes by waiting on the GPU':'GPU wait timing off')}
     else if(k==='KeyC'){const txt=JSON.stringify(P.report());(navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>say('report copied'),()=>{console.log(txt);say('clipboard blocked: report in console')})}
     else hit=false;if(hit){e.preventDefault();e.stopPropagation();P.pass={};P.frames=[]}},true);
