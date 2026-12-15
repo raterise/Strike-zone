@@ -6794,16 +6794,24 @@ function padGet(){const L=navigator.getGamepads?navigator.getGamepads():[];for(c
 function padRumble(g,ms,weak,strong){try{const a=g&&g.vibrationActuator;if(a&&a.playEffect)a.playEffect('dual-rumble',{duration:ms,weakMagnitude:weak,strongMagnitude:strong})}catch(e){}}
 
 /* ---- menus: move a highlight between the visible buttons, nearest in the direction pushed ---- */
-function padTargets(){const out=[];for(const el of document.querySelectorAll('button,a[href],input,select,[data-st],[onclick],.tile,.chip,[tabindex]:not([tabindex="-1"])')){
-    if(el.disabled||el.closest('[hidden]'))continue;const r=el.getBoundingClientRect();if(r.width<4||r.height<4||r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)continue;
-    const st=getComputedStyle(el);if(st.visibility==='hidden'||st.display==='none'||+st.opacity===0)continue;const top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);if(top&&!el.contains(top)&&!top.contains(el))continue;out.push(el)}return out}
+/* the layer you're looking at: the open screen or dialog on top (settings over the menu, the pause screen over the match) */
+function padRoot(){let best=null,bz=-1e9;for(const el of document.querySelectorAll('section.screen,[role=dialog],.modal')){if(el.hidden||el.closest('[hidden]'))continue;const st=getComputedStyle(el);if(st.display==='none'||st.visibility==='hidden')continue;
+    const r=el.getBoundingClientRect();if(r.width<50||r.height<50)continue;const z=(parseInt(st.zIndex)||0)*1e4+[...document.querySelectorAll('*')].indexOf(el)*0;if(z>=bz){bz=z;best=el}}return best||document.body}
+/* everything you can press there: real controls, plus anything drawn with a pointer cursor (map and mode cards), outermost only */
+let PTC={t:0,list:[]};
+function padTargets(){const now=performance.now();if(now-PTC.t<200&&PTC.root===padRoot())return PTC.list;const root=padRoot(),out=[];
+  for(const el of root.querySelectorAll('*')){if(el.disabled||el.closest('[hidden]'))continue;const tag=el.tagName,ctl=tag==='BUTTON'||tag==='SELECT'||tag==='INPUT'&&el.type!=='hidden'||tag==='A'&&el.hasAttribute('href');
+    if(!ctl){const c=getComputedStyle(el).cursor;if(c!=='pointer')continue;const pe=el.parentElement;if(pe&&pe!==root&&getComputedStyle(pe).cursor==='pointer')continue}
+    else{const pe=el.parentElement&&el.parentElement.closest('button,a[href]');if(pe&&root.contains(pe))continue}
+    const r=el.getBoundingClientRect();if(r.width<4||r.height<4)continue;const st=getComputedStyle(el);if(st.visibility==='hidden'||+st.opacity===0)continue;out.push(el)}
+  PTC={t:now,list:out,root};return out}
 function padFocus(el){if(PAD.focus)PAD.focus.classList.remove('padfocus');PAD.focus=el;if(el){el.classList.add('padfocus');try{el.focus({preventScroll:false})}catch(e){}el.scrollIntoView&&el.scrollIntoView({block:'nearest'})}}
 function padMove(dx,dy){const T0=padTargets();if(!T0.length)return;const cur=PAD.focus&&T0.includes(PAD.focus)?PAD.focus:null;if(!cur){padFocus(T0[0]);return}
   const a=cur.getBoundingClientRect(),ax=a.left+a.width/2,ay=a.top+a.height/2;let best=null,bs=1e9;
   for(const el of T0){if(el===cur)continue;const r=el.getBoundingClientRect(),x=r.left+r.width/2-ax,y=r.top+r.height/2-ay,along=x*dx+y*dy;if(along<4)continue;const across=Math.abs(x*dy-y*dx),s=along+across*2.2;if(s<bs){bs=s;best=el}}
   if(best)padFocus(best)}
 function padPress(){const el=PAD.focus;if(!el||!document.contains(el))return;if(el.tagName==='INPUT'&&el.type==='range')return;el.click()}
-function padRange(d){const el=PAD.focus;if(!el||el.tagName!=='INPUT'||el.type!=='range')return false;const st=+(el.step||1)||1;el.value=+el.value+d*st;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return true}
+function padRange(d){const el=PAD.focus;if(el&&el.tagName==='SELECT'){el.selectedIndex=Math.max(0,Math.min(el.options.length-1,el.selectedIndex+d));el.dispatchEvent(new Event('change',{bubbles:true}));return true}if(!el||el.tagName!=='INPUT'||el.type!=='range')return false;const st=+(el.step||1)||1;el.value=+el.value+d*st;el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));return true}
 
 /* ---- aim assist: the enemy nearest the crosshair that you can actually see ---- */
 function padTarget(){if(!me||me.dead)return null;const fx=-Math.sin(me.yaw)*Math.cos(me.pitch),fy=Math.sin(me.pitch),fz=-Math.cos(me.yaw)*Math.cos(me.pitch),ey=me.y+(me.prone?.45:me.crouch?1.05:1.6);
@@ -6824,8 +6832,8 @@ function padTick(){requestAnimationFrame(padTick);const now=performance.now(),dt
     if(dn(PBN.A)&&typeof KC!=='undefined'&&KC.on){kcEnd();PAD.prev=bt;return}
     PAD.f=-ly;PAD.s=lx;
     /* sprint: click L3, stays on while the stick is pushed */
-    if(dn(PBN.L3)){PAD.sprint=!PAD.sprint;if(PAD.sprint)padKey('sprint',true);else padKey('sprint',false)}
-    if(PAD.sprint&&Math.hypot(lx,ly)<.25){PAD.sprint=false;padKey('sprint',false)}
+    if(dn(PBN.L3)){if(!PAD.sprint){PAD.sprint=true;PAD.spT=T;padKey('sprint',true)}me.dsprint=true}
+    if(PAD.sprint){if(Math.hypot(lx,ly)>=.25||PAD.f>0)PAD.spT=T;if(T-PAD.spT>.6||PAD.f<-.3){PAD.sprint=false;me.dsprint=false;padKey('sprint',false)}}
     const binds=[[PBN.A,'jump'],[PBN.B,'crouch'],[PBN.RB,'nade'],[PBN.LB,'tac'],[PBN.R3,'melee'],[PBN.UP,'s1'],[PBN.LEFT,'s2'],[PBN.RIGHT,'s3'],[PBN.DOWN,'map'],[PBN.VIEW,'score']];
     for(const[i,a]of binds){if(dn(i))padKey(a,true);if(up(i))padKey(a,false)}
     if(dn(PBN.X)){padKey('reload',true);padKey('act',true)}if(up(PBN.X)){padKey('reload',false);padKey('act',false)}
