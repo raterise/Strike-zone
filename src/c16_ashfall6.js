@@ -153,7 +153,7 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   for(let k=0;k<40;k++){const x=PR(2,110),z=PR(2,82),w=PR(1,3),d=PR(1,3),c=prnd()<.5?P.soot:P.ash;if(!onHole(x,z,x+w,z+d))flat(a,X(x),Z(z),X(x+w),Z(z+d),.012,c)}
   for(const[x,z]of[[20,18],[56,58],[8,66]])for(const xx of[x,mx(x)]){if(xx===56&&x!==56)continue;FIRES.push([X(xx),1.2,Z(z)])}
   for(const f of FIRES)SMOKE.push({x:f[0],y:f[1]+.2,z:f[2],h:9,s:1.5,n:7,r:.11});SMOKE.push({x:X(56),y:0,z:Z(-30),h:80,s:18,n:12,r:.035});
-  for(const[x,z]of[[22,40],[40,30],[14,57],[30,57]])for(const xx of[x,mx(x)]){beam(a,[X(xx),0,Z(z)],[X(xx),6,Z(z)+.4],.1,P.metal);box(a,X(xx),5.8,Z(z)+.4,.3,.2,.8,P.dark)}
+  for(const[x,z]of[[22,40],[40,30],[14,57],[30,57]])for(const xx of[x,mx(x)]){beam(a,[X(xx),0,Z(z)],[X(xx),6,Z(z)+.4],.1,P.metal);box(a,X(xx),5.8,Z(z)+.4,.3,.2,.8,P.dark);for(let k=0;k<3;k++){const oz=.4*(k+.5)/3;COLL.push({x0:X(xx)-.12,x1:X(xx)+.12,y0:k*2,y1:k*2+2,z0:Z(z)+oz-.14,z1:Z(z)+oz+.14})}}
   const LAMPS=[];for(const[x,z]of[[56,34],[56,44],[22,28],[90,28],[56,66]]){glow(x,3.4,z,.35,[2.4,1.6,.9]);LAMPS.push([X(x),3.4,Z(z),.35])}
   /* ======== graphics pass: detail that doesn't change how it plays ======== */
   {const ST_=[.62,.58,.52],ST2_=[.52,.48,.43];
@@ -166,7 +166,7 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
     S(55,36,57,36.6,U,U+1.4,ST_,ST_);/* cross stand on the loft (cover) */V(55.85,36.1,56.15,36.5,U+1.4,U+2.6,P.metal);V(55.3,36.1,56.7,36.5,U+2.1,U+2.3,P.metal);
     /* overpass: lane lines, light poles, a gantry sign, cracks */
     for(const[x0,x1]of[[14,46],[66,98]])for(let x=x0+1;x<x1-1;x+=3)flat(a,X(x),Z(7),X(x+1.6),Z(7.15),U+.01,P.line);
-    both(m=>{for(const x of[20,32,44]){beam(a,[X(m(x)),U,Z(.4)],[X(m(x)),U+6,Z(.4)],.1,P.metal);beam(a,[X(m(x)),U+6,Z(.4)],[X(m(x)),U+6,Z(2)],.06,P.metal);box(a,X(m(x)),U+5.7,Z(2),.3,.2,.8,P.dark)}
+    both(m=>{for(const x of[20,32,44]){beam(a,[X(m(x)),U,Z(.4)],[X(m(x)),U+6,Z(.4)],.1,P.metal);COLL.push({x0:X(m(x))-.13,x1:X(m(x))+.13,y0:U,y1:U+6,z0:Z(.4)-.13,z1:Z(.4)+.13});beam(a,[X(m(x)),U+6,Z(.4)],[X(m(x)),U+6,Z(2)],.06,P.metal);box(a,X(m(x)),U+5.7,Z(2),.3,.2,.8,P.dark)}
       const g0=Math.min(m(24),m(25)),g1=Math.max(m(24),m(25));S(g0,.2,g1,.6,U,U+5.6,P.metal);V(Math.min(m(24),m(36)),.3,Math.max(m(24),m(36)),.5,U+5.6,U+5.9,P.metal);V(Math.min(m(27),m(33)),.25,Math.max(m(27),m(33)),.55,U+4.2,U+5.6,[.15,.35,.2])});
     for(let k=0;k<30;k++){const x=PR(15,97),z=PR(1,13);if(x>45&&x<67)continue;flat(a,X(x),Z(z),X(x+PR(1,3)),Z(z+.08),U+.012,P.dark)}
     /* hotel and bank: cornice, awnings over the doors, AC units, a sandbag nest in the upstairs window */
@@ -201,11 +201,11 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
     /* the tunnel floor */
     for(const r of rects(v=>v>0))flat(a,X(r[0]),Z(r[1]),X(r[2]),Z(r[3]),TD+.004,[.3,.29,.27]);
     /* walls: along every edge between tunnel and solid ground, 0.4 m into the ground */
-    const wc=[.42,.4,.37],wt=[.3,.29,.27];
+    const wc=[.42,.4,.37],wt=[.3,.29,.27],RUNS=[];
     for(let j=0;j<=NZ;j++){let i=0;while(i<NX){const a0=at(i,j-1)>0,b0=at(i,j)>0;if(a0===b0){i++;continue}let i1=i;while(i1+1<NX&&(at(i1+1,j-1)>0)===a0&&(at(i1+1,j)>0)===b0)i1++;
-        const z=gz0+j*GS,x0=gx0+i*GS,x1=gx0+(i1+1)*GS;if(b0)S(x0-.4,z-.4,x1+.4,z,TD,-.02,wc,wt);else S(x0-.4,z,x1+.4,z+.4,TD,-.02,wc,wt);i=i1+1}}
+        const z=gz0+j*GS,x0=gx0+i*GS,x1=gx0+(i1+1)*GS;RUNS.push({h:1,c:z,a0:x0,a1:x1,d:b0?1:-1});if(b0)S(x0-.4,z-.4,x1+.4,z,TD,-.02,wc,wt);else S(x0-.4,z,x1+.4,z+.4,TD,-.02,wc,wt);i=i1+1}}
     for(let i=0;i<=NX;i++){let j=0;while(j<NZ){const a0=at(i-1,j)>0,b0=at(i,j)>0;if(a0===b0){j++;continue}let j1=j;while(j1+1<NZ&&(at(i-1,j1+1)>0)===a0&&(at(i,j1+1)>0)===b0)j1++;
-        const x=gx0+i*GS,z0=gz0+j*GS,z1=gz0+(j1+1)*GS;if(b0)S(x-.4,z0,x,z1,TD,-.02,wc,wt);else S(x,z0,x+.4,z1,TD,-.02,wc,wt);j=j1+1}}
+        const x=gx0+i*GS,z0=gz0+j*GS,z1=gz0+(j1+1)*GS;RUNS.push({h:0,c:x,a0:z0,a1:z1,d:b0?1:-1});if(b0)S(x-.4,z0,x,z1,TD,-.02,wc,wt);else S(x,z0,x+.4,z1,TD,-.02,wc,wt);j=j1+1}}
     /* stairs down, with rails round the openings at street level */
     ST2(20,28.4,26,30.2,TD,0,'e',P.conc2,P.conc);RAIL2(20,28.25,26,28.4,0,1,P.metal);RAIL2(20,30.2,26,30.35,0,1,P.metal);RAIL2(19.85,28.25,20,30.35,0,1,P.metal);
     ST2(46.4,32.2,49.4,36.4,TD,0,'s',P.conc,P.conc2);RAIL2(49.4,32.2,49.55,36.4,0,1,P.metal);RAIL2(46.4,32.05,49.55,32.2,0,1,P.metal);
@@ -228,12 +228,18 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
     flat(a,X(46),Z(38.6),X(66),Z(38.8),TD+.012,[.6,.5,.15]);for(const z of[39.9,40.9])V(46.2,z,65.8,z+.08,TD,TD+.1,P.rust2);
     for(const x of[47.6,63.2])S(x,35.4,x+1.6,35.9,TD,TD+.45,P.wood,P.wood);
     /* storm drain: a channel down the middle, a grate halfway */
-    flat(a,X(55.4),Z(12),X(56.6),Z(34.6),TD+.01,[.16,.18,.2]);for(let z=21;z<22.4;z+=.3)V(54.1,z,57.9,z+.08,TD,TD+2.6,P.rust2);
+    flat(a,X(55.4),Z(12),X(56.6),Z(34.6),TD+.01,[.16,.18,.2]);for(let z=21;z<22.4;z+=.25)V(55.3,z,56.7,z+.06,TD+.004,TD+.03,P.rust2);/* a grate over the channel */
     /* service hall under the boulevard's south side: pillars, pallets, a forklift-sized crate stack */
     for(const z of[47,52])S(55.7,z-.3,56.3,z+.3,TD,-.35,[.5,.48,.44],[.5,.48,.44]);both(m=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);T(51,45,52.8,46.6,TD,TD+1.3,P.wood,P.wood);T(53.4,53.6,54.8,55.2,TD,TD+.9,P.wood,P.wood)});
-    /* lights, hung from the ceiling */
-    for(const[x,z]of[[22,26],[26,35],[28,39],[44,39],[49,32.6],[56,14],[56,26],[52,50],[52,56]])for(const xx of(x===56?[56]:[x,mx(x)])){glow(xx,-.75,z,.3,[2,1.35,.7]);LAMPS.push([X(xx),-.75,Z(z),.3])}
-    for(const x of[50,56,62]){glow(x,-.75,39,.3,[2,1.35,.7]);LAMPS.push([X(x),-.75,Z(39),.3])}}
+    /* lights: caged bulkhead lamps on the walls, a cable running between them, as in an old mine */
+    LAMP_BOOST=8;for(const R of RUNS){const L=R.a1-R.a0;if(L<2.4)continue;const n=Math.max(1,Math.round(L/4.5)),cable=[];
+      for(let k=0;k<n;k++){const t=R.a0+L*(k+.5)/n,px=R.h?t:R.c+R.d*.08,pz=R.h?R.c+R.d*.08:t,wx=X(px),wz=Z(pz);if(blockedAt(X(R.h?t:R.c+R.d*.3),Z(R.h?R.c+R.d*.3:t),.12,-1.6,-.95)||HOLES.some(h=>inR(h,px,pz)))continue;cable.push([wx,wz]);
+        const ry=R.h?0:Math.PI/2,ox=R.h?0:R.d*.05,oz=R.h?R.d*.05:0;
+        box(a,wx,-1.5,wz,.26,.34,.05,[.16,.16,.17],null,ry);box(g,wx+ox,-1.42,wz+oz,.15,.17,.07,[2.6,1.8,.85],null,ry);
+        for(const s2 of[-1,0,1])box(a,wx+ox*1.6+(R.h?s2*.065:0),-1.44,wz+oz*1.6+(R.h?0:s2*.065),R.h?.014:.012,.2,R.h?.012:.014,[.12,.12,.12],null,0);
+        box(a,wx+ox*1.6,-1.25,wz+oz*1.6,R.h?.18:.014,.014,R.h?.014:.18,[.12,.12,.12])}
+      if(cable.length>1)for(let k=0;k+1<cable.length;k++){const[a0x,a0z]=cable[k],[a1x,a1z]=cable[k+1];beam(a,[a0x,-1.1,a0z],[(a0x+a1x)/2,-1.25,(a0z+a1z)/2],.012,[.1,.1,.1]);beam(a,[(a0x+a1x)/2,-1.25,(a0z+a1z)/2],[a1x,-1.1,a1z],.012,[.1,.1,.1])}}
+    LAMP_BOOST=1}
 
   /* invisible map edge (every edge has something solid and visible along it) */
   for(const[x0,z0,x1,z1]of[[-2,-2,0,86],[W,-2,W+2,86],[-2,-2,W+2,0],[-2,84,W+2,86]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
@@ -245,5 +251,6 @@ function genAshfall6(){MAP=60;seed=6060;PS=6060;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   ROAMS=[[30,8,8,4,U,14],[82,8,8,4,U,14],[56,34,14,5,U,16],[22,27,6,4,U,12],[90,27,6,4,U,12],[56,7,5,6,0,6],[56,39,8,3,-3.6,10],[22,30,4,3,-3.6,8],[90,30,4,3,-3.6,8],[56,52,4,4,-3.6,8]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
   MAT=0;buildHills([{n:'CHURCH',x:X(56),z:Z(43),w:14,d:8,y:0},{n:'CRATER',x:X(56),z:Z(8),w:7,d:9,y:0},{n:'HOTEL',x:X(22),z:Z(28),w:10,d:10,y:0},{n:'BANK',x:X(90),z:Z(28),w:10,d:10,y:0},{n:'COURTYARD',x:X(56),z:Z(72),w:10,d:7,y:0}]);
   mountLamps(a,LAMPS);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
-PROTO_MAPS.ashfall6=genAshfall6;
-{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.ashfall6)ENVS.ashfall6=ENVS.ashfall}}
+/* lamps light what's round them (baked, as on Neon), including a layer for the tunnels */
+genAshfall6=lightsRecord(genAshfall6);PROTO_MAPS.ashfall6=genAshfall6;
+{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.ashfall6)ENVS.ashfall6=Object.assign({},ENVS.ashfall,{lightK:1})}}
