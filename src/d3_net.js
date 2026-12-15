@@ -10,7 +10,7 @@ function netSend(o){if(NET.ws&&NET.ws.readyState===1)try{NET.ws.send(JSON.string
 const byNid=id=>players.find(p=>p.nid===id);
 const r2=v=>Math.round(v*100)/100,r1=v=>Math.round(v*10)/10;
 function roomCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
-function netConnect(code){netLeave(true);const base=(window.SZ_SERVER||SERVER_URL).replace(/^http/,'ws').replace(/\/$/,'');NET.code=code.toUpperCase();
+function netConnect(code){netLeave(true);NET.lobbySeen=false;const base=(window.SZ_SERVER||SERVER_URL).replace(/^http/,'ws').replace(/\/$/,'');NET.code=code.toUpperCase();
   const ws=new WebSocket(`${base}/room/${NET.code}?name=${encodeURIComponent(S.name||'Player')}`);NET.ws=ws;NET.on=true;NET.peers={};NET.inMatch=false;
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(er){return}netRecv(m)};
   ws.onclose=()=>{if(NET.ws!==ws)return;const was=NET.on;NET.on=false;NET.ws=null;if(was){if(state==='play')msg('DISCONNECTED','Lost connection to the room',3);lobbyMsg('Disconnected from the room.');renderLobby()}};
@@ -26,7 +26,7 @@ function netRecv(m){
   case 'join':m.name=cleanName(m.name);NET.peers[m.id]={name:m.name};renderLobby();if(NET.host){hostLobbySync();if(NET.inMatch)hostAddLate(m.id,m.name)}break;
   case 'leave':{const nm=NET.peers[m.id]?NET.peers[m.id].name:'A player';delete NET.peers[m.id];const was=NET.host;NET.hostId=m.host;NET.host=m.host===NET.id;
     if(NET.inMatch){const p=byNid(m.id);if(p){pushNote(`${nm} left`);if(NET.host)hostReplaceLeaver(p);else players=players.filter(q=>q!==p)}if(NET.host&&!was)becomeHost()}renderLobby();if(NET.host)hostLobbySync();break}
-  case 'lobby':if(!NET.host){NET.lobby=m.l;renderLobby()}break;
+  case 'lobby':if(!NET.host){NET.lobby=m.l;NET.lobbySeen=true;renderLobby();if(m.l.b!==NET_BUILD)lobbyMsg('The host is on a different version of the game. Both of you refresh the page.')}break;
   case 'start':if(!NET.host)clientStart(m);break;
   case 'add':if(!NET.host&&NET.inMatch)applyAdd(m);break;
   case 'p':netPlayerState(m);break;
@@ -47,7 +47,9 @@ function netRecv(m){
   }}
 /* ---------- lobby ---------- */
 function lobbyPlayers(){return[{id:NET.id,name:S.name||'Player',me:true},...Object.entries(NET.peers).map(([id,p])=>({id,name:p.name}))]}
-function hostLobbySync(){netSend({t:'lobby',l:NET.lobby});renderLobby()}
+/* the game version, so a player on a page from before an update finds out instead of joining a match on different maps */
+const NET_BUILD='m5';
+function hostLobbySync(){netSend({t:'lobby',l:Object.assign({},NET.lobby,{b:NET_BUILD})});renderLobby()}
 function showLobby(){$('menu').hidden=true;$('over').hidden=true;$('onM').hidden=true;$('setM').hidden=true;$('lobby').hidden=false;renderLobby()}
 function lobbyMsg(t){const e=$('lbMsg');if(e)e.textContent=t||''}
 function renderLobby(){if($('lobby').hidden)return;const L=NET.lobby,host=NET.host;$('lbCode').textContent=NET.code;
@@ -78,7 +80,7 @@ function startOnline(mode,R,sp,map){genMapOnce(map||'ashfall');navReady();streak
   state='play';$('lobby').hidden=true;$('menu').hidden=true;$('over').hidden=true;$('onM').hidden=true;$('setM').hidden=true;$('hud').hidden=false;setupHud();
   if(!MODE.snd)msg(MODE.n,MODE===MODES.hp?'Hardpoint: '+HILLS[0].n:MODE.sub,2.6);audio();preStart()}
 function applySpawns(sp){for(const[n,x,z,yaw]of sp){const p=byNid(n);if(!p)continue;p.x=x;p.z=z;p.y=0;p.yaw=yaw;p.vx=p.vz=p.vy=0;p.snaps=[];if(p===me){me.dead=false;me.hp=100;me.L++;me.pitch=0;applyLoadout(me);me.slideT=0;me.crouch=false}else{p.dead=false;p.hp=100}}}
-function clientStart(m){if(m.mid&&m.to!==NET.id)return;S.diff=m.diff;NET.roster=m.roster;startOnline(m.mode,m.roster,m.sp,m.map);if(m.mid)preT=0;if(m.mt!=null)matchT=m.mt;if(m.g)applyGame(m.g);
+function clientStart(m){if(m.mid&&m.to!==NET.id)return;if(NET.lobbySeen&&NET.lobby&&NET.lobby.b!==NET_BUILD){lobbyMsg('The host is on a different version of the game. Both of you refresh the page.');return}S.diff=m.diff;NET.roster=m.roster;startOnline(m.mode,m.roster,m.sp,m.map);if(m.mid)preT=0;if(m.mt!=null)matchT=m.mt;if(m.g)applyGame(m.g);
   if(MODE.snd&&!m.mid){snd.phase='freeze';snd.t=FREEZE_T;msg(`ROUND ${snd.round}`,me.team===snd.att?'ATTACK · plant the bomb at A or B':'DEFEND · protect sites A and B',FREEZE_T,true)}
   if(m.mid){for(const p of players)if(p!==me&&m.dead&&m.dead.includes(p.nid))p.dead=true;if(MODE.snd){me.dead=true;me.hp=0;me.killedBy='joined mid-round'}else{me.dead=true;me.respT=.5;me.killedBy='—'}}}
 /* someone joined during a match: take over a bot slot if there is one, else add them */

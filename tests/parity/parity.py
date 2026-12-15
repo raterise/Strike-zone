@@ -46,7 +46,7 @@ async def page(br, url):
 MOVE = """(()=>{const out={};const R=v=>Math.round(v*1e4)/1e4;
  const runs={'%(name)s':%(steps)s};
  for(const[name,steps]of Object.entries(runs)){
-  S.map='%(map)s';S.mode='tdm';S.bots=0;window.__noPause=1;startMatch();preT=0;me.prot=1e9;
+  window.__legacyMaps=1;S.map='%(map)s';S.mode='tdm';S.bots=0;window.__noPause=1;startMatch();preT=0;me.prot=1e9;
   me.x=%(x)s;me.z=%(z)s;me.y=floorAt(me.x,me.z,.3,.4);me.visY=me.y;me.yaw=%(yaw)s;me.pitch=0;me.vx=me.vy=me.vz=0;
   for(const k in keys)keys[k]=false;const tr=[];let f=0;
   for(const[hold,n]of steps){for(const k in keys)keys[k]=false;for(const k of hold)keys[k]=true;
@@ -72,7 +72,7 @@ async def movement(pg):
 
 
 # ---------------------------------------------------------------- collision + navigation
-COLL = """(()=>{const id='%(map)s';S.map=id;S.mode='tdm';S.bots=0;window.__noPause=1;startMatch();
+COLL = """(()=>{const id='%(map)s';window.__legacyMaps=1;S.map=id;S.mode='tdm';S.bots=0;window.__noPause=1;startMatch();
  const R=v=>Math.round(v*1000)/1000;const boxes=COLL.map(b=>[R(b.x0),R(b.x1),R(b.y0),R(b.y1),R(b.z0),R(b.z1),b.stair||0]).map(a=>a.join(',')).sort();
  let fl=[],bl=0,cells=0;for(let x=-MAP+.5;x<MAP;x+=1)for(let z=-MAP+.5;z<MAP;z+=1){cells++;const f=floorAt(x,z,.3,20);fl.push(R(f));if(blockedAt(x,z,.35,.45,1.6))bl++}
  const pairs=[],sp=SPAWNS.slice(0,8);for(let i=0;i<sp.length;i++)for(let j=i+1;j<sp.length;j+=3){const p=navPath(sp[i][0],sp[i][1],sp[j][0],sp[j][1],sp[i][2]||0,sp[j][2]||0);

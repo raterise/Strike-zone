@@ -285,12 +285,12 @@ function mapPreviewKey(){let h=0;for(const sc of document.scripts){if(sc.src)con
 function mapPreviews(){const key=mapPreviewKey(),ids=Object.keys(MAPS);
   try{const c=JSON.parse(localStorage.getItem('szd_maps')||'null');if(c&&c.k===key&&ids.every(id=>c.img[id])){Object.assign(mapImgs,c.img);return}}catch(e){}
   mapPreviewsBuild();try{localStorage.setItem('szd_maps',JSON.stringify({k:key,img:Object.fromEntries(ids.map(id=>[id,mapImgs[id]]))}))}catch(e){}}
-function mapPreviewsBuild(){const cur=MAPID;for(const id of Object.keys(MAPS)){genMap(id);const c=document.createElement('canvas');c.width=480;c.height=300;const g=c.getContext('2d'),s=270/(2*MAP),ox2=240-MAP*s,oz=150-MAP*s,X=x=>ox2+(x+MAP)*s,Z=z=>oz+(z+MAP)*s;
+function mapPreviewsBuild(){const cur=MAPID;for(const id of Object.keys(MAPS)){genMap(MAP_ALIAS[id]||id);const c=document.createElement('canvas');c.width=480;c.height=300;const g=c.getContext('2d'),s=270/(2*MAP),ox2=240-MAP*s,oz=150-MAP*s,X=x=>ox2+(x+MAP)*s,Z=z=>oz+(z+MAP)*s;
     const gr=g.createLinearGradient(0,0,480,300);gr.addColorStop(0,'#111a22');gr.addColorStop(1,'#0a0e13');g.fillStyle=gr;g.fillRect(0,0,480,300);g.fillStyle='#16222c';if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.fill()}else g.fillRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);
-    if(id==='ashfall'){g.fillStyle='#121c25';g.fillRect(X(-7),Z(-MAP),14*s,2*MAP*s);g.fillRect(X(-MAP),Z(-7),2*MAP*s,14*s)}
+    if(id==='ashfall'&&!MAP_ALIAS.ashfall){g.fillStyle='#121c25';g.fillRect(X(-7),Z(-MAP),14*s,2*MAP*s);g.fillRect(X(-MAP),Z(-7),2*MAP*s,14*s)}
     for(const b of COLL){if(b.y1<1||b.x1-b.x0>2*MAP)continue;g.fillStyle=b.y1>3.5?'#8fb4c4':b.y1>2?'#5f7f8f':'#3a5260';g.fillRect(X(b.x0),Z(b.z0),Math.max(1,(b.x1-b.x0)*s),Math.max(1,(b.z1-b.z0)*s))}
     g.strokeStyle='rgba(79,214,232,.7)';g.lineWidth=2;if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.stroke()}else g.strokeRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);mapImgs[id]=c.toDataURL()}
-  genMap(cur||S.map||'ashfall')}
+  genMap(cur||MAP_ALIAS[S.map||'ashfall']||S.map)}
 function nextBtn(fn){const b=document.createElement('button');b.className='nextb';b.textContent=menuStep===1?'DEPLOY ›':'NEXT ›';b.onclick=e=>{e.stopPropagation();fn()};return b}
 function graphicsChips(){chips('gfx',[['high','High detail'],['medium','Medium'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()})}
 /* the PLAY tab: 0 = home (three ways to play), 1 = custom match (maps beside mode and bots) */

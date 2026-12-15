@@ -1,6 +1,6 @@
 /* b2: bevelled boxes. Every box() gets small chamfered edges with normals blended between
    the two faces, so edges catch the light and read as rounded instead of razor-sharp. */
-const boxFlat=box;let BEVEL_ON=true,BEV_MAX=.06,BVZ=null;
+const boxFlat=box;/* half-size of each map's play area (world units) */const PLAYB={forest:[56,40],mall:[56,40],ashfall6:[56,42],yard6:[36,29],aegean:[66,58]};let BEVEL_ON=true,BEV_MAX=.06,BVZ=null;
 function bvTri(a,p,q,r,np,nq,nr,cp,cq,cr,m){
   const e1=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],e2=[r[0]-p[0],r[1]-p[1],r[2]-p[2]],g=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
   const ar=Math.hypot(g[0],g[1],g[2]);if(ar<1e-9)return;
@@ -9,6 +9,8 @@ function bvTri(a,p,q,r,np,nq,nr,cp,cq,cr,m){
 box=function(a,x,y,z,sx,sy,sz,c,ct,ry){
   let b=Math.min(BEV_MAX,Math.min(sx,sy,sz)*.2);
   if(!BEVEL_ON||b<.012)return boxFlat(a,x,y,z,sx,sy,sz,c,ct,ry);
+  /* scenery beyond where anyone can walk: rounded edges are several times the triangles and can't be seen from that far */
+  {const P=PLAYB[MAPID];if(P&&(Math.abs(x)-Math.max(sx,sz)/2>P[0]+3||Math.abs(z)-Math.max(sx,sz)/2>P[1]+3))return boxFlat(a,x,y,z,sx,sy,sz,c,ct,ry)}
   const t=ct||c,co=Math.cos(ry||0),si=Math.sin(ry||0),H=[sx/2,sy/2,sz/2],cy=y+sy/2;
   /* bevel per side [axis][0:-,1:+]; nothing under boxes standing on the ground */
   const B=[[b,b],[y<=.02&&y>=-.02?0:b,b],[b,b]];if(BVZ)for(let k=0;k<3;k++)for(const s of[0,1])if(BVZ[k][s])B[k][s]=0;

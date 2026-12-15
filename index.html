@@ -700,7 +700,7 @@ function box(a,x,y,z,sx,sy,sz,c,ct,ry){const hx=sx/2,hz=sz/2,co=Math.cos(ry||0),
 function flat(a,x0,z0,x1,z1,y,c){VM=matFor(c);quad(a,[x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0],[0,1,0],c)}
 /* b2: bevelled boxes. Every box() gets small chamfered edges with normals blended between
    the two faces, so edges catch the light and read as rounded instead of razor-sharp. */
-const boxFlat=box;let BEVEL_ON=true,BEV_MAX=.06,BVZ=null;
+const boxFlat=box;/* half-size of each map's play area (world units) */const PLAYB={forest:[56,40],mall:[56,40],ashfall6:[56,42],yard6:[36,29],aegean:[66,58]};let BEVEL_ON=true,BEV_MAX=.06,BVZ=null;
 function bvTri(a,p,q,r,np,nq,nr,cp,cq,cr,m){
   const e1=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],e2=[r[0]-p[0],r[1]-p[1],r[2]-p[2]],g=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
   const ar=Math.hypot(g[0],g[1],g[2]);if(ar<1e-9)return;
@@ -709,6 +709,8 @@ function bvTri(a,p,q,r,np,nq,nr,cp,cq,cr,m){
 box=function(a,x,y,z,sx,sy,sz,c,ct,ry){
   let b=Math.min(BEV_MAX,Math.min(sx,sy,sz)*.2);
   if(!BEVEL_ON||b<.012)return boxFlat(a,x,y,z,sx,sy,sz,c,ct,ry);
+  /* scenery beyond where anyone can walk: rounded edges are several times the triangles and can't be seen from that far */
+  {const P=PLAYB[MAPID];if(P&&(Math.abs(x)-Math.max(sx,sz)/2>P[0]+3||Math.abs(z)-Math.max(sx,sz)/2>P[1]+3))return boxFlat(a,x,y,z,sx,sy,sz,c,ct,ry)}
   const t=ct||c,co=Math.cos(ry||0),si=Math.sin(ry||0),H=[sx/2,sy/2,sz/2],cy=y+sy/2;
   /* bevel per side [axis][0:-,1:+]; nothing under boxes standing on the ground */
   const B=[[b,b],[y<=.02&&y>=-.02?0:b,b],[b,b]];if(BVZ)for(let k=0;k<3;k++)for(const s of[0,1])if(BVZ[k][s])B[k][s]=0;
@@ -790,8 +792,8 @@ function barrier(a,x,z,ry){rotSolid(a,x,0,z,.7,1.05,3,PAL.conc,PAL.conc,ry);box(
 function sandbags(a,x,z,len,ry){const co=Math.cos(ry),si=Math.sin(ry);for(let r=0;r<2;r++)for(let k=0;k<Math.round(len/1.1);k++){const u=-len/2+.55+k*1.1+(r?.5:0);if(u>len/2-.4)continue;box(a,x+u*co,r*.42,z-u*si,1,.42,.6,PAL.sand,PAL.sand.map(v=>v*1.08),ry)}
   box(a,x,0,z,len,.84,.6,PAL.sand,PAL.sand,ry);rotColl(x,0,.84,z,len,.6,ry)}
 function barrel(a,g,x,z,fire){solid(a,x,0,z,.7,1,.7,PAL.rust,PAL.rust2);if(fire){box(g,x,1,z,.5,.5,.5,[1.8,.9,.3]);box(g,x,1.3,z,.3,.5,.3,[1.9,1.4,.4]);FIRES.push([x,1.4,z])}}
-const MAPS={aegean:{n:'AEGEAN',d:'Sunlit Greek island town. A cliff walk by the sea, a fountain square, an olive grove and a covered cistern.',tags:['132 × 116 M','THREE LANES','BOMB MAP']},ashfall:{n:'ASHFALL',d:'Ruined city crossroads. A hotel, a church tower, a market and apartments you can fight through.',tags:['110 × 80 M','MIXED RANGES','ROOFTOPS']},yard:{n:'STACKYARD',d:'Tiny container yard. Non-stop close-range chaos.',tags:['56 × 56 M','CLOSE RANGE','CONTAINERS']},
-  neon:{n:'NEON BLOCK',d:'Cyberpunk street at night. Two buildings face off across a neon plaza.',tags:['84 × 44 M','CLOSE RANGE','2 FLOORS']},forest:{n:'FOREST',d:'Logging camp in the pines. A ridge path, a working sawmill with a loft, and a log yard by the river.',tags:['112 × 80 M','THREE LANES','OFFLINE ONLY'],local:true},mall:{n:'MALL',d:'Abandoned shopping centre. A car park, a two-level concourse with escalators, and the loading dock out back.',tags:['112 × 80 M','TWO FLOORS','OFFLINE ONLY'],local:true}};
+const MAPS={aegean:{n:'AEGEAN',d:'Sunlit Greek island town. A cliff walk by the sea, a fountain square, an olive grove and a covered cistern.',tags:['132 × 116 M','THREE LANES','BOMB MAP']},ashfall:{n:'ASHFALL',d:'Ruined city. A broken overpass, a church over a metro station, a hotel and a bank, and tunnels underneath linking them.',tags:['112 × 84 M','THREE LANES','TUNNELS']},yard:{n:'STACKYARD',d:'Container port. The quay under a crane, a container tower in the stacks, and a warehouse with a mezzanine.',tags:['72 × 58 M','THREE LANES','CLOSE RANGE']},
+  neon:{n:'NEON BLOCK',d:'Cyberpunk street at night. Two buildings face off across a neon plaza.',tags:['84 × 44 M','CLOSE RANGE','2 FLOORS']},forest:{n:'FOREST',d:'Logging camp in the pines. A ridge path, a working sawmill with a loft, and a log yard by the river.',tags:['112 × 80 M','THREE LANES','ELEVATION']},mall:{n:'MALL',d:'Overgrown shopping centre. A round atrium with a ring balcony, car-park decks either side, and the loading dock out back.',tags:['112 × 80 M','TWO FLOORS','THREE LANES']}};
 /* signs and other pieces that turn: {m: mesh built at its own origin, x,y,z, w: turn speed in rad/s}, drawn lit */
 let SPINNERS=[];function drawSpinners(){if(!SPINNERS.length)return;const t=performance.now()/1000;for(const s of SPINNERS){gl.uniformMatrix4fv(U.uM,false,modelM(s.x,s.y,s.z,t*s.w,0));draw(s.m)}gl.uniformMatrix4fv(U.uM,false,I4)}
 function genMap(id){id=MAPS[id]?id:'ashfall';MAPID=id;GROUNDF=null;for(const s of SPINNERS)if(s.m&&s.m.b)gl.deleteBuffer(s.m.b);SPINNERS=[];MAPOL=null;NAVX=[];ROAMS=[];if(typeof clearDecals==='function')clearDecals();for(const m of[staticMesh,glowMesh,siteMesh,...hillMesh])if(m&&m.b)gl.deleteBuffer(m.b);staticMesh=glowMesh=siteMesh=null;hillMesh=[];applyEnv(id);SPAWN_AX=1;if(id==='yard')genYard();else if(id==='neon')genNeon();else if(id==='aegean')genAegean();else genAshfall2()}
@@ -3487,7 +3489,9 @@ function hillTick(dt){const h=HILLS[hill.i];hill.t-=dt;const inA=players.filter(
   if(prev!==hill.state){if(hill.state==='ours'&&inHill(me,h))pop('HARDPOINT SECURED','#4fa3ff');if(hill.state==='contested'&&inHill(me,h))pop('CONTESTED','#ffb02e')}
   if(hill.state==='ours'||hill.state==='theirs'){const tm=hill.state==='ours'?0:1;hill.pt+=dt;while(hill.pt>=1){hill.pt-=1;tScore[tm]++;for(const p of inA)if(p.team===tm)p.htime=(p.htime||0)+1;if(tm===me.team&&inHill(me,h)&&!me.dead&&tScore[tm]%5===0)pop('+50  HARDPOINT','#4fa3ff')}}else hill.pt=0;
   if(hill.t<=0){hill.i=(hill.i+1)%HILLS.length;hill.t=HILL_T;hill.pt=0;msg('HARDPOINT MOVED',HILLS[hill.i].n,2.2,true);sfx('swap')}else if(Math.abs(hill.t-10)<dt)msg('HARDPOINT MOVING IN 10','',1.6,true)}
-function genMapOnce(id){id=id||S.map||'ashfall';if(MAPID!==id)genMap(id)}
+/* Ashfall and Stackyard are now the three-lane rebuilds (v6); the menus, saved settings and online rooms keep the old names */
+const MAP_ALIAS={ashfall:'ashfall6',yard:'yard6'};
+function genMapOnce(id){id=id||S.map||'ashfall';if(!window.__legacyMaps)id=MAP_ALIAS[id]||id;/* the parity tests replay movement on the old maps */if(MAPID!==id)genMap(id)}
 function endMatch(){if(NET.on&&NET.host)netSend({t:'end',g:gameState()});state='over';document.exitPointerLock&&document.exitPointerLock();const L=players.slice().sort((a,b)=>(MODE.gun?(b.gg||0)-(a.gg||0):0)||b.k-a.k||a.d-b.d),pos=L.indexOf(me)+1;if(me.k>S.best){S.best=me.k;save()}
   if(NUKE_WIN){const won=MODE.team?NUKE_WIN.team===me.team:NUKE_WIN.by===me;$('oTitle').textContent=won?'VICTORY':'NUKED';$('oSub').textContent=`${NUKE_WIN.by===me?'You':NUKE_WIN.by.name} called in a tactical nuke`}else if(MODE.team){const w=tScore[0]>tScore[1]?0:tScore[1]>tScore[0]?1:-1;$('oTitle').textContent=w===0?'VICTORY':w===1?'DEFEAT':'DRAW';$('oSub').textContent=`${TEAMS[0].n} ${tScore[0]} – ${tScore[1]} ${TEAMS[1].n}${MODE.snd?' (rounds)':''}`}
   else if(!NUKE_WIN){$('oTitle').textContent=pos===1?'VICTORY':'MATCH OVER';$('oSub').textContent=MODE.gun&&(L[0].gg||0)>=GG.length?(pos===1?'You got a kill with every weapon.':`${L[0].name} finished the ladder. You reached ${Math.min(me.gg||0,GG.length-1)+1}/${GG.length}.`):pos===1?'You topped the lobby.':`You finished #${pos} of ${L.length}.`}
@@ -3540,7 +3544,7 @@ let HQGEN=0;const staticMeshN=()=>HQGEN;const hqOn=()=>typeof S!=='undefined'&&S
 /* a preset change rebuilds the map next time it's loaded, so the detail appears or goes */
 let MAP_HQ=null;{const g0=genMapOnce;genMapOnce=function(id){const hq=hqOn();if(MAP_HQ!==null&&MAP_HQ!==hq)MAPID='';MAP_HQ=hq;return g0.apply(this,arguments)}}
 /* every map starts with no spinning signs (the map-file builders skip the base genMap that used to clear them) */
-{const gm=genMap;genMap=function(){MAP_HQ=hqOn();for(const s of SPINNERS)if(s.m&&s.m.b)gl.deleteBuffer(s.m.b);SPINNERS=[];MAPOL=null;NAVX=[];ROAMS=[];if(typeof clearDecals==='function')clearDecals();return gm.apply(this,arguments)}}
+{const gm=genMap;genMap=function(){MAP_HQ=hqOn();GROUNDF=null;for(const s of SPINNERS)if(s.m&&s.m.b)gl.deleteBuffer(s.m.b);SPINNERS=[];MAPOL=null;NAVX=[];ROAMS=[];if(typeof clearDecals==='function')clearDecals();return gm.apply(this,arguments)}}
 
 /* own random stream */
 let HQS=1;const hr=()=>(HQS=(HQS*16807)%2147483647)/2147483647,hR=(a,b)=>a+(b-a)*hr(),hPick=l=>l[Math.floor(hr()*l.length)];
@@ -3859,7 +3863,7 @@ function netSend(o){if(NET.ws&&NET.ws.readyState===1)try{NET.ws.send(JSON.string
 const byNid=id=>players.find(p=>p.nid===id);
 const r2=v=>Math.round(v*100)/100,r1=v=>Math.round(v*10)/10;
 function roomCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
-function netConnect(code){netLeave(true);const base=(window.SZ_SERVER||SERVER_URL).replace(/^http/,'ws').replace(/\/$/,'');NET.code=code.toUpperCase();
+function netConnect(code){netLeave(true);NET.lobbySeen=false;const base=(window.SZ_SERVER||SERVER_URL).replace(/^http/,'ws').replace(/\/$/,'');NET.code=code.toUpperCase();
   const ws=new WebSocket(`${base}/room/${NET.code}?name=${encodeURIComponent(S.name||'Player')}`);NET.ws=ws;NET.on=true;NET.peers={};NET.inMatch=false;
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(er){return}netRecv(m)};
   ws.onclose=()=>{if(NET.ws!==ws)return;const was=NET.on;NET.on=false;NET.ws=null;if(was){if(state==='play')msg('DISCONNECTED','Lost connection to the room',3);lobbyMsg('Disconnected from the room.');renderLobby()}};
@@ -3875,7 +3879,7 @@ function netRecv(m){
   case 'join':m.name=cleanName(m.name);NET.peers[m.id]={name:m.name};renderLobby();if(NET.host){hostLobbySync();if(NET.inMatch)hostAddLate(m.id,m.name)}break;
   case 'leave':{const nm=NET.peers[m.id]?NET.peers[m.id].name:'A player';delete NET.peers[m.id];const was=NET.host;NET.hostId=m.host;NET.host=m.host===NET.id;
     if(NET.inMatch){const p=byNid(m.id);if(p){pushNote(`${nm} left`);if(NET.host)hostReplaceLeaver(p);else players=players.filter(q=>q!==p)}if(NET.host&&!was)becomeHost()}renderLobby();if(NET.host)hostLobbySync();break}
-  case 'lobby':if(!NET.host){NET.lobby=m.l;renderLobby()}break;
+  case 'lobby':if(!NET.host){NET.lobby=m.l;NET.lobbySeen=true;renderLobby();if(m.l.b!==NET_BUILD)lobbyMsg('The host is on a different version of the game. Both of you refresh the page.')}break;
   case 'start':if(!NET.host)clientStart(m);break;
   case 'add':if(!NET.host&&NET.inMatch)applyAdd(m);break;
   case 'p':netPlayerState(m);break;
@@ -3896,7 +3900,9 @@ function netRecv(m){
   }}
 /* ---------- lobby ---------- */
 function lobbyPlayers(){return[{id:NET.id,name:S.name||'Player',me:true},...Object.entries(NET.peers).map(([id,p])=>({id,name:p.name}))]}
-function hostLobbySync(){netSend({t:'lobby',l:NET.lobby});renderLobby()}
+/* the game version, so a player on a page from before an update finds out instead of joining a match on different maps */
+const NET_BUILD='m5';
+function hostLobbySync(){netSend({t:'lobby',l:Object.assign({},NET.lobby,{b:NET_BUILD})});renderLobby()}
 function showLobby(){$('menu').hidden=true;$('over').hidden=true;$('onM').hidden=true;$('setM').hidden=true;$('lobby').hidden=false;renderLobby()}
 function lobbyMsg(t){const e=$('lbMsg');if(e)e.textContent=t||''}
 function renderLobby(){if($('lobby').hidden)return;const L=NET.lobby,host=NET.host;$('lbCode').textContent=NET.code;
@@ -3927,7 +3933,7 @@ function startOnline(mode,R,sp,map){genMapOnce(map||'ashfall');navReady();streak
   state='play';$('lobby').hidden=true;$('menu').hidden=true;$('over').hidden=true;$('onM').hidden=true;$('setM').hidden=true;$('hud').hidden=false;setupHud();
   if(!MODE.snd)msg(MODE.n,MODE===MODES.hp?'Hardpoint: '+HILLS[0].n:MODE.sub,2.6);audio();preStart()}
 function applySpawns(sp){for(const[n,x,z,yaw]of sp){const p=byNid(n);if(!p)continue;p.x=x;p.z=z;p.y=0;p.yaw=yaw;p.vx=p.vz=p.vy=0;p.snaps=[];if(p===me){me.dead=false;me.hp=100;me.L++;me.pitch=0;applyLoadout(me);me.slideT=0;me.crouch=false}else{p.dead=false;p.hp=100}}}
-function clientStart(m){if(m.mid&&m.to!==NET.id)return;S.diff=m.diff;NET.roster=m.roster;startOnline(m.mode,m.roster,m.sp,m.map);if(m.mid)preT=0;if(m.mt!=null)matchT=m.mt;if(m.g)applyGame(m.g);
+function clientStart(m){if(m.mid&&m.to!==NET.id)return;if(NET.lobbySeen&&NET.lobby&&NET.lobby.b!==NET_BUILD){lobbyMsg('The host is on a different version of the game. Both of you refresh the page.');return}S.diff=m.diff;NET.roster=m.roster;startOnline(m.mode,m.roster,m.sp,m.map);if(m.mid)preT=0;if(m.mt!=null)matchT=m.mt;if(m.g)applyGame(m.g);
   if(MODE.snd&&!m.mid){snd.phase='freeze';snd.t=FREEZE_T;msg(`ROUND ${snd.round}`,me.team===snd.att?'ATTACK · plant the bomb at A or B':'DEFEND · protect sites A and B',FREEZE_T,true)}
   if(m.mid){for(const p of players)if(p!==me&&m.dead&&m.dead.includes(p.nid))p.dead=true;if(MODE.snd){me.dead=true;me.hp=0;me.killedBy='joined mid-round'}else{me.dead=true;me.respT=.5;me.killedBy='—'}}}
 /* someone joined during a match: take over a bot slot if there is one, else add them */
@@ -7013,12 +7019,12 @@ function mapPreviewKey(){let h=0;for(const sc of document.scripts){if(sc.src)con
 function mapPreviews(){const key=mapPreviewKey(),ids=Object.keys(MAPS);
   try{const c=JSON.parse(localStorage.getItem('szd_maps')||'null');if(c&&c.k===key&&ids.every(id=>c.img[id])){Object.assign(mapImgs,c.img);return}}catch(e){}
   mapPreviewsBuild();try{localStorage.setItem('szd_maps',JSON.stringify({k:key,img:Object.fromEntries(ids.map(id=>[id,mapImgs[id]]))}))}catch(e){}}
-function mapPreviewsBuild(){const cur=MAPID;for(const id of Object.keys(MAPS)){genMap(id);const c=document.createElement('canvas');c.width=480;c.height=300;const g=c.getContext('2d'),s=270/(2*MAP),ox2=240-MAP*s,oz=150-MAP*s,X=x=>ox2+(x+MAP)*s,Z=z=>oz+(z+MAP)*s;
+function mapPreviewsBuild(){const cur=MAPID;for(const id of Object.keys(MAPS)){genMap(MAP_ALIAS[id]||id);const c=document.createElement('canvas');c.width=480;c.height=300;const g=c.getContext('2d'),s=270/(2*MAP),ox2=240-MAP*s,oz=150-MAP*s,X=x=>ox2+(x+MAP)*s,Z=z=>oz+(z+MAP)*s;
     const gr=g.createLinearGradient(0,0,480,300);gr.addColorStop(0,'#111a22');gr.addColorStop(1,'#0a0e13');g.fillStyle=gr;g.fillRect(0,0,480,300);g.fillStyle='#16222c';if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.fill()}else g.fillRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);
-    if(id==='ashfall'){g.fillStyle='#121c25';g.fillRect(X(-7),Z(-MAP),14*s,2*MAP*s);g.fillRect(X(-MAP),Z(-7),2*MAP*s,14*s)}
+    if(id==='ashfall'&&!MAP_ALIAS.ashfall){g.fillStyle='#121c25';g.fillRect(X(-7),Z(-MAP),14*s,2*MAP*s);g.fillRect(X(-MAP),Z(-7),2*MAP*s,14*s)}
     for(const b of COLL){if(b.y1<1||b.x1-b.x0>2*MAP)continue;g.fillStyle=b.y1>3.5?'#8fb4c4':b.y1>2?'#5f7f8f':'#3a5260';g.fillRect(X(b.x0),Z(b.z0),Math.max(1,(b.x1-b.x0)*s),Math.max(1,(b.z1-b.z0)*s))}
     g.strokeStyle='rgba(79,214,232,.7)';g.lineWidth=2;if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.stroke()}else g.strokeRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);mapImgs[id]=c.toDataURL()}
-  genMap(cur||S.map||'ashfall')}
+  genMap(cur||MAP_ALIAS[S.map||'ashfall']||S.map)}
 function nextBtn(fn){const b=document.createElement('button');b.className='nextb';b.textContent=menuStep===1?'DEPLOY ›':'NEXT ›';b.onclick=e=>{e.stopPropagation();fn()};return b}
 function graphicsChips(){chips('gfx',[['high','High detail'],['medium','Medium'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()})}
 /* the PLAY tab: 0 = home (three ways to play), 1 = custom match (maps beside mode and bots) */
