@@ -3941,7 +3941,7 @@ function netRecv(m){
 /* ---------- lobby ---------- */
 function lobbyPlayers(){return[{id:NET.id,name:S.name||'Player',me:true},...Object.entries(NET.peers).map(([id,p])=>({id,name:p.name}))]}
 /* the game version, so a player on a page from before an update finds out instead of joining a match on different maps */
-const NET_BUILD='m5';
+const NET_BUILD='m6';
 function hostLobbySync(){netSend({t:'lobby',l:Object.assign({},NET.lobby,{b:NET_BUILD})});renderLobby()}
 function showLobby(){$('menu').hidden=true;$('over').hidden=true;$('onM').hidden=true;$('setM').hidden=true;$('lobby').hidden=false;renderLobby()}
 function lobbyMsg(t){const e=$('lbMsg');if(e)e.textContent=t||''}
