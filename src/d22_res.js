@@ -5,16 +5,20 @@
    is saved per preset, so the next match starts there instead of stepping down again. Steps are spaced out,
    and a rise that is followed straight away by a drop blocks further rises for a while, so it settles instead of
    pumping up and down. S.drs===false turns it off. */
-const drsSaved=g=>{try{const v=+JSON.parse(localStorage.getItem('szd_drs')||'{}')[g];return v>0&&v<=1?v:1}catch(e){return 1}};
-const DRS={gfx:S.gfx,scale:drsSaved(S.gfx),min:.6,acc:0,n:0,cool:0,upBlock:0,lastUp:-1e9,beforeUp:1,ceil:1,ceilUntil:0};
-function drsReset(){DRS.acc=DRS.n=0}
+const drsSaved=g=>{try{const v=+JSON.parse(localStorage.getItem('szd_drs2')||'{}')[g];return v>0&&v<=1?v:1}catch(e){return 1}};
+const DRS={gfx:S.gfx,scale:drsSaved(S.gfx),min:.6,acc:0,n:0,win:[],cool:0,upBlock:0,lastUp:-1e9,beforeUp:1,ceil:1,ceilUntil:0};
+function drsReset(){DRS.acc=DRS.n=0;DRS.win=[]}
 /* switching preset picks up the level this machine settled at on that preset */
 function drsPreset(){if(DRS.gfx===S.gfx)return;DRS.gfx=S.gfx;if(typeof FXH!=="undefined")FXH.lite=false;DRS.scale=drsSaved(S.gfx);DRS.ceil=1;DRS.ceilUntil=0;drsReset()}
-function drsSave(){try{const o=JSON.parse(localStorage.getItem('szd_drs')||'{}');o[S.gfx]=+DRS.scale.toFixed(3);localStorage.setItem('szd_drs',JSON.stringify(o))}catch(e){}}
+function drsSave(){try{const o=JSON.parse(localStorage.getItem('szd_drs2')||'{}');o[S.gfx]=+DRS.scale.toFixed(3);localStorage.setItem('szd_drs2',JSON.stringify(o))}catch(e){}}
 function drsTick(rawMs){
   if(S.drs===false||state!=='play'||paused||document.hidden){drsReset();return}
-  DRS.acc+=Math.min(rawMs,100);DRS.n++;/* one long hitch should not swing a whole window */if(DRS.n<30&&DRS.acc<1000)return;
-  const avg=DRS.acc/DRS.n,now=performance.now();drsReset();
+  /* the first seconds of a match (loading, shader warm-up) say nothing about how the machine runs the map */
+  if(typeof T!=='undefined'&&T<4){drsReset();return}
+  DRS.acc+=Math.min(rawMs,100);DRS.n++;DRS.win.push(rawMs);if(DRS.n<30&&DRS.acc<1000)return;
+  /* judge a window by its typical frame (the median of its upper half), not its mean: a few hitches from a tab switch, a
+     garbage collection or a resize used to pull the mean over the line, drop the resolution and save that drop for next time */
+  const w=DRS.win.sort((a,b)=>a-b),avg=w[Math.min(w.length-1,Math.floor(w.length*.6))],now=performance.now();drsReset();
   /* High chosen on a machine that can't hold it: once the resolution is already at its floor and frames are still slow
      for a few windows running, drop High's screen-space extras (occlusion and sun rays) for this session. They cost the
      same per pixel however low the resolution goes, and a GPU-bound browser also queues frames, which is felt as input lag. */
