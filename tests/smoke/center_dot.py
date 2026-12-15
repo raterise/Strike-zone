@@ -33,6 +33,7 @@ async def main():
         await pg.evaluate('openSettings(false)')
         label = await pg.evaluate("[...document.querySelectorAll('#setM .so span')].some(s=>s.textContent.startsWith('Red centre dot'))")
         check('setting is listed in Settings', label)
+        await pg.click('#setTabs [data-st="game"]')
         await pg.click('#stDot button[data-v="1"]')
         check('turning it on from Settings is applied and saved', await pg.evaluate("S.centerDot===true&&JSON.parse(localStorage.getItem(KEY)).centerDot===true"))
         await pg.click('#setOk')

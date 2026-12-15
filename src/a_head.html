@@ -373,17 +373,18 @@ body.loside #clk,body.loside #hint,body.loside #score,body.loside #hpS,body.losi
 .ngm :is(button.big,button.mid,.ghost,.chip,.ngx,.settabs button){transition:border-color .15s,box-shadow .15s,color .15s}
 .ngm :is(button.big,button.mid,.ghost,.chip,.ngx,.settabs button):is(:hover,:focus-visible){border-color:#f2feff!important;box-shadow:var(--ngglow)!important;outline:none}
 .ngm :is(button.mid,.ghost,.chip,.ngx,.settabs button):is(:hover,:focus-visible){color:#fff}
-#setM .setc{width:min(860px,100%);padding:28px 32px;display:flex;flex-direction:column;gap:0;max-height:calc(100vh - 32px)}
+#setM .setc{width:min(960px,100%);padding:28px 32px;display:flex;flex-direction:column;gap:0;max-height:calc(100vh - 32px)}
 #setM .sethd{display:flex;align-items:center;justify-content:space-between}#setM .sethd h1{margin:0;font:700 40px/1 'Chakra Petch',Arial,sans-serif}
 #setM .ngx{width:44px;height:44px;background:transparent;border:1px solid #2a3a48;color:#c3d0dc;font-size:26px;line-height:1;cursor:pointer}
-#setM .settabs{display:flex;gap:4px;margin-top:20px;border-bottom:1px solid #1f2c38;flex-wrap:wrap}
-#setM .settabs button{background:transparent;border:1px solid transparent;border-bottom:2px solid transparent;color:#8a9bab;font:600 15px 'Chakra Petch',Arial,sans-serif;letter-spacing:1.5px;padding:12px 16px;min-height:44px;cursor:pointer}
-#setM .settabs button.on{color:#e6edf3;border-bottom-color:#4fd6e8}
-#setM .setg{display:block;margin-top:8px;overflow:auto;min-height:330px}
+#setM .setbody{display:grid;grid-template-columns:200px 1fr;gap:28px;margin-top:20px;min-height:0;flex:1}#setM .settabs{display:flex;flex-direction:column;gap:2px;border-right:1px solid #1f2c38;padding-right:14px;align-self:start}#setM .settabs .padtip{display:none;margin:14px 0 0;color:#8a9bab;font-size:12px;line-height:1.7}body.padon #setM .settabs .padtip{display:block}#setM .padtip b{display:inline-block;min-width:22px;padding:0 5px;border:1px solid #4fd6e8;color:#4fd6e8;font:600 11px/18px "Chakra Petch",Arial,sans-serif;text-align:center}#setM .seth{margin:18px 0 2px;color:#8a9bab;font:600 12px "Chakra Petch",Arial,sans-serif;letter-spacing:2px}#setM .seth:first-child{margin-top:0}#setM .lbsm{display:inline;color:#8a9bab;letter-spacing:0;font-size:12px;margin-left:6px}#setM .padmap{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;margin-top:8px;font-size:14px;color:#c3d0dc}#setM .padmap span{display:flex;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid #16202b}#setM .padmap b{min-width:46px;padding:2px 6px;border:1px solid #2c4150;color:#4fd6e8;font:600 12px "Chakra Petch",Arial,sans-serif;text-align:center}@media(max-width:760px){#setM .setbody{grid-template-columns:1fr}#setM .settabs{flex-direction:row;flex-wrap:wrap;border-right:0;padding:0;border-bottom:1px solid #1f2c38}}
+#setM .settabs button{text-align:left;background:transparent;border:1px solid transparent;border-left:3px solid transparent;color:#8a9bab;font:600 15px 'Chakra Petch',Arial,sans-serif;letter-spacing:1.5px;padding:12px 16px;min-height:44px;cursor:pointer}
+#setM .settabs button.on{color:#e6edf3;border-left-color:#4fd6e8;background:rgba(79,214,232,.08)}
+#setM .setg{display:block;overflow:auto;min-height:330px;max-height:calc(100vh - 260px);padding-right:6px}
 #setM .setp label{display:block;padding:14px 0;border-bottom:1px solid #16202b;font:500 13px Inter,Arial,sans-serif;letter-spacing:1.5px;color:#c3d0dc}#setM .setp label span{color:#4fd6e8;font-family:'Chakra Petch',Arial,sans-serif;font-weight:600;margin-left:6px}
 #setM .setp input[type=range]{display:block;width:100%;margin-top:10px}
 #setM .so{margin:0;padding:12px 0;border-bottom:1px solid #16202b;font-size:15px;color:#e6edf3;font-weight:500}#setM .so small{display:block;font-size:13px;color:#8a9bab;font-weight:400;margin-top:3px;max-width:380px}
 #setM .sethint{margin:12px 0;color:#8a9bab;font-size:13px}#setM .bd{border-bottom:1px solid #16202b;padding:6px 0}#setM .bd .chip{min-width:96px}
+#pause .pcol{display:flex;flex-direction:column;gap:8px;align-items:stretch;width:min(300px,100%);margin:6px auto 0}#pause .pcol button{margin:0;width:100%}
 #setM .setft{display:flex;justify-content:flex-end;margin-top:16px;padding-top:16px;border-top:1px solid #1f2c38}#setM .setft .big{margin:0}
 #loadout.ng #sideLo{left:clamp(16px,3.3vw,48px);right:clamp(16px,3.3vw,48px);top:auto;bottom:clamp(16px,4vh,40px);width:auto;padding:0;background:none;overflow:visible;display:grid;grid-template-columns:minmax(0,1fr) 260px;grid-template-rows:auto 150px auto;gap:12px 16px;font-family:Inter,Arial,sans-serif;color:#e6edf3}
 #loadout.ng #sideLo .hd{grid-column:1;grid-row:1}#loadout.ng #sideLo h1{font:700 18px/1 'Chakra Petch',Arial,sans-serif;letter-spacing:3px;color:#c3d0dc;text-shadow:0 1px 6px #000}#loadout.ng #sideLo h1 span{color:#4fd6e8}
@@ -464,22 +465,33 @@ body.loside #ammo,body.loside #eq,body.loside #pops{visibility:hidden}
   </div>
 </section>
 <section class="screen ngm" id="setM" hidden style="z-index:7"><div class="card setc"><div class="sethd"><h1>Settings</h1><button class="ngx" id="setX" type="button" aria-label="Close settings">&times;</button></div>
-  <div class="settabs" id="setTabs"><button data-st="aim" class="on">AIM</button><button data-st="game">GAMEPLAY</button><button data-st="audio">AUDIO</button><button data-st="gfx">GRAPHICS</button><button data-st="keys">CONTROLS</button></div>
+  <div class="setbody"><div class="settabs" id="setTabs"><button data-st="mk" class="on">MOUSE &amp; KEYBOARD</button><button data-st="pad">CONTROLLER</button><button data-st="game">GAMEPLAY</button><button data-st="audio">AUDIO</button><button data-st="gfx">GRAPHICS</button><p class="padtip" id="setPadTip"><b>LB</b> <b>RB</b> switch tabs · <b>B</b> done</p></div>
   <div class="setg">
-   <div class="setp" data-st="aim">
+   <div class="setp" data-st="mk">
+    <h4 class="seth">MOUSE</h4>
     <label>MOUSE SENSITIVITY <span id="sensV"></span><input type="range" id="sens" min="1" max="20"></label>
     <label>AIM-DOWN-SIGHTS SENSITIVITY <span id="adsSV"></span><input type="range" id="adsS" min="20" max="150"></label>
-    <label>CONTROLLER LOOK SENSITIVITY <span id="padSV"></span><input type="range" id="padS" min="1" max="10"></label>
-    <label>CONTROLLER AIM ASSIST <span id="aaV"></span><input type="range" id="aaS" min="0" max="100" step="10"></label>
-    <label>FIELD OF VIEW <span id="fovV"></span><input type="range" id="fov" min="70" max="105"></label>
     <div class="so"><span>Invert look up/down</span><div class="chips" id="stInv"></div></div>
-    <div class="so"><span>Aim down sights</span><div class="chips" id="stAds"></div></div>
-    <div class="so"><span>Crosshair colour</span><div class="chips" id="stX"></div></div>
-    <div class="so"><span>Red centre dot (always on, even when scoped)</span><div class="chips" id="stDot"></div></div></div>
-   <div class="setp" data-st="game" hidden>
-    <div class="so"><span>Auto reload when empty</span><div class="chips" id="stAuto"></div></div>
     <div class="so"><span>Sprint</span><div class="chips" id="stSprint"></div></div>
+    <h4 class="seth">KEYBOARD</h4>
+    <p class="sethint">Click a key, then press the new one. Esc cancels.</p><div id="binds"></div><button class="mid" id="stReset">Reset controls</button></div>
+   <div class="setp" data-st="pad" hidden>
+    <label>LOOK SENSITIVITY <span id="padSV"></span><input type="range" id="padS" min="1" max="10" step=".5"></label>
+    <label>AIM-DOWN-SIGHTS LOOK SENSITIVITY <span id="padASV"></span><input type="range" id="padAS" min="1" max="10" step=".5"></label>
+    <label>AIM ASSIST <span id="aaV"></span><input type="range" id="aaS" min="0" max="100" step="10"></label>
+    <label>STICK DEADZONE <small class="lbsm">Raise it if your view drifts on its own</small> <span id="dzV"></span><input type="range" id="dzS" min="4" max="30" step="2"></label>
+    <div class="so"><span>Invert look up/down</span><div class="chips" id="stPInv"></div></div>
+    <div class="so"><span>Sprint<small>Auto sprints whenever the left stick is pushed fully forward.</small></span><div class="chips" id="stPSpr"></div></div>
+    <div class="so"><span>Vibration</span><div class="chips" id="stRum"></div></div>
+    <h4 class="seth">BUTTON LAYOUT</h4>
+    <div class="padmap"><span><b>LT</b>Aim</span><span><b>RT</b>Fire</span><span><b>LB</b>Tactical</span><span><b>RB</b>Lethal</span><span><b>A</b>Jump</span><span><b>B</b>Crouch / slide</span><span><b>X</b>Reload · hold to plant / defuse</span><span><b>Y</b>Switch weapon</span><span><b>L3</b>Sprint · with the stick sideways: dash</span><span><b>R3</b>Melee</span><span><b>D-pad ↑ ← →</b>Scorestreaks</span><span><b>D-pad ↓</b>Full map</span><span><b>View</b>Scoreboard</span><span><b>Menu</b>Pause</span></div></div>
+   <div class="setp" data-st="game" hidden>
+    <label>FIELD OF VIEW <span id="fovV"></span><input type="range" id="fov" min="70" max="105"></label>
+    <div class="so"><span>Aim down sights</span><div class="chips" id="stAds"></div></div>
     <div class="so"><span>Crouch</span><div class="chips" id="stCrouch"></div></div>
+    <div class="so"><span>Auto reload when empty</span><div class="chips" id="stAuto"></div></div>
+    <div class="so"><span>Crosshair colour</span><div class="chips" id="stX"></div></div>
+    <div class="so"><span>Red centre dot (always on, even when scoped)</span><div class="chips" id="stDot"></div></div>
     <div class="so"><span>Killcam</span><div class="chips" id="stKc"></div></div>
     <div class="so"><span>Damage numbers</span><div class="chips" id="stDmg"></div></div>
     <div class="so"><span>Scope view</span><div class="chips" id="stScope"></div></div></div>
@@ -489,14 +501,13 @@ body.loside #ammo,body.loside #eq,body.loside #pops{visibility:hidden}
    <div class="setp" data-st="gfx" hidden>
     <div class="so"><span>Graphics<small>Higher detail looks better. Resolution adjusts itself to keep the game smooth.</small></span><div class="chips" id="gfx"></div></div>
     <div class="so"><span>Show FPS and ping</span><div class="chips" id="stFps"></div></div></div>
-   <div class="setp" data-st="keys" hidden><p class="sethint">Click a key, then press the new one. Esc cancels.</p><div id="binds"></div><button class="mid" id="stReset">Reset controls</button></div>
-  </div>
+  </div></div>
   <div class="setft"><button class="big" id="setOk">DONE</button></div></div></section>
 <section class="screen ngm" id="onM" hidden><div class="card" style="width:min(600px,100%)"><h1 class="logo out" style="font-size:52px">PLAY <span>ONLINE</span></h1><p class="tagl">Create a room and send the invite link to your friends, or join theirs with a code.</p>
   <div id="online"><div class="onrow"><input id="nmIn" placeholder="Your name" maxlength="16" autocomplete="off"><button class="mid" id="mkRoom">Create room</button></div>
   <div class="onrow" style="margin-top:10px"><input id="codeIn" placeholder="ROOM CODE" maxlength="8" autocomplete="off" style="width:150px;text-transform:uppercase"><button class="mid" id="joinRoom">Join room</button></div><p id="onMsg"></p></div>
   <button class="mid" id="onX">Close</button></div></section>
-<section class="screen ngm" id="pause" hidden><div class="card" style="width:min(420px,100%)"><h1 class="logo out" style="font-size:48px">PAUSED</h1><p class="tagl">Click resume to lock the mouse again.</p><button class="big" id="resume">RESUME</button><br><button class="mid" id="pSet">Settings</button><button class="mid" id="pLoad">Change loadout</button><button class="mid" id="quit">Leave match</button></div></section>
+<section class="screen ngm" id="pause" hidden><div class="card" style="width:min(420px,100%)"><h1 class="logo out" style="font-size:48px">PAUSED</h1><p class="tagl" id="pTip">Click resume to lock the mouse again.</p><div class="pcol"><button class="big" id="resume">RESUME</button><button class="mid" id="pSet">Settings</button><button class="mid" id="pLoad">Change loadout</button><button class="mid" id="quit">Leave match</button></div></div></section>
 <section class="screen" id="bmap" hidden style="z-index:6"><div class="card" style="width:auto;padding:16px 18px"><h1 class="logo out" style="font-size:44px">BOMBING <span>RUN</span></h1>
   <p class="tagl" style="margin:4px 0 10px">Move the mouse to aim · scroll or <kbd>Q</kbd>/<kbd>E</kbd> to turn the flight path · click to call it in</p><canvas id="bmapC" style="position:static;inset:auto;display:block;margin:0 auto;border-radius:6px;cursor:crosshair"></canvas><button class="mid" id="bmapX">Cancel (Esc)</button></div></section>
 <section class="screen ngm" id="lobby" hidden><div class="card" style="width:min(720px,100%)"><h1 class="logo out" style="font-size:60px">LOB<span>BY</span></h1>

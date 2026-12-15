@@ -56,8 +56,8 @@ addEventListener('keydown',e=>{if(KC.on&&state==='play'&&(isK(e,'jump')||e.code=
   /* double-tap A or D: dash sideways. Once in the air until you land; on the ground every 0.6 s */
   /* mid-air, double-tap W or S dashes forward or back (sharing the one air dash); on the ground double-tap W is sprint */
   if((isK(e,'fwd')||isK(e,'back'))&&!e.repeat&&!me.ground&&!me.prone&&!me.mantle&&!(me.slideT>0)){const F=isK(e,'fwd'),k=F?'tf':'tb',now=T;
-    if(now-(me[k]??-9)<.22&&!me.dashAir){const fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw),cur=me.vx*fx+me.vz*fz,want=F?Math.max(cur+2.5,7.5):-7.5,add=want-cur;me.vx+=fx*add;me.vz+=fz*add;me.dashAir=true;me.vy=Math.max(me.vy,.8);me.dashT=now;me[k]=-9;movePuff(me,5);sfx('slide')}else me[k]=now}
-  if((isK(e,'left')||isK(e,'right'))&&!e.repeat&&!me.prone&&!me.mantle&&!(me.slideT>0)){const L=isK(e,'left'),k=L?'tl':'tr',now=T;if(now-(me[k]??-9)<.22&&(me.ground?now-(me.dashT??-9)>.6:!me.dashAir)){const s=L?-1:1,rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw),side=me.vx*rx+me.vz*rz,add=s*7.5-side;me.vx+=rx*add;me.vz+=rz*add;if(!me.ground){me.dashAir=true;me.vy=Math.max(me.vy,.8)}me.dashT=now;me[k]=-9;movePuff(me,5);sfx('slide')}else me[k]=now}
+    if(now-(me[k]??-9)<.22&&tryDash(F?'f':'b'))me[k]=-9;else me[k]=now}
+  if((isK(e,'left')||isK(e,'right'))&&!e.repeat){const L=isK(e,'left'),k=L?'tl':'tr',now=T;if(now-(me[k]??-9)<.22&&tryDash(L?'l':'r'))me[k]=-9;else me[k]=now}
   if(isK(e,'jump')){e.preventDefault();if(e.repeat)return;if(me.prone){me.jbuf=0;me.noJump=true;if(canCrouchUp(me)){me.prone=false;me.crouch=true}return}me.jbuf=T+.15;me.jPressT=T;if(me.slideT>0){me.slideT=0;me.crouch=false;me.jumpReq=true}else if(me.crouch&&me.ground&&canStand(me)){me.crouch=false;me.noJump=true}}});
 /* Key releases are also caught early on the document, and matched by the key as well as its position: on some Windows
    setups (a text box still focused, an input-method tool) the release arrives oddly or not at the window, and a held W
@@ -83,6 +83,12 @@ addEventListener('keyup',e=>{releaseKey(e);if(isK(e,'score'))$('board').hidden=t
   }
   if(isK(e,'crouch'))me.pHold=false;
   if(isK(e,'crouch')&&S.crouchMode!=='toggle'&&(S.crouchMode==='hold'||T-(me.cDown||0)>.28)&&me.crouch&&!me.prone&&!(me.slideT>0)&&!me.cWasUp&&canStand(me))me.crouch=false});
+/* dash: 'l'/'r' sideways (on the ground every 0.6 s, or once in the air), 'f'/'b' only in the air (sharing the one air dash).
+   Keyboard: double-tap A/D (W/S in the air). Controller: click L3 with the stick pushed that way. Returns true if it dashed. */
+function tryDash(dir){if(!me||me.prone||me.mantle||me.slideT>0)return false;const now=T;
+  if(dir==='f'||dir==='b'){if(me.ground||me.dashAir)return false;const F=dir==='f',fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw),cur=me.vx*fx+me.vz*fz,want=F?Math.max(cur+2.5,7.5):-7.5,add=want-cur;me.vx+=fx*add;me.vz+=fz*add;me.dashAir=true;me.vy=Math.max(me.vy,.8)}
+  else{if(!(me.ground?now-(me.dashT??-9)>.6:!me.dashAir))return false;const s=dir==='l'?-1:1,rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw),side=me.vx*rx+me.vz*rz,add=s*7.5-side;me.vx+=rx*add;me.vz+=rz*add;if(!me.ground){me.dashAir=true;me.vy=Math.max(me.vy,.8)}}
+  me.dashT=now;movePuff(me,5);sfx('slide');return true}
 /* a small puff of dust at the feet for dashes, double jumps and dive landings */
 function movePuff(p,n){for(let i=0;i<n;i++)parts.push({x:p.x+R(-.25,.25),y:p.y+.08,z:p.z+R(-.25,.25),vx:R(-1.2,1.2)-p.vx*.1,vy:R(.2,1),vz:R(-1.2,1.2)-p.vz*.1,t:.35,c:[.55,.52,.46],s:.09})}
 /* prone: lie down on the spot, or dive forward when sprinting or sliding */
@@ -318,6 +324,8 @@ function renderSettings(){$('sens').value=S.sens;$('sensV').textContent=S.sens;$
   tog('stAds','adsMode',[['hold','Hold'],['toggle','Toggle']]);tog('stSprint','sprintMode',[['hold','Hold'],['toggle','Toggle'],['auto','Always sprint']]);tog('stCrouch','crouchMode',[['both','Tap or hold'],['toggle','Toggle'],['hold','Hold']]);
   tog('stInv','invertY',[[0,'Off'],[1,'On']]);tog('stAuto','autoRl',[[1,'On'],[0,'Off']]);tog('stKc','killcam',[[1,'On'],[0,'Off']]);if(S.dmgNums==null)S.dmgNums=1;tog('stDmg','dmgNums',[[1,'On'],[0,'Off']]);if(!S.scopeMode)S.scopeMode='pip';tog('stScope','scopeMode',[['pip','Zoomed lens'],['full','Full screen']]);tog('stFps','showFps',[[0,'Off'],[1,'On']]);
   tog('stDot','centerDot',[[0,'Off'],[1,'On']]);
+  if(S.padInvert==null)S.padInvert=S.invertY?1:0;tog('stPInv','padInvert',[[0,'Off'],[1,'On']]);tog('stPSpr','padSprint',[['click','Click L3'],['auto','Auto']]);if(S.padSprint==null)S.padSprint='click';
+  if(S.padRumble==null)S.padRumble=1;tog('stRum','padRumble',[[1,'On'],[0,'Off']]);padSetShow();
   tog('stX','xhair',[['#ffffff','White'],['#7cff6b','Green'],['#5be0ff','Cyan'],['#ffe14d','Yellow'],['#ff5a6e','Pink']]);
   graphicsChips();
   $('binds').innerHTML=ACTIONS.map(([a,n])=>`<div class="bd"><span>${n}</span><button class="chip ${rebinding===a?'wait':''}" data-a="${a}">${rebinding===a?'Press a key…':keyName(B(a))}</button></div>`).join('');
@@ -327,7 +335,7 @@ function applySettings(){S.invertY=!!+S.invertY;S.autoRl=!!+S.autoRl;S.killcam=!
 addEventListener('keydown',e=>{if(e.code!=='Escape'||rebinding||state==='play')return;if(!$('setM').hidden){$('setOk').click();e.preventDefault()}else if(!$('onM').hidden){$('onM').hidden=true;e.preventDefault()}});
 addEventListener('keydown',e=>{if(!rebinding)return;e.preventDefault();e.stopImmediatePropagation();if(e.code!=='Escape'){S.binds=S.binds||{};for(const k in S.binds)if(S.binds[k]===e.code&&k!==rebinding)delete S.binds[k];
     for(const[a]of ACTIONS)if(a!==rebinding&&B(a)===e.code)S.binds[a]=B(rebinding);S.binds[rebinding]=e.code;save()}rebinding=null;renderSettings()},true);
-function openSettings(fromPause){setFromPause=fromPause;renderSettings();$('setM').hidden=false;if(fromPause)$('pause').hidden=true}
+function openSettings(fromPause){setFromPause=fromPause;if(S.padSprint==null)S.padSprint='click';renderSettings();setTabGo(PAD.on?'pad':'mk');$('setM').hidden=false;if(fromPause)$('pause').hidden=true}
 let setFromPause=false;
 $('openSet').onclick=()=>openSettings(false);$('setOk').onclick=()=>{rebinding=null;$('setM').hidden=true;applySettings();if(setFromPause)$('pause').hidden=false};$('pSet').onclick=()=>openSettings(true);
 $('openOnline').onclick=()=>{$('onM').hidden=false;$('nmIn').focus()};$('onX').onclick=()=>{$('onM').hidden=true};
