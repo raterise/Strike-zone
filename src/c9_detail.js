@@ -83,7 +83,7 @@ function dtRoofKit(a){let n=0;const tops=COLL.filter(b=>b.y1>3.4&&b.y1<12&&(b.x1
     else{ncyl(a,[x,y,z],[x,y+.9,z],.03,.03,DS2.steel2,5);ncyl(a,[x,y+.95,z],[x+.25,y+1.2,z],.45,.05,DS2.white,10)}}}
 function addSet(a){const id=MAPID;const sd={aegean:5,ashfall:9,neon:13,yard:17}[id];if(!sd)return;DSD=sd*104729%2147483647;const m0=MAT;MAT=0;const F=dtWallFeet(1.6);
   const place=(n,w,d,fn,clear)=>{let c=0;for(let i=0;i<F.length&&c<n;i++){const R=dtRoom(F[i],w,d,clear);if(R){if(fn(R)===false)continue;DETAIL_LOG.push([fn.name||'set',R.cx,R.cz]);F.splice(i,1);i--;c++}}return c};
-  if(id==='aegean'){place(8,2,1,function cafe(R){dtCafe(a,R)},4.5);/* café tables only where the street opens out */let k=0;for(const f of F){if(k>=8)break;if(dtLaundry(a,f))k++}dtRoofKit(a)}
+  if(id==='aegean'){place(8,2,1,function cafe(R){dtCafe(a,R)},4.5);/* café tables only where the street opens out */let k=0;for(const f of F){if(k>=8)break;if(dtLaundry(a,f))k++}/* no roof kit: the roofs are out of reach behind an invisible barrier */}
   if(id==='ashfall'){place(10,1.9,.7,function drums(R){dtDrums(a,R,3);if(drd()<.4)dtOilStain(a,R.cx+R.nx*.7,R.cz+R.nz*.7)});place(6,2.4,.6,function sandbags(R){dtSandbags(a,R,2.4)});place(5,1.7,.9,function tyres(R){dtTyres(a,R)});dtRoofKit(a)}
   if(id==='neon'){place(8,1,.85,function vending(R){if(!dtVendOk(R))return false;dtVending(a,R)},2.6);let k=0;for(const f of F){if(k>=12)break;if(f[6]>1.6&&f[6]<f[7]-1.6){dtScreen(a,f);k++}}}
   if(id==='yard'){place(3,1.4,2.6,function forklift(R){dtForklift(a,R);dtOilStain(a,R.cx+R.nx*.3,R.cz+R.nz*.3)});place(8,1.9,.7,function drums(R){dtDrums(a,R,3);if(drd()<.6)dtOilStain(a,R.cx+R.nx*.7,R.cz+R.nz*.7)});place(6,1.7,.9,function tyres(R){dtTyres(a,R)})}

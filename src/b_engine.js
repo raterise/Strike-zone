@@ -56,8 +56,8 @@ if(m>.5&&em<.5&&uDetail>.5){
  vec2 uv=an.y>.7?vW.xz:(an.x>an.z?vW.zy:vW.xy);bool vert=an.y<.5;
  float k=.84+.28*fb(vW.xz*.11+vW.y*.07);float fine=fq2>0.?n2(uv*26.):.5;/* the 4 cm grain is sub-pixel past a few metres: use its average there (cheaper, no shimmer) */bh=fq*fine*.0012;
  /* REAL TEXTURES (maps that ship an atlas, uTex): pick the tile for this material and face, sample colour detail, normal and roughness */
- float tt=-1.;if(uTex>.5){if(m>9.5&&m<10.5)tt=vert?0.:1.;else if(m>8.5&&m<9.5)tt=vert?2.:3.;else if((m>10.5&&m<11.5)||(m>1.5&&m<2.5))tt=vert?5.:4.;else if(m>25.5&&m<26.5)tt=6.;else if(m>5.5&&m<6.5)tt=7.;}
- if(tt>-.5){float ts=tt<.5?2.:tt<1.5?2.4:tt<2.5?4.:tt<3.5?3.:tt<4.5?3.:tt<5.5?2.:tt<6.5?1.2:1.5;
+ float tt=-1.;if(uTex>.5){if(m>9.5&&m<10.5)tt=vert||n.y<-.5?0.:1.;else if(m>8.5&&m<9.5)tt=vert?2.:3.;else if((m>10.5&&m<11.5)||(m>1.5&&m<2.5))tt=vert?5.:4.;else if(m>26.5&&m<27.5)tt=6.;else if(m>5.5&&m<6.5)tt=7.;}
+ if(tt>-.5){float ts=tt<.5?2.:tt<1.5?2.4:tt<2.5?4.:tt<3.5?3.:tt<4.5?3.:tt<5.5?2.:tt<6.5?.7:1.5;
   vec2 st=uv/ts;
   vec2 cell=vec2(mod(tt,4.),floor(tt/4.)),sc=vec2(480./2048.,480./1024.),p=cell*vec2(.25,.5)+vec2(16./2048.,16./1024.)+fract(st)*sc;
   vec4 ta,tn;

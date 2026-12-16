@@ -179,7 +179,7 @@ function cgRect(xa,xb,za,zb,out){if(CG.arr!==COLL||CG.len!==COLL.length)cgBuild(
 function blockedAt(x,z,r,y0,y1){y0=y0==null?.45:y0;y1=y1==null?1.6:y1;const C=cgRect(x-r,x+r,z-r,z+r);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1>y0&&b.y0<y1)return true}return false}
 /* GROUNDF: a map with ground below street level (Ashfall v6's tunnels) gives the ground height at (x,z); null = flat at 0 */
 let GROUNDF=null,FOUNTAINS=[],TRAIN=null;const groundY=(x,z)=>GROUNDF?GROUNDF(x,z):0;
-function floorAt(x,z,r,y){let f=GROUNDF?GROUNDF(x,z):0;const C=cgRect(x-r,x+r,z-r,z+r);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1<=y+.5&&b.y1>f)f=b.y1}return f}
+function floorAt(x,z,r,y){let f=GROUNDF?GROUNDF(x,z):0;const C=cgRect(x-r,x+r,z-r,z+r);for(let n=0;n<C.length;n++){const b=COLL[C[n]];if(!b.pc&&x>b.x0-r&&x<b.x1+r&&z>b.z0-r&&z<b.z1+r&&b.y1<=y+.5&&b.y1>f)f=b.y1}return f}
 function rayBox(o,d,b,maxT){let t0=0,t1=maxT;for(let i=0;i<3;i++){const mn=i===0?b.x0:i===1?b.y0:b.z0,mx=i===0?b.x1:i===1?b.y1:b.z1;
   if(Math.abs(d[i])<1e-9){if(o[i]<mn||o[i]>mx)return-1}else{let ta=(mn-o[i])/d[i],tb=(mx-o[i])/d[i];if(ta>tb){const q=ta;ta=tb;tb=q}t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)return-1}}return t0}
 /* walks the grid cells the ray crosses (in x and z) in order, stopping once a cell starts beyond the nearest hit so far;
@@ -190,7 +190,7 @@ function rayWorld(o,d,maxT){if(CG.arr!==COLL||CG.len!==COLL.length)cgBuild();let
   if(tA<=tB){const ex=o[0]+d[0]*tA,ez=o[2]+d[2]*tA;let i=Math.min(nx-1,Math.max(0,Math.floor((ex-gx0)/cs))),j=Math.min(nz-1,Math.max(0,Math.floor((ez-gz0)/cs)));
     const sx=d[0]>0?1:d[0]<0?-1:0,sz=d[2]>0?1:d[2]<0?-1:0;
     let txn=sx?((gx0+(i+(sx>0?1:0))*cs)-o[0])/d[0]:Infinity,tzn=sz?((gz0+(j+(sz>0?1:0))*cs)-o[2])/d[2]:Infinity;const dtx=sx?cs/Math.abs(d[0]):Infinity,dtz=sz?cs/Math.abs(d[2]):Infinity;let tc=tA;
-    while(i>=0&&j>=0&&i<nx&&j<nz&&tc<=best&&tc<=tB){const c=i*nz+j;for(let q=S0[c];q<S0[c+1];q++){const k=L[q];if(st[k]===tk)continue;st[k]=tk;const b=COLL[k],t=rayBox(o,d,b,best);if(t>=0&&(t<best||(hb&&t===best&&k<bi))){best=t;hb=b;bi=k}}
+    while(i>=0&&j>=0&&i<nx&&j<nz&&tc<=best&&tc<=tB){const c=i*nz+j;for(let q=S0[c];q<S0[c+1];q++){const k=L[q];if(st[k]===tk)continue;st[k]=tk;const b=COLL[k];if(b.pc)continue;/* player-only barriers (over rooftops) never stop shots or grenades */const t=rayBox(o,d,b,best);if(t>=0&&(t<best||(hb&&t===best&&k<bi))){best=t;hb=b;bi=k}}
       if(txn<tzn){tc=txn;txn+=dtx;i+=sx}else{tc=tzn;tzn+=dtz;j+=sz}}}
   if(d[1]<0){if(!GROUNDF){if(o[1]+d[1]*best<0){const tg=-o[1]/d[1];if(tg<best){best=tg;hb='ground'}}}
     /* ground below street level: from underground, the tunnel floor; from above, the street, or the tunnel floor where the ray drops through an opening */

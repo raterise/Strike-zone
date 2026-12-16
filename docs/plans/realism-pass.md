@@ -19,3 +19,19 @@ Step 1 and 2 of the realism plan: real image textures and material-based lightin
 - **Loading:** atlases load per map from `tex/<map>_*.jpg` (texture units 6 and 7). Until they arrive, or on Low, the map draws its procedural surfaces as before. `deploy.sh` copies `tex/` into `dist/`.
 - Flat HQ ground patches are skipped on textured maps; the texture carries the wear.
 - **Next:** check on the work laptop, then roll out to the other maps (each needs its own tile set), then baked lighting, then real prop models.
+
+## Aegean pass 2: the smaller things
+
+- **Foliage:** `leafBall` draws a jittered, smooth-shaded icosphere, with a leaf texture as atlas tile 6 (material 27).
+  - Olive trees now have a gnarled, twisting trunk with limbs, bark material 15 and a canopy of flattened leaf balls.
+  - Planters, window pots and door clumps (`blobs`) use leaf balls in place of boxes.
+  - Bougainvillea has a leafy body, finer flower cards and leaf texture.
+- **Windows:** frame, dark reveal, glass with white glazing bars, louvred shutters folded back, sill and lintel, and some pots on the sills.
+- **Doors:** a brass handle, and wall lanterns over some doors.
+- **Windmill:** smooth tower, layered thatch cap, a step and door frame, and sails that sag in the middle.
+- **Roofs:** an invisible barrier sits over every rooftop, arch and landmark 2.4 m or taller.
+  - These colliders are flagged `pc`, so they block players only: `rayWorld` ignores them for shots and grenades, and `floorAt` ignores them as floors.
+  - Chimneys, water heaters and the roof kit are gone; domes stay because they're seen from the street.
+  - Check: from 490k standing spots and directions, no mantle or jump-mantle reaches anything above 2.4 m.
+- Cistern and arch undersides use the plaster tile, not paving.
+- The collision golden was updated: Aegean has more colliders now, from the barriers and the removed roof kit.

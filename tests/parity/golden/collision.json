@@ -3,9 +3,9 @@
   "MAP": 68,
   "blockedCells": 9023,
   "cells": 18496,
-  "colliders": 1175,
-  "collidersHash": "32da0a9ca37878a2",
-  "floorHash": "958dc72fc16524c9",
+  "colliders": 2221,
+  "collidersHash": "4cb58f53c4404a9a",
+  "floorHash": "70ab7d0b33b624ff",
   "hills": [
    [
     "FOUNTAIN SQUARE",

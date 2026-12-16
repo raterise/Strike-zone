@@ -263,7 +263,11 @@ function hqAegean(a){HQS=6161;HQ_AVOID=[];const grounds=[AEC.flag,AEC.stone],F=h
   /* bougainvillea spilling over walls beside the doors and along the lanes */
   const cl=W.filter(L=>L.u1-L.u0>2.5&&L.y1-L.y0>2.6);let made=0;HQDBG.cl=cl.length;for(let t=0;t<4000&&made<34&&cl.length;t++){const L=hPick(cl),u=hR(L.u0+.8,L.u1-.8);if(!hqFront(L,u))continue;
     const top=Math.min(L.y1-.1,L.y0+hR(2.6,4)),H=hR(1.4,2.6),W2=hR(.8,1.8);if(!L.on(u,top)||!L.on(u,top-H)||!L.on(u-W2,top-.2)||!L.on(u+W2,top-.2))continue;made++;HQDBG.bou=made;
-    const tx=-L.nz,tz=L.nx;VM=0;for(let k=0;k<Math.round(H*W2*60);k++){const v=hR(0,H),w=W2*(1-v/H*.75)*(.35+.65*hr()),uu=u+hR(-w,w),y=top-v;if(!L.on(uu,y))continue;
-      const fl=hr()<.55,c=hsh(fl?hPick([AEC.pink,AEC.pink2,[.86,.3,.6]]):hPick([HQC.ivy,HQC.ivy2]),hR(.75,1)),sz=fl?hR(.06,.12):hR(.09,.17),off=.02+hr()*.06,px=L.nx*(L.d+off)+tx*uu,pz=L.nz*(L.d+off)+tz*uu,lx=tx*sz,lz=tz*sz,tl=hR(-.6,.6);
+    const tx=-L.nz,tz=L.nx;
+    /* body of the bush: leafy clumps standing off the wall, flowers mostly on the outside */
+    if(typeof leafBall==='function')for(let k=0;k<Math.round(H*W2*5);k++){const v=hR(.1,H*.9),w=W2*(1-v/H*.75)*(.3+.6*hr()),uu=u+hR(-w,w),y=top-v;if(!L.on(uu,y))continue;const r=hR(.14,.26),off=r*.55,px=L.nx*(L.d+off)+tx*uu,pz=L.nz*(L.d+off)+tz*uu;
+      leafBall(HQO,px,y,pz,r,hsh(hr()<.42?hPick([AEC.pink2,[.7,.2,.45]]):hPick([AEC.leaf,HQC.ivy]),hR(.75,.95)),.8)}
+    VM=27;for(let k=0;k<Math.round(H*W2*90);k++){const v=hR(0,H),w=W2*(1-v/H*.75)*(.35+.65*hr()),uu=u+hR(-w,w),y=top-v;if(!L.on(uu,y))continue;
+      const fl=hr()<.55,c=hsh(fl?hPick([AEC.pink,AEC.pink2,[.86,.3,.6]]):hPick([HQC.ivy,HQC.ivy2]),hR(.75,1)),sz=fl?hR(.035,.07):hR(.05,.1),off=.04+hr()*.3,px=L.nx*(L.d+off)+tx*uu,pz=L.nz*(L.d+off)+tz*uu,lx=tx*sz,lz=tz*sz,tl=hR(-.6,.6);
       tri2(HQO,[px-lx,y,pz-lz],[px+lx*.2+L.nx*.05,y-sz*.9,pz+lz*.2+L.nz*.05],[px+lx,y+tl*sz,pz+lz],[L.nx,0,L.nz],c);tri2(HQO,[px-lx,y,pz-lz],[px+lx,y+tl*sz,pz+lz],[px-lx*.2+L.nx*.05,y+sz*.9,pz-lz*.2+L.nz*.05],[L.nx,0,L.nz],c)}
     /* the woody trunk climbing from the ground */const bx=L.nx*(L.d+.04)+tx*u,bz=L.nz*(L.d+.04)+tz*u;beam(HQO,[bx,L.y0,bz],[bx+tx*hR(-.3,.3),top-H*.4,bz+tz*hR(-.3,.3)],.03,HQC.twig)}}

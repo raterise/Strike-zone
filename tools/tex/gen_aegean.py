@@ -8,7 +8,7 @@ Cells (index = shader tile):
   0 lime plaster (walls)        1 lane paving, white grout (streets)
   2 rock face (cliffs)          3 rocky ground (cliff tops, terrain)
   4 flagstones (squares)        5 cut stone blocks (stone walls)
-  6 painted planks (doors, shutters)  7 weathered wood
+  6 foliage (trees, shrubs, flowers)   7 weathered wood
 Usage: python3 tools/tex/gen_aegean.py [--preview out.png]
 """
 import sys, os
@@ -251,7 +251,33 @@ def t_planks(painted=True):
     R = .8 + (grain - .5) * .1
     return A, H, R, 8.0
 
-TILES = [t_plaster, t_paving, t_rockface, t_ground, t_flag, t_blocks, lambda: t_planks(True), lambda: t_planks(False)]
+def t_leaves():
+    """Foliage: hundreds of overlapping narrow leaves at random angles (olive, shrubs, bougainvillea)."""
+    r = rng(81); A = np.zeros((N, N), np.float32); H = np.zeros((N, N), np.float32); D = np.zeros((N, N), np.float32)
+    n = 1500
+    for k in range(n):
+        cx, cy = r.random() * N, r.random() * N; ang = r.random() * np.pi; L = r.uniform(14, 30); W = L * r.uniform(.22, .34)
+        depth = k / n                                         # later leaves sit on top
+        tone = r.uniform(.35, .65)
+        x0, x1, y0, y1 = int(cx - L) - 1, int(cx + L) + 2, int(cy - L) - 1, int(cy + L) + 2
+        ys, xs = np.mgrid[y0:y1, x0:x1]
+        dx, dy = xs - cx, ys - cy
+        u = dx * np.cos(ang) + dy * np.sin(ang); v = -dx * np.sin(ang) + dy * np.cos(ang)
+        e = (u / L) ** 2 + (v / (W * np.clip(1 - (u / L) ** 2, 0, 1) ** .5 + 1e-3)) ** 2
+        m = (np.abs(u) < L) & (e < 1)
+        yy, xx = ys[m] % N, xs[m] % N
+        dome = np.sqrt(np.clip(1 - e[m], 0, 1))
+        vein = np.exp(-(v[m] / 1.2) ** 2) * .15
+        H[yy, xx] = depth * .6 + dome * .4
+        A[yy, xx] = tone * (.85 + .15 * dome) - vein
+        D[yy, xx] = 1
+    A = A * D + .12 * (1 - D)                                  # dark gaps between leaves
+    H = H * D - .2 * (1 - D)
+    Acol = np.stack([A * .95, A * 1.02, A * .9], -1)
+    R = .7 - D * .15
+    return Acol, H, R, 6.0
+
+TILES = [t_plaster, t_paving, t_rockface, t_ground, t_flag, t_blocks, t_leaves, lambda: t_planks(False)]
 
 def main():
     out = os.path.join(os.path.dirname(__file__), '..', '..', 'tex')
