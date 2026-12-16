@@ -3618,7 +3618,8 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
       const L=Math.max(x1-x0,z1-z0),n=Math.max(1,Math.round(L/1.6));for(let i=0;i<=n;i++){const f=i/n;if(x1-x0>=z1-z0){const x=Math.min(x1-.08,Math.max(x0,x0+(x1-x0)*f-.04));V0(x,z0-.04,x+.08,z1+.04,y,y+h,P.chrome)}else{const z=Math.min(z1-.08,Math.max(z0,z0+(z1-z0)*f-.04));V0(x0-.04,z,x1+.04,z+.08,y,y+h,P.chrome)}}};
     /* aft deck: across the transom, along both sides, and climbing beside both stairs up to the upper aft deck */
     GRAIL(0,.3,.3,19.7,L2);GRAIL(0,0,2,.3,L2);GRAIL(0,19.7,2,20,L2);GRAIL(10,0,13,.3,L2);GRAIL(10,19.7,13,20,L2);
-    for(const[z0,z1]of[[.1,.4],[19.6,19.9]])for(let x=2;x<10;x+=.5){const top=L2+(x+.5-2)/8*(L3-L2);S0(x,z0,x+.5,z1,L2,top+1.15,RG);V0(x-.01,z0-.03,x+.51,z1+.03,top+1.15,top+1.21,CAP)}
+    /* beside both aft stairs: one full-height glass screen (deck to above head height at the top), flat-topped so it can't be climbed like steps */
+    for(const[z0,z1]of[[.1,.4],[19.6,19.9]]){S0(2,z0,10,z1,L2,L3+1.15,RG);V0(1.97,z0-.03,10.03,z1+.03,L3+1.15,L3+1.21,CAP);for(const x of[2,4,6,8,9.92])V0(x,z0-.04,x+.08,z1+.04,L2,L3+1.15,P.chrome)}
     /* upper aft deck: across the stern */
     GRAIL(0,.2,.3,19.8,L3);
     /* the transom: a stainless frame round the beach club and garage openings, the garage door rolled up in its housing, a navy stripe that carries round from the hull */
@@ -3714,6 +3715,9 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   /* ---- objectives: S&D attackers come from the stern; hardpoint: beach club > salon > sky gym > engine room > bridge ---- */
   bombSites(a,[{n:'A',x:X(22),z:Z(10),y:1.1,r:1.6},{n:'B',x:X(66),z:Z(8),y:L3,r:2}]);
   MAT=0;buildHills([{n:'BEACH CLUB',x:X(5.5),z:Z(5.5),w:9,d:6,y:0},{n:'MAIN SALON',x:X(24),z:Z(10),w:16,d:10,y:L2},{n:'SKY GYM',x:X(45),z:Z(10),w:8,d:10,y:L4},{n:'ENGINE ROOM',x:X(22),z:Z(10),w:13,d:2,y:1.1},{n:'BRIDGE',x:X(66),z:Z(10),w:14,d:10,y:L3}]);
+  /* every rail or bulwark on the outside edge of the yacht (anything low within 0.6 m of open water) can't be climbed or vaulted, so no one goes overboard over it */
+  for(const q of COLL){const h=q.y1-q.y0;if(h>1.6||q.y1<L2-.5)continue;const cx=(q.x0+q.x1)/2+50,cz=(q.z0+q.z1)/2+10,hw=(q.x1-q.x0)/2+.6,hd=(q.z1-q.z0)/2+.6;
+    if(!merInHull(cx-50+hw,cz-10)||!merInHull(cx-50-hw,cz-10)||!merInHull(cx-50,cz-10+hd)||!merInHull(cx-50,cz-10-hd))q.noMantle=1}
   mountLamps(a,LAMPS);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 genMeridian=lightsRecord(genMeridian);PROTO_MAPS.meridian=genMeridian;
 {const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.meridian)ENVS.meridian=Object.assign({},ENVS.aegean,{sky:[.56,.7,.88],fog:[.72,.8,.9],sun:[1.34,1.2,1.0],halo:[1,.9,.74],cloud:1,fd:.0016,bloom:.14,lightK:.85,amb:[.68,.71,.77],ssao:0,shaft:0})}}
@@ -6570,6 +6574,8 @@ const melOf=C=>C&&WEP[C.mel]&&WEP[C.mel].melee?C.mel:'kn';
 function mantleTry(p,fx,fz,air){const H=p.y,r=.3;
   for(const d of[.55,.8]){const px=p.x+fx*d,pz=p.z+fz*d,top=floorAt(px,pz,.15,H+1.9),dh=top-H;
     if(dh<.55||dh>2.2||(air&&dh<.3))continue;
+    /* a map-edge rail (flagged noMantle) is never a ledge: you can't climb onto it or vault it */
+    {let nm=false;for(const i of cgRect(px-.4,px+.4,pz-.4,pz+.4,[])){const b=COLL[i];if(b.noMantle&&px>b.x0-.4&&px<b.x1+.4&&pz>b.z0-.4&&pz<b.z1+.4&&Math.abs(b.y1-top)<.12){nm=true;break}}if(nm)continue}
     /* something must actually stand in the way at body height */
     /* (or a ledge above your head within reach, like a balcony slab: grab it) */
     if(!blockedAt(p.x+fx*.45,p.z+fz*.45,.2,H+.45,air?top:Math.min(top,H+1.2)))continue;

@@ -3,6 +3,8 @@
 function mantleTry(p,fx,fz,air){const H=p.y,r=.3;
   for(const d of[.55,.8]){const px=p.x+fx*d,pz=p.z+fz*d,top=floorAt(px,pz,.15,H+1.9),dh=top-H;
     if(dh<.55||dh>2.2||(air&&dh<.3))continue;
+    /* a map-edge rail (flagged noMantle) is never a ledge: you can't climb onto it or vault it */
+    {let nm=false;for(const i of cgRect(px-.4,px+.4,pz-.4,pz+.4,[])){const b=COLL[i];if(b.noMantle&&px>b.x0-.4&&px<b.x1+.4&&pz>b.z0-.4&&pz<b.z1+.4&&Math.abs(b.y1-top)<.12){nm=true;break}}if(nm)continue}
     /* something must actually stand in the way at body height */
     /* (or a ledge above your head within reach, like a balcony slab: grab it) */
     if(!blockedAt(p.x+fx*.45,p.z+fz*.45,.2,H+.45,air?top:Math.min(top,H+1.2)))continue;
