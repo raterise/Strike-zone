@@ -61,3 +61,8 @@ The seven block islands are now sculpted low-poly hills (`aeIslands` in `c7_aege
 - Villages of whitewashed cubes on the four largest islands, each with a blue-domed chapel, a lighthouse on one, and six boats at anchor (motor boats and sailing boats).
 - Material 0 (no surface detail or texture), no colliders, outside the shadow and baked-light areas. Same `DR` draws as before, so the rest of the map is unchanged: colliders identical, parity tests pass.
 - Cost: about 8.4k more triangles in Aegean's static mesh (+3.4%), no extra draw calls.
+
+## Water: sea swell and the fountain
+
+- **Sea (material 8, High only):** four travelling waves plus a fine one near the camera, added to the normal in the shader (no geometry, loops with `uWT2`'s 64 s). Gentler at grazing angles and far away so it doesn't band. A tight sun glitter on the wave faces. Applies to any upward-facing material 8 on High (Aegean's sea, Meridian's sea, puddles); Low and Medium unchanged.
+- **Fountain:** the jets and overflow were streams of cube particles. They are now geometry in a new flowing-water material 28: eight thin jets arcing from the spout into the bowl, eight streams pouring off the bowl's lip, and a water disc in the bowl. Streaks run along them in the shader. Particles are now only small, short splashes where the jets and streams land (about 54 a second instead of 180). About 1.5k triangles.

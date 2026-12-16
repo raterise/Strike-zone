@@ -72,6 +72,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float mac=.9+.2*fb(vW.xz*.045+vW.y*.03);c*=ta.rgb*2.*mac;rough=tn.b;
   vec2 tnv=tn.rg*2.-1.;vec3 T=an.y>.7?vec3(1.,0.,0.):(an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.)),B=an.y>.7?vec3(0.,0.,1.):vec3(0.,1.,0.);
   n=normalize(n*sqrt(max(1.-dot(tnv,tnv),0.))+T*tnv.x+B*tnv.y);bh=0.;k=1.;}
+ else if(m>27.5&&m<28.5){k=1.;bh=0.;}/* flowing water (fountain jets and sheets): streaks added after lighting */
  else if(m>17.5){/* yacht finishes: 18 carpet, 19 marble, 20 painted panels, 21 brushed steel, 22 upholstery, 23 teak decking, 24 lacquered wood, 25 gloss paint */
   if(m<18.5){float wv=n2(uv*95.);k=.9+.1*fb(uv*.7)+.06*(wv-.5)*fq2;float bd=step(.94,max(abs(fract(uv.x*.25)-.5),abs(fract(uv.y*.25)-.5))*2.);k*=1.-.06*bd;bh=wv*.0015*fq2;}
   else if(m<19.5){vec2 tq=fract(uv*.8);float sm=min(min(smoothstep(0.,.012,tq.x),smoothstep(1.,.988,tq.x)),min(smoothstep(0.,.012,tq.y),smoothstep(1.,.988,tq.y)));
@@ -152,7 +153,16 @@ if(rough>=0.&&em<.5){vec3 v=normalize(uCam-vW);float gl2=(1.-rough)*(1.-rough),p
 if(uHQ>.5&&em<.5&&!win){vec3 v=normalize(uCam-vW);float fr=pow(1.-max(dot(n,v),0.),4.);/* High: light bounced off the sunlit ground warms faces that look down or sideways; sky sheen at grazing angles */
  lit+=c*uSunC*(.1+.06*d)*(1.-hemi)*occ*(1.-exp(-max(vW.y,0.)*.6-.3));lit+=mix(uFog,uHalo,.3)*fr*.07*occ*(.4+.6*hemi);
  lit*=mix(.86,1.,occ);
- if(m>7.5&&m<8.5&&n.y>.5){/* water on High: deep and dark looking down, the sky mirrored at a low angle */float fw=.03+.97*pow(1.-max(dot(n,v),0.),5.);lit=mix(lit*vec3(.42,.52,.5),mix(uFog,uHalo,.25)*1.05,clamp(fw*1.1,0.,.9));}}
+ if(m>7.5&&m<8.5&&n.y>.5){/* water on High: swell (four travelling waves, their slopes added to the normal; they loop with uWT2's 64 s),
+   deep and dark looking down, the sky mirrored at a low angle, and the sun glittering off the wave faces */
+  vec2 p=vW.xz;float T=uWT2*.0982,dist=length(uCam-vW),fd=1.-smoothstep(40.,160.,dist),fa=mix(1.,.45,smoothstep(150.,600.,dist));
+  vec2 k1=vec2(.11,.07),k2=vec2(-.06,.13),k3=vec2(.23,-.15),k4=vec2(.52,.31);
+  vec2 k5=vec2(-.17,-.09),sg=(k1*cos(dot(p,k1)+T)*.6+k2*cos(dot(p,k2)+T*2.)*.5+k3*cos(dot(p,k3)+T*3.)*.3+k5*cos(dot(p,k5)+T*4.)*.3+k4*cos(dot(p,k4)+T*5.)*.14*fd)*fa*mix(1.,.5,smoothstep(.3,.05,abs(v.y)));
+  vec3 wn=normalize(n+vec3(-sg.x,0.,-sg.y));float fw=.03+.97*pow(1.-max(dot(wn,v),0.),5.),crest=clamp(dot(sg,normalize(k1))*2.+.3,0.,1.);
+  lit=mix(lit*vec3(.42,.52,.5)*(.95+.1*crest),mix(uFog,uHalo,.25)*1.05,clamp(fw*1.1,0.,.9));
+  float hs=max(dot(wn,normalize(uSun+v)),0.);lit+=uSunC*sh*(pow(hs,400.)*2.5+pow(hs,60.)*.08)*step(0.,uSun.y);}
+ if(m>27.5&&m<28.5){/* flowing water: bright streaks running down the jets and the sheet */float T=uWT2*.0982,sk=sin(vW.y*14.-T*160.+sin(dot(vW.xz,vec2(31.,23.)))*2.);
+  float fw=pow(1.-max(dot(n,v),0.),3.);lit=mix(lit,mix(uFog,uHalo,.3)*1.15,.25+fw*.5)+uSunC*smoothstep(.7,1.,sk)*.14+vec3(.03,.04,.05)*smoothstep(.3,1.,sk);}}
 if(uFireOn>.5&&uNF>.5){vec3 fl=vec3(0.);for(int i=0;i<6;i++){if(float(i)>=uNF)break;vec3 dv=uFL[i].xyz-vW;float L=length(dv);fl+=uFL[i].w*(max(dot(n,dv/max(L,.01)),0.)*.75+.25)/(1.+L*L*.09);}lit+=c*fl*vec3(1.,.55,.22);}
 if(uLTOn>.5){vec2 q=clamp((vW.xz+n.xz*.6-uLTB.xy)*uLTB.zw,.002,.998);float lw=1./max(uLTN,2.);vec3 la=texture2D(uLT,vec2(q.x*lw,q.y)).rgb,lb=texture2D(uLT,vec2(lw+q.x*lw,q.y)).rgb,lc=mix(la,lb,smoothstep(2.6,3.9,vW.y));if(uLTN>3.5){lc=mix(lc,texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,smoothstep(6.,7.3,vW.y));lc=mix(lc,texture2D(uLT,vec2(3.*lw+q.x*lw,q.y)).rgb,smoothstep(9.4,10.7,vW.y));}else if(uLTN>2.5)lc=mix(texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,lc,smoothstep(-.7,-.25,vW.y));lit+=c*lc*4.*(.8+.2*max(n.y,0.))*mix(1.,occ,.5);}
 lit=mix(lit,c,max(em,uEm));vec3 oc=fogit(lit);/* a tunnel running off into the dark (Ashfall's metro beyond the portals): fades to black, lamps and lit windows still show */if(uDK.y>uDK.x&&vW.y<-.5&&vW.z>uDK.z&&vW.z<uDK.w&&em<.5)oc*=1.-smoothstep(uDK.x,uDK.y,abs(vW.x));

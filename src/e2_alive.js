@@ -243,14 +243,14 @@ if(/[?&]keys=1\b/.test(location.search)){const el=document.createElement('div');
       '\nfwd key: '+B('fwd')+'  sprint: '+(S.sprintMode||'hold')+'  crouch: '+(S.crouchMode||'-')+'\nonline: '+(NET.on?(NET.host?'host':'client'):'no')+'  fps: '+Math.round(fpsA)+
       '\nfocus: '+((document.activeElement&&document.activeElement.tagName+(document.activeElement.id?'#'+document.activeElement.id:''))||'-')+'\n'+log.join('\n')},150)}
 
-/* ---- working fountains: a jet from the spout arcing into the top bowl, and water spilling over the bowl's rim into the
-   basin. Only when someone's watching from nearby; the drops are ordinary particles. ---- */
+/* ---- working fountains: the jets and the overflow are geometry (fountain() in c7_aegean); here only small splashes where the
+   jets land in the bowl and where the streams hit the basin. Only when someone's watching from nearby. ---- */
 {const u0=update;update=function(dt){u0.apply(this,arguments);if(!FOUNTAINS.length||state!=='play'||!me)return;
-  for(const f of FOUNTAINS){if(Math.hypot(me.x-f.x,me.z-f.z)>40)continue;
-    for(let n=Math.floor(dt*90+Math.random());n>0;n--){const a=Math.random()*6.2832,v=.4+Math.random()*.3,vy=1.5+Math.random()*.5,
-        t=(vy+Math.sqrt(vy*vy+2*9*.88))/9;parts.push({x:f.x,y:2.83,z:f.z,vx:Math.cos(a)*v,vy,vz:Math.sin(a)*v,t,c:[.5,.72,.95],s:.06+Math.random()*.04})}
-    for(let n=Math.floor(dt*90+Math.random());n>0;n--){const a=Math.random()*6.2832,r=.74,v=.25+Math.random()*.25;
-        parts.push({x:f.x+Math.cos(a)*r,y:1.93,z:f.z+Math.sin(a)*r,vx:Math.cos(a)*v,vy:-.2,vz:Math.sin(a)*v,t:.5,c:[.48,.68,.92],s:.06+Math.random()*.04})}}}}
+  for(const f of FOUNTAINS){if(Math.hypot(me.x-f.x,me.z-f.z)>30)continue;
+    for(let n=Math.floor(dt*24+Math.random());n>0;n--){const a=(Math.floor(Math.random()*8)+.5)/8*6.2832,b=Math.random()*6.2832,v=.2+Math.random()*.25;
+      parts.push({x:f.x+Math.cos(a)*.37,y:1.97,z:f.z+Math.sin(a)*.37,vx:Math.cos(b)*v,vy:.6+Math.random()*.5,vz:Math.sin(b)*v,t:.22,c:[.7,.84,.95],s:.022+Math.random()*.014})}
+    for(let n=Math.floor(dt*30+Math.random());n>0;n--){const a=Math.floor(Math.random()*8)/8*6.2832+(Math.random()-.5)*.1,v=.15+Math.random()*.2;
+      parts.push({x:f.x+Math.cos(a)*.92,y:.72,z:f.z+Math.sin(a)*.92,vx:Math.cos(a)*v,vy:.5+Math.random()*.4,vz:Math.sin(a)*v,t:.2,c:[.7,.84,.95],s:.022+Math.random()*.014})}}}}
 
 /* ---- the Ashfall metro train: kills anyone on the line as it passes (decided by the host, or locally offline); bots step off
    the tracks when the warning lamps start ---- */

@@ -48,7 +48,20 @@ function stall(a,x,z,ry,c){placeL(a,propL(L=>{box(L,0,0,0,3.4,1.05,1.2,AEC.wood)
 function fountain(a,g,x,z){const n=8,R=2.4;solid(a,x,0,z,4.6,.7,4.6,AEC.stone,AEC.lime2,true);COLL.push({x0:x-2.3,x1:x+2.3,y0:0,y1:.7,z0:z-2.3,z1:z+2.3});
   for(let k=0;k<n;k++){const t=(k+.5)/n*6.2832;box(a,x+Math.cos(t)*R*.98,0,z+Math.sin(t)*R*.98,1.95,.75,.35,AEC.lime,AEC.stone,-t+1.5708)}
   flat(a,x-2,z-2,x+2,z+2,.62,AEC.sea);ncyl(a,[x,.6,z],[x,1.8,z],.35,.25,AEC.stone,10);ncyl(a,[x,1.8,z],[x,1.95,z],.75,.75,AEC.lime,12);ncyl(a,[x,1.95,z],[x,2.6,z],.18,.12,AEC.stone,8);dome(a,x,2.55,z,.25,AEC.blue);
-  /* water in the top bowl; the jets and the overflow are particles (FOUNTAINS, e2_alive) */VM=8;ncyl(a,[x,1.94,z],[x,1.955,z],.68,.68,[.16,.36,.44],12);VM=0;FOUNTAINS.push({x,z})}
+  /* water in the top bowl, the jets arcing into it and the streams pouring over its rim: real geometry in flowing-water
+     material 28 (streaks run along it in the shader); only small splashes are particles (FOUNTAINS, e2_alive) */
+  {const W=[.62,.78,.86],up=[0,1,0];const disc=(y,r,c,m)=>{for(let k=0;k<16;k++){const t0=k/16*6.2832,t1=(k+1)/16*6.2832;bvTri(a,[x,y,z],[x+Math.cos(t0)*r,y,z+Math.sin(t0)*r],[x+Math.cos(t1)*r,y,z+Math.sin(t1)*r],up,up,up,c,c,c,m)}};
+   disc(1.955,.7,[.16,.36,.44],8);
+   /* tube along a path, smooth normals, radius per point */
+   const tube=(P,R,sides)=>{const ring=[];for(let i=0;i<P.length;i++){const q=P[Math.min(i+1,P.length-1)],o=P[Math.max(i-1,0)],d=[q[0]-o[0],q[1]-o[1],q[2]-o[2]],L=Math.hypot(...d),dn=d.map(v=>v/L);
+       const ref=Math.abs(dn[1])<.9?[0,1,0]:[1,0,0],s1=[dn[1]*ref[2]-dn[2]*ref[1],dn[2]*ref[0]-dn[0]*ref[2],dn[0]*ref[1]-dn[1]*ref[0]],l1=Math.hypot(...s1),sv=s1.map(v=>v/l1),tv=[dn[1]*sv[2]-dn[2]*sv[1],dn[2]*sv[0]-dn[0]*sv[2],dn[0]*sv[1]-dn[1]*sv[0]];
+       ring.push([...Array(sides)].map((_,j)=>{const an=j/sides*6.2832,nn=[0,1,2].map(e=>sv[e]*Math.cos(an)+tv[e]*Math.sin(an));return[P[i].map((v,e)=>v+nn[e]*R[i]),nn]}))}
+     for(let i=0;i+1<ring.length;i++)for(let j=0;j<sides;j++){const j2=(j+1)%sides,A=ring[i][j],B=ring[i][j2],C=ring[i+1][j],D=ring[i+1][j2];bvTri(a,A[0],C[0],D[0],A[1],C[1],D[1],W,W,W,28);bvTri(a,A[0],D[0],B[0],A[1],D[1],B[1],W,W,W,28)}};
+   /* eight jets from the spout: v .55 m/s out, 1.75 m/s up, landing in the bowl about .37 m out */
+   for(let k=0;k<8;k++){const an=(k+.5)/8*6.2832,P=[],R=[];for(let i=0;i<=10;i++){const t=i/10*.675;P.push([x+Math.cos(an)*.55*t,2.83+1.75*t-4.5*t*t,z+Math.sin(an)*.55*t]);R.push(.022-.01*i/10)}tube(P,R,6)}
+   /* the overflow: eight streams pouring off the bowl's lip between the jets, curving out as they drop to the basin */
+   for(let k=0;k<8;k++){const an=k/8*6.2832,P=[],R=[];for(let i=0;i<=7;i++){const t=i/7*.54;P.push([x+Math.cos(an)*(.76+.3*t),1.93-4.5*t*t,z+Math.sin(an)*(.76+.3*t)]);R.push(.032-.01*i/7)}tube(P,R,6)}}
+  FOUNTAINS.push({x,z})}
 function well(a,x,z){ncyl(a,[x,0,z],[x,.9,z],.8,.8,AEC.lime,12);ncyl(a,[x,.88,z],[x,.95,z],.9,.9,AEC.stone,12);for(const s of[-1,1])beam(a,[x+s*.75,.9,z],[x+s*.75,2.2,z],.1,AEC.wood);beam(a,[x-.85,2.15,z],[x+.85,2.15,z],.1,AEC.wood);colBox(x,z,.8,.8,.95)}
 function windmill(a,x,z){/* round whitewashed tower, thatched cap, a bowsprit with rope rigging and triangular sails */
   scyl(a,x,z,0,.6,2.95,2.85,AEC.stone,32);scyl(a,x,z,.6,8,2.7,2.3,AEC.lime,32);colBox(x,z,2.5,2.5,8);scyl(a,x,z,7.9,8.25,2.5,2.5,AEC.wood,32);
