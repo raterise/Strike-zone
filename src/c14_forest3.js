@@ -7,9 +7,11 @@
      south lane  = LOG YARD: low and close along the rail spur, log stacks, flatcars and the raised log deck.
    The creek down the middle is the open crossing that the loft, the ridge and the camp offices all watch.
    Heights stay small on purpose: ground 0, log deck 1.4, office upstairs 3.2, ridge and loft 3.5. */
+/* the ridge and boulder greys: rock (material 9), so they take the rock textures on High */
+const F3RK=[[.4,.38,.35],[.33,.32,.3],[.27,.26,.25]];for(const c of F3RK)MATMAP.set(c,9);
 function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
   const K=protoKit(a,g,56,40),{X,Z,S,V,ST,SL,ROOM,RAIL,glow}=K,W=112;
-  const RK=[.4,.38,.35],RK2=[.33,.32,.3],RK3=[.27,.26,.25],GR=FC.grass,GR2=FC.grass2,PL=FC.plank,PL2=FC.plank2,TB=FC.cabin,TR=FC.trunk,MT=FC.metal;
+  const[RK,RK2,RK3]=F3RK,GR=FC.grass,GR2=FC.grass2,PL=FC.plank,PL2=FC.plank2,TB=FC.cabin,TR=FC.trunk,MT=FC.metal;
   /* mirror helpers: everything in the west half is drawn again on the east side */
   const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
   const S2=(x0,z0,x1,z1,y0,y1,c,ct)=>{S(x0,z0,x1,z1,y0,y1,c,ct);S(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};

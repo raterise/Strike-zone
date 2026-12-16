@@ -802,6 +802,8 @@ const TEXMAPS={
   ashfall6:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[1,1,2,1.43],[3,0,3,4],[4,0,4,5],[5,1,5,2],[6,0,7,1.5]]},
   yard6:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[3,0,3,4],[5,1,5,2],[6,0,7,1.5]]},
   neon:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[5,1,5,2],[6,0,6,1.5]]},
+  /* forest atlas tiles: 0 dirt, 1 grass, 2 rock face, 3 mossy rock top, 4 bark, 5 corrugated roofing, 6 boards (horizontal), 7 boards (vertical) */
+  forest:{f:'forest',r:[[4,0,0,4],[14,2,1,3],[9,1,2,4],[9,2,3,3],[15,0,4,1.5],[5,0,5,2],[6,1,6,1.5],[6,2,7,1.5]]},
   mall:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[3,0,1,4],[1,1,2,1.43],[5,1,5,2],[6,0,7,1.5]]}},
   TEXA={map:null,ready:false,want:null,file:null,t:{}};
 function texRules(id){const r=new Float32Array(48).fill(-1),L=(TEXMAPS[id]||{}).r||[];L.slice(0,12).forEach((q,i)=>r.set(q,i*4));gl.uniform4fv(U.uTR,r)}
@@ -2094,22 +2096,24 @@ const RC={stone:[.62,.6,.56],stone2:[.5,.49,.46],deck:[.7,.66,.6],timber:[.55,.3
   pool:[.25,.7,.82],pool2:[.45,.85,.92],spring:[.32,.6,.58],glass:[.32,.42,.5],frame:[.18,.16,.15],white:[.92,.92,.9],grass:[.36,.5,.26],grass2:[.42,.56,.3],
   pine:[.14,.3,.2],pine2:[.18,.36,.22],maple:[.72,.24,.14],maple2:[.82,.42,.16],snow:[.94,.96,1],mtn:[.42,.44,.48],mtn2:[.34,.36,.4],valley:[.3,.42,.24],lake:[.3,.55,.7],
   roof:[.25,.23,.22],lantern:[.55,.53,.5],pad:[.36,.36,.36],padY:[.9,.72,.1],lounger:[.94,.93,.9],umb:[.9,.88,.82],moss:[.3,.42,.22]};
-(function(){for(const k of['grass','grass2','moss'])MATMAP.set(FC[k],14);for(const k of['water','water2'])MATMAP.set(FC[k],8);for(const k of['rock','rock2','rock3'])MATMAP.set(FC[k],9);for(const k of['plank','plank2','cabin','trunk','bark'])MATMAP.set(FC[k],6);MATMAP.set(FC.roofR,5);
+(function(){for(const k of['grass','grass2','moss'])MATMAP.set(FC[k],14);for(const k of['water','water2'])MATMAP.set(FC[k],8);for(const k of['rock','rock2','rock3'])MATMAP.set(FC[k],9);for(const k of['plank','plank2','cabin'])MATMAP.set(FC[k],6);for(const k of['trunk','bark'])MATMAP.set(FC[k],15);for(const k of['dirt','dirt2'])MATMAP.set(FC[k],4);MATMAP.set(FC.roofR,5);
   for(const k of['pool','pool2','spring','lake'])MATMAP.set(RC[k],8);for(const k of['stone','stone2','deck','step'])MATMAP.set(RC[k],2);for(const k of['timber','timber2'])MATMAP.set(RC[k],6);for(const k of['mtn','mtn2'])MATMAP.set(RC[k],9)})();
 function protoEnvs(){if(ENVS.forest)return;ENVS.forest={sky:[.86,.76,.56],fog:[.7,.68,.52],sun:[1.42,1.1,.74],amb:[.42,.48,.4],fd:.0042,halo:[1,.85,.6],bloom:.2,bounce:.4};
 ENVS.retreat={sky:[.45,.64,.95],fog:[.7,.8,.94],sun:[1.32,1.26,1.14],amb:[.52,.58,.7],fd:.0016,zen:[.18,.42,.9],halo:[.95,.92,.85],cloud:1,bloom:.14}}
 
 /* ---------- shared pieces ---------- */
 function strip(a,x0,z0,x1,z1,w,y,c){const L=Math.hypot(x1-x0,z1-z0);box(a,(x0+x1)/2,y,(z0+z1)/2,w,.02,L+w*.6,c,null,Math.atan2(x1-x0,z1-z0))}
-function pine(a,x,z,h,y,cols,lift){y=y||0;h=h||PR(7,12);cols=cols||[FC.pine,FC.pine2,FC.pine3];const b0=lift?Math.max(h*.22,lift):h*.22;ncyl(a,[x,y,z],[x,y+b0+h*.13,z],.22*h/9,.16*h/9,FC.trunk,6);
-  const n=3+(h>9?1:0);for(let i=0;i<n;i++){const t=i/n,y0=y+b0+(h-b0-h*.38)*t*1.0,r=h*.3*(1-t*.62)*(lift?.9:1);ncyl(a,[x,y0,z],[x,y0+h*.38,z],r,.04,cols[Math.floor(prnd()*cols.length)],7)}COLL.push({x0:x-.25,x1:x+.25,y0:y||0,y1:(y||0)+h*.6,z0:z-.25,z1:z+.25,nd:1})/* trunk solid from where the tree stands (ridge trees used to start at 0, under the rock) */}
+function pine(a,x,z,h,y,cols,lift){y=y||0;h=h||PR(7,12);cols=cols||[FC.pine,FC.pine2,FC.pine3];const b0=lift?Math.max(h*.22,lift):h*.22;{const s0=a.length;ncyl(a,[x,y,z],[x,y+b0+h*.13,z],.22*h/9,.16*h/9,FC.trunk,6,4);barkMat(a,s0)}/* trunk: ends are buried in the ground and the foliage */
+  const n=3+(h>9?1:0);for(let i=0;i<n;i++){const t=i/n,y0=y+b0+(h-b0-h*.38)*t*1.0,r=h*.3*(1-t*.62)*(lift?.9:1);ncyl(a,[x,y0,z],[x,y0+h*.38,z],r,.04,cols[Math.floor(prnd()*cols.length)],7,5)}/* no cap on the 4 cm tip */COLL.push({x0:x-.25,x1:x+.25,y0:y||0,y1:(y||0)+h*.6,z0:z-.25,z1:z+.25,nd:1})/* trunk solid from where the tree stands (ridge trees used to start at 0, under the rock) */}
 function boulder(a,x,z,s,y,c){y=y||0;const ry=PR(0,3);box(a,x,y-s*.15,z,s*PR(.9,1.3),s*PR(.55,.8),s*PR(.8,1.1),c||(prnd()<.5?FC.rock:FC.rock2),null,ry);box(a,x+PR(-.2,.2)*s,y+s*.3,z+PR(-.2,.2)*s,s*.7,s*.45,s*.6,FC.rock2,null,ry+.6);rotColl(x,y,y+s*.6,z,s,s,ry)}
 function fern(a,x,z){for(let k=0;k<5;k++){const r=PR(0,6.28);box(a,x+Math.sin(r)*.25,0,z+Math.cos(r)*.25,.16,PR(.25,.5),.7,prnd()<.5?FC.fern:FC.fern2,null,r)}}
 /* a felled log: rough bark, and cut ends showing a bark rim, pale sapwood, darker heartwood rings and the pith */
 const LOGC={bark:[.34,.25,.17],sap:[.74,.62,.42],ring:[.64,.51,.33],heart:[.56,.41,.25],pith:[.38,.27,.16]};
-function log(a,x,z,L,ry,r,y){r=r||.35;y=y||0;const dx=Math.sin(ry)*L/2,dz=Math.cos(ry)*L/2,ux=Math.sin(ry),uz=Math.cos(ry),n=12;ncyl(a,[x-dx,y+r,z-dz],[x+dx,y+r,z+dz],r,r*.94,LOGC.bark,n);
+/* ncyl always writes material 0; logs and trunks are bark (15): procedural bark on Medium, the bark texture on High */
+function barkMat(a,s0){for(let t=s0;t<a.length;t+=10)a[t+9]=15+a[t+9]%1}
+function log(a,x,z,L,ry,r,y){r=r||.35;y=y||0;const dx=Math.sin(ry)*L/2,dz=Math.cos(ry)*L/2,ux=Math.sin(ry),uz=Math.cos(ry),n=12;const s0=a.length;ncyl(a,[x-dx,y+r,z-dz],[x+dx,y+r,z+dz],r,r*.94,LOGC.bark,n,4);barkMat(a,s0);/* ends covered by the rings */
   for(const s of[-1,1]){const R=s>0?r*.94:r,ex=x+s*dx,ez=z+s*dz;let o=0;for(const[f,c]of[[.9,LOGC.sap],[.74,LOGC.ring],[.6,LOGC.sap],[.46,LOGC.heart],[.3,LOGC.ring],[.16,LOGC.heart],[.06,LOGC.pith]]){o+=.004;
-      ncyl(a,[ex+s*ux*(o-.004),y+r,ez+s*uz*(o-.004)],[ex+s*ux*o,y+r,ez+s*uz*o],R*f,R*f,c,n)}}
+      ncyl(a,[ex+s*ux*(o-.004),y+r,ez+s*uz*(o-.004)],[ex+s*ux*o,y+r,ez+s*uz*o],R*f,R*f,c,n,f>.8?6:2)}}/* each ring: only its outward face (the 4 mm rim of the outer one), not the hidden back face and sides: 720 -> 216 triangles a log */
   rotColl(x,y,y+r*2,z,r*2,L,ry)}
 /* a pitched roof: the two slopes and gable ends, plus an underside so the overhang never shows sky, fascia boards
    along the eaves and rafter tails under the overhang, so it sits on the building like a real roof */
@@ -2526,9 +2530,11 @@ PROTO_MAPS.mall=genMall;
      south lane  = LOG YARD: low and close along the rail spur, log stacks, flatcars and the raised log deck.
    The creek down the middle is the open crossing that the loft, the ridge and the camp offices all watch.
    Heights stay small on purpose: ground 0, log deck 1.4, office upstairs 3.2, ridge and loft 3.5. */
+/* the ridge and boulder greys: rock (material 9), so they take the rock textures on High */
+const F3RK=[[.4,.38,.35],[.33,.32,.3],[.27,.26,.25]];for(const c of F3RK)MATMAP.set(c,9);
 function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
   const K=protoKit(a,g,56,40),{X,Z,S,V,ST,SL,ROOM,RAIL,glow}=K,W=112;
-  const RK=[.4,.38,.35],RK2=[.33,.32,.3],RK3=[.27,.26,.25],GR=FC.grass,GR2=FC.grass2,PL=FC.plank,PL2=FC.plank2,TB=FC.cabin,TR=FC.trunk,MT=FC.metal;
+  const[RK,RK2,RK3]=F3RK,GR=FC.grass,GR2=FC.grass2,PL=FC.plank,PL2=FC.plank2,TB=FC.cabin,TR=FC.trunk,MT=FC.metal;
   /* mirror helpers: everything in the west half is drawn again on the east side */
   const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
   const S2=(x0,z0,x1,z1,y0,y1,c,ct)=>{S(x0,z0,x1,z1,y0,y1,c,ct);S(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
@@ -4224,12 +4230,12 @@ const hqClear=(x,y,z,r,cov)=>!cov(x,y,z,.9)&&!blockedAt(x,z,r,y+.06,y+1.2)&&Math
 {const p0=pine;pine=function(a,x,z,h,y,cols,lift){if(!hqOn()||!(MAPID==='forest')||Math.abs(x)>56.6||Math.abs(z)>40.6)return p0.apply(this,arguments);/* backdrop trees, seen only as silhouettes: the simple pine */
   y=y||0;h=h||PR(7,12);cols=cols||[FC.pine,FC.pine2,FC.pine3];const b0=lift?Math.max(h*.22,lift):h*.22,n=3+(h>9?1:0),pick=[];for(let i=0;i<n;i++)pick.push(cols[Math.floor(prnd()*cols.length)]);
   HQS=(Math.floor(x*73.1+z*197.3)&0x7fffffff)%2147483646+1;hr();
-  ncyl(a,[x,y-.1,z],[x,y+h*.9,z],.24*h/9,.04,HQC.bark,7);ncyl(a,[x,y-.05,z],[x,y+.35,z],.36*h/9,.22*h/9,HQC.bark,7);
+  {const s0=a.length;ncyl(a,[x,y-.1,z],[x,y+h*.9,z],.24*h/9,.04,HQC.bark,7,4);ncyl(a,[x,y-.05,z],[x,y+.35,z],.36*h/9,.22*h/9,HQC.bark,7,4);barkMat(a,s0)}/* trunk and root flare: sides only (ends buried or inside the tree); bark material */
   const T=Math.max(6,Math.min(10,Math.round(h*.72))),sp=(h-b0)*.92;
   for(let i=0;i<T;i++){const t=i/(T-1),y0=y+b0+sp*t*.86,th=sp*.24*(1-t*.35),r=(h*.31*(1-t*.86)+.22)*(lift?.9:1),c=hsh(pick[i%n],.62+.38*t*hR(.85,1)),jx=hR(-.06,.06),jz=hR(-.06,.06),rot=hR(0,1);
     /* skirt: a short wide frustum gives each tier a drooping edge, then the cone above it */
-    const sd=i%2?8:9;/* neighbouring tiers have different facet counts so their faces can never line up */VM=0;ncyl(a,[x+jx,y0-.18+i*.009,z+jz],[x+jx*.5,y0+th*.3+i*.005,z+jz*.5],r*1.02,r*.62,hsh(c,.82),sd);ncyl(a,[x+jx*.5,y0+th*.3,z+jz*.5],[x,y0+th,z],r*.62,.03,c,sd)}
-  ncyl(a,[x,y+h*.86,z],[x,y+h*1.02,z],.14,.01,hsh(pick[0],1),6);COLL.push({x0:x-.25,x1:x+.25,y0:y||0,y1:(y||0)+h*.6,z0:z-.25,z1:z+.25,nd:1})/* trunk solid from where the tree stands (ridge trees used to start at 0, under the rock) */}}
+    const sd=i%2?8:9;/* neighbouring tiers have different facet counts so their faces can never line up */VM=0;ncyl(a,[x+jx,y0-.18+i*.009,z+jz],[x+jx*.5,y0+th*.3+i*.005,z+jz*.5],r*1.02,r*.62,hsh(c,.82),sd,5);ncyl(a,[x+jx*.5,y0+th*.3,z+jz*.5],[x,y0+th,z],r*.62,.03,c,sd,4)}/* skirt: sides and underside; cone: sides (its base sits on the skirt's top, its tip is 3 cm) */
+  ncyl(a,[x,y+h*.86,z],[x,y+h*1.02,z],.14,.01,hsh(pick[0],1),6,4);COLL.push({x0:x-.25,x1:x+.25,y0:y||0,y1:(y||0)+h*.6,z0:z-.25,z1:z+.25,nd:1})/* trunk solid from where the tree stands (ridge trees used to start at 0, under the rock) */}}
 
 /* ---- Forest: grass, ferns, needle litter, twigs and pebbles ---- */
 function hqForest(a){HQ_AVOID=[.01,.0145,.019,.02,.024,.033,.039];HQS=90321;const fam=[FC.grass,FC.grass2,FC.moss],F=hqFaces(a,fam,8),cov=hqCover(a,fam);
@@ -4312,7 +4318,9 @@ function hqHouses(a){const fam=[FC.cabin,FC.plank,FC.plank2];hqIvy(a,fam,()=>tru
       VM=0;for(let i=0;i<kk;i++)tri2(HQO,C,pts[i],pts[(i+1)%kk],N,c)}}}
 
 let HQO=null,HQ_D=null,DETAIL=null;
-function hqDress(a,g){if(!hqOn())return;HQGEN++;if(window.flushBVNow)flushBVNow(a);HQO=[];hqGroundIndex(a);try{if(MAPID==='forest'){hqForest(a);hqHouses(a)}else if(MAPID==='mall')hqMall(a,g);else if(MAPID==='neon')hqNeon(a);else if(MAPID==='aegean')hqAegean(a)}catch(e){console.warn('hq dress',e)}HQ_D=HQO;HQO=null}
+function hqDress(a,g){if(!hqOn())return;HQGEN++;if(window.flushBVNow)flushBVNow(a);HQO=[];hqGroundIndex(a);try{if(MAPID==='forest'){hqForest(a);hqHouses(a)}else if(MAPID==='mall')hqMall(a,g);else if(MAPID==='neon')hqNeon(a);else if(MAPID==='aegean')hqAegean(a)}catch(e){console.warn('hq dress',e)}HQ_D=HQO;HQO=null;hqStripScan(a)}
+/* faces kept only so the dressing scans the same surfaces as before a performance pass (material marked .25): take them out */
+function hqStripScan(a){let w=0,any=false;for(let t=0;t<a.length;t+=30){if(Math.abs(a[t+9]%1-.25)<.01){any=true;continue}if(w!==t)for(let q=0;q<30;q++)a[w+q]=a[t+q];w+=30}if(any)a.length=w}
 /* the old box ferns read as lime crates in full sun: on High draw fronds instead (same PR/prnd draws; they are built as
    local props at 0,0 and placed afterwards, so draw at the origin) */
 let HQF=7;{const f0=fern;fern=function(a,x,z){if(!hqOn()||(MAPID!=='forest'&&MAPID!=='mall'))return f0.apply(this,arguments);for(let k=0;k<5;k++){PR(0,6.28);PR(.25,.5);prnd()}
@@ -5288,7 +5296,7 @@ let VP=null,camE=[0,0,0],camY=0,camP=0,projV=null,specP=null;
 const SKY=[.62,.5,.4],FOG=[.58,.48,.39],LIGHT={sun:[1.2,.95,.7],amb:[.46,.45,.48],fd:.0068};
 const ENVS={aegean:{sky:[.5,.68,.9],fog:[.66,.77,.9],sun:[1.28,1.2,1.04],amb:[.5,.55,.64],fd:.0022,zen:[.22,.45,.84],halo:[.95,.9,.8],cloud:1,bloom:.16},def:{sky:[.62,.5,.4],fog:[.58,.48,.39],sun:[1.2,.95,.7],amb:[.46,.45,.48],fd:.0068},ashfall:{sky:[.62,.5,.4],fog:[.58,.48,.39],sun:[1.2,.95,.7],amb:[.46,.45,.48],fd:.0068,bounce:.5,lightK:0},neon:{sky:[.06,.05,.11],fog:[.11,.08,.18],sun:[.55,.56,.82],amb:[.66,.6,.86],fd:.01,exp:1.2,lightK:1.15,spawnLamps:1,signs:1}};
 function applyEnv(id){const E=ENVS[id]||ENVS.def;SKY.splice(0,3,...E.sky);FOG.splice(0,3,...E.fog);LIGHT.sun=E.sun;LIGHT.amb=E.amb;LIGHT.fd=E.fd;LIGHT.zen=E.zen||null;LIGHT.halo=E.halo||null;LIGHT.cloud=E.cloud||0;LIGHT.bloom=E.bloom!=null?E.bloom:null;LIGHT.exp=E.exp||1;LIGHT.shaft=E.shaft!=null?E.shaft:null;LIGHT.ssao=E.ssao!=null?E.ssao:null}
-function setWorld(vp,eye){gl.uniformMatrix4fv(U.uVP,false,vp);if(typeof TEXA!=='undefined'){texLoad(MAPID);gl.uniform1f(U.uTex,TEXA.ready&&TEXA.map===MAPID&&S.gfx!=='low'?1:0)}gl.uniform3fv(U.uCam,eye);gl.uniform3fv(U.uSun,[.45,.62,.64].map(v=>v/1.01));{const xk=FX.on?1:(LIGHT.exp||1);gl.uniform3fv(U.uSunC,LIGHT.sun.map(v=>v*xk));gl.uniform3fv(U.uAmb,LIGHT.amb.map(v=>v*xk))}gl.uniform3fv(U.uFog,FOG);gl.uniform3fv(U.uHalo,LIGHT.halo||[.9,.62,.38]);gl.uniform1f(U.uFogD,LIGHT.fd);gl.uniform1f(U.uTherm,typeof thermalPass!=='undefined'&&thermalPass?1:0);gl.uniform1f(U.uHot,0);gl.uniform1f(U.uEm,0);gl.uniform1f(U.uMode,0);gl.uniform1f(U.uDetail,S.gfx==='low'?0:1);
+function setWorld(vp,eye){gl.uniformMatrix4fv(U.uVP,false,vp);if(typeof TEXA!=='undefined'){/* surface textures: High only (Medium keeps the cheaper procedural surfaces and never downloads them), and not in the thermal view, which recolours everything */const hi=S.gfx==='high';if(hi)texLoad(MAPID);gl.uniform1f(U.uTex,hi&&!thermalPass&&TEXA.ready&&TEXA.map===MAPID?1:0)}gl.uniform3fv(U.uCam,eye);gl.uniform3fv(U.uSun,[.45,.62,.64].map(v=>v/1.01));{const xk=FX.on?1:(LIGHT.exp||1);gl.uniform3fv(U.uSunC,LIGHT.sun.map(v=>v*xk));gl.uniform3fv(U.uAmb,LIGHT.amb.map(v=>v*xk))}gl.uniform3fv(U.uFog,FOG);gl.uniform3fv(U.uHalo,LIGHT.halo||[.9,.62,.38]);gl.uniform1f(U.uFogD,LIGHT.fd);gl.uniform1f(U.uTherm,typeof thermalPass!=='undefined'&&thermalPass?1:0);gl.uniform1f(U.uHot,0);gl.uniform1f(U.uEm,0);gl.uniform1f(U.uMode,0);gl.uniform1f(U.uDetail,S.gfx==='low'?0:1);
   const rt=performance.now()/1000,fl=new Float32Array(24),fs=FIRES.map(f=>[f,(f[0]-eye[0])**2+(f[2]-eye[2])**2]).filter(x=>x[1]<38*38).sort((x,y)=>x[1]-y[1]).slice(0,6);
   fs.forEach(([f],i)=>{fl[i*4]=f[0];fl[i*4+1]=f[1]+.3;fl[i*4+2]=f[2];fl[i*4+3]=1.5*(.8+.12*Math.sin(rt*17+f[0])+.08*Math.sin(rt*41+f[2]))});gl.uniform4fv(U.uFL,fl);gl.uniform1f(U.uNF,fs.length);gl.uniform1f(U.uFireOn,1);lightTexBind()}
 /* ---------- the gun's light: the map's sun and ambient, the sun dimmed when the eye is out of the sun (indoors, in shade),
@@ -5839,12 +5847,15 @@ function cbox(a,x,y,z,sx,sy,sz,c,b,ax){const vert=ax==='y',hx=sx/2,hy=vert?sz/2:
     const wn=N(...n),sh=.8+.28*Math.max(0,wn[1])+.08*wn[0]-.1*Math.max(0,-wn[1]);quad(a,P(p[0],p[1],-hl),P(q[0],q[1],-hl),P(q[0],q[1],hl),P(p[0],p[1],hl),wn,c.map(v=>v*sh))}
   for(const s of[-1,1]){const n=N(0,0,s),col=c.map(v=>v*(vert?(s>0?1.12:.6):(s<0?.95:.85)));for(let i=1;i<7;i++){const A=oct[0],B=oct[i],Cc=oct[i+1];tri(a,P(A[0],A[1],s*hl),P(B[0],B[1],s*hl),P(Cc[0],Cc[1],s*hl),n,col)}}}
 /* round prism between two points (n sides, optional taper) with end caps */
-function ncyl(a,p,q,r1,r2,c,n){n=n||8;const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],L=Math.hypot(...d);if(L<1e-5)return;const dn=d.map(v=>v/L),up=Math.abs(dn[1])<.9?[0,1,0]:[1,0,0];
+/* caps (optional bitmask, default 7): 1 = cap at p, 2 = cap at q, 4 = sides. Leave out faces that are buried or covered. */
+function ncyl(a,p,q,r1,r2,c,n,caps){n=n||8;if(caps==null)caps=7;const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],L=Math.hypot(...d);if(L<1e-5)return;const dn=d.map(v=>v/L),up=Math.abs(dn[1])<.9?[0,1,0]:[1,0,0];
   const cr=(x,y)=>[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],nz=v=>{const l=Math.hypot(...v);return v.map(e=>e/l)},sv=nz(cr(dn,up)),tv=nz(cr(sv,dn));VM=0;
   const P=(b,r,an)=>[b[0]+(sv[0]*Math.cos(an)+tv[0]*Math.sin(an))*r,b[1]+(sv[1]*Math.cos(an)+tv[1]*Math.sin(an))*r,b[2]+(sv[2]*Math.cos(an)+tv[2]*Math.sin(an))*r];
   for(let i=0;i<n;i++){const a0=(i+.5)/n*6.2832,a1=(i+1.5)/n*6.2832,am=(i+1)/n*6.2832,nr=[sv[0]*Math.cos(am)+tv[0]*Math.sin(am),sv[1]*Math.cos(am)+tv[1]*Math.sin(am),sv[2]*Math.cos(am)+tv[2]*Math.sin(am)];
-    const sh=.8+.28*Math.max(0,nr[1])+.08*nr[0]-.1*Math.max(0,-nr[1]);quad(a,P(p,r1,a0),P(q,r2,a0),P(q,r2,a1),P(p,r1,a1),nr,c.map(v=>v*sh));
-    tri(a,p,P(p,r1,a0),P(p,r1,a1),dn.map(v=>-v),c.map(v=>v*.8));tri(a,q,P(q,r2,a1),P(q,r2,a0),dn,c.map(v=>v*.9))}}
+    const sh=.8+.28*Math.max(0,nr[1])+.08*nr[0]-.1*Math.max(0,-nr[1]);const sc=caps!==7&&typeof hqOn==='function'&&hqOn();/* High: left-out faces are still written, marked .25, for the dressing's scans (see hqDress), then removed */
+    if(caps&4)quad(a,P(p,r1,a0),P(q,r2,a0),P(q,r2,a1),P(p,r1,a1),nr,c.map(v=>v*sh));else if(sc){VM=.25;quad(a,P(p,r1,a0),P(q,r2,a0),P(q,r2,a1),P(p,r1,a1),nr,c.map(v=>v*sh));VM=0}
+    if(caps&1)tri(a,p,P(p,r1,a0),P(p,r1,a1),dn.map(v=>-v),c.map(v=>v*.8));else if(sc){VM=.25;tri(a,p,P(p,r1,a0),P(p,r1,a1),dn.map(v=>-v),c.map(v=>v*.8));VM=0}
+    if(caps&2)tri(a,q,P(q,r2,a1),P(q,r2,a0),dn,c.map(v=>v*.9));else if(sc){VM=.25;tri(a,q,P(q,r2,a1),P(q,r2,a0),dn,c.map(v=>v*.9));VM=0}}}
 const gcyl=(a,p,q,r,c)=>ncyl(a,p,q,r,r,c,r>.025?12:8);
 const GK=[.07,.07,.075],GG1=[.15,.15,.16],GG2=[.24,.24,.25],GUP=[.29,.29,.31],GTAN=[.46,.38,.26],GOD=[.27,.29,.21],GWOOD=[.36,.24,.14],GSTEEL=[.5,.51,.53],GRED=[2.6,.3,.2],GGLASS=[.25,.5,.7];
 /* smooth magazine: an octagonal section swept down an arc (curve>0 bends forward) */

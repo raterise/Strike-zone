@@ -84,3 +84,16 @@ Measured with `tools/bench/bench.py --maps aegean` (software GL, so compare runs
 - **Small leaf balls** (pot plants, bougainvillea, under 30 cm) use the 20-face icosahedron instead of the 80-face one: the sway mesh went from 68k to 23k triangles. The only visible change of the pass: these small plants are a little more faceted up close.
 - **Far scenery chunks:** `mkChunked` now puts everything beyond 90 m from the centre in 160 m cells instead of 20 m. Aegean had 252 tiny far chunks (sea, cliff, islands), each a draw call when in view; static chunks went from 310 to 105. Applies to every map.
 - The remaining High cost over base is fragment shading (textures, sea, sky fresnel). If the work laptop struggles on High, the next lever is texturing on High only (not Medium) or a cheaper path for distant pixels.
+
+## Forest: realism pass and performance pass (Dec 2026)
+
+**Realism.** New atlas `tools/tex/gen_forest.py` → `tex/forest_a.jpg`, `tex/forest_n.jpg`: forest dirt (pebbles, pine needles, twigs, faint ruts), grass, rock face, mossy rock top, bark, corrugated roofing, weathered boards (horizontal and vertical). Surfaces had to be tagged first:
+- `FC.dirt`/`dirt2` → 4 (dirt), `FC.trunk`/`bark` → 15 (bark); Forest v3's ridge and boulder greys (`F3RK`) → 9 (rock).
+- `ncyl` always writes material 0, so logs and pine trunks (proto and High pines) are set to 15 after building (`barkMat`).
+- Rules: dirt 4 m, grass (tops) 3 m, rock walls 4 m, rock tops 3 m, bark 1.5 m, roofing 2 m, wood walls horizontal boards, wood floors vertical boards.
+
+**Performance.** Forest was ~306k triangles, 20% of them under 2 cm².
+- `ncyl` takes an optional faces mask (1 cap at p, 2 cap at q, 4 sides). Logs: the bark tube has no end caps (the rings cover them) and each end ring is only its outward face (the outer one keeps its rim): 720 → 216 triangles a log, 100k → 33k on the map. Pines: no buried trunk ends, no cap on the 4 cm tip; High pines: skirts keep sides and underside, cones sides only. Pines 85k → 58k.
+- The High dressing scans the map's faces to place grass, so faces left out are still written on High with a .25 material marker and `hqStripScan` removes them right after `hqDress` (generalises Aegean's window trick). Grass, fern and blob placement is identical on Forest, Aegean, Mall and Neon.
+- Static mesh 169k → 91k, sway mesh 60k → 44k, triangles drawn (High, bots) 262k → 166k, map load 0.87 → 0.75 s. Renders with and without the cuts match (≤0.14% of pixels).
+- **Textures are now High only** (and off in the thermal view): on software GL they cost Medium ~30%, and Medium is the setting for weaker machines. Medium and Low don't download the atlases at all. Applies to every textured map.

@@ -9,22 +9,24 @@ const RC={stone:[.62,.6,.56],stone2:[.5,.49,.46],deck:[.7,.66,.6],timber:[.55,.3
   pool:[.25,.7,.82],pool2:[.45,.85,.92],spring:[.32,.6,.58],glass:[.32,.42,.5],frame:[.18,.16,.15],white:[.92,.92,.9],grass:[.36,.5,.26],grass2:[.42,.56,.3],
   pine:[.14,.3,.2],pine2:[.18,.36,.22],maple:[.72,.24,.14],maple2:[.82,.42,.16],snow:[.94,.96,1],mtn:[.42,.44,.48],mtn2:[.34,.36,.4],valley:[.3,.42,.24],lake:[.3,.55,.7],
   roof:[.25,.23,.22],lantern:[.55,.53,.5],pad:[.36,.36,.36],padY:[.9,.72,.1],lounger:[.94,.93,.9],umb:[.9,.88,.82],moss:[.3,.42,.22]};
-(function(){for(const k of['grass','grass2','moss'])MATMAP.set(FC[k],14);for(const k of['water','water2'])MATMAP.set(FC[k],8);for(const k of['rock','rock2','rock3'])MATMAP.set(FC[k],9);for(const k of['plank','plank2','cabin','trunk','bark'])MATMAP.set(FC[k],6);MATMAP.set(FC.roofR,5);
+(function(){for(const k of['grass','grass2','moss'])MATMAP.set(FC[k],14);for(const k of['water','water2'])MATMAP.set(FC[k],8);for(const k of['rock','rock2','rock3'])MATMAP.set(FC[k],9);for(const k of['plank','plank2','cabin'])MATMAP.set(FC[k],6);for(const k of['trunk','bark'])MATMAP.set(FC[k],15);for(const k of['dirt','dirt2'])MATMAP.set(FC[k],4);MATMAP.set(FC.roofR,5);
   for(const k of['pool','pool2','spring','lake'])MATMAP.set(RC[k],8);for(const k of['stone','stone2','deck','step'])MATMAP.set(RC[k],2);for(const k of['timber','timber2'])MATMAP.set(RC[k],6);for(const k of['mtn','mtn2'])MATMAP.set(RC[k],9)})();
 function protoEnvs(){if(ENVS.forest)return;ENVS.forest={sky:[.86,.76,.56],fog:[.7,.68,.52],sun:[1.42,1.1,.74],amb:[.42,.48,.4],fd:.0042,halo:[1,.85,.6],bloom:.2,bounce:.4};
 ENVS.retreat={sky:[.45,.64,.95],fog:[.7,.8,.94],sun:[1.32,1.26,1.14],amb:[.52,.58,.7],fd:.0016,zen:[.18,.42,.9],halo:[.95,.92,.85],cloud:1,bloom:.14}}
 
 /* ---------- shared pieces ---------- */
 function strip(a,x0,z0,x1,z1,w,y,c){const L=Math.hypot(x1-x0,z1-z0);box(a,(x0+x1)/2,y,(z0+z1)/2,w,.02,L+w*.6,c,null,Math.atan2(x1-x0,z1-z0))}
-function pine(a,x,z,h,y,cols,lift){y=y||0;h=h||PR(7,12);cols=cols||[FC.pine,FC.pine2,FC.pine3];const b0=lift?Math.max(h*.22,lift):h*.22;ncyl(a,[x,y,z],[x,y+b0+h*.13,z],.22*h/9,.16*h/9,FC.trunk,6);
-  const n=3+(h>9?1:0);for(let i=0;i<n;i++){const t=i/n,y0=y+b0+(h-b0-h*.38)*t*1.0,r=h*.3*(1-t*.62)*(lift?.9:1);ncyl(a,[x,y0,z],[x,y0+h*.38,z],r,.04,cols[Math.floor(prnd()*cols.length)],7)}COLL.push({x0:x-.25,x1:x+.25,y0:y||0,y1:(y||0)+h*.6,z0:z-.25,z1:z+.25,nd:1})/* trunk solid from where the tree stands (ridge trees used to start at 0, under the rock) */}
+function pine(a,x,z,h,y,cols,lift){y=y||0;h=h||PR(7,12);cols=cols||[FC.pine,FC.pine2,FC.pine3];const b0=lift?Math.max(h*.22,lift):h*.22;{const s0=a.length;ncyl(a,[x,y,z],[x,y+b0+h*.13,z],.22*h/9,.16*h/9,FC.trunk,6,4);barkMat(a,s0)}/* trunk: ends are buried in the ground and the foliage */
+  const n=3+(h>9?1:0);for(let i=0;i<n;i++){const t=i/n,y0=y+b0+(h-b0-h*.38)*t*1.0,r=h*.3*(1-t*.62)*(lift?.9:1);ncyl(a,[x,y0,z],[x,y0+h*.38,z],r,.04,cols[Math.floor(prnd()*cols.length)],7,5)}/* no cap on the 4 cm tip */COLL.push({x0:x-.25,x1:x+.25,y0:y||0,y1:(y||0)+h*.6,z0:z-.25,z1:z+.25,nd:1})/* trunk solid from where the tree stands (ridge trees used to start at 0, under the rock) */}
 function boulder(a,x,z,s,y,c){y=y||0;const ry=PR(0,3);box(a,x,y-s*.15,z,s*PR(.9,1.3),s*PR(.55,.8),s*PR(.8,1.1),c||(prnd()<.5?FC.rock:FC.rock2),null,ry);box(a,x+PR(-.2,.2)*s,y+s*.3,z+PR(-.2,.2)*s,s*.7,s*.45,s*.6,FC.rock2,null,ry+.6);rotColl(x,y,y+s*.6,z,s,s,ry)}
 function fern(a,x,z){for(let k=0;k<5;k++){const r=PR(0,6.28);box(a,x+Math.sin(r)*.25,0,z+Math.cos(r)*.25,.16,PR(.25,.5),.7,prnd()<.5?FC.fern:FC.fern2,null,r)}}
 /* a felled log: rough bark, and cut ends showing a bark rim, pale sapwood, darker heartwood rings and the pith */
 const LOGC={bark:[.34,.25,.17],sap:[.74,.62,.42],ring:[.64,.51,.33],heart:[.56,.41,.25],pith:[.38,.27,.16]};
-function log(a,x,z,L,ry,r,y){r=r||.35;y=y||0;const dx=Math.sin(ry)*L/2,dz=Math.cos(ry)*L/2,ux=Math.sin(ry),uz=Math.cos(ry),n=12;ncyl(a,[x-dx,y+r,z-dz],[x+dx,y+r,z+dz],r,r*.94,LOGC.bark,n);
+/* ncyl always writes material 0; logs and trunks are bark (15): procedural bark on Medium, the bark texture on High */
+function barkMat(a,s0){for(let t=s0;t<a.length;t+=10)a[t+9]=15+a[t+9]%1}
+function log(a,x,z,L,ry,r,y){r=r||.35;y=y||0;const dx=Math.sin(ry)*L/2,dz=Math.cos(ry)*L/2,ux=Math.sin(ry),uz=Math.cos(ry),n=12;const s0=a.length;ncyl(a,[x-dx,y+r,z-dz],[x+dx,y+r,z+dz],r,r*.94,LOGC.bark,n,4);barkMat(a,s0);/* ends covered by the rings */
   for(const s of[-1,1]){const R=s>0?r*.94:r,ex=x+s*dx,ez=z+s*dz;let o=0;for(const[f,c]of[[.9,LOGC.sap],[.74,LOGC.ring],[.6,LOGC.sap],[.46,LOGC.heart],[.3,LOGC.ring],[.16,LOGC.heart],[.06,LOGC.pith]]){o+=.004;
-      ncyl(a,[ex+s*ux*(o-.004),y+r,ez+s*uz*(o-.004)],[ex+s*ux*o,y+r,ez+s*uz*o],R*f,R*f,c,n)}}
+      ncyl(a,[ex+s*ux*(o-.004),y+r,ez+s*uz*(o-.004)],[ex+s*ux*o,y+r,ez+s*uz*o],R*f,R*f,c,n,f>.8?6:2)}}/* each ring: only its outward face (the 4 mm rim of the outer one), not the hidden back face and sides: 720 -> 216 triangles a log */
   rotColl(x,y,y+r*2,z,r*2,L,ry)}
 /* a pitched roof: the two slopes and gable ends, plus an underside so the overhang never shows sky, fascia boards
    along the eaves and rafter tails under the overhang, so it sits on the building like a real roof */

@@ -63,12 +63,12 @@ const hqClear=(x,y,z,r,cov)=>!cov(x,y,z,.9)&&!blockedAt(x,z,r,y+.06,y+1.2)&&Math
 {const p0=pine;pine=function(a,x,z,h,y,cols,lift){if(!hqOn()||!(MAPID==='forest')||Math.abs(x)>56.6||Math.abs(z)>40.6)return p0.apply(this,arguments);/* backdrop trees, seen only as silhouettes: the simple pine */
   y=y||0;h=h||PR(7,12);cols=cols||[FC.pine,FC.pine2,FC.pine3];const b0=lift?Math.max(h*.22,lift):h*.22,n=3+(h>9?1:0),pick=[];for(let i=0;i<n;i++)pick.push(cols[Math.floor(prnd()*cols.length)]);
   HQS=(Math.floor(x*73.1+z*197.3)&0x7fffffff)%2147483646+1;hr();
-  ncyl(a,[x,y-.1,z],[x,y+h*.9,z],.24*h/9,.04,HQC.bark,7);ncyl(a,[x,y-.05,z],[x,y+.35,z],.36*h/9,.22*h/9,HQC.bark,7);
+  {const s0=a.length;ncyl(a,[x,y-.1,z],[x,y+h*.9,z],.24*h/9,.04,HQC.bark,7,4);ncyl(a,[x,y-.05,z],[x,y+.35,z],.36*h/9,.22*h/9,HQC.bark,7,4);barkMat(a,s0)}/* trunk and root flare: sides only (ends buried or inside the tree); bark material */
   const T=Math.max(6,Math.min(10,Math.round(h*.72))),sp=(h-b0)*.92;
   for(let i=0;i<T;i++){const t=i/(T-1),y0=y+b0+sp*t*.86,th=sp*.24*(1-t*.35),r=(h*.31*(1-t*.86)+.22)*(lift?.9:1),c=hsh(pick[i%n],.62+.38*t*hR(.85,1)),jx=hR(-.06,.06),jz=hR(-.06,.06),rot=hR(0,1);
     /* skirt: a short wide frustum gives each tier a drooping edge, then the cone above it */
-    const sd=i%2?8:9;/* neighbouring tiers have different facet counts so their faces can never line up */VM=0;ncyl(a,[x+jx,y0-.18+i*.009,z+jz],[x+jx*.5,y0+th*.3+i*.005,z+jz*.5],r*1.02,r*.62,hsh(c,.82),sd);ncyl(a,[x+jx*.5,y0+th*.3,z+jz*.5],[x,y0+th,z],r*.62,.03,c,sd)}
-  ncyl(a,[x,y+h*.86,z],[x,y+h*1.02,z],.14,.01,hsh(pick[0],1),6);COLL.push({x0:x-.25,x1:x+.25,y0:y||0,y1:(y||0)+h*.6,z0:z-.25,z1:z+.25,nd:1})/* trunk solid from where the tree stands (ridge trees used to start at 0, under the rock) */}}
+    const sd=i%2?8:9;/* neighbouring tiers have different facet counts so their faces can never line up */VM=0;ncyl(a,[x+jx,y0-.18+i*.009,z+jz],[x+jx*.5,y0+th*.3+i*.005,z+jz*.5],r*1.02,r*.62,hsh(c,.82),sd,5);ncyl(a,[x+jx*.5,y0+th*.3,z+jz*.5],[x,y0+th,z],r*.62,.03,c,sd,4)}/* skirt: sides and underside; cone: sides (its base sits on the skirt's top, its tip is 3 cm) */
+  ncyl(a,[x,y+h*.86,z],[x,y+h*1.02,z],.14,.01,hsh(pick[0],1),6,4);COLL.push({x0:x-.25,x1:x+.25,y0:y||0,y1:(y||0)+h*.6,z0:z-.25,z1:z+.25,nd:1})/* trunk solid from where the tree stands (ridge trees used to start at 0, under the rock) */}}
 
 /* ---- Forest: grass, ferns, needle litter, twigs and pebbles ---- */
 function hqForest(a){HQ_AVOID=[.01,.0145,.019,.02,.024,.033,.039];HQS=90321;const fam=[FC.grass,FC.grass2,FC.moss],F=hqFaces(a,fam,8),cov=hqCover(a,fam);
@@ -151,7 +151,9 @@ function hqHouses(a){const fam=[FC.cabin,FC.plank,FC.plank2];hqIvy(a,fam,()=>tru
       VM=0;for(let i=0;i<kk;i++)tri2(HQO,C,pts[i],pts[(i+1)%kk],N,c)}}}
 
 let HQO=null,HQ_D=null,DETAIL=null;
-function hqDress(a,g){if(!hqOn())return;HQGEN++;if(window.flushBVNow)flushBVNow(a);HQO=[];hqGroundIndex(a);try{if(MAPID==='forest'){hqForest(a);hqHouses(a)}else if(MAPID==='mall')hqMall(a,g);else if(MAPID==='neon')hqNeon(a);else if(MAPID==='aegean')hqAegean(a)}catch(e){console.warn('hq dress',e)}HQ_D=HQO;HQO=null}
+function hqDress(a,g){if(!hqOn())return;HQGEN++;if(window.flushBVNow)flushBVNow(a);HQO=[];hqGroundIndex(a);try{if(MAPID==='forest'){hqForest(a);hqHouses(a)}else if(MAPID==='mall')hqMall(a,g);else if(MAPID==='neon')hqNeon(a);else if(MAPID==='aegean')hqAegean(a)}catch(e){console.warn('hq dress',e)}HQ_D=HQO;HQO=null;hqStripScan(a)}
+/* faces kept only so the dressing scans the same surfaces as before a performance pass (material marked .25): take them out */
+function hqStripScan(a){let w=0,any=false;for(let t=0;t<a.length;t+=30){if(Math.abs(a[t+9]%1-.25)<.01){any=true;continue}if(w!==t)for(let q=0;q<30;q++)a[w+q]=a[t+q];w+=30}if(any)a.length=w}
 /* the old box ferns read as lime crates in full sun: on High draw fronds instead (same PR/prnd draws; they are built as
    local props at 0,0 and placed afterwards, so draw at the origin) */
 let HQF=7;{const f0=fern;fern=function(a,x,z){if(!hqOn()||(MAPID!=='forest'&&MAPID!=='mall'))return f0.apply(this,arguments);for(let k=0;k<5;k++){PR(0,6.28);PR(.25,.5);prnd()}

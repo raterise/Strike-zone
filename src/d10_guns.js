@@ -7,12 +7,15 @@ function cbox(a,x,y,z,sx,sy,sz,c,b,ax){const vert=ax==='y',hx=sx/2,hy=vert?sz/2:
     const wn=N(...n),sh=.8+.28*Math.max(0,wn[1])+.08*wn[0]-.1*Math.max(0,-wn[1]);quad(a,P(p[0],p[1],-hl),P(q[0],q[1],-hl),P(q[0],q[1],hl),P(p[0],p[1],hl),wn,c.map(v=>v*sh))}
   for(const s of[-1,1]){const n=N(0,0,s),col=c.map(v=>v*(vert?(s>0?1.12:.6):(s<0?.95:.85)));for(let i=1;i<7;i++){const A=oct[0],B=oct[i],Cc=oct[i+1];tri(a,P(A[0],A[1],s*hl),P(B[0],B[1],s*hl),P(Cc[0],Cc[1],s*hl),n,col)}}}
 /* round prism between two points (n sides, optional taper) with end caps */
-function ncyl(a,p,q,r1,r2,c,n){n=n||8;const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],L=Math.hypot(...d);if(L<1e-5)return;const dn=d.map(v=>v/L),up=Math.abs(dn[1])<.9?[0,1,0]:[1,0,0];
+/* caps (optional bitmask, default 7): 1 = cap at p, 2 = cap at q, 4 = sides. Leave out faces that are buried or covered. */
+function ncyl(a,p,q,r1,r2,c,n,caps){n=n||8;if(caps==null)caps=7;const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],L=Math.hypot(...d);if(L<1e-5)return;const dn=d.map(v=>v/L),up=Math.abs(dn[1])<.9?[0,1,0]:[1,0,0];
   const cr=(x,y)=>[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],nz=v=>{const l=Math.hypot(...v);return v.map(e=>e/l)},sv=nz(cr(dn,up)),tv=nz(cr(sv,dn));VM=0;
   const P=(b,r,an)=>[b[0]+(sv[0]*Math.cos(an)+tv[0]*Math.sin(an))*r,b[1]+(sv[1]*Math.cos(an)+tv[1]*Math.sin(an))*r,b[2]+(sv[2]*Math.cos(an)+tv[2]*Math.sin(an))*r];
   for(let i=0;i<n;i++){const a0=(i+.5)/n*6.2832,a1=(i+1.5)/n*6.2832,am=(i+1)/n*6.2832,nr=[sv[0]*Math.cos(am)+tv[0]*Math.sin(am),sv[1]*Math.cos(am)+tv[1]*Math.sin(am),sv[2]*Math.cos(am)+tv[2]*Math.sin(am)];
-    const sh=.8+.28*Math.max(0,nr[1])+.08*nr[0]-.1*Math.max(0,-nr[1]);quad(a,P(p,r1,a0),P(q,r2,a0),P(q,r2,a1),P(p,r1,a1),nr,c.map(v=>v*sh));
-    tri(a,p,P(p,r1,a0),P(p,r1,a1),dn.map(v=>-v),c.map(v=>v*.8));tri(a,q,P(q,r2,a1),P(q,r2,a0),dn,c.map(v=>v*.9))}}
+    const sh=.8+.28*Math.max(0,nr[1])+.08*nr[0]-.1*Math.max(0,-nr[1]);const sc=caps!==7&&typeof hqOn==='function'&&hqOn();/* High: left-out faces are still written, marked .25, for the dressing's scans (see hqDress), then removed */
+    if(caps&4)quad(a,P(p,r1,a0),P(q,r2,a0),P(q,r2,a1),P(p,r1,a1),nr,c.map(v=>v*sh));else if(sc){VM=.25;quad(a,P(p,r1,a0),P(q,r2,a0),P(q,r2,a1),P(p,r1,a1),nr,c.map(v=>v*sh));VM=0}
+    if(caps&1)tri(a,p,P(p,r1,a0),P(p,r1,a1),dn.map(v=>-v),c.map(v=>v*.8));else if(sc){VM=.25;tri(a,p,P(p,r1,a0),P(p,r1,a1),dn.map(v=>-v),c.map(v=>v*.8));VM=0}
+    if(caps&2)tri(a,q,P(q,r2,a1),P(q,r2,a0),dn,c.map(v=>v*.9));else if(sc){VM=.25;tri(a,q,P(q,r2,a1),P(q,r2,a0),dn,c.map(v=>v*.9));VM=0}}}
 const gcyl=(a,p,q,r,c)=>ncyl(a,p,q,r,r,c,r>.025?12:8);
 const GK=[.07,.07,.075],GG1=[.15,.15,.16],GG2=[.24,.24,.25],GUP=[.29,.29,.31],GTAN=[.46,.38,.26],GOD=[.27,.29,.21],GWOOD=[.36,.24,.14],GSTEEL=[.5,.51,.53],GRED=[2.6,.3,.2],GGLASS=[.25,.5,.7];
 /* smooth magazine: an octagonal section swept down an arc (curve>0 bends forward) */
