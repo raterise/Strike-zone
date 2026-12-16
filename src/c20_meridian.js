@@ -132,6 +132,81 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   for(const[x,z]of[[20,10],[30,6],[40,10],[50,10],[58,6],[67,10],[75,10]])lamp(x,L3-.4,z);for(const[x,z]of[[25,10],[34,6],[45,10],[53,10],[63,10],[70,6]])lamp(x,L4-.4,z);
   for(const x of[20,35,50,65])lamp(x,L3-.4,1);for(const x of[20,35,50,65])lamp(x,L3-.4,19);
 
+  /* ======== ART PASS: surfaces, props that say what each room is for, exterior detail, the horizon ======== */
+  {const E=(c,k=1)=>c.map(v=>v*k);/* emissive colours: anything brighter than ~2.5 in total glows */
+    const P={steelT:[.82,.84,.86],brass:[.78,.62,.34],chrome:[.86,.88,.9],orange:[.95,.42,.12],red:[.7,.12,.1],green:[.12,.6,.25],yellow:[.9,.74,.1],black:[.08,.08,.09],
+      linen:[.94,.92,.88],rugS:[.62,.5,.4],rugK:[.3,.34,.46],art1:[.25,.45,.6],art2:[.7,.42,.26],art3:[.36,.5,.34],plant:[.24,.42,.22],pot:[.86,.84,.8],
+      screen:[.9,1.3,1.6],navR:[2.4,.3,.2],navG:[.3,2.2,.6],navW:[1.8,1.8,1.7],warm:[1.6,1.3,.9],stool:[.32,.26,.2],leather:[.36,.24,.16],tile:[.8,.8,.78],coast:[.42,.5,.46],coast2:[.52,.6,.58],boat:[.95,.95,.96],sail:[.98,.98,.96]};
+    /* surfaces: the sea and the jacuzzi ripple and reflect; teak is planked; galley, lobby and crew floors are tiled; engine room walls are plated; window bands show the room behind */
+    for(const c of[C.sea,C.water])MATMAP.set(c,8);for(const c of[C.teak,C.teak2,C.wood,P.stool])MATMAP.set(c,11);for(const c of[C.galley,C.lobby,C.crew,P.tile])MATMAP.set(c,2);
+    MATMAP.set(C.engW,16);MATMAP.set(C.glass,12);for(const c of[C.hull,C.navy,C.steel,C.rail,C.cream,C.sofa,C.salon,C.sky,C.suite,C.guest,C.beach,C.bridge,C.dark,C.pipe,C.gl,...Object.values(P)])if(!MATMAP.has(c))MATMAP.set(c,0);
+    const lamp2=(x,y,z,c=[2,1.7,1.25])=>{glow(x,y,z,.35,c);LAMPS.push([X(x),y,Z(z),.35])};
+    /* ---- exterior: stainless top rails, stanchions on the open aft deck, life rings, navigation lights, the name band, an anchor, radar domes ---- */
+    for(const[y,x0,x1]of[[L2+1.05,13,BX],[L3+1.05,0,61],[L3+1.05,73,80]])for(const z of[.02,19.82])V(x0,z,x1,z+.16,y,y+.06,P.chrome);
+    for(let x=0;x<=12;x+=2){V(x,.02,x+.08,.12,L2,L2+1.05,P.chrome);V(x,19.88,x+.08,19.98,L2,L2+1.05,P.chrome)}
+    for(const[x,z]of[[16,.2],[46,.2],[16,19.6],[46,19.6],[3,.2],[3,19.6]])V(x,z,x+.75,z+.2,L2+.3,L2+1.05,P.orange);
+    V(60,-1.84,60.5,-1.8,L3+1.05,L3+1.35,P.navG);V(60,21.8,60.5,21.84,L3+1.05,L3+1.35,P.navR);glow(60.25,L3+1.2,-1.9,.25,[.4,2.2,.6]);glow(60.25,L3+1.2,21.9,.25,[2.4,.4,.3]);
+    V(35.8,9.8,36.2,10.2,L4+4.6,L4+5,P.navW);glow(36,L4+4.8,10,.3,[1.8,1.8,1.7]);V(-.32,9.5,-.3,10.5,L2+.6,L2+.9,P.navW);glow(-.4,L2+.75,10,.25,[1.8,1.8,1.7]);
+    V(-.34,5,-.31,15,L2+1.4,L2+2.2,C.navy);V(-.35,6.5,-.34,13.5,L2+1.65,L2+1.95,P.brass);/* name band across the stern */
+    for(const z of[3.6,16.4])V(BX+4,z-.5,BX+5.2,z+.5,1.6,2.6,P.black);/* hawse pockets for the anchors */
+    for(const z of[5,15]){V(33.6,z-.6,34.4,z+.6,L4+3.9,L4+4.7,C.hull);V(33.7,z-.5,34.3,z+.5,L4+4.7,L4+5.2,C.hull)}V(37.5,4,37.9,4.2,L4+3.9,L4+6.2,P.chrome);V(37.5,15.8,37.9,16,L4+3.9,L4+5.6,P.chrome);
+    /* deck lights along the side decks and in the overhangs */
+    for(let x=18;x<=72;x+=9){lamp2(x,L3-.5,1);lamp2(x,L3-.5,19)}
+    /* ---- beach club: lounge chairs, a dive rack, a towel shelf, glass doors to the sea ---- */
+    for(const z of[2,4.6])S(3,z,6,z+1.6,0,.45,P.linen);S(10.3,6.5,10.7,9.5,0,2,C.steel);for(const z of[7,8,9])V(10,z,10.3,z+.5,.6,1.7,P.black);
+    V(2.4,7.8,4.6,8.6,1.1,1.15,P.linen);for(const x of[2.5,3.4])V(x,7.2,x+.5,7.6,1.1,1.6,P.chrome);
+    V(.05,4.5,.08,8.5,0,2.6,C.glass);
+    /* garage: tender on a cradle, a jet ski, the overhead crane rail */
+    V(1.5,11.4,8.5,11.6,0,.4,C.steel);V(1.5,14.4,8.5,14.6,0,.4,C.steel);V(1,13,11,13.2,3,3.1,P.yellow);V(5.4,12.9,5.6,13.3,2.4,3,C.steel);
+    /* ---- engine room: yellow-black walkway edges, valves, a fuel tank, ladders, gauges ---- */
+    for(const z of[8.8,11.14])for(let x=15;x<27.5;x+=1)V(x,z,x+.5,z+.06,1.1,1.12,(x|0)%2?P.yellow:P.black);
+    for(const[z0,z1]of[[3,6.6],[13.4,17]])for(const x of[18,23])V(x,z0-.15,x+.5,z0,1.4,1.8,P.red);
+    S(11.5,15.5,14,18.6,0,2.6,C.dark);for(const z of[16,18])V(14,z,14.05,z+.4,1.2,1.6,P.screen);
+    for(const[x,z]of[[30.4,1.32],[31.4,1.32]])V(x,z,x+.5,z+.04,1.4,1.8,P.screen);
+    /* ---- crew: bunks, washer stack, mess benches, a notice board ---- */
+    for(const z of[2.4,4.8])S(34.2,z-.5,38,z-.2,0,.45,P.stool);S(42.4,1.3,45.6,2.2,0,2,P.steelT);for(const x of[43,44.5])V(x,2.2,x+.8,2.24,.9,1.5,P.black);
+    V(33.32,4,33.34,7,1.4,2.2,P.art2);for(const z of[11.6,14])S(34,z,38.5,z+.6,0,2,C.steel);
+    /* ---- guest lobby: a sculpture plinth, wall art; guest cabins: headboards, wardrobes ---- */
+    S(49.5,6,50.5,7,0,1,P.pot);V(49.8,6.3,50.2,6.7,1,1.8,P.brass);V(46.32,3,46.34,6,1.2,2.2,P.art1);V(53.66,12,53.68,15,1.2,2.2,P.art3);
+    for(const[x0,dz,z0,z1]of[[54,1,1,9],[61,1,1,9],[54,-1,11,19],[61,-1,11,19]]){const hz=dz>0?z0+.3:z1-.5;V(x0+.6,hz,x0+3.4,hz+.2,0,1.3,P.leather);S(x0+3.8,dz>0?z1-1.1:z0+.4,x0+5.8,dz>0?z1-.4:z0+1.1,0,2.1,C.wood)}
+    /* ---- main salon: rugs, coffee tables, lamps, art, a bar with stools, a TV wall ---- */
+    V(19,6,29,13,L2+.02,L2+.04,P.rugS);V(25.4,9.4,27.6,10.6,L2,L2+.45,C.wood);for(const[x,z]of[[16.5,4.4],[33,4.4],[16.5,16.6]]){S(x-.3,z-.3,x+.3,z+.3,L2,L2+.6,C.wood);V(x-.2,z-.2,x+.2,z+.2,L2+.6,L2+1.3,P.linen);lamp2(x,L2+1.4,z,[1.6,1.3,.9])}
+    for(const z of[8.4,10,11.6])S(30.2,z-.3,30.8,z+.3,L2,L2+.75,P.stool);V(34.6,4,34.66,8,L2+.6,L2+2.2,P.black);V(34.58,4.2,34.6,7.8,L2+.8,L2+2,P.screen);
+    for(const[x,z0,a]of[[22,2.33,P.art1],[28,2.33,P.art2],[24,17.55,P.art3]])V(x-1.2,z0,x+1.2,z0+.03,L2+1.1,L2+2.3,a);
+    S(13.6,3,14.6,4,L2,L2+.5,P.pot);V(13.8,3.2,14.4,3.8,L2+.5,L2+1.6,P.plant);S(13.6,16,14.6,17,L2,L2+.5,P.pot);V(13.8,16.2,14.4,16.8,L2+.5,L2+1.6,P.plant);
+    /* dining: eight chairs, a chandelier, a sideboard with a mirror */
+    for(const x of[38,40,42,43.5])for(const z of[7.4,12.6])S(x-.25,z-.25,x+.25,z+.25,L2,L2+.95,P.leather);V(40.5,9.8,41,10.2,L3-.6,L3,P.brass);lamp2(40.75,L3-.7,10,[2,1.6,1.1]);
+    V(37,17.55,44,17.58,L2+1.3,L2+2.4,P.chrome);
+    /* lobby: a brass stair rail, a console with flowers, a ceiling light */
+    V(49,5.75,54,5.85,L2+1,L2+1.08,P.brass);S(47,8,48,12,L2,L2+.9,C.wood);V(47.2,9.6,47.8,10.4,L2+.9,L2+1.5,P.plant);lamp2(50,L3-.4,10);
+    /* galley: upper cabinets, a hood, a hob; pantry fridge */
+    V(55,2.32,61.2,2.9,L2+1.6,L2+2.3,C.steel);V(57,6.6,59,7.4,L2+2.1,L3,C.steel);V(57.3,6.7,58.7,7.3,L2+1,L2+1.02,P.black);S(59.5,16.8,61.2,17.6,L2,L2+2.2,P.chrome);
+    /* owner's suite: headboard, bedside tables, wardrobe, desk and chair, bathroom vanity */
+    V(62.8,4,63,8,L2,L2+1.4,P.leather);for(const z of[3.4,8.6])S(63,z-.3,63.6,z+.3,L2,L2+.55,C.wood);V(63.25,3.2,63.35,3.6,L2+.55,L2+1,P.linen);
+    S(69.5,12.4,71.8,13.1,L2,L2+2.2,C.wood);S(66.3,15.4,66.9,16,L2,L2+.9,P.leather);V(63.2,14.3,63.4,15.1,L2+.8,L2+1.2,P.screen);S(68.4,4.6,71.4,5.7,L2,L2+.9,P.chrome);
+    /* ---- foredeck: chain stoppers, a flagpole at the stem, deck hatch ---- */
+    for(const z of[7.5,12.5])V(93,z-.3,93.6,z+.3,L2,L2+.35,C.dark);V(96,9.85,96.2,10.15,L2,L2+3,C.rail);V(84,15.5,86,17,L2,L2+.12,C.steel);
+    /* ---- upper aft deck: stools at the bar, a planter, a teak table ---- */
+    for(const x of[4,5.5,7])S(x-.25,12.4,x+.25,12.9,L3,L3+.75,P.stool);S(10,7,14,8.4,L3,L3+.7,C.wood);
+    /* sky lounge: cinema seats, the screen lit, bar stools, a rug */
+    V(40.6,5.2,40.62,14.8,L3+.9,L3+2.5,P.screen);V(21,7.5,30,12.5,L3+.02,L3+.04,P.rugK);for(const z of[7.6,9.4,11.2])S(31.5,z-.6,33,z+.6,L3,L3+.85,P.leather);
+    for(const x of[34,36,38])S(x-.25,4.4,x+.25,4.9,L3,L3+.75,P.stool);lamp2(36,L4-.4,3.6,[1.4,1.2,1.6]);
+    /* captain's cabin: a desk, a chart on the wall */
+    V(48.9,12,48.94,15,L3+1,L3+2,P.art1);S(44,3,44.6,3.6,L3,L3+.9,P.leather);
+    /* bridge: the helm, captain's chairs, screens across the console, a ship's wheel */
+    for(const z of[7,8.1,11.9,13])V(73.1,z,73.2,z+.9,L3+1.1,L3+1.6,P.screen);V(75.4,6.6,75.5,13.4,L3+1.1,L3+1.5,P.screen);
+    for(const z of[8.6,11.4])S(71,z-.4,71.8,z+.4,L3,L3+1.1,P.leather);S(73.5,9.7,74,10.3,L3,L3+1.1,C.wood);V(74,9.6,74.1,10.4,L3+1.1,L3+1.9,P.brass);for(const[x,z]of[[64.4,13.6],[66,13.6]])V(x,z,x+1,z+.2,L3+1,L3+1.02,P.linen);
+    for(const[z0,z1]of[[3,8.5],[11.5,17]])lamp2(70,L4-.4,(z0+z1)/2,[1.6,1.4,1]);
+    /* sun deck: umbrellas, towels on the loungers, the gym's equipment lit */
+    for(const[x,z]of[[25,13.5],[29,13.5]]){V(x-.05,z-.05,x+.05,z+.05,L4+.45,L4+2.2,P.chrome);V(x-1.4,z-1.4,x+1.4,z+1.4,L4+2.2,L4+2.3,P.linen)}
+    for(const z of[12.2,14.7])V(22.2,z,24,z+1.1,L4+.45,L4+.47,P.art1);for(const[x,z]of[[42.6,6.2],[46.6,6.2]])V(x,z,x+.4,z+.05,L4+1.2,L4+1.6,P.screen);
+    /* ---- the horizon: a coastline, headlands, a few boats at anchor ---- */
+    BEVEL_ON=false;try{/* headlands: stacked, narrowing layers so they read as hills, not blocks */
+      const hill=(cx,cz,w,h,d,c)=>{for(let k=0;k<5;k++){const f=1-k*.19,y0=SEA+h*k/5,y1=SEA+h*(k+1)/5;V(cx-w*f/2,cz,cx+w*f/2,cz+d*(1-k*.12),y0,y1,c)}};
+      for(let k=0;k<11;k++){const x=-300+k*62+((k*29)%17),h=16+((k*37)%11)*3,w=70+((k*13)%5)*14;hill(x,440+((k*17)%5)*12,w,h,40,k%2?P.coast:P.coast2)}
+      for(let k=0;k<4;k++)hill(-200+k*120,-420-((k*23)%3)*20,90,10+k*3,30,P.coast2);
+      for(const[x,z,l,sail]of[[-120,150,14,0],[160,120,20,0],[60,-170,10,1],[-60,-210,24,0],[220,-60,12,1]]){V(x,z,x+l,z+l*.28,SEA,SEA+l*.12,P.boat);V(x+l*.2,z+l*.05,x+l*.6,z+l*.23,SEA+l*.12,SEA+l*.22,P.boat);if(sail)V(x+l*.45,z+l*.12,x+l*.47,z+l*.16,SEA+l*.12,SEA+l*.9,P.sail)}}finally{BEVEL_ON=true}
+  }
   /* ---- spawns: A in the beach club and garage (and the aft deck), B on the foredeck; some mid-ship for FFA ---- */
   protoSpawns(K,[[2.5,3,.5],[3,6,.5],[9,6,.5],[9,12.5,.5],[5,16,.5],[9.5,15.5,.5],[4,5,L2+.5],[4,15,L2+.5],[11,10,L2+.5],
     [80,4.5,L2+.5],[80,15.5,L2+.5],[84,4.5,L2+.5],[84,15.5,L2+.5],[89,10,L2+.5],[88,6,L2+.5],[88,14,L2+.5],[93,10,L2+.5],
@@ -143,7 +218,7 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   MAT=0;buildHills([{n:'BEACH CLUB',x:X(5.5),z:Z(5.5),w:9,d:6,y:0},{n:'MAIN SALON',x:X(24),z:Z(10),w:16,d:10,y:L2},{n:'SKY GYM',x:X(45),z:Z(10),w:8,d:10,y:L4},{n:'ENGINE ROOM',x:X(22),z:Z(10),w:13,d:2,y:1.1},{n:'BRIDGE',x:X(66),z:Z(10),w:14,d:10,y:L3}]);
   mountLamps(a,LAMPS);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 PROTO_MAPS.meridian=genMeridian;
-{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.meridian)ENVS.meridian=Object.assign({},ENVS.aegean,{cloud:0})}}
+{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.meridian)ENVS.meridian=Object.assign({},ENVS.aegean,{sky:[.56,.7,.88],fog:[.72,.8,.9],sun:[1.34,1.2,1.0],halo:[1,.9,.74],cloud:1,fd:.0016,bloom:.18})}}
 MAPS.meridian={n:'MERIDIAN',d:'Superyacht at sea (greybox). Beach club and engine room below, the salon and owner\'s suite, the sky lounge and bridge, a sun deck on top.',tags:['100 × 20 M','GREYBOX','FOUR DECKS']};
 
 /* ---- overboard: land in the sea and you're put on the swim platform at the stern ---- */
