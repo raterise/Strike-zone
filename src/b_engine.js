@@ -209,7 +209,8 @@ function mkVBO(a){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.
    sit exactly on top of each other resolve the same way every frame. draw(mesh) still draws everything (shadow bakes). */
 const CHUNK=20;
 function mkChunked(a){const nt=a.length/30,key=new Int32Array(nt),cells=new Map();
-  for(let t=0;t<nt;t++){const o=t*30,cx=(a[o]+a[o+10]+a[o+20])/3,cz=(a[o+2]+a[o+12]+a[o+22])/3,k=(Math.floor(cx/CHUNK)+512)*1024+Math.floor(cz/CHUNK)+512;key[t]=k;cells.set(k,(cells.get(k)||0)+1)}
+  /* far scenery (beyond ~90 m: sea, cliffs, islands, skyline) goes in 160 m cells: a few hundred tiny far chunks were a draw call each */
+  for(let t=0;t<nt;t++){const o=t*30,cx=(a[o]+a[o+10]+a[o+20])/3,cz=(a[o+2]+a[o+12]+a[o+22])/3,far=Math.max(Math.abs(cx),Math.abs(cz))>90,C=far?160:CHUNK,k=(far?1<<21:0)+(Math.floor(cx/C)+512)*1024+Math.floor(cz/C)+512;key[t]=k;cells.set(k,(cells.get(k)||0)+1)}
   const ks=[...cells.keys()].sort((x,y)=>x-y),start=new Map();let f=0;for(const k of ks){start.set(k,f);f+=cells.get(k)}
   const out=new Float32Array(a.length),fill=new Map(start),chunks=ks.map(k=>({f:start.get(k)*3,c:cells.get(k)*3,mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]})),idx=new Map(ks.map((k,i)=>[k,i]));
   for(let t=0;t<nt;t++){const k=key[t],d=fill.get(k);fill.set(k,d+1);const o=t*30;const w=d*30;for(let q=0;q<30;q++)out[w+q]=a[o+q];

@@ -827,7 +827,8 @@ function mkVBO(a){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.
    sit exactly on top of each other resolve the same way every frame. draw(mesh) still draws everything (shadow bakes). */
 const CHUNK=20;
 function mkChunked(a){const nt=a.length/30,key=new Int32Array(nt),cells=new Map();
-  for(let t=0;t<nt;t++){const o=t*30,cx=(a[o]+a[o+10]+a[o+20])/3,cz=(a[o+2]+a[o+12]+a[o+22])/3,k=(Math.floor(cx/CHUNK)+512)*1024+Math.floor(cz/CHUNK)+512;key[t]=k;cells.set(k,(cells.get(k)||0)+1)}
+  /* far scenery (beyond ~90 m: sea, cliffs, islands, skyline) goes in 160 m cells: a few hundred tiny far chunks were a draw call each */
+  for(let t=0;t<nt;t++){const o=t*30,cx=(a[o]+a[o+10]+a[o+20])/3,cz=(a[o+2]+a[o+12]+a[o+22])/3,far=Math.max(Math.abs(cx),Math.abs(cz))>90,C=far?160:CHUNK,k=(far?1<<21:0)+(Math.floor(cx/C)+512)*1024+Math.floor(cz/C)+512;key[t]=k;cells.set(k,(cells.get(k)||0)+1)}
   const ks=[...cells.keys()].sort((x,y)=>x-y),start=new Map();let f=0;for(const k of ks){start.set(k,f);f+=cells.get(k)}
   const out=new Float32Array(a.length),fill=new Map(start),chunks=ks.map(k=>({f:start.get(k)*3,c:cells.get(k)*3,mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]})),idx=new Map(ks.map((k,i)=>[k,i]));
   for(let t=0;t<nt;t++){const k=key[t],d=fill.get(k);fill.set(k,d+1);const o=t*30;const w=d*30;for(let q=0;q<30;q++)out[w+q]=a[o+q];
@@ -1597,10 +1598,11 @@ function dome(a,x,y,z,r,c,sq){const N=16,M=7;sq=sq||1;const P=(i,j)=>{const t=i/
 const ICO=(()=>{const t=(1+Math.sqrt(5))/2,V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]].map(v=>{const l=Math.hypot(...v);return v.map(q=>q/l)});
   const F=[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]],mid=new Map();
   const M=(p,q)=>{const k=p<q?p+'_'+q:q+'_'+p;if(mid.has(k))return mid.get(k);const v=V[p].map((c,i)=>(c+V[q][i])/2),l=Math.hypot(...v);V.push(v.map(c=>c/l));mid.set(k,V.length-1);return V.length-1};
-  const F2=[];for(const[p,q,r]of F){const pq=M(p,q),qr=M(q,r),rp=M(r,p);F2.push([p,pq,rp],[q,qr,pq],[r,rp,qr],[pq,qr,rp])}return{V,F:F2}})();
+  const F2=[];for(const[p,q,r]of F){const pq=M(p,q),qr=M(q,r),rp=M(r,p);F2.push([p,pq,rp],[q,qr,pq],[r,rp,qr],[pq,qr,rp])}return{V,F:F2,F0:F}})();
 function leafBall(a,x,y,z,r,c,sq){sq=sq||1;const sd=x*13.1+z*7.7+y*3.3,m=matFor(c);
   const P=ICO.V.map((v,i)=>{const j=.8+.4*aeh(i*1.7+sd,sd*.37+i);return[x+v[0]*r*j,y+v[1]*r*sq*j,z+v[2]*r*j]}),C=ICO.V.map((v,i)=>{const k=(.66+.34*(v[1]*.5+.5))*(.9+.2*aeh(i,sd));return c.map(q=>q*k)});
-  for(const[i,j,k]of ICO.F)bvTri(a,P[i],P[k],P[j],ICO.V[i],ICO.V[k],ICO.V[j],C[i],C[k],C[j],m)}
+  /* small balls (pot plants, flowers) use the plain 20-face icosahedron: 80 faces are wasted on something 30 cm across */
+  for(const[i,j,k]of(r<.3?ICO.F0:ICO.F))bvTri(a,P[i],P[k],P[j],ICO.V[i],ICO.V[k],ICO.V[j],C[i],C[k],C[j],m)}
 /* smooth-shaded upright cylinder (towers): normals follow the curve instead of showing every facet */
 function scyl(a,x,z,y0,y1,r0,r1,c,n){const m=matFor(c),P=(i,y,r)=>[x+Math.cos(i/n*6.2832)*r,y,z+Math.sin(i/n*6.2832)*r],Nn=i=>[Math.cos(i/n*6.2832),(r0-r1)/(y1-y0),Math.sin(i/n*6.2832)];
   for(let i=0;i<n;i++){bvTri(a,P(i,y0,r0),P(i+1,y1,r1),P(i+1,y0,r0),Nn(i),Nn(i+1),Nn(i+1),c,c,c,m);bvTri(a,P(i,y0,r0),P(i,y1,r1),P(i+1,y1,r1),Nn(i),Nn(i),Nn(i+1),c,c,c,m)}}
@@ -1754,10 +1756,20 @@ function genAegean(){MAP=68;SPAWN_AX=0;seed=6060;MAT=10;COLL=[];SPAWNS=[];FIRES=
         if(setback&&hf<h){for(let u=.2;u<L;u+=.45)B(u,hf+.18,.04,.85,.3,AEC.blue);B(L/2,hf+1,L,.05,.3,AEC.blue)}
         /* window: white frame, reflective glass with a cross bar, open shutters, sill */
         const REV=[.13,.14,.16],c3=c2.map(v=>Math.min(1,v*1.18));
-        const win=(u,y,w,hh)=>{B(u,y-.08,w+.24,hh+.16,.05,AEC.lime2);B(u,y-.02,w+.06,hh+.04,.06,REV);B(u,y,w,hh,.075,AEC.glass);
-          B(u,y+hh*.55,w,.035,.095,AEC.lime);B(u,y,.035,hh,.095,AEC.lime);/* glazing bars */
-          for(const sd of[-1,1]){const cu=u+sd*(w/2+w*.28);B(cu,y,w*.52,hh,.08,c2);for(let t=.06;t<hh-.06;t+=.08)B(cu,y+t,w*.42,.04,.105,c3)}/* louvred shutters, folded back */
-          B(u,y-.17,w+.36,.07,.24,AEC.lime2);B(u,y+hh+.09,w+.3,.06,.12,AEC.lime2);/* sill, lintel */
+        /* window parts against the wall: only the faces that can be seen (no back face; f = front, t = top, b = bottom, s = sides),
+           unbevelled. A window used to be ~600 triangles of mostly hidden or sub-pixel faces; this is ~250 with its flower pot */
+        const ax=di?[0,1]:[1,0],on=[di,0,dj],sh=n=>n[1]>.5?1:n[1]<-.5?.6:n[0]>.5?.96:n[0]<-.5?.86:n[2]>.5?1:.92;
+        const W3=(uu,yy,dd)=>[fx+ax[0]*(uu-.5)+di*dd,yy,fz+ax[1]*(uu-.5)+dj*dd];
+        const Q=(p0,p1,p2,p3,n,c)=>{const cc=c.map(v=>v*sh(n)),m=matFor(c);bvTri(a,p0,p1,p2,n,n,n,cc,cc,cc,m);bvTri(a,p0,p2,p3,n,n,n,cc,cc,cc,m)};
+        const S=(u,y,w,hh,dep,c,f)=>{const u0=u-w/2,u1=u+w/2,y1=y+hh,up=[0,1,0],dn=[0,-1,0],sl=[-ax[0],0,-ax[1]],sr=[ax[0],0,ax[1]];
+          if(f.includes('f'))Q(W3(u0,y,dep),W3(u1,y,dep),W3(u1,y1,dep),W3(u0,y1,dep),on,c);
+          if(f.includes('t'))Q(W3(u0,y1,0),W3(u1,y1,0),W3(u1,y1,dep),W3(u0,y1,dep),up,c);
+          if(f.includes('b'))Q(W3(u0,y,0),W3(u1,y,0),W3(u1,y,dep),W3(u0,y,dep),dn,c);
+          if(f.includes('s')){Q(W3(u0,y,0),W3(u0,y1,0),W3(u0,y1,dep),W3(u0,y,dep),sl,c);Q(W3(u1,y,0),W3(u1,y1,0),W3(u1,y1,dep),W3(u1,y,dep),sr,c)}};
+        const win=(u,y,w,hh)=>{S(u,y-.08,w+.24,hh+.16,.05,AEC.lime2,'ftbs');S(u,y-.02,w+.06,hh+.04,.06,REV,'ftbs');S(u,y,w,hh,.075,AEC.glass,'f');
+          S(u,y+hh*.55,w,.035,.095,AEC.lime,'ftb');S(u,y,.035,hh,.095,AEC.lime,'fs');/* glazing bars */
+          for(const sd of[-1,1]){const cu=u+sd*(w/2+w*.28);S(cu,y,w*.52,hh,.08,c2,'ftbs');for(let t=.06;t<hh-.06;t+=.08)S(cu,y+t,w*.42,.04,.105,c3,'ft')}/* louvred shutters, folded back */
+          S(u,y-.17,w+.36,.07,.24,AEC.lime2,'ftbs');S(u,y+hh+.09,w+.3,.06,.12,AEC.lime2,'ftbs');/* sill, lintel */
           if(aeh(u*3.1,k*1.7)<.28){const p=P(u);ncyl(a,[p[0]+di*.14,y-.1,p[1]+dj*.14],[p[0]+di*.14,y+.12,p[1]+dj*.14],.11,.09,AEC.terr,8);leafBall(a,p[0]+di*.14,y+.22,p[1]+dj*.14,.17,aeh(u,k)<.5?AEC.pink:AEC.leaf,.9)}};
         for(let u=1.5;u<L-.9;u+=3.2+aeh(u,k)*1.5){const r=aeh(u*7,k);
           if(r<.3&&L>3){/* door: frame, two panels, step and a little canopy */B(u,0,1.3,2.3,.06,AEC.lime2);B(u,0,1.05,2.15,.1,c1);B(u-.25,.35,.38,.7,.13,c1.map(v=>v*.8));B(u+.25,.35,.38,.7,.13,c1.map(v=>v*.8));B(u-.25,1.25,.38,.7,.13,c1.map(v=>v*.8));B(u+.25,1.25,.38,.7,.13,c1.map(v=>v*.8));

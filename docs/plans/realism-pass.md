@@ -66,3 +66,21 @@ The seven block islands are now sculpted low-poly hills (`aeIslands` in `c7_aege
 
 - **Sea (material 8, High only):** four travelling waves plus a fine one near the camera, added to the normal in the shader (no geometry, loops with `uWT2`'s 64 s). Gentler at grazing angles and far away so it doesn't band. A tight sun glitter on the wave faces. Applies to any upward-facing material 8 on High (Aegean's sea, Meridian's sea, puddles); Low and Medium unchanged.
 - **Fountain:** the jets and overflow were streams of cube particles. They are now geometry in a new flowing-water material 28: eight thin jets arcing from the spout into the bowl, eight streams pouring off the bowl's lip, and a water disc in the bowl. Streaks run along them in the shader. Particles are now only small, short splashes where the jets and streams land (about 54 a second instead of 180). About 1.5k triangles.
+
+## Performance pass on Aegean (Dec 2026)
+
+Measured with `tools/bench/bench.py --maps aegean` (software GL, so compare runs, not absolute ms). Before = after the realism pass, islands and water; base = before the realism pass (26ffba7).
+
+| | base | before | after |
+|---|---|---|---|
+| static triangles | 159k | 258k | 149k |
+| map load (genMap) | 1.3 s | 2.5 s | 1.2 s |
+| draw calls, High with bots | 406 | 485 | 238 |
+| triangles drawn, High with bots | 253k | 406k | 246k |
+| Low frame, with bots | 42.8 ms | 52.4 ms | 41.3 ms |
+| High frame, with bots | 198.9 ms | 228.7 ms | 218.4 ms |
+
+- **Windows** were 150k triangles (44% of the map): every part was a full box, most bevelled, with faces against the wall or too small to see. They now emit only the faces that can be seen, unbevelled: about 250 triangles a window instead of 600, same look.
+- **Small leaf balls** (pot plants, bougainvillea, under 30 cm) use the 20-face icosahedron instead of the 80-face one: the sway mesh went from 68k to 23k triangles.
+- **Far scenery chunks:** `mkChunked` now puts everything beyond 90 m from the centre in 160 m cells instead of 20 m. Aegean had 252 tiny far chunks (sea, cliff, islands), each a draw call when in view; static chunks went from 310 to 105. Applies to every map.
+- The remaining High cost over base is fragment shading (textures, sea, sky fresnel). If the work laptop struggles on High, the next lever is texturing on High only (not Medium) or a cheaper path for distant pixels.
