@@ -97,3 +97,19 @@ Measured with `tools/bench/bench.py --maps aegean` (software GL, so compare runs
 - The High dressing scans the map's faces to place grass, so faces left out are still written on High with a .25 material marker and `hqStripScan` removes them right after `hqDress` (generalises Aegean's window trick). Grass, fern and blob placement is identical on Forest, Aegean, Mall and Neon.
 - Static mesh 169k → 91k, sway mesh 60k → 44k, triangles drawn (High, bots) 262k → 166k, map load 0.87 → 0.75 s. Renders with and without the cuts match (≤0.14% of pixels).
 - **Textures are now High only** (and off in the thermal view): on software GL they cost Medium ~30%, and Medium is the setting for weaker machines. Medium and Low don't download the atlases at all. Applies to every textured map.
+
+## Medium and Low rebalance (Dec 2026)
+
+Measured per feature on software GL (1280x720 window, fixed views), then moved what is cheap down a preset:
+
+| feature | cost on Medium | where now |
+|---|---|---|
+| uHQ shading: bounce light, sky sheen, sea swell and glitter, flowing water | ~0-1% | High + Medium |
+| High dressing: grass tufts, weeds, ferns, wall stains, ground patches, detailed Forest pines | ~7-9% | High + Medium |
+| surface textures | ~19% | High only (since the Forest pass) |
+| SSAO and sun shafts, dynamic shadows, 2-pass bloom, resolution up to 1.5x | (High's main cost) | High only |
+
+- On Low the same features cost more relative to its budget (uHQ +3-9%, dressing +10-15%), so Low is unchanged: no FX, flat colours, 0.8x resolution.
+- Colliders don't depend on the preset (checked on every map), so mixed presets online stay fair.
+- Ground patches were skipped on textured maps; now only when the textures are actually on (High).
+- Medium frame time, before → after: Aegean 142 → 116 ms, Ashfall 144 → 110, Mall 143 → 105 (those had textures on Medium before), Forest 105 → 116 (gains the dressing). Low: unchanged (within noise).

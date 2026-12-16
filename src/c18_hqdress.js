@@ -10,7 +10,8 @@ const HQC={blade:[.34,.46,.19],blade2:[.42,.5,.22],blade3:[.52,.5,.28],fern:[.26
   ply:[.42,.36,.28],cable:[.07,.07,.07],ivy:[.2,.34,.14],ivy2:[.26,.4,.17],sap:[.3,.44,.18],bark:[.33,.25,.17],roofMoss:[.24,.29,.15],lichen:[.42,.41,.3]};
 (function(){MATMAP.set(MC.plant,14);MATMAP.set(LOGC.bark,15);MATMAP.set(FC.trunk,15);MATMAP.set(HQC.bark,15);for(const k in LOGC)if(k!=='bark')MATMAP.set(LOGC[k],0);MC.shopC.splice(0,3,.58,.5,.33);for(const k of['peb','peb2','mossR'])MATMAP.set(HQC[k],9);for(const k of['twig','bark','ply'])MATMAP.set(HQC[k],6);for(const k of['tile','tile2'])MATMAP.set(HQC[k],2);
   for(const k of['roofMoss','lichen','blade','blade2','blade3','fern','fern2','weed','weed2','ivy','ivy2','sap','needle','needle2','grime','grime2','stain','cable'])MATMAP.set(HQC[k],0)})();
-let HQGEN=0;const staticMeshN=()=>HQGEN;const hqOn=()=>typeof S!=='undefined'&&S.gfx==='high';
+let HQGEN=0;const staticMeshN=()=>HQGEN;/* the dressing (grass, weeds, ferns, stains, ground patches, the detailed Forest pines) is built on High and Medium; colliders never depend on it */
+const hqOn=()=>typeof S!=='undefined'&&(S.gfx==='high'||S.gfx==='medium');
 /* a preset change rebuilds the map next time it's loaded, so the detail appears or goes */
 let MAP_HQ=null;{const g0=genMapOnce;genMapOnce=function(id){const hq=hqOn();if(MAP_HQ!==null&&MAP_HQ!==hq)MAPID='';MAP_HQ=hq;return g0.apply(this,arguments)}}
 /* every map starts with no spinning signs (the map-file builders skip the base genMap that used to clear them) */
@@ -190,7 +191,7 @@ function hqGroundIndex(a){const G=new Map(),cell=4;for(let t=0;t<a.length;t+=30)
 function hqGround(x,z,y){if(!HQG)return null;const L=HQG.G.get(Math.floor(x/HQG.cell)*100003+Math.floor(z/HQG.cell));if(!L)return null;let best=null,by=-1e9;
   for(const f of L){const[A,B,C]=f.P,d=(B[2]-C[2])*(A[0]-C[0])+(C[0]-B[0])*(A[2]-C[2]);if(Math.abs(d)<1e-9)continue;const u=((B[2]-C[2])*(x-C[0])+(C[0]-B[0])*(z-C[2]))/d,v=((C[2]-A[2])*(x-C[0])+(A[0]-C[0])*(z-C[2]))/d,w=1-u-v;
     if(u<-1e-4||v<-1e-4||w<-1e-4)continue;const h=u*A[1]+v*B[1]+w*C[1];if(h<=y+.001&&h>y-.06&&h>by){by=h;best=f}}return best}
-function hqBlobDraw(a,x,y,z,pts,c,fy){if(typeof TEXMAPS!=='undefined'&&TEXMAPS[MAPID]&&!(c===DK.pud||c.wet))return;/* a textured map's floor carries its own wear and stains: flat patches on it read as fake */fy=y;const k=pts.length,N=[0,1,0],g0=hqGround(x,z,fy);
+function hqBlobDraw(a,x,y,z,pts,c,fy){if(typeof TEXMAPS!=='undefined'&&TEXMAPS[MAPID]&&S.gfx==='high'&&!(c===DK.pud||c.wet))return;/* a textured map's floor carries its own wear and stains: flat patches on it read as fake */fy=y;const k=pts.length,N=[0,1,0],g0=hqGround(x,z,fy);
   const water=c===DK.pud||c.wet;if(!g0){VM=matFor(c);for(let i=0;i<k;i++)tri(a,[x,y,z],pts[(i+1)%k],pts[i],N,c);return}
   const V=(p,col,m)=>a.push(p[0],p[1],p[2],0,1,0,col[0],col[1],col[2],m),mix=(g,q,w)=>[g[0]+(q[0]-g[0])*w,g[1]+(q[1]-g[1])*w,g[2]+(q[2]-g[2])*w];
   const gc=(px,pz)=>{const g=hqGround(px,pz,fy);return g&&g.m===g0.m?g.c:g0.c};

@@ -5,7 +5,7 @@
      the soft contact darkening real light gives them, which is most of what makes the low-poly shapes read as solid;
    - sun shafts: when the sun is on screen, light streams through gaps between buildings, trees and stacks.
    Both are worked out at half resolution and blurred, then laid over the world (the AO multiplies, the shafts add)
-   so the gun drawn afterwards is never darkened. Medium and Low are unchanged. */
+   so the gun drawn afterwards is never darkened. AO and shafts are High only; the uHQ shading (bounce, sky sheen, water) also runs on Medium. */
 const FXH={ok:false,ext:gl.getExtension('WEBGL_depth_texture')};
 (()=>{if(!FXH.ext||!FX.ok)return;try{
   const mk=(vs,fs)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,A.P,'aQ');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw gl.getProgramInfoLog(p);return p};
@@ -45,7 +45,7 @@ function fxhSceneTarget(w,h,old){if(old&&old.w===w&&old.h===h&&old.dt)return old
   gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_STENCIL,w,h,0,gl.DEPTH_STENCIL,FXH.ext.UNSIGNED_INT_24_8_WEBGL,null);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_STENCIL_ATTACHMENT,gl.TEXTURE_2D,dt,0);
   const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(!ok){gl.deleteTexture(dt);throw new Error('depth texture fbo')}
   return{fb,tex,rb:null,dtex:dt,dt:true,w,h}}
-{const fb0=fxBegin;fxBegin=function(eye){FXH.on=false;gl.useProgram(prog);gl.uniform1f(U.uHQ,S.gfx==='high'&&!window.__noFXH?1:0);const r=fb0.apply(this,arguments);if(!r||!FXH.ok||S.gfx!=='high'||(PERF&&PERF.noFx)||window.__noFXH)return r;
+{const fb0=fxBegin;fxBegin=function(eye){FXH.on=false;gl.useProgram(prog);gl.uniform1f(U.uHQ,S.gfx!=='low'&&!window.__noFXH?1:0)/* High and Medium: bounce light, sky sheen, sea swell and glitter, flowing water (about free); the AO and sun shafts below stay High only */;const r=fb0.apply(this,arguments);if(!r||!FXH.ok||S.gfx!=='high'||(PERF&&PERF.noFx)||window.__noFXH)return r;
   try{const W2=C.width,H2=C.height;if(!FX.scn.dt){const s=fxhSceneTarget(W2,H2,null);fxFreeTarget(FX.scn);FX.scn=s}else FX.scn=fxhSceneTarget(W2,H2,FX.scn);
     const hw=Math.max(1,W2>>1),hh=Math.max(1,H2>>1);FXH.t0=fxTarget(hw,hh,true,0,FXH.t0);FXH.t1=fxTarget(hw,hh,true,0,FXH.t1);FXH.on=true;gl.bindFramebuffer(gl.FRAMEBUFFER,FX.scn.fb);gl.viewport(0,0,FX.scn.w,FX.scn.h)}
   catch(e){console.warn('high FX off',e);FXH.ok=false}return r}}
