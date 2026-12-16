@@ -31,7 +31,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   const RUB2=(x0,z0,x1,z1,h)=>{RUB(x0,z0,x1,z1,h);RUB(mx(x1),z0,mx(x0),z1,h)};
   const car=(x,z,ry,c)=>{rotSolid(a,X(x),0,Z(z),1.9,1.15,4.3,c,c.map(v=>v*.8),ry);box(a,X(x),1.15,Z(z),1.6,.5,2.2,P.dark,P.soot,ry);for(const s of[-1,1])for(const t of[-1.3,1.3]){const co=Math.cos(ry),si=Math.sin(ry);ncyl(a,[X(x)+s*.98*co+t*si,.35,Z(z)-s*.98*si+t*co],[X(x)+s*1.02*co+t*si,.35,Z(z)-s*1.02*si+t*co],.35,.35,[.08,.08,.08],8)}};
   const CARC=[[.45,.2,.16],[.32,.33,.35],[.5,.42,.25],[.25,.28,.3],[.4,.36,.32]];
-  const CC=[[.62,.2,.14],[.16,.32,.55],[.2,.42,.3],[.75,.45,.12],[.45,.45,.48],[.55,.52,.45]];let ci=0;
+  const CC=[[.62,.2,.14],[.16,.32,.55],[.2,.42,.3],[.75,.45,.12],[.45,.45,.48],[.55,.52,.45]];let ci=0;for(const c of CC)MATMAP.set(c,5);/* container sides read as corrugated steel (and take the corrugated texture on High) */
   /* a container stack: solid, with ribs along the long sides, door bars on the ends and a seam between tiers */
   const CONT=(x0,z0,x1,z1,y0,h)=>{const c=CC[ci++%CC.length];S(x0,z0,x1,z1,y0,y0+h,c,c.map(v=>v*.85));const alongX=x1-x0>=z1-z0;
     const so=.025+(ci%4)*.009;for(let y=y0+C1;y<y0+h-.1;y+=C1)V(x0-so,z0-so,x1+so,z1+so,y-.06,y+.06,c.map(v=>v*.6));

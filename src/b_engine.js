@@ -28,7 +28,7 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec3 vN,vC,vW;varying float vM;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
-uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ;uniform vec4 uShT,uAOM;
+uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ;uniform vec4 uShT,uAOM;
 float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float shM(sampler2D s,mat4 M,vec3 p,float ts,float bias){vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.x<=ts||c.x>=1.-ts||c.y<=ts||c.y>=1.-ts||c.z>=1.)return 1.;float z=c.z-bias;
  vec2 g=c.xy/ts-.5,f=fract(g),b=(floor(g)+.5)*ts;float a0=step(z,unp(texture2D(s,b))),a1=step(z,unp(texture2D(s,b+vec2(ts,0.)))),a2=step(z,unp(texture2D(s,b+vec2(0.,ts)))),a3=step(z,unp(texture2D(s,b+vec2(ts))));
@@ -52,12 +52,14 @@ float bh=0.,fq=1.,fq2=1.;
 #endif
 
 bool win=false;vec3 wc=vec3(0.);float rough=-1.;
-if(m>.5&&em<.5&&uDetail>.5){
+/* REAL TEXTURES (maps that ship an atlas, uTex): the map's rules (uTR: material, face, tile, metres per tile) pick the tile.
+   face 0 any, 1 walls, 2 not walls, 3 walls and undersides, 4 floors and tops */
+float tt=-1.,ts=1.;if(uTex>.5&&em<.5){bool vt=an.y<.5;for(int i=0;i<12;i++){vec4 r=uTR[i];if(r.x<-.5)break;
+ if(abs(m-r.x)<.5){bool ok=r.y<.5||(r.y<1.5?vt:r.y<2.5?!vt:r.y<3.5?(vt||n.y<-.5):(!vt&&n.y>=-.5));if(ok){tt=r.z;ts=r.w;break;}}}}
+if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  vec2 uv=an.y>.7?vW.xz:(an.x>an.z?vW.zy:vW.xy);bool vert=an.y<.5;
  float k=.84+.28*fb(vW.xz*.11+vW.y*.07);float fine=fq2>0.?n2(uv*26.):.5;/* the 4 cm grain is sub-pixel past a few metres: use its average there (cheaper, no shimmer) */bh=fq*fine*.0012;
- /* REAL TEXTURES (maps that ship an atlas, uTex): pick the tile for this material and face, sample colour detail, normal and roughness */
- float tt=-1.;if(uTex>.5){if(m>9.5&&m<10.5)tt=vert||n.y<-.5?0.:1.;else if(m>8.5&&m<9.5)tt=vert?2.:3.;else if((m>10.5&&m<11.5)||(m>1.5&&m<2.5))tt=vert?5.:4.;else if(m>26.5&&m<27.5)tt=6.;else if(m>5.5&&m<6.5)tt=7.;}
- if(tt>-.5){float ts=tt<.5?2.:tt<1.5?2.4:tt<2.5?4.:tt<3.5?3.:tt<4.5?3.:tt<5.5?2.:tt<6.5?.7:1.5;
+ if(tt>-.5){/* sample the picked tile: colour detail, normal and roughness */
   vec2 st=uv/ts;
   vec2 cell=vec2(mod(tt,4.),floor(tt/4.)),sc=vec2(480./2048.,480./1024.),p=cell*vec2(.25,.5)+vec2(16./2048.,16./1024.)+fract(st)*sc;
   vec4 ta,tn;
@@ -160,17 +162,27 @@ gl_FragColor=vec4(oc,1.);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
 const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
-const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uShT','uAOM','uTA','uTN','uTex'])U[n]=gl.getUniformLocation(prog,n);
+const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
 gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1f(U.uTex,0);
 /* Map texture atlases (assets/tex/<map>_a.jpg colour detail, <map>_n.jpg normal + roughness). Loaded when a map that has them starts;
    until they arrive (or if they can't load) the map draws with its procedural surfaces as before. Units 6 and 7 are kept for them. */
-const TEXMAPS={aegean:1},TEXA={map:null,ready:false,want:null};
-function texLoad(id){if(!TEXMAPS[id]){TEXA.want=null;return}if(TEXA.map===id||TEXA.want===id)return;TEXA.want=id;TEXA.ready=false;let n=0;
-  const up=(unit,img)=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+/* Per map: f = atlas file (tex/<f>_a.jpg, _n.jpg); r = rules [material, face, tile, metres per tile], first match wins (face: 0 any,
+   1 walls, 2 not walls, 3 walls and undersides, 4 floors and tops). Atlases are made by tools/tex/gen_<f>.py. */
+const TEXMAPS={
+  aegean:{f:'aegean',r:[[10,3,0,2],[10,4,1,2.4],[9,1,2,4],[9,2,3,3],[11,1,5,2],[11,2,4,3],[2,1,5,2],[2,2,4,3],[27,0,6,.7],[6,0,7,1.5]]},
+  /* urban atlas tiles: 0 concrete wall, 1 concrete slab, 2 brick, 3 asphalt, 4 rubble ground, 5 corrugated sheet, 6 painted planks, 7 weathered wood */
+  ashfall6:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[1,1,2,1.43],[3,0,3,4],[4,0,4,5],[5,1,5,2],[6,0,7,1.5]]},
+  yard6:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[3,0,3,4],[5,1,5,2],[6,0,7,1.5]]},
+  neon:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[5,1,5,2],[6,0,6,1.5]]},
+  mall:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[3,0,1,4],[1,1,2,1.43],[5,1,5,2],[6,0,7,1.5]]}},
+  TEXA={map:null,ready:false,want:null,file:null,t:{}};
+function texRules(id){const r=new Float32Array(48).fill(-1),L=(TEXMAPS[id]||{}).r||[];L.slice(0,12).forEach((q,i)=>r.set(q,i*4));gl.uniform4fv(U.uTR,r)}
+function texLoad(id){if(!TEXMAPS[id]){TEXA.want=null;return}if(TEXA.map===id||TEXA.want===id)return;texRules(id);const f=TEXMAPS[id].f;if(TEXA.ready&&TEXA.file===f){TEXA.map=id;return}TEXA.want=id;TEXA.ready=false;let n=0;
+  const up=(unit,img)=>{if(TEXA.t[unit])gl.deleteTexture(TEXA.t[unit]);const t=TEXA.t[unit]=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     const af=gl.getExtension('EXT_texture_filter_anisotropic');if(af)gl.texParameterf(gl.TEXTURE_2D,af.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(af.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
     gl.activeTexture(gl.TEXTURE0)};
-  for(const[unit,suf]of[[6,'_a'],[7,'_n']]){const img=new Image();img.onload=()=>{if(TEXA.want!==id)return;up(unit,img);if(++n===2){TEXA.map=id;TEXA.ready=true}};img.onerror=()=>{if(TEXA.want===id)TEXA.want=null};img.src='tex/'+id+suf+'.jpg'}}
+  for(const[unit,suf]of[[6,'_a'],[7,'_n']]){const img=new Image();img.onload=()=>{if(TEXA.want!==id)return;up(unit,img);if(++n===2){TEXA.map=id;TEXA.file=f;TEXA.ready=true}};img.onerror=()=>{if(TEXA.want===id)TEXA.want=null};img.src='tex/'+f+suf+'.jpg'}}
 gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
 /* Depth prepass: the map is drawn once with no colour so the GPU knows the nearest surface at every pixel, then again
    with the full shader, which then runs once per pixel instead of on 2+ hidden layers. Same position maths as VS and

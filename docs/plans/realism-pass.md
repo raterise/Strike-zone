@@ -35,3 +35,20 @@ Step 1 and 2 of the realism plan: real image textures and material-based lightin
   - Check: from 490k standing spots and directions, no mantle or jump-mantle reaches anything above 2.4 m.
 - Cistern and arch undersides use the plaster tile, not paving.
 - The collision golden was updated: Aegean has more colliders now, from the barriers and the removed roof kit.
+
+## Rollout: the urban atlas (Ashfall, Stackyard, Neon, Dead Mall)
+
+- **Per-map rules:** the shader no longer hard-codes Aegean's tiles. `TEXMAPS` in `b_engine.js` gives each map an atlas file (`f`) and up to 12 rules `[material, face, tile, metres per tile]`, sent as `uTR[12]`; the first match wins. Faces: 0 any, 1 walls, 2 not walls, 3 walls and undersides, 4 floors and tops. Aegean's rules reproduce its old mapping exactly (renders match apart from clouds and the windmill).
+- **One shared atlas** for the four urban maps, `tools/tex/gen_urban.py` → `tex/urban_a.jpg`, `tex/urban_n.jpg` (about 1 MB together, loaded once and reused when you switch between these maps). Tiles: cast concrete wall (formwork lines, tie holes, water streaks), concrete slab (saw-cut joints, cracks, stains, tyre marks), brick (grey mortar, overfired bricks, soot), asphalt (aggregate, cracks, alligator patch, repairs), rubble and ash ground, corrugated sheet (paint, chips, rust), painted planks, weathered wood.
+- **Mapping:**
+
+| Map | Textured materials |
+|---|---|
+| Ashfall | concrete walls and floors (2), brick (1), asphalt (3), rubble ground (4), sheet metal walls (5), wood (6) |
+| Stackyard | concrete (2), asphalt (3), sheet metal incl. container sides (5), wood (6) |
+| Neon | concrete (2), sheet metal (5), wood (6, painted) |
+| Dead Mall | concrete (2), floors (3, slab tile), brick (1), sheet metal (5), wood (6) |
+
+- Stackyard's container colours are now material 5 (corrugated) instead of 2 (concrete), so their sides take the corrugated tile.
+- Not done: Forest (its ground and most props are material 0, which has no surface detail, so it needs materials tagged first), Mall's render (10) and cladding/shutters (16, 17) stay procedural, Meridian keeps its own finishes.
+- **Still to check on the work laptop:** frame rate on High on these four maps.
