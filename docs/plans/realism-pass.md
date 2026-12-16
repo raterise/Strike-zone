@@ -80,7 +80,7 @@ Measured with `tools/bench/bench.py --maps aegean` (software GL, so compare runs
 | Low frame, with bots | 42.8 ms | 52.4 ms | 41.3 ms |
 | High frame, with bots | 198.9 ms | 228.7 ms | 218.4 ms |
 
-- **Windows** were 150k triangles (44% of the map): every part was a full box, most bevelled, with faces against the wall or too small to see. They now emit only the faces that can be seen, unbevelled: about 250 triangles a window instead of 600, same look.
-- **Small leaf balls** (pot plants, bougainvillea, under 30 cm) use the 20-face icosahedron instead of the 80-face one: the sway mesh went from 68k to 23k triangles.
+- **Windows** were 150k triangles (44% of the map): every part was a full box, most bevelled, with faces against the wall or too small to see. They now emit only the faces that can be seen, unbevelled: about 250 triangles a window instead of 600, same look. The High dressing picks its grass, weed and stain spots by scanning the map's faces, so it still scans the old window boxes (built with a .25 material marker and removed straight after, `aeSwapWindows`): placement is identical to before.
+- **Small leaf balls** (pot plants, bougainvillea, under 30 cm) use the 20-face icosahedron instead of the 80-face one: the sway mesh went from 68k to 23k triangles. The only visible change of the pass: these small plants are a little more faceted up close.
 - **Far scenery chunks:** `mkChunked` now puts everything beyond 90 m from the centre in 160 m cells instead of 20 m. Aegean had 252 tiny far chunks (sea, cliff, islands), each a draw call when in view; static chunks went from 310 to 105. Applies to every map.
 - The remaining High cost over base is fragment shading (textures, sea, sky fresnel). If the work laptop struggles on High, the next lever is texturing on High only (not Medium) or a cheaper path for distant pixels.

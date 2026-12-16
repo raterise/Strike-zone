@@ -1719,7 +1719,13 @@ function aeIslands(a,IS){const SEA=-26,S=40,R=10,M0=MAT;MAT=0;
     if(i%2){const m0=H(0,0,SEA+1.1),m1=H(0,0,SEA+1.1+L*.9),s0=H(L*.32,0,SEA+1.6),sn=[si,0,co];beam(a,m0,m1,.18,[.5,.44,.35]);bvTri(a,H(-.1,0,SEA+1.6),m1,s0,sn,sn,sn,SAIL,SAIL,SAIL,0);bvTri(a,H(-.1,0,SEA+1.6),s0,m1,sn.map(v=>-v),sn.map(v=>-v),sn.map(v=>-v),SAIL,SAIL,SAIL,0)}
     else boxFlat(a,H(-L*.1,0,0)[0],SEA+1.1,H(-L*.1,0,0)[2],L*.35,1.3,2.2,WALL,WALL,ry)}
   MAT=M0}
-function genAegean(){MAP=68;SPAWN_AX=0;seed=6060;MAT=10;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];DS=2024;MAPOL=null;NAVX=[];const a=[],g=[];
+/* windows: cheap visible-faces-only geometry goes to AEWIN; the old box versions go into the map array with a .25 material
+   so the High dressing scans the same faces as before, then aeSwapWindows takes them out and puts the cheap ones in */
+let AEWIN=[];const AEOLD=new Map();
+function aeOld(c){let d=AEOLD.get(c);if(!d){d=c.slice();AEOLD.set(c,d)}MATMAP.set(d,matFor(c)+.25);return d}
+function aeSwapWindows(a){if(window.flushBVNow)flushBVNow(a);let w=0;for(let t=0;t<a.length;t+=30){if(Math.abs(a[t+9]%1-.25)<.01)continue;if(w!==t)for(let q=0;q<30;q++)a[w+q]=a[t+q];w+=30}
+  a.length=w;for(const v of AEWIN)a.push(v);AEWIN=[]}
+function genAegean(){AEWIN=[];MAP=68;SPAWN_AX=0;seed=6060;MAT=10;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];DS=2024;MAPOL=null;NAVX=[];const a=[],g=[];
   /* ---- ground: flagstone streets, sea to the north far below the cliff ---- */
   flat(a,AX0-80,AZ1,AX1+80,AZ1+80,-.02,AEC.lime2);flat(a,AX0-80,AZ0,AX0,AZ1,-.02,AEC.lime2);flat(a,AX1,AZ0,AX1+80,AZ1,-.02,AEC.lime2);flat(a,AX0,AZ0,AX1,AZ1,0,AEC.flag);
   flat(a,-600,-700,600,AZ0-1,-26,AEC.sea);
@@ -1760,7 +1766,10 @@ function genAegean(){MAP=68;SPAWN_AX=0;seed=6060;MAT=10;COLL=[];SPAWNS=[];FIRES=
            unbevelled. A window used to be ~600 triangles of mostly hidden or sub-pixel faces; this is ~250 with its flower pot */
         const ax=di?[0,1]:[1,0],on=[di,0,dj],sh=n=>n[1]>.5?1:n[1]<-.5?.6:n[0]>.5?.96:n[0]<-.5?.86:n[2]>.5?1:.92;
         const W3=(uu,yy,dd)=>[fx+ax[0]*(uu-.5)+di*dd,yy,fz+ax[1]*(uu-.5)+dj*dd];
-        const Q=(p0,p1,p2,p3,n,c)=>{const cc=c.map(v=>v*sh(n)),m=matFor(c);bvTri(a,p0,p1,p2,n,n,n,cc,cc,cc,m);bvTri(a,p0,p2,p3,n,n,n,cc,cc,cc,m)};
+        const Q=(p0,p1,p2,p3,n,c)=>{const cc=c.map(v=>v*sh(n)),m=matFor(c);bvTri(AEWIN,p0,p1,p2,n,n,n,cc,cc,cc,m);bvTri(AEWIN,p0,p2,p3,n,n,n,cc,cc,cc,m)};
+        /* the High dressing (grass, weeds, stains) chooses its spots by scanning the map's faces: it still scans the old window
+           boxes (marked with a .25 material, removed again right after it), so placement is exactly as before */
+        const OB=(u,y,w,hh,dep,c)=>B(u,y,w,hh,dep,aeOld(c));
         const S=(u,y,w,hh,dep,c,f)=>{const u0=u-w/2,u1=u+w/2,y1=y+hh,up=[0,1,0],dn=[0,-1,0],sl=[-ax[0],0,-ax[1]],sr=[ax[0],0,ax[1]];
           if(f.includes('f'))Q(W3(u0,y,dep),W3(u1,y,dep),W3(u1,y1,dep),W3(u0,y1,dep),on,c);
           if(f.includes('t'))Q(W3(u0,y1,0),W3(u1,y1,0),W3(u1,y1,dep),W3(u0,y1,dep),up,c);
@@ -1770,6 +1779,8 @@ function genAegean(){MAP=68;SPAWN_AX=0;seed=6060;MAT=10;COLL=[];SPAWNS=[];FIRES=
           S(u,y+hh*.55,w,.035,.095,AEC.lime,'ftb');S(u,y,.035,hh,.095,AEC.lime,'fs');/* glazing bars */
           for(const sd of[-1,1]){const cu=u+sd*(w/2+w*.28);S(cu,y,w*.52,hh,.08,c2,'ftbs');for(let t=.06;t<hh-.06;t+=.08)S(cu,y+t,w*.42,.04,.105,c3,'ft')}/* louvred shutters, folded back */
           S(u,y-.17,w+.36,.07,.24,AEC.lime2,'ftbs');S(u,y+hh+.09,w+.3,.06,.12,AEC.lime2,'ftbs');/* sill, lintel */
+          OB(u,y-.08,w+.24,hh+.16,.05,AEC.lime2);OB(u,y-.02,w+.06,hh+.04,.06,REV);OB(u,y,w,hh,.075,AEC.glass);OB(u,y+hh*.55,w,.035,.095,AEC.lime);OB(u,y,.035,hh,.095,AEC.lime);
+          for(const sd of[-1,1]){const cu=u+sd*(w/2+w*.28);OB(cu,y,w*.52,hh,.08,c2);for(let t=.06;t<hh-.06;t+=.08)OB(cu,y+t,w*.42,.04,.105,c3)}OB(u,y-.17,w+.36,.07,.24,AEC.lime2);OB(u,y+hh+.09,w+.3,.06,.12,AEC.lime2);
           if(aeh(u*3.1,k*1.7)<.28){const p=P(u);ncyl(a,[p[0]+di*.14,y-.1,p[1]+dj*.14],[p[0]+di*.14,y+.12,p[1]+dj*.14],.11,.09,AEC.terr,8);leafBall(a,p[0]+di*.14,y+.22,p[1]+dj*.14,.17,aeh(u,k)<.5?AEC.pink:AEC.leaf,.9)}};
         for(let u=1.5;u<L-.9;u+=3.2+aeh(u,k)*1.5){const r=aeh(u*7,k);
           if(r<.3&&L>3){/* door: frame, two panels, step and a little canopy */B(u,0,1.3,2.3,.06,AEC.lime2);B(u,0,1.05,2.15,.1,c1);B(u-.25,.35,.38,.7,.13,c1.map(v=>v*.8));B(u+.25,.35,.38,.7,.13,c1.map(v=>v*.8));B(u-.25,1.25,.38,.7,.13,c1.map(v=>v*.8));B(u+.25,1.25,.38,.7,.13,c1.map(v=>v*.8));
@@ -1807,7 +1818,7 @@ function genAegean(){MAP=68;SPAWN_AX=0;seed=6060;MAT=10;COLL=[];SPAWNS=[];FIRES=
   /* invisible barrier over every rooftop, arch and landmark (anything solid 2.4 m or taller): players can't climb onto
      the roofs; shots and grenades pass straight through it (pc: player collision only) */
   for(const b of COLL.slice()){if(b.pc||b.nd||b.y1<2.4||(b.x1-b.x0)*(b.z1-b.z0)<.6)continue;COLL.push({x0:b.x0,x1:b.x1,y0:b.y1-.01,y1:b.y1+40,z0:b.z0,z1:b.z1,pc:1,nd:1})}
-  if(typeof hqDress==='function')hqDress(a,g);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+  if(typeof hqDress==='function')hqDress(a,g);aeSwapWindows(a);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 /* ===== baked local light from glowing signs and strips (Neon Block) =====
    While a lit map is built, every box with an emissive colour (a channel above 1) becomes point lights
    (long strips split every ~3 m). Their light is then baked once into a top-down texture with two layers,
