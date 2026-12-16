@@ -798,13 +798,16 @@ gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i
    1 walls, 2 not walls, 3 walls and undersides, 4 floors and tops). Atlases are made by tools/tex/gen_<f>.py. */
 const TEXMAPS={
   aegean:{f:'aegean',r:[[10,3,0,2],[10,4,1,2.4],[9,1,2,4],[9,2,3,3],[11,1,5,2],[11,2,4,3],[2,1,5,2],[2,2,4,3],[27,0,6,.7],[6,0,7,1.5]]},
-  /* urban atlas tiles: 0 concrete wall, 1 concrete slab, 2 brick, 3 asphalt, 4 rubble ground, 5 corrugated sheet, 6 painted planks, 7 weathered wood */
+  /* urban atlas tiles: 0 concrete wall, 1 concrete slab, 2 brick, 3 asphalt, 4 rubble ground, 5 corrugated sheet, 6 cement render, 7 weathered wood */
   ashfall6:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[1,1,2,1.43],[3,0,3,4],[4,0,4,5],[5,1,5,2],[6,0,7,1.5]]},
   yard6:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[3,0,3,4],[5,1,5,2],[6,0,7,1.5]]},
-  neon:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[5,1,5,2],[6,0,6,1.5]]},
+  neon:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[5,1,5,2],[6,0,7,1.5]]},
   /* forest atlas tiles: 0 dirt, 1 grass, 2 rock face, 3 mossy rock top, 4 bark, 5 corrugated roofing, 6 boards (horizontal), 7 boards (vertical) */
   forest:{f:'forest',r:[[4,0,0,4],[14,2,1,3],[9,1,2,4],[9,2,3,3],[15,0,4,1.5],[5,0,5,2],[6,1,6,1.5],[6,2,7,1.5]]},
-  mall:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[3,0,1,4],[1,1,2,1.43],[5,1,5,2],[6,0,7,1.5]]}},
+  mall:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[3,0,1,4],[1,1,2,1.43],[10,1,6,2.4],[16,1,5,2],[5,1,5,2],[6,0,7,1.5]]},
+  /* yacht atlas tiles: 0 teak decking, 1 carpet, 2 marble, 3 brushed steel, 4 lacquered wood, 5 upholstery, 6 teak (other way), 7 gloss (spare).
+     Painted panels (20) and gloss paint (25) stay procedural: they are smooth by nature */
+  meridian:{f:'yacht',r:[[23,2,0,1.2],[23,1,6,1.2],[18,0,1,.8],[19,0,2,2],[21,0,3,.6],[24,0,4,1.5],[22,0,5,.5]]}},
   TEXA={map:null,ready:false,want:null,file:null,t:{}};
 function texRules(id){const r=new Float32Array(48).fill(-1),L=(TEXMAPS[id]||{}).r||[];L.slice(0,12).forEach((q,i)=>r.set(q,i*4));gl.uniform4fv(U.uTR,r)}
 function texLoad(id){if(!TEXMAPS[id]){TEXA.want=null;return}if(TEXA.map===id||TEXA.want===id)return;texRules(id);const f=TEXMAPS[id].f;if(TEXA.ready&&TEXA.file===f){TEXA.map=id;return}TEXA.want=id;TEXA.ready=false;let n=0;
@@ -828,7 +831,7 @@ function mkVBO(a){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.
    Triangles keep their original order inside a square and squares are always drawn in the same order, so surfaces that
    sit exactly on top of each other resolve the same way every frame. draw(mesh) still draws everything (shadow bakes). */
 const CHUNK=20;
-function mkChunked(a){const nt=a.length/30,key=new Int32Array(nt),cells=new Map();
+function mkChunked(a){if(typeof hqStripScan==='function')hqStripScan(a);const nt=a.length/30,key=new Int32Array(nt),cells=new Map();
   /* far scenery (beyond ~90 m: sea, cliffs, islands, skyline) goes in 160 m cells: a few hundred tiny far chunks were a draw call each */
   for(let t=0;t<nt;t++){const o=t*30,cx=(a[o]+a[o+10]+a[o+20])/3,cz=(a[o+2]+a[o+12]+a[o+22])/3,far=Math.max(Math.abs(cx),Math.abs(cz))>90,C=far?160:CHUNK,k=(far?1<<21:0)+(Math.floor(cx/C)+512)*1024+Math.floor(cz/C)+512;key[t]=k;cells.set(k,(cells.get(k)||0)+1)}
   const ks=[...cells.keys()].sort((x,y)=>x-y),start=new Map();let f=0;for(const k of ks){start.set(k,f);f+=cells.get(k)}
@@ -878,7 +881,7 @@ function box(a,x,y,z,sx,sy,sz,c,ct,ry){const hx=sx/2,hz=sz/2,co=Math.cos(ry||0),
 function flat(a,x0,z0,x1,z1,y,c){VM=matFor(c);quad(a,[x0,y,z0],[x0,y,z1],[x1,y,z1],[x1,y,z0],[0,1,0],c)}
 /* b2: bevelled boxes. Every box() gets small chamfered edges with normals blended between
    the two faces, so edges catch the light and read as rounded instead of razor-sharp. */
-const boxFlat=box;/* half-size of each map's play area (world units) */const PLAYB={forest:[56,40],mall:[56,40],ashfall6:[56,42],yard6:[36,29],aegean:[66,58]};let BEVEL_ON=true,BEV_MAX=.06,BVZ=null;
+const boxFlat=box;/* half-size of each map's play area (world units) */const PLAYB={forest:[56,40],mall:[56,40],ashfall6:[56,42],yard6:[36,29],aegean:[66,58]};let BEVEL_ON=true,BEV_MAX=.06,BVZ=null,BVC=null;
 function bvTri(a,p,q,r,np,nq,nr,cp,cq,cr,m){
   const e1=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],e2=[r[0]-p[0],r[1]-p[1],r[2]-p[2]],g=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
   const ar=Math.hypot(g[0],g[1],g[2]);if(ar<1e-9)return;
@@ -902,6 +905,8 @@ box=function(a,x,y,z,sx,sy,sz,c,ct,ry){
   /* faces */
   for(let k=0;k<3;k++)for(const s of[-1,1]){const j1=(k+1)%3,j2=(k+2)%3,n=FN(k,s),col=FC[k][s>0?1:0],m=fm(k,s);
     const q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,w])=>{const sg=[0,0,0];sg[j1]=u;sg[j2]=w;return V(k,s,sg)});
+    /* a face completely covered by another box's face is inside the solid: left out (written marked .25 when the dressing will scan, see hqStripScan) */
+    if(BVC&&BVC[k][s>0?1:0]){if(!(typeof hqOn==='function'&&hqOn()))continue;bvTri(a,q[0],q[1],q[2],n,n,n,col,col,col,m+.25);bvTri(a,q[0],q[2],q[3],n,n,n,col,col,col,m+.25);continue}
     bvTri(a,q[0],q[1],q[2],n,n,n,col,col,col,m);bvTri(a,q[0],q[2],q[3],n,n,n,col,col,col,m)}
   /* edge strips */
   for(let k1=0;k1<3;k1++)for(let k2=k1+1;k2<3;k2++){const j=3-k1-k2;
@@ -924,13 +929,14 @@ let BVQ=null;
     const ext=q=>[[q.x-q.sx/2,q.x+q.sx/2],[q.y,q.y+q.sy],[q.z-q.sz/2,q.z+q.sz/2]];
     const HS=new Map(),key=(k,s,f)=>k+'|'+s+'|'+Math.round(f*50);
     for(const q of mine){if(!al(q))continue;q.E=ext(q);for(let k=0;k<3;k++)for(const s of[0,1]){const kk=key(k,s,q.E[k][s]);let L=HS.get(kk);if(!L)HS.set(kk,L=[]);L.push(q)}}
-    for(const q of mine){if(!q.E)continue;q.Z=[[0,0],[0,0],[0,0]];
+    for(const q of mine){if(!q.E)continue;q.Z=[[0,0],[0,0],[0,0]];q.C=[[0,0],[0,0],[0,0]];
       for(let k=0;k<3;k++)for(const s of[0,1]){const f=q.E[k][s],j1=(k+1)%3,j2=(k+2)%3;
         for(const d of[-1,0,1]){const L=HS.get(k+'|'+(1-s)+'|'+(Math.round(f*50)+d));if(!L)continue;
           for(const o of L){if(o===q||Math.abs(o.E[k][1-s]-f)>.006)continue;
-            const ov=j=>Math.min(q.E[j][1],o.E[j][1])-Math.max(q.E[j][0],o.E[j][0]);if(ov(j1)>.02&&ov(j2)>.02){q.Z[k][s]=1;break}}
+            const ov=j=>Math.min(q.E[j][1],o.E[j][1])-Math.max(q.E[j][0],o.E[j][0]);if(ov(j1)>.02&&ov(j2)>.02){q.Z[k][s]=1;
+              const inn=j=>o.E[j][0]<=q.E[j][0]+.002&&o.E[j][1]>=q.E[j][1]-.002;if(inn(j1)&&inn(j2))q.C[k][s]=1;if(q.C[k][s])break}}
           if(q.Z[k][s])break}}}
-    const m0=MAT;for(const q of mine){BVZ=q.Z;MAT=q.MT;_box(q.a,q.x,q.y,q.z,q.sx,q.sy,q.sz,q.c,q.ct,q.ry);BVZ=null}MAT=m0};
+    const m0=MAT;for(const q of mine){BVZ=q.Z;BVC=q.C||null;MAT=q.MT;_box(q.a,q.x,q.y,q.z,q.sx,q.sy,q.sz,q.c,q.ct,q.ry);BVZ=null;BVC=null}MAT=m0};
   const _mk=mkVBO;mkVBO=function(a){if(BVQ)flushBV(a);return _mk(a)};
   window.flushBVNow=flushBV;/* the High dressing reads the map's walls before the mesh is built (c18) */
   const _mc=mkChunked;mkChunked=function(a){if(BVQ)flushBV(a);return _mc(a)};/* the map mesh is chunked: same flush first */
@@ -4178,7 +4184,7 @@ const HQC={blade:[.34,.46,.19],blade2:[.42,.5,.22],blade3:[.52,.5,.28],fern:[.26
 (function(){MATMAP.set(MC.plant,14);MATMAP.set(LOGC.bark,15);MATMAP.set(FC.trunk,15);MATMAP.set(HQC.bark,15);for(const k in LOGC)if(k!=='bark')MATMAP.set(LOGC[k],0);MC.shopC.splice(0,3,.58,.5,.33);for(const k of['peb','peb2','mossR'])MATMAP.set(HQC[k],9);for(const k of['twig','bark','ply'])MATMAP.set(HQC[k],6);for(const k of['tile','tile2'])MATMAP.set(HQC[k],2);
   for(const k of['roofMoss','lichen','blade','blade2','blade3','fern','fern2','weed','weed2','ivy','ivy2','sap','needle','needle2','grime','grime2','stain','cable'])MATMAP.set(HQC[k],0)})();
 let HQGEN=0;const staticMeshN=()=>HQGEN;/* the dressing (grass, weeds, ferns, stains, ground patches, the detailed Forest pines) is built on High and Medium; colliders never depend on it */
-const hqOn=()=>typeof S!=='undefined'&&(S.gfx==='high'||S.gfx==='medium');
+const hqOn=()=>typeof S!=='undefined'&&(S.gfx==='high'||S.gfx==='medium');const hqTexOn=()=>S.gfx==='high';/* (hqBlobDraw has a local S) */
 /* a preset change rebuilds the map next time it's loaded, so the detail appears or goes */
 let MAP_HQ=null;{const g0=genMapOnce;genMapOnce=function(id){const hq=hqOn();if(MAP_HQ!==null&&MAP_HQ!==hq)MAPID='';MAP_HQ=hq;return g0.apply(this,arguments)}}
 /* every map starts with no spinning signs (the map-file builders skip the base genMap that used to clear them) */
@@ -4358,7 +4364,7 @@ function hqGroundIndex(a){const G=new Map(),cell=4;for(let t=0;t<a.length;t+=30)
 function hqGround(x,z,y){if(!HQG)return null;const L=HQG.G.get(Math.floor(x/HQG.cell)*100003+Math.floor(z/HQG.cell));if(!L)return null;let best=null,by=-1e9;
   for(const f of L){const[A,B,C]=f.P,d=(B[2]-C[2])*(A[0]-C[0])+(C[0]-B[0])*(A[2]-C[2]);if(Math.abs(d)<1e-9)continue;const u=((B[2]-C[2])*(x-C[0])+(C[0]-B[0])*(z-C[2]))/d,v=((C[2]-A[2])*(x-C[0])+(A[0]-C[0])*(z-C[2]))/d,w=1-u-v;
     if(u<-1e-4||v<-1e-4||w<-1e-4)continue;const h=u*A[1]+v*B[1]+w*C[1];if(h<=y+.001&&h>y-.06&&h>by){by=h;best=f}}return best}
-function hqBlobDraw(a,x,y,z,pts,c,fy){if(typeof TEXMAPS!=='undefined'&&TEXMAPS[MAPID]&&S.gfx==='high'&&!(c===DK.pud||c.wet))return;/* a textured map's floor carries its own wear and stains: flat patches on it read as fake */fy=y;const k=pts.length,N=[0,1,0],g0=hqGround(x,z,fy);
+function hqBlobDraw(a,x,y,z,pts,c,fy){if(typeof TEXMAPS!=='undefined'&&TEXMAPS[MAPID]&&hqTexOn()&&!(c===DK.pud||c.wet))return;/* a textured map's floor carries its own wear and stains: flat patches on it read as fake */fy=y;const k=pts.length,N=[0,1,0],g0=hqGround(x,z,fy);
   const water=c===DK.pud||c.wet;if(!g0){VM=matFor(c);for(let i=0;i<k;i++)tri(a,[x,y,z],pts[(i+1)%k],pts[i],N,c);return}
   const V=(p,col,m)=>a.push(p[0],p[1],p[2],0,1,0,col[0],col[1],col[2],m),mix=(g,q,w)=>[g[0]+(q[0]-g[0])*w,g[1]+(q[1]-g[1])*w,g[2]+(q[2]-g[2])*w];
   const gc=(px,pz)=>{const g=hqGround(px,pz,fy);return g&&g.m===g0.m?g.c:g0.c};
@@ -5298,7 +5304,7 @@ const SKY=[.62,.5,.4],FOG=[.58,.48,.39],LIGHT={sun:[1.2,.95,.7],amb:[.46,.45,.48
 const ENVS={aegean:{sky:[.5,.68,.9],fog:[.66,.77,.9],sun:[1.28,1.2,1.04],amb:[.5,.55,.64],fd:.0022,zen:[.22,.45,.84],halo:[.95,.9,.8],cloud:1,bloom:.16},def:{sky:[.62,.5,.4],fog:[.58,.48,.39],sun:[1.2,.95,.7],amb:[.46,.45,.48],fd:.0068},ashfall:{sky:[.62,.5,.4],fog:[.58,.48,.39],sun:[1.2,.95,.7],amb:[.46,.45,.48],fd:.0068,bounce:.5,lightK:0},neon:{sky:[.06,.05,.11],fog:[.11,.08,.18],sun:[.55,.56,.82],amb:[.66,.6,.86],fd:.01,exp:1.2,lightK:1.15,spawnLamps:1,signs:1}};
 function applyEnv(id){const E=ENVS[id]||ENVS.def;SKY.splice(0,3,...E.sky);FOG.splice(0,3,...E.fog);LIGHT.sun=E.sun;LIGHT.amb=E.amb;LIGHT.fd=E.fd;LIGHT.zen=E.zen||null;LIGHT.halo=E.halo||null;LIGHT.cloud=E.cloud||0;LIGHT.bloom=E.bloom!=null?E.bloom:null;LIGHT.exp=E.exp||1;LIGHT.shaft=E.shaft!=null?E.shaft:null;LIGHT.ssao=E.ssao!=null?E.ssao:null}
 function setWorld(vp,eye){gl.uniformMatrix4fv(U.uVP,false,vp);if(typeof TEXA!=='undefined'){/* surface textures: High only (Medium keeps the cheaper procedural surfaces and never downloads them), and not in the thermal view, which recolours everything */const hi=S.gfx==='high';if(hi)texLoad(MAPID);gl.uniform1f(U.uTex,hi&&!thermalPass&&TEXA.ready&&TEXA.map===MAPID?1:0)}gl.uniform3fv(U.uCam,eye);gl.uniform3fv(U.uSun,[.45,.62,.64].map(v=>v/1.01));{const xk=FX.on?1:(LIGHT.exp||1);gl.uniform3fv(U.uSunC,LIGHT.sun.map(v=>v*xk));gl.uniform3fv(U.uAmb,LIGHT.amb.map(v=>v*xk))}gl.uniform3fv(U.uFog,FOG);gl.uniform3fv(U.uHalo,LIGHT.halo||[.9,.62,.38]);gl.uniform1f(U.uFogD,LIGHT.fd);gl.uniform1f(U.uTherm,typeof thermalPass!=='undefined'&&thermalPass?1:0);gl.uniform1f(U.uHot,0);gl.uniform1f(U.uEm,0);gl.uniform1f(U.uMode,0);gl.uniform1f(U.uDetail,S.gfx==='low'?0:1);
-  const rt=performance.now()/1000,fl=new Float32Array(24),fs=FIRES.map(f=>[f,(f[0]-eye[0])**2+(f[2]-eye[2])**2]).filter(x=>x[1]<38*38).sort((x,y)=>x[1]-y[1]).slice(0,6);
+  const rt=performance.now()/1000,fl=new Float32Array(24),fs=FIRES.map(f=>[f,(f[0]-eye[0])**2+(f[2]-eye[2])**2]).filter(x=>x[1]<28*28).sort((x,y)=>x[1]-y[1]).slice(0,S.gfx==='low'?3:6);/* fire glow is ~2% at 28 m; Low lights the 3 nearest (each light is a per-pixel loop) */
   fs.forEach(([f],i)=>{fl[i*4]=f[0];fl[i*4+1]=f[1]+.3;fl[i*4+2]=f[2];fl[i*4+3]=1.5*(.8+.12*Math.sin(rt*17+f[0])+.08*Math.sin(rt*41+f[2]))});gl.uniform4fv(U.uFL,fl);gl.uniform1f(U.uNF,fs.length);gl.uniform1f(U.uFireOn,1);lightTexBind()}
 /* ---------- the gun's light: the map's sun and ambient, the sun dimmed when the eye is out of the sun (indoors, in shade),
    and the baked local light (neon, indoor bounce) at the player. Smoothed so walking in and out of shade fades. ---------- */

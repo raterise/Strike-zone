@@ -180,13 +180,16 @@ gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i
    1 walls, 2 not walls, 3 walls and undersides, 4 floors and tops). Atlases are made by tools/tex/gen_<f>.py. */
 const TEXMAPS={
   aegean:{f:'aegean',r:[[10,3,0,2],[10,4,1,2.4],[9,1,2,4],[9,2,3,3],[11,1,5,2],[11,2,4,3],[2,1,5,2],[2,2,4,3],[27,0,6,.7],[6,0,7,1.5]]},
-  /* urban atlas tiles: 0 concrete wall, 1 concrete slab, 2 brick, 3 asphalt, 4 rubble ground, 5 corrugated sheet, 6 painted planks, 7 weathered wood */
+  /* urban atlas tiles: 0 concrete wall, 1 concrete slab, 2 brick, 3 asphalt, 4 rubble ground, 5 corrugated sheet, 6 cement render, 7 weathered wood */
   ashfall6:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[1,1,2,1.43],[3,0,3,4],[4,0,4,5],[5,1,5,2],[6,0,7,1.5]]},
   yard6:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[3,0,3,4],[5,1,5,2],[6,0,7,1.5]]},
-  neon:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[5,1,5,2],[6,0,6,1.5]]},
+  neon:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[5,1,5,2],[6,0,7,1.5]]},
   /* forest atlas tiles: 0 dirt, 1 grass, 2 rock face, 3 mossy rock top, 4 bark, 5 corrugated roofing, 6 boards (horizontal), 7 boards (vertical) */
   forest:{f:'forest',r:[[4,0,0,4],[14,2,1,3],[9,1,2,4],[9,2,3,3],[15,0,4,1.5],[5,0,5,2],[6,1,6,1.5],[6,2,7,1.5]]},
-  mall:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[3,0,1,4],[1,1,2,1.43],[5,1,5,2],[6,0,7,1.5]]}},
+  mall:{f:'urban',r:[[2,1,0,2.4],[2,2,1,4],[3,0,1,4],[1,1,2,1.43],[10,1,6,2.4],[16,1,5,2],[5,1,5,2],[6,0,7,1.5]]},
+  /* yacht atlas tiles: 0 teak decking, 1 carpet, 2 marble, 3 brushed steel, 4 lacquered wood, 5 upholstery, 6 teak (other way), 7 gloss (spare).
+     Painted panels (20) and gloss paint (25) stay procedural: they are smooth by nature */
+  meridian:{f:'yacht',r:[[23,2,0,1.2],[23,1,6,1.2],[18,0,1,.8],[19,0,2,2],[21,0,3,.6],[24,0,4,1.5],[22,0,5,.5]]}},
   TEXA={map:null,ready:false,want:null,file:null,t:{}};
 function texRules(id){const r=new Float32Array(48).fill(-1),L=(TEXMAPS[id]||{}).r||[];L.slice(0,12).forEach((q,i)=>r.set(q,i*4));gl.uniform4fv(U.uTR,r)}
 function texLoad(id){if(!TEXMAPS[id]){TEXA.want=null;return}if(TEXA.map===id||TEXA.want===id)return;texRules(id);const f=TEXMAPS[id].f;if(TEXA.ready&&TEXA.file===f){TEXA.map=id;return}TEXA.want=id;TEXA.ready=false;let n=0;
@@ -210,7 +213,7 @@ function mkVBO(a){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.
    Triangles keep their original order inside a square and squares are always drawn in the same order, so surfaces that
    sit exactly on top of each other resolve the same way every frame. draw(mesh) still draws everything (shadow bakes). */
 const CHUNK=20;
-function mkChunked(a){const nt=a.length/30,key=new Int32Array(nt),cells=new Map();
+function mkChunked(a){if(typeof hqStripScan==='function')hqStripScan(a);const nt=a.length/30,key=new Int32Array(nt),cells=new Map();
   /* far scenery (beyond ~90 m: sea, cliffs, islands, skyline) goes in 160 m cells: a few hundred tiny far chunks were a draw call each */
   for(let t=0;t<nt;t++){const o=t*30,cx=(a[o]+a[o+10]+a[o+20])/3,cz=(a[o+2]+a[o+12]+a[o+22])/3,far=Math.max(Math.abs(cx),Math.abs(cz))>90,C=far?160:CHUNK,k=(far?1<<21:0)+(Math.floor(cx/C)+512)*1024+Math.floor(cz/C)+512;key[t]=k;cells.set(k,(cells.get(k)||0)+1)}
   const ks=[...cells.keys()].sort((x,y)=>x-y),start=new Map();let f=0;for(const k of ks){start.set(k,f);f+=cells.get(k)}

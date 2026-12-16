@@ -8,7 +8,7 @@ Cells (index = shader tile; which material uses which tile is set per map in TEX
   0 cast concrete wall (formwork boards, tie holes, streaks)   1 concrete slab (saw-cut joints, cracks, stains)
   2 brick (stretcher bond, 4 x 9 per tile)                     3 asphalt (aggregate, cracks, patches)
   4 rubble and ash ground                                      5 corrugated sheet (paint, chips, rust)
-  6 painted planks                                             7 weathered wood
+  6 cement render (painted)                                   7 weathered wood
 Usage: python3 tools/tex/gen_urban.py [--preview out.png]
 """
 import sys, os
@@ -149,8 +149,15 @@ def t_corrugated():
     R = .55 + mix[..., 0] * .35 + (fine - .5) * .06
     return A, H, R, 10.0, .2
 
+def t_render():
+    """painted cement render (Dead Mall's walls): trowel marks, hairline cracks, damp tide marks"""
+    A, H, R, st = g.t_plaster()
+    damp = np.clip((aniso_noise(71, .6, 6., 2.4) - .55) * 2.5, 0, 1); cr = cracks(72, .004, .7, 25)
+    A = A * (1 - damp[..., None] * .1 - cr[..., None] * .2); H = H - cr * .4
+    return A, H, R, st, .3
+
 TILES = [t_conc_wall, t_conc_slab, t_brick, t_asphalt, t_rubble, t_corrugated,
-         lambda: g.t_planks(True)[:4] + (.2,), lambda: g.t_planks(False)[:4] + (.3,)]
+         t_render, lambda: g.t_planks(False)[:4] + (.3,)]
 
 def main():
     out = os.path.join(os.path.dirname(__file__), '..', '..', 'tex')

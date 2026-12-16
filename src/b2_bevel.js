@@ -1,6 +1,6 @@
 /* b2: bevelled boxes. Every box() gets small chamfered edges with normals blended between
    the two faces, so edges catch the light and read as rounded instead of razor-sharp. */
-const boxFlat=box;/* half-size of each map's play area (world units) */const PLAYB={forest:[56,40],mall:[56,40],ashfall6:[56,42],yard6:[36,29],aegean:[66,58]};let BEVEL_ON=true,BEV_MAX=.06,BVZ=null;
+const boxFlat=box;/* half-size of each map's play area (world units) */const PLAYB={forest:[56,40],mall:[56,40],ashfall6:[56,42],yard6:[36,29],aegean:[66,58]};let BEVEL_ON=true,BEV_MAX=.06,BVZ=null,BVC=null;
 function bvTri(a,p,q,r,np,nq,nr,cp,cq,cr,m){
   const e1=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],e2=[r[0]-p[0],r[1]-p[1],r[2]-p[2]],g=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
   const ar=Math.hypot(g[0],g[1],g[2]);if(ar<1e-9)return;
@@ -24,6 +24,8 @@ box=function(a,x,y,z,sx,sy,sz,c,ct,ry){
   /* faces */
   for(let k=0;k<3;k++)for(const s of[-1,1]){const j1=(k+1)%3,j2=(k+2)%3,n=FN(k,s),col=FC[k][s>0?1:0],m=fm(k,s);
     const q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,w])=>{const sg=[0,0,0];sg[j1]=u;sg[j2]=w;return V(k,s,sg)});
+    /* a face completely covered by another box's face is inside the solid: left out (written marked .25 when the dressing will scan, see hqStripScan) */
+    if(BVC&&BVC[k][s>0?1:0]){if(!(typeof hqOn==='function'&&hqOn()))continue;bvTri(a,q[0],q[1],q[2],n,n,n,col,col,col,m+.25);bvTri(a,q[0],q[2],q[3],n,n,n,col,col,col,m+.25);continue}
     bvTri(a,q[0],q[1],q[2],n,n,n,col,col,col,m);bvTri(a,q[0],q[2],q[3],n,n,n,col,col,col,m)}
   /* edge strips */
   for(let k1=0;k1<3;k1++)for(let k2=k1+1;k2<3;k2++){const j=3-k1-k2;
@@ -46,13 +48,14 @@ let BVQ=null;
     const ext=q=>[[q.x-q.sx/2,q.x+q.sx/2],[q.y,q.y+q.sy],[q.z-q.sz/2,q.z+q.sz/2]];
     const HS=new Map(),key=(k,s,f)=>k+'|'+s+'|'+Math.round(f*50);
     for(const q of mine){if(!al(q))continue;q.E=ext(q);for(let k=0;k<3;k++)for(const s of[0,1]){const kk=key(k,s,q.E[k][s]);let L=HS.get(kk);if(!L)HS.set(kk,L=[]);L.push(q)}}
-    for(const q of mine){if(!q.E)continue;q.Z=[[0,0],[0,0],[0,0]];
+    for(const q of mine){if(!q.E)continue;q.Z=[[0,0],[0,0],[0,0]];q.C=[[0,0],[0,0],[0,0]];
       for(let k=0;k<3;k++)for(const s of[0,1]){const f=q.E[k][s],j1=(k+1)%3,j2=(k+2)%3;
         for(const d of[-1,0,1]){const L=HS.get(k+'|'+(1-s)+'|'+(Math.round(f*50)+d));if(!L)continue;
           for(const o of L){if(o===q||Math.abs(o.E[k][1-s]-f)>.006)continue;
-            const ov=j=>Math.min(q.E[j][1],o.E[j][1])-Math.max(q.E[j][0],o.E[j][0]);if(ov(j1)>.02&&ov(j2)>.02){q.Z[k][s]=1;break}}
+            const ov=j=>Math.min(q.E[j][1],o.E[j][1])-Math.max(q.E[j][0],o.E[j][0]);if(ov(j1)>.02&&ov(j2)>.02){q.Z[k][s]=1;
+              const inn=j=>o.E[j][0]<=q.E[j][0]+.002&&o.E[j][1]>=q.E[j][1]-.002;if(inn(j1)&&inn(j2))q.C[k][s]=1;if(q.C[k][s])break}}
           if(q.Z[k][s])break}}}
-    const m0=MAT;for(const q of mine){BVZ=q.Z;MAT=q.MT;_box(q.a,q.x,q.y,q.z,q.sx,q.sy,q.sz,q.c,q.ct,q.ry);BVZ=null}MAT=m0};
+    const m0=MAT;for(const q of mine){BVZ=q.Z;BVC=q.C||null;MAT=q.MT;_box(q.a,q.x,q.y,q.z,q.sx,q.sy,q.sz,q.c,q.ct,q.ry);BVZ=null;BVC=null}MAT=m0};
   const _mk=mkVBO;mkVBO=function(a){if(BVQ)flushBV(a);return _mk(a)};
   window.flushBVNow=flushBV;/* the High dressing reads the map's walls before the mesh is built (c18) */
   const _mc=mkChunked;mkChunked=function(a){if(BVQ)flushBV(a);return _mc(a)};/* the map mesh is chunked: same flush first */

@@ -113,3 +113,16 @@ Measured per feature on software GL (1280x720 window, fixed views), then moved w
 - Colliders don't depend on the preset (checked on every map), so mixed presets online stay fair.
 - Ground patches were skipped on textured maps; now only when the textures are actually on (High).
 - Medium frame time, before → after: Aegean 142 → 116 ms, Ashfall 144 → 110, Mall 143 → 105 (those had textures on Medium before), Forest 105 → 116 (gains the dressing). Low: unchanged (within noise).
+
+## Other maps: graphics and performance pass (Dec 2026)
+
+**Fix:** the preset rebalance made `hqBlobDraw` read `S` before its own local `S` was set, which threw and stopped the dressing (grass, stains, patches) on every map on High and Medium. Now `hqTexOn()`. Placement checked identical to before on Aegean, Forest, Mall and Neon.
+
+**Graphics.**
+- Ashfall, Stackyard and Neon already had full texture coverage (checked: almost no untextured surface left in the play areas).
+- Dead Mall: urban tile 6 is now **cement render** (was painted planks, which only Neon used; Neon's wood now uses weathered wood): Mall's render walls (10) take it, and its ribbed cladding (16) takes the corrugated tile. Roller shutters (17) and shop fronts (7) stay procedural. (The urban brick tile also picks up its intended milder colour variation: it had been generated before that tweak.)
+- Meridian (preview only): new yacht atlas, `tools/tex/gen_yacht.py` → `tex/yacht_*.jpg`: teak decking with caulking, carpet, marble, brushed steel, lacquered wood, upholstery. Painted panels and gloss paint stay procedural.
+
+**Performance.** These maps are already light (23k-78k static triangles, 100-180 draw calls; Aegean is 148k). Their frame time is almost all per-pixel shading, so geometry cuts gain little.
+- Box faces completely covered by another box's face (back-to-back walls, slabs) are left out (marked for the dressing scans like the Forest ncyl faces); `mkChunked` now strips any scan-only faces itself, so maps without dressing are safe. Small saving (Neon -400, Aegean -1.8k triangles), renders identical.
+- Fire lights (a per-pixel loop) now reach 28 m instead of 38 m (glow there is ~2%), and Low lights only the 3 nearest: Ashfall Low ~11% faster in the view measured.
