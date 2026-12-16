@@ -1649,12 +1649,57 @@ function cistern(a,g){const x0=-60,x1=-20,z0=30,z1=37,Y=3.4;solid(a,(x0+x1)/2,Y,
 function archOver(a,x0,z0,x1,z1,ax){/* a lintel + soft arch over a passage between buildings */const cx=(x0+x1)/2,cz=(z0+z1)/2,w=ax==='x'?z1-z0:x1-x0,d=ax==='x'?x1-x0:z1-z0;
   if(ax==='x')solid(a,cx,3,cz,d+.2,1.6,w+.4,AEC.lime,AEC.lime2);else solid(a,cx,3,cz,w+.4,1.6,d+.2,AEC.lime,AEC.lime2);
   for(let k=1;k<7;k++){const t=k/7*3.1416,u=-Math.cos(t)*w/2,y=2.4+Math.sin(t)*.6;for(const e of[-1,1]){if(ax==='x')box(a,cx+e*(d/2+.02),y,cz+u,.12,3-y,w/7+.05,AEC.lime);else box(a,cx+u,y,cz+e*(d/2+.02),w/7+.05,3-y,.12,AEC.lime)}}}
+/* ---- the islands out to sea: sculpted low-poly hills, coloured by height and slope, a foam line, villages, a chapel, a lighthouse
+   and boats. One static mesh with the rest of the map, material 0 (no surface detail or texture: at this distance the fog hides it),
+   no colliders. About 6-7k triangles for the whole horizon. */
+function aeIslands(a,IS){const SEA=-26,S=40,R=10,M0=MAT;MAT=0;
+  const rnd=sd=>{let t=sd>>>0;return()=>{t=t+0x6D2B79F5>>>0;let r=Math.imul(t^t>>>15,1|t);r^=r+Math.imul(r^r>>>7,61|r);return((r^r>>>14)>>>0)/4294967296}};
+  const lerp=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t),cl=v=>Math.max(0,Math.min(1,v)),sm=(e0,e1,v)=>{const t=cl((v-e0)/(e1-e0));return t*t*(3-2*t)};
+  const SAND=[.7,.63,.5],SCRUB=[.26,.3,.17],SCRUB2=[.38,.37,.22],ROCK=[.48,.4,.31],ROCK2=[.58,.5,.4],HAZE=[.62,.7,.78];
+  const WALL=[.84,.82,.78],BLUE=[.16,.36,.66],FOAM=[.8,.82,.83],HULL=[.82,.8,.76],SAIL=[.8,.78,.72];
+  const dirt=[];/* village and landmark spots: gentle slopes, above the shore */
+  IS.forEach(([x,z,w,h],k)=>{h=h*1.3+6;w*=1.3;const r=rnd(9001+k*77),rx=w/2,rz=w*(.24+r()*.12),far=cl((-z-260)/260)*.15;
+    const ph=[r()*6.28,r()*6.28,r()*6.28],coast=t=>1+.16*Math.sin(t*2+ph[0])+.09*Math.sin(t*3+ph[1])+.05*Math.sin(t*7+ph[2]);
+    const pk=[];const np=1+Math.floor(r()*3);for(let i=0;i<np;i++)pk.push([(r()-.5)*.8,(r()-.5)*.4,.7+r()*.35,i?.55+r()*.35:1]);
+    const ridge=(u,v)=>{let s=0;for(const[cu,cv,sp,am]of pk)s=Math.max(s,am*Math.exp(-((u-cu)**2+((v-cv)*1.6)**2)/(sp*sp)));return Math.pow(s,.75)};
+    const n2=(u,v)=>.5+.25*Math.sin(u*9.1+ph[0])*Math.sin(v*7.3+ph[1])+.15*Math.sin(u*23.+v*17.+ph[2])+.1*Math.sin(u*41.-v*37.);
+    /* grid: R rings out to the coast plus one skirt ring under the sea */
+    const P=[],C=[];for(let i=0;i<=R+1;i++){P.push([]);for(let j=0;j<S;j++){const th=j/S*6.2832,t=Math.min(i,R)/R*(i>R?1.12:1),cr=coast(th),u=Math.cos(th)*t*cr,v=Math.sin(th)*t*cr;
+      let y=SEA+h*ridge(u,v)*(1-Math.pow(t,3))*(.82+.36*n2(u,v))+(1-t)*1.5-.8*t;if(i===0)y=SEA+h*ridge(0,0)*(.82+.36*n2(0,0))+1.5;if(i===R)y=SEA-.6;if(i>R)y=SEA-4;
+      P[i].push([x+u*rx,y,z+v*rz])}}
+    const N=P.map((row,i)=>row.map((p,j)=>{const a1=P[Math.min(i+1,R+1)][j],b1=P[Math.max(i-1,0)][j],a2=row[(j+1)%S],b2=row[(j+S-1)%S];
+      const e1=[a1[0]-b1[0],a1[1]-b1[1],a1[2]-b1[2]],e2=[a2[0]-b2[0],a2[1]-b2[1],a2[2]-b2[2]];let n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
+      if(i===0)n=[0,1,0];const l=Math.hypot(...n)||1;n=n.map(q=>q/l);if(n[1]<0)n=n.map(q=>-q);return n}));
+    for(let i=0;i<=R+1;i++){C.push([]);for(let j=0;j<S;j++){const p=P[i][j],n=N[i][j],ht=(p[1]-SEA)/Math.max(h,1),q=n2(p[0]*.02,p[2]*.02);
+      let c=lerp(SCRUB,SCRUB2,q);c=lerp(c,lerp(ROCK,ROCK2,q),cl(sm(.72,.5,n[1])+sm(.6,.9,ht)));c=lerp(c,SAND,sm(1.6,.3,p[1]-SEA));
+      c=c.map(v=>v*(.9+.2*q));C[i].push(lerp(c,HAZE,far));
+      if(i>1&&i<R-1&&n[1]>.88&&p[1]-SEA>2&&p[1]-SEA<h*.55&&r()<.5)dirt.push([p[0],p[1],p[2],k,n])}}
+    for(let i=0;i<=R;i++)for(let j=0;j<S;j++){const j2=(j+1)%S,A=P[i][j],B=P[i][j2],Cc=P[i+1][j],D=P[i+1][j2];
+      bvTri(a,A,Cc,D,N[i][j],N[i+1][j],N[i+1][j2],C[i][j],C[i+1][j],C[i+1][j2],0);bvTri(a,A,D,B,N[i][j],N[i+1][j2],N[i][j2],C[i][j],C[i+1][j2],C[i][j2],0)}
+    /* foam: a thin band lying on the water just outside the coast */
+    const up=[0,1,0];for(let j=0;j<S;j++){const j2=(j+1)%S,o=(jj,s2)=>{const th=jj/S*6.2832,cr=coast(th)*s2;return[x+Math.cos(th)*cr*rx,SEA+.06,z+Math.sin(th)*cr*rz]};
+      const fc=lerp(FOAM,HAZE,far);bvTri(a,o(j,1),o(j,1.035),o(j2,1.035),up,up,up,fc,fc,fc,0);bvTri(a,o(j,1),o(j2,1.035),o(j2,1),up,up,up,fc,fc,fc,0)}});
+  /* villages: whitewashed cubes stepping up the gentler slopes, a blue-domed chapel, a lighthouse on one point */
+  const vr=rnd(4242);const byIs={};for(const d of dirt)(byIs[d[3]]=byIs[d[3]]||[]).push(d);
+  const ks=Object.keys(byIs).sort((p,q)=>byIs[q].length-byIs[p].length).slice(0,4);
+  ks.forEach((k,vi)=>{const sp=byIs[k],c0=sp[Math.floor(vr()*sp.length)],nh=vi===0?34:16+Math.floor(vr()*10);
+    for(let i=0;i<nh;i++){const s=sp[Math.floor(vr()*sp.length)];const d=Math.hypot(s[0]-c0[0],s[2]-c0[2]);if(d>34&&vr()<.75)continue;
+      const bw=2.5+vr()*3,bh=2.5+vr()*3.5,bx=s[0]+(vr()-.5)*6,bz=s[2]+(vr()-.5)*4;boxFlat(a,bx,s[1]-1.5,bz,bw,bh+1.5,bw*(.7+vr()*.5),WALL,WALL)}
+    const ch=sp[Math.floor(vr()*sp.length)];boxFlat(a,ch[0],ch[1]-1,ch[2],5,5,7,WALL,WALL);dome(a,ch[0],ch[1]+4,ch[2],2.2,BLUE);
+    if(vi===1){const lh=sp[sp.length-1];ncyl(a,[lh[0],lh[1]-1,lh[2]],[lh[0],lh[1]+11,lh[2]],1.3,1,WALL,10);ncyl(a,[lh[0],lh[1]+11,lh[2]],[lh[0],lh[1]+12.6,lh[2]],1.15,1.15,[.6,.56,.4],10);dome(a,lh[0],lh[1]+12.6,lh[2],1.2,[.3,.3,.32])}});
+  /* boats at anchor between the islands: a hull, a cabin or a mast and sail */
+  for(let i=0;i<6;i++){const bx=-380+vr()*760,bz=-230-vr()*220,ry=vr()*6.28,L=7+vr()*9,co=Math.cos(ry),si=Math.sin(ry);
+    const H=(u,v,y)=>[bx+u*co+v*si,y,bz-u*si+v*co];const B=[H(-L/2,-1.3,SEA-.4),H(L/2,-1.3,SEA-.4),H(L/2,1.3,SEA-.4),H(-L/2,1.3,SEA-.4)],T=[H(-L/2,-1.6,SEA+1.1),H(L*.36,-1.6,SEA+1.1),H(L*.36,1.6,SEA+1.1),H(-L/2,1.6,SEA+1.1)];
+    prismFaces(a,B,T,[HULL,BLUE,HULL,BLUE],[.62,.5,.36]);
+    if(i%2){const m0=H(0,0,SEA+1.1),m1=H(0,0,SEA+1.1+L*.9),s0=H(L*.32,0,SEA+1.6),sn=[si,0,co];beam(a,m0,m1,.18,[.5,.44,.35]);bvTri(a,H(-.1,0,SEA+1.6),m1,s0,sn,sn,sn,SAIL,SAIL,SAIL,0);bvTri(a,H(-.1,0,SEA+1.6),s0,m1,sn.map(v=>-v),sn.map(v=>-v),sn.map(v=>-v),SAIL,SAIL,SAIL,0)}
+    else boxFlat(a,H(-L*.1,0,0)[0],SEA+1.1,H(-L*.1,0,0)[2],L*.35,1.3,2.2,WALL,WALL,ry)}
+  MAT=M0}
 function genAegean(){MAP=68;SPAWN_AX=0;seed=6060;MAT=10;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];DS=2024;MAPOL=null;NAVX=[];const a=[],g=[];
   /* ---- ground: flagstone streets, sea to the north far below the cliff ---- */
   flat(a,AX0-80,AZ1,AX1+80,AZ1+80,-.02,AEC.lime2);flat(a,AX0-80,AZ0,AX0,AZ1,-.02,AEC.lime2);flat(a,AX1,AZ0,AX1+80,AZ1,-.02,AEC.lime2);flat(a,AX0,AZ0,AX1,AZ1,0,AEC.flag);
   flat(a,-600,-700,600,AZ0-1,-26,AEC.sea);
   {const c=AEC.cliff,n=[0,-.2,-.98];let d0=DR(2,6);for(let x=AX0-80;x<AX1+80;x+=8){const d1=DR(2,6),m=-13+DR(-3,3),o=DR(.5,2.5);bvTri(a,[x,0,AZ0-.4],[x+8,0,AZ0-.4],[x+8,m,AZ0-o],n,n,n,c,c,c,9);bvTri(a,[x,0,AZ0-.4],[x+8,m,AZ0-o],[x,m,AZ0-o*.8],n,n,n,c,c,c,9);bvTri(a,[x,m,AZ0-o*.8],[x+8,m,AZ0-o],[x+8,-26,AZ0-d1],n,n,n,c,c,c,9);bvTri(a,[x,m,AZ0-o*.8],[x+8,-26,AZ0-d1],[x,-26,AZ0-d0],n,n,n,c,c,c,9);d0=d1}}
-  for(let k=0;k<7;k++){const x=DR(-420,420),z=DR(-520,-260),w=DR(50,140),h=DR(10,40),B=[[x-w/2,-26,z-w/4],[x+w/2,-26,z-w/4],[x+w/2,-26,z+w/4],[x-w/2,-26,z+w/4]],T=[[x-w*.15,-26+h,z-w*.05],[x+w*.2,-26+h,z-w*.05],[x+w*.2,-26+h,z+w*.05],[x-w*.15,-26+h,z+w*.05]];prismFaces(a,B,T,[AEC.cliff,AEC.cliff,AEC.cliff,AEC.cliff],[.5,.48,.36])}
+  {const IS=[];for(let k=0;k<7;k++)IS.push([DR(-420,420),DR(-520,-260),DR(50,140),DR(10,40)]);/* same DR draws as the old block islands, so the rest of the map is unchanged */aeIslands(a,IS)}
   /* ---- houses: every non-street metre is town; cells are grouped into ~5 m houses of different heights ---- */
   const NX=AX1-AX0,NZ=AZ1-AZ0,cell=new Int32Array(NX*NZ).fill(-1),HT=[],idx=(i,j)=>j*NX+i,isW=(i,j)=>i<0||j<0||i>=NX||j>=NZ?false:cell[idx(i,j)]===-2;
   for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const x=AX0+i+.5,z=AZ0+j+.5;if(aeWalk(x,z)){cell[idx(i,j)]=-2;continue}

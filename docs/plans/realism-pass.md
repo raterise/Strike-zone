@@ -52,3 +52,12 @@ Step 1 and 2 of the realism plan: real image textures and material-based lightin
 - Stackyard's container colours are now material 5 (corrugated) instead of 2 (concrete), so their sides take the corrugated tile.
 - Not done: Forest (its ground and most props are material 0, which has no surface detail, so it needs materials tagged first), Mall's render (10) and cladding/shutters (16, 17) stay procedural, Meridian keeps its own finishes.
 - **Still to check on the work laptop:** frame rate on High on these four maps.
+
+## Aegean: the islands out to sea
+
+The seven block islands are now sculpted low-poly hills (`aeIslands` in `c7_aegean.js`), built into the static mesh once at map load.
+- Each island is a polar grid (40 around, 10 rings out to the coast plus a skirt under the water) with one to three rounded peaks, a wavy coastline and smooth normals.
+- Colour by height and slope: sand and pale rock at the waterline, dark scrub on gentle slopes, rock on steep slopes and high ground; slightly hazier the further out. A thin foam band rings each coast.
+- Villages of whitewashed cubes on the four largest islands, each with a blue-domed chapel, a lighthouse on one, and six boats at anchor (motor boats and sailing boats).
+- Material 0 (no surface detail or texture), no colliders, outside the shadow and baked-light areas. Same `DR` draws as before, so the rest of the map is unchanged: colliders identical, parity tests pass.
+- Cost: about 8.4k more triangles in Aegean's static mesh (+3.4%), no extra draw calls.
