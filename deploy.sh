@@ -6,6 +6,9 @@ sh build.sh --check
 rm -rf dist
 mkdir dist
 cp index.html dist/
+# surface texture atlases for maps that use them (see tools/tex)
+mkdir -p dist/tex
+cp tex/*.jpg dist/tex/
 case "${VERCEL_ENV:-}" in
 preview|production)
   mkdir -p dist/viewmodel

@@ -1,0 +1,21 @@
+# Realism pass (started on Aegean)
+
+Step 1 and 2 of the realism plan: real image textures and material-based lighting, Aegean first.
+
+- **Textures** are generated in code by `tools/tex/gen_aegean.py`. There are no downloads and no AI credits.
+  - The script builds two 2048×1024 JPEG atlases in `tex/`, each 4×2 cells of 512 px (a 480 px tile plus a 16 px wrapped gutter).
+  - `aegean_a.jpg` holds colour detail, with a mean of about 0.5. The shader multiplies the map's own colour by 2× this.
+  - `aegean_n.jpg` holds the tangent normal in RG and roughness in B.
+  - Tiles: plaster, lane paving with white grout, rock face, rocky ground, flagstones with whitewashed joints, cut stone blocks, painted planks (not used yet) and weathered wood.
+- **Shader** (`b_engine.js`, `uTex`):
+  - Picks a tile by material and face. Aegean uses:
+    - 10 (plaster walls / lane paving)
+    - 9 (rock face / rocky ground)
+    - 11 and 2 (stone blocks / flagstones)
+    - 6 (wood)
+  - Samples with `texture2DGradEXT`, so tile wraps don't seam at mip changes.
+  - Normal-maps against the face's world axes, adds roughness-driven sun highlights and a sky fresnel, and keeps large-scale variation to hide the repeat.
+  - The old glare term no longer applies to textured surfaces.
+- **Loading:** atlases load per map from `tex/<map>_*.jpg` (texture units 6 and 7). Until they arrive, or on Low, the map draws its procedural surfaces as before. `deploy.sh` copies `tex/` into `dist/`.
+- Flat HQ ground patches are skipped on textured maps; the texture carries the wear.
+- **Next:** check on the work laptop, then roll out to the other maps (each needs its own tile set), then baked lighting, then real prop models.
