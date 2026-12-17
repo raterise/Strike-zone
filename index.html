@@ -5546,6 +5546,7 @@ function worldPass(vpX,eye,yaw,pitch,sv){
   setWorld(vpX,eye);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);if(FX.on)gl.uniform1f(U.uAOOn,1);{const zp=ZP&&!(PERF&&PERF.noPrepass);if(zp){gl.useProgram(ZP.p);gl.uniformMatrix4fv(ZP.vp,false,vpX);gl.uniformMatrix4fv(ZP.m,false,I4);if(ZP.wt&&typeof ALWT!=='undefined')gl.uniform2fv(ZP.wt,ALWT);gl.colorMask(false,false,false,false);drawCulled(staticMesh,vpX);gl.colorMask(true,true,true,true);gl.useProgram(prog);gl.depthFunc(gl.LEQUAL)}drawCulled(staticMesh,vpX);if(zp)gl.depthFunc(gl.LESS)}if(typeof drawDetail==='function')drawDetail(vpX,eye,false);gl.uniform1f(U.uAOOn,0);if(SKY_LATE){if(PERF)PERF.mark('sky');skyNow();setWorld(vpX,eye);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);if(PERF)PERF.mark('world')}drawDecals();gl.uniform1f(U.uEm,1);const fl=.85+Math.sin(T*23)*.1+Math.sin(T*7)*.08;gl.uniform3fv(U.uTint,[fl,fl,fl]);draw(glowMesh);drawSpinners();gl.uniform1f(U.uEm,0);
   if(state==='play'&&MODE===MODES.hp&&hillMesh[hill.i]){const st=hill.state,pu=.75+.25*Math.sin(performance.now()/180);gl.uniform1f(U.uEm,1);gl.uniformMatrix4fv(U.uM,false,I4);
     gl.uniform3fv(U.uTint,st==='ours'?[.35,.8,1.6]:st==='theirs'?[1.6,.45,.35]:st==='contested'?[1.6*pu,1.05*pu,.3]:[1,1,1]);draw(hillMesh[hill.i]);gl.uniform1f(U.uEm,0);gl.uniform3fv(U.uTint,[1,1,1])}
+  if(state==='play'&&MODE.ctf)ctfDraw();
   if(state==='play'&&MODE.snd){gl.uniform1f(U.uEm,1);gl.uniformMatrix4fv(U.uM,false,I4);gl.uniform3fv(U.uTint,[1,1,1]);draw(siteMesh);gl.uniform1f(U.uEm,0);const B=snd.bomb;
     if(B&&!(B.carrier&&(B.carrier===me||B.carrier===specP))){let x=B.x,y=B.y,z=B.z,ry=0;if(B.carrier){const c=B.carrier;ry=c.yaw;x=c.x+Math.sin(c.yaw)*.26;z=c.z+Math.cos(c.yaw)*.26;y=c.y+(c.crouch?.6:.9)}
       gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,modelM(x,y,z,ry,0));draw(M.bomb);const bl=B.planted?(Math.sin(performance.now()/(B.timer<8?60:160))>0):(Math.floor(performance.now()/500)%2);
@@ -7463,13 +7464,14 @@ function esAwards(){const L=players.filter(p=>p.k||p.d||p.score),A=[];const top=
   if(x=top(p=>stOf(p).hs,2))A.push({t:'SHARPSHOOTER',p:x[0],v:x[1]+' headshots',ic:'◎'});
   if(x=top(p=>stOf(p).bs,3))A.push({t:'UNSTOPPABLE',p:x[0],v:x[1]+' kill streak',ic:'▲'});
   if(MODE.snd&&(x=top(p=>stOf(p).obj,1)))A.push({t:'OBJECTIVE PLAYER',p:x[0],v:x[1]+(x[1]>1?' plants & defuses':' plant or defuse'),ic:'◆'});
+  else if(MODE.ctf&&(x=top(p=>p.caps||0,1)))A.push({t:'OBJECTIVE PLAYER',p:x[0],v:x[1]+(x[1]>1?' flag captures':' flag capture'),ic:'◆'});
   else if(MODE===MODES.hp&&(x=top(p=>p.htime||0,10)))A.push({t:'OBJECTIVE PLAYER',p:x[0],v:x[1]+'s on the hardpoint',ic:'◆'});
   if(x=top(p=>stOf(p).lng,25))A.push({t:'LONG SHOT',p:x[0],v:Math.round(x[1])+' m kill',ic:'⟶'});
   if(MODE.team&&(x=top(p=>p.k>=3?100-p.d*10+p.k:-1,0)))A.push({t:'SURVIVOR',p:x[0],v:x[0].d+(x[0].d===1?' death':' deaths'),ic:'✚'});
   /* the MVP card already shows their kills */
   const mvp=w?w[0]:null;return{mvp,aw:A.filter(a=>!(a.t==='MOST KILLS'&&a.p===mvp)).slice(0,4)}}
 function esResults(best0){const tc=p=>MODE.team?TEAMS[p.team].css:'var(--y)',kd=p=>(p.k/Math.max(1,p.d)).toFixed(2);
-  const modeCol=MODE.gun?['LVL',p=>`${Math.min(p.gg||0,GG.length-1)+1}/${GG.length}`]:MODE===MODES.hp?['TIME',p=>(p.htime||0)+'s']:MODE.snd?['OBJ',p=>stOf(p).obj]:null;
+  const modeCol=MODE.gun?['LVL',p=>`${Math.min(p.gg||0,GG.length-1)+1}/${GG.length}`]:MODE===MODES.hp?['TIME',p=>(p.htime||0)+'s']:MODE.ctf?['CAPS',p=>p.caps||0]:MODE.snd?['OBJ',p=>stOf(p).obj]:null;
   const head=`<tr><th></th><th class="l">PLAYER</th><th>SCORE</th><th>K</th><th>D</th><th>K/D</th><th>HS</th>${modeCol?`<th>${modeCol[0]}</th>`:''}</tr>`;
   const row=(p,i)=>`<tr class="${p===me?'me':''}"><td class="pos">${i+1}</td><td class="l nm">${esc(p.name)}${p.bot?'':' <small>●</small>'}</td><td>${p.score||0}</td><td>${p.k}</td><td>${p.d}</td><td>${kd(p)}</td><td>${stOf(p).hs}</td>${modeCol?`<td>${modeCol[1](p)}</td>`:''}</tr>`;
   const sortP=a=>a.slice().sort((a,b)=>(MODE.gun?(b.gg||0)-(a.gg||0):0)||(b.score||0)-(a.score||0)||b.k-a.k||a.d-b.d);
@@ -8339,6 +8341,148 @@ addEventListener('mousedown',e=>{if(MODE.gf&&GF.on&&state==='play'&&me&&me.dead&
   /* minimap dot (the minimap turns with you) */
   if(!loadoutOpen){const R0=MMR*dp,cx=16*dp+R0,cy=16*dp+R0,sc=R0/(MAP<40?26:45),dx=(O.x-me.x)*sc,dz=(O.z-me.z)*sc,c=Math.cos(me.yaw),s=Math.sin(me.yaw);let mx=dx*c-dz*s,my=dx*s+dz*c;const L=Math.hypot(mx,my);if(L>R0-6*dp){mx*=(R0-6*dp)/L;my*=(R0-6*dp)/L}
     ox.fillStyle=col;ox.beginPath();ox.arc(cx+mx,cy+my,5*dp,0,7);ox.fill();ox.strokeStyle='rgba(0,0,0,.7)';ox.lineWidth=1.5*dp;ox.stroke()}}}
+/* ================= Capture the Flag ================= */
+/* Each team has a flag at its base. Take the enemy flag and bring it to your own base while your flag is home.
+   A dropped flag goes home when a team-mate touches it, or by itself after FLAG_RET seconds.
+   The host (or the offline game) runs the rules; clients get the flags and a short event list in the game state. */
+MODES.ctf={n:'CAPTURE THE FLAG',team:true,ctf:true,lim:3,len:600,sub:'Take the enemy flag to your base. First to 3 captures'};
+/* maps that have flag bases (menu ids); Meridian gets one when it's built */
+const CTF_MAPS={ashfall:1,forest:1,mall:1,aegean:1};
+/* base spots by built map id: [Ravens (west), Vultures (east)], [x, z]; checked open ground that bots can path to from both sides */
+const CTF_BASES={ashfall6:[[-45,2],[45,2]],forest:[[-44,-6],[44,-6]],mall:[[-44,2],[44,2]],aegean:[[-58,2],[49,-1]]};
+let FLAG_RET=30;
+const CTF={f:[],ev:[],seq:0,seen:0};
+const ctfOk=id=>!!CTF_MAPS[id];
+
+/* bases for the loaded map; a map without set bases (shouldn't happen) uses the middle of each team's spawn end */
+function ctfBases(){const B=CTF_BASES[MAPID];if(B)return B;const ax=SPAWN_AX,S2=SPAWNS.slice().sort((a,b)=>a[ax]-b[ax]),avg=L=>[L.reduce((s,p)=>s+p[0],0)/L.length,L.reduce((s,p)=>s+p[1],0)/L.length];return[avg(S2.slice(0,4)),avg(S2.slice(-4))]}
+function ctfReset(){const B=ctfBases();CTF.f=B.map(([x,z],tm)=>{const y=floorAt(x,z,.3,1);return{tm,home:[x,y,z],st:0,car:null,x,y,z,dropT:0}});CTF.ev=[];CTF.seq=0;CTF.seen=0;CTF.synced=false;for(const p of players)p.caps=0}
+const ctfHost=()=>!NET.on||!NET.inMatch||NET.host;
+const ctfNear=(p,x,y,z,r)=>Math.hypot(p.x-x,p.z-z)<(r||1.5)&&p.y>y-1.2&&p.y<y+2.2;
+function ctfHome(F){F.st=0;F.car=null;[F.x,F.y,F.z]=F.home;F.dropT=0}
+
+/* ---------- rules (host / offline) ---------- */
+function ctfEvent(k,fi,p){const e={i:++CTF.seq,k,f:fi,p};CTF.ev.push(e);if(CTF.ev.length>8)CTF.ev.shift();CTF.seen=e.i;ctfFx(k,fi,p)}
+function ctfTick(dt){if(!CTF.f.length)return;
+  for(const F of CTF.f){
+    if(F.st===1){const c=F.car;if(!c||c.dead||!players.includes(c)){const x=c?c.x:F.x,z=c?c.z:F.z,y0=c?c.y:F.y,y=floorAt(x,z,.3,y0+.5);F.car=null;
+        if(y0<-12||y0-y>4){ctfHome(F);ctfEvent('ret',F.tm,null)}else{F.st=2;F.x=x;F.y=y;F.z=z;F.dropT=FLAG_RET;ctfEvent('drop',F.tm,c)}}
+      else{F.x=c.x;F.y=c.y;F.z=c.z}}
+    if(F.st===2){F.dropT-=dt;if(F.dropT<=0){ctfHome(F);ctfEvent('ret',F.tm,null);continue}}
+    if(F.st!==1)for(const p of players){if(p.dead||!ctfNear(p,F.x,F.y,F.z))continue;
+      if(p.team!==F.tm){if(CTF.f.some(G=>G.car===p))continue;F.st=1;F.car=p;ctfEvent('take',F.tm,p);break}
+      if(F.st===2){ctfHome(F);ctfEvent('ret',F.tm,p);break}}}
+  /* capture: the enemy flag reaches your base while your own flag is home */
+  for(const F of CTF.f){if(F.st!==1)continue;const c=F.car,own=CTF.f[c.team];if(!own||own.st!==0)continue;const[hx,hy,hz]=own.home;
+    if(ctfNear(c,hx,hy,hz,1.8)){tScore[c.team]++;c.caps=(c.caps||0)+1;ctfHome(F);ctfEvent('cap',F.tm,c)}}}
+{const _u=update;update=function(dt){_u(dt);if(MODE.ctf&&state==='play'&&ctfHost())ctfTick(dt)}}
+
+/* ---------- what everyone sees and scores (runs once per event on every machine) ---------- */
+function ctfFx(k,fi,p){if(!me)return;const ours=me.team===fi,nm=p?p.name.toUpperCase():'';
+  if(k==='take'){if(p===me){ann('YOU HAVE THE FLAG','Bring it back to your base','#ffb02e');sfx('ksuse')}else if(ours){msg('YOUR FLAG WAS TAKEN',nm,2.2,true);sfx('kswarn')}else{msg('ENEMY FLAG TAKEN',nm,2.2,true);sfx('ksuse')}if(p)award(p,25,'FLAG TAKEN','#ffb02e')}
+  else if(k==='drop'){msg(ours?'YOUR FLAG IS DOWN':'ENEMY FLAG DROPPED',ours?'Touch it to send it home':'',2,true)}
+  else if(k==='ret'){msg(ours?'YOUR FLAG IS HOME':'ENEMY FLAG RETURNED',p?nm:'',2,true);sfx('swap');if(p)award(p,50,'FLAG RETURN','#4fa3ff')}
+  else if(k==='cap'){const tm=p?p.team:1-fi;msg(`${TEAMS[tm].n} CAPTURED THE FLAG`,p?nm:'',2.8);sfx(tm===me.team?'ksready':'kswarn');if(p)award(p,300,'FLAG CAPTURE','#ffb02e')}}
+/* kills on the flag carrier, and kills near your own flag */
+{const _kf=killFx;killFx=function(q,from,hs){const car=MODE.ctf&&CTF.f.some(F=>F.st===1&&F.car===q),own=MODE.ctf&&from&&CTF.f[from.team];_kf(q,from,hs);
+  if(!MODE.ctf||!from||from===q||STREAK_DMG||!foe(from,q))return;if(car)award(from,50,'CARRIER KILL','#ffb02e');else if(own&&Math.hypot(q.x-own.home[0],q.z-own.home[2])<12)award(from,25,'FLAG DEFENSE','#4fa3ff')}}
+
+/* ---------- online sync ---------- */
+{const _gs=gameState;gameState=function(){const g=_gs();if(MODE.ctf&&CTF.f.length)g.cf={f:CTF.f.map(F=>[F.st,F.car?F.car.nid:null,r2(F.x),r2(F.y),r2(F.z),r1(F.dropT)]),e:CTF.ev.map(e=>[e.i,e.k,e.f,e.p?e.p.nid:null]),c:players.filter(p=>p.caps).map(p=>[p.nid,p.caps])};return g}}
+{const _ag=applyGame;applyGame=function(g){const r=_ag.apply(this,arguments);if(g&&g.cf&&MODE.ctf){if(!CTF.f.length)ctfReset();const c=g.cf;
+    c.f.forEach(([st,cn,x,y,z,dt],i)=>{const F=CTF.f[i];if(!F)return;F.st=st;F.car=st===1?byNid(cn):null;F.x=x;F.y=y;F.z=z;F.dropT=dt});
+    if(!CTF.synced){CTF.synced=true;for(const e of c.e)CTF.seen=Math.max(CTF.seen,e[0])}/* joined mid-match: don't replay old news */
+    for(const[i,k,f,n]of c.e)if(i>CTF.seen){CTF.seen=i;ctfFx(k,f,n!=null?byNid(n):null)}
+    for(const[n,v]of c.c||[]){const p=byNid(n);if(p)p.caps=v}}return r}}
+{const _ps=preStart;preStart=function(quick=false){if(MODE.ctf)ctfReset();return _ps(quick)}}
+
+/* spawn as close to your own flag as possible: only the CTF_NEAR spawn points nearest your flag are used, and the normal safety check
+   picks among them (so you don't drop in on top of an enemy at your base) */
+let CTF_NEAR=5,CTF_CLEAR=15;
+/* extra CTF-only spawn points [x, z, y] where a flag has too few nearby (Aegean east had 3 within 16 m) */
+const CTF_SPAWNS={aegean:[[52,-7,0],[50,4,0],[56,0,0]]};
+{const _sp=spawn;spawn=function(p,first){if(!MODE.ctf||p.team==null)return _sp(p,first);const B=ctfBases()[p.team];if(!B)return _sp(p,first);const H=[B[0],floorAt(B[0],B[1],.3,1),B[1]],all=SPAWNS,
+    ord=all.concat(CTF_SPAWNS[MAPID]||[]).map(s=>[Math.hypot(s[0]-H[0],s[1]-H[2])+Math.abs((s[2]||0)-H[1])*2,s]).sort((a,b)=>a[0]-b[0]).map(e=>e[1]),
+    hot=s=>players.some(o=>o!==p&&!o.dead&&foe(o,p)&&Math.hypot(o.x-s[0],o.z-s[1])<CTF_CLEAR),safe=first?ord:ord.filter(s=>!hot(s)),
+    near=(safe.length>=2?safe:ord).slice(0,CTF_NEAR);
+  SPAWNS=near;try{return _sp(p,first)}finally{SPAWNS=all}}}
+
+/* ---------- bots ---------- */
+Object.assign(BOT_SPREAD,{ctfdef:4,ctfesc:3,ctfatk:1.2});
+function ctfRole(b){if(!b.ctfR){const mates=players.filter(p=>p.bot&&p.team===b.team),i=mates.indexOf(b);b.ctfR=!b.obj?(Math.random()<.5?'att':'free'):i%3===2?'def':'att'}return b.ctfR}
+/* the n team bots nearest a point */
+const ctfNearest=(b,x,z,n)=>players.filter(p=>p.bot&&!p.dead&&p.team===b.team).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z)).slice(0,n).includes(b);
+function ctfBotPlan(b,A,K,urgentOnly){const my=CTF.f[b.team],en=CTF.f[1-b.team];if(!my||!en)return false;const role=ctfRole(b),H=my.home;
+  const go=(x,z,y,why,sp)=>{if(botGo(b,A,x,z,y,why)){A.sprint=sp!=null?sp:true;return true}return false};
+  if(en.car===b)return go(H[0],H[2],H[1],'ctfhome');
+  if(my.st===2&&ctfNearest(b,my.x,my.z,2))return go(my.x,my.z,my.y,'ctfret');
+  if(my.st===1&&my.car&&(role==='def'||ctfNearest(b,my.car.x,my.car.z,2))){const c=my.car;A.lookP=Math.hypot(c.x-b.x,c.z-b.z)<30?[c.x,c.y+1.3,c.z]:null;return go(c.x,c.z,c.y,'ctfchase')}
+  if(urgentOnly)return false;
+  if(role==='def'){const inZ=Math.hypot(b.x-H[0],b.z-H[2])<8;if(!inZ)return go(H[0],H[2],H[1],'ctfdef',Math.random()<K.sprint);
+    if(pathDone(A)){A.crouchHold=Math.random()<.3;if(T>(A.scanN||0)){A.scanN=T+R(1.2,2.8);A.look=Math.atan2(-(en.home[0]-b.x),-(en.home[2]-b.z))+R(-1.2,1.2)}
+      A.holdT=(A.holdT||0)-.18;if(A.holdT<=0){A.holdT=R(4,8);go(H[0]+R(-5,5),H[2]+R(-5,5),H[1],'ctfdef2',false)}}return true}
+  if(role==='att'){if(en.st===1&&en.car){const c=en.car;if(Math.hypot(c.x-b.x,c.z-b.z)>6)return go(c.x,c.z,c.y,'ctfesc');return false}
+    return go(en.x,en.z,en.y,'ctfatk')}
+  return false}
+{const _bp=botPlan;botPlan=function(b,A,K){if(MODE.ctf&&!A.cover){if(ctfBotPlan(b,A,K,true))return;
+    const role=ctfRole(b),near=v=>Math.hypot(v.x-b.x,v.z-b.z),busy=role==='att'?A.lk&&T-A.lk.t<2&&near(A.lk)<20||A.inv&&A.inv.near&&near(A.inv)<10:A.lk&&T-A.lk.t<4||A.inv&&T-A.inv.t<3;if(!busy&&ctfBotPlan(b,A,K,false))return}return _bp(b,A,K)}}
+/* the carrier keeps running home while it fights (the same path-following bots use to fall back to cover) */
+{const _bt=botThink;botThink=function(b,dt){const A=b.ai;if(MODE.ctf&&!b.dead&&CTF.f.length){const car=CTF.f[1-b.team].car===b;
+    if(car&&A.tgt){if(!A.cover||!A.cover.ctf){const H=CTF.f[b.team].home;A.cover=null;if(botGo(b,A,H[0],H[2],H[1],'cover'))A.cover={x:H[0],z:H[2],until:T+.6,th:A.tgt,ctf:1}}else A.cover.until=T+.6}
+    else if(A.cover&&A.cover.ctf&&(!car||!A.tgt))A.cover=null}return _bt(b,dt)}}
+
+/* ---------- drawing ---------- */
+let CTFM=null;
+function ctfMeshes(){if(CTFM)return CTFM;const pole=[],cloth=[],pad=[],cp=[],cc=[];
+  box(pole,0,0,0,.07,2.5,.07,[.72,.73,.76]);box(pole,0,2.5,0,.15,.12,.15,[.95,.82,.45]);box(pole,0,0,0,.36,.08,.36,[.3,.3,.32]);
+  for(let i=0;i<6;i++)box(cloth,.13+i*.17,1.82-i*.012,Math.sin(i*1.1)*.05,.17,.62,.025,[1,1,1]);
+  for(let i=0;i<20;i++){const a=i/20*6.283,r=1.6;box(pad,Math.cos(a)*r,.02,Math.sin(a)*r,.42,.05,.11,[1,1,1],null,-a+Math.PI/2)}
+  box(cp,0,0,0,.05,1.5,.05,[.72,.73,.76]);for(let i=0;i<4;i++)box(cc,.1+i*.14,1.08,Math.sin(i*1.2)*.04,.14,.42,.02,[1,1,1]);
+  return CTFM={pole:mkVBO(pole),cloth:mkVBO(cloth),pad:mkVBO(pad),cp:mkVBO(cp),cc:mkVBO(cc)}}
+function ctfDraw(){if(!CTF.f.length)return;const M2=ctfMeshes(),t=performance.now()/1000;
+  for(const F of CTF.f){const tc=TEAMS[F.tm].c,glow=tc.map(v=>v*1.5),[hx,hy,hz]=F.home;
+    gl.uniform1f(U.uEm,1);gl.uniform3fv(U.uTint,F.st===0?glow:tc.map(v=>v*(.7+.3*Math.sin(t*6))));gl.uniformMatrix4fv(U.uM,false,modelM(hx,hy,hz,0,0));draw(M2.pad);
+    if(F.st===1){const c=F.car;if(!c||c===me&&!KC.on||c===specP)continue;const ry=c.yaw,x=c.x+Math.sin(ry)*.28,z=c.z+Math.cos(ry)*.28,y=c.y+(c.prone?.2:c.crouch?.55:.85);
+      gl.uniform1f(U.uEm,0);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,modelM(x,y,z,ry+Math.PI/2,0));draw(M2.cp);gl.uniform1f(U.uEm,1);gl.uniform3fv(U.uTint,glow);draw(M2.cc);continue}
+    const ry=t*.6+F.tm*2,sw=Math.sin(t*2.3+F.tm)*.06;gl.uniform1f(U.uEm,0);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,modelM(F.x,F.y,F.z,ry,sw));draw(M2.pole);
+    gl.uniform1f(U.uEm,1);gl.uniform3fv(U.uTint,glow);draw(M2.cloth)}
+  gl.uniform1f(U.uEm,0);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4)}
+/* where each flag is, for markers */
+function ctfPos(F){if(F.st===1&&F.car)return[F.car.x,F.car.y,F.car.z];return[F.x,F.y,F.z]}
+function ctfWP(W2,H2,dp){if(!CTF.f.length)return;const tgt=me.dead?specTarget():me;if(!tgt)return;const tm=tgt.team,my=CTF.f[tm],en=CTF.f[1-tm],L=[];
+  const add=(P,lab,col,h)=>L.push([[P[0],P[1]+(h||2.9),P[2]],lab,col]);
+  const carrying=en.st===1&&en.car===tgt;if(my.st===0){if(!carrying)add(my.home,'DEFEND','#4fa3ff')}else if(my.st===2)add(ctfPos(my),'RETURN','#4fa3ff',1.4);else add(ctfPos(my),'KILL','#ff5a46',2.4);
+  if(carrying)add(my.home,my.st===0?'CAPTURE':'YOUR FLAG IS GONE','#ffb02e');
+  else if(en.st===1)add(ctfPos(en),'ESCORT','#4fa3ff',2.4);else add(ctfPos(en),'TAKE','#ff5a46',en.st===2?1.4:2.9);
+  for(const[P,lab,col]of L)drawWP(P,lab,col,Math.round(Math.hypot(P[0]-tgt.x,P[2]-tgt.z)),W2,H2,dp)}
+function ctfFlagIcon(x,y,col,dp,s){s=(s||1)*dp;ox.fillStyle='rgba(0,0,0,.6)';ox.fillRect(x-1.5*s,y-8*s,2*s,13*s);ox.fillStyle='#ddd';ox.fillRect(x-1*s,y-8*s,1.4*s,13*s);ox.fillStyle=col;ox.beginPath();ox.moveTo(x,y-8*s);ox.lineTo(x+9*s,y-5*s);ox.lineTo(x,y-1.5*s);ox.closePath();ox.fill()}
+/* minimap: called inside the rotated minimap (origin = me); the full map: called with its projection */
+function ctfMini(sc,R0,dp){for(const F of CTF.f){const[x,,z]=ctfPos(F),px=cl((x-me.x)*sc,-R0,R0),pz=cl((z-me.z)*sc,-R0,R0);ox.save();ox.translate(px,pz);ox.rotate(-me.yaw);ctfFlagIcon(0,2*dp,TEAMS[F.tm].css,dp);ox.restore()}}
+function ctfBig(X,Z,dp){for(const F of CTF.f){const col=TEAMS[F.tm].css,[hx,,hz]=F.home;ox.strokeStyle=col;ox.lineWidth=2*dp;ox.beginPath();ox.arc(X(hx),Z(hz),7*dp,0,7);ox.stroke();const[x,,z]=ctfPos(F);ctfFlagIcon(X(x),Z(z),col,dp,1.4)}}
+function ctfHud(){const el=$('hpS');el.hidden=false;const tm=me.team,my=CTF.f[tm],en=CTF.f[1-tm];if(!my)return;
+  const st=(F,own)=>F.st===0?'AT BASE':F.st===2?`DROPPED · ${Math.ceil(F.dropT)}s`:F.car===me?'YOU HAVE IT':own?'TAKEN':(F.car&&F.car.team===tm?'WE HAVE IT':'TAKEN');
+  el.className='glass out '+(my.st!==0?'theirs':en.st===1?'ours':'');
+  el.innerHTML=`<b>CAPTURE THE FLAG</b><span><i style="color:${TEAMS[tm].css};font-style:normal">YOUR FLAG</i> · ${st(my,true)}</span><em><i style="color:${TEAMS[1-tm].css};font-style:normal">ENEMY FLAG</i> · ${st(en,false)}</em>`}
+{const _h=hud;hud=function(){_h();if(state==='play'&&me&&MODE.ctf)ctfHud()}}
+
+/* ---------- menus and settings ---------- */
+MCFG.ctf=[{k:'lim',n:'CAPTURE LIMIT',d:'Captures needed to win.',min:1,max:10,st:1,def:3},{k:'len',n:'TIME LIMIT',d:'Match length.',min:3,max:30,st:1,def:10,u:' MIN'},
+  {k:'ret',n:'FLAG RETURN TIME',d:'How long a dropped flag stays down before it goes home.',min:10,max:60,st:5,def:30,u:' S'},{k:'resp',n:'RESPAWN DELAY',d:'Seconds before you come back.',min:1,max:10,st:1,def:4,u:' S'},
+  {k:'ks',n:'SCORESTREAKS',d:'Earn streaks from points.',o:ONOFF,def:1},{k:'nuke',n:'TACTICAL NUKE',d:'25 kills without dying ends the match.',o:ONOFF,def:1}];
+MODE_NM.ctf='CAPTURE THE FLAG';
+CARD_TXT.ctf=c=>[`Take the enemy flag back to your base. First team to ${c.lim} captures.`,['RESPAWNS','FLAGS','TEAMS']];
+{const _ac=applyCfg;applyCfg=function(m,c){_ac(m,c);if(m==='ctf'){const M=MODES.ctf;c=Object.assign(cfgOf(m),c||{});M.lim=c.lim;FLAG_RET=c.ret;M.sub=`Take the enemy flag to your base. First to ${c.lim} capture${c.lim>1?'s':''}`}}}
+{const _sm=startMatch;startMatch=function(quick){if(!quick&&S.mode==='ctf'&&!ctfOk(S.map)){S.mode='tdm';save()}return _sm.apply(this,arguments)}}
+{const _rm=renderMenu;renderMenu=function(){if(S.mode==='ctf'&&!ctfOk(S.map)){S.mode='tdm';save()}_rm();const card=document.querySelector('#modes .mc[data-mode="ctf"]');if(!card||ctfOk(S.map))return;
+  card.classList.add('na');card.classList.remove('on');const bx=card.querySelector('.mcb');if(bx)bx.remove();
+  card.querySelector('p').textContent='Played on '+Object.keys(CTF_MAPS).filter(k=>MAPS[k]).map(k=>MAPS[k].n.replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase())).join(', ')+'. Pick one of those maps first.';
+  card.querySelector('.tags').innerHTML=`<i>NOT ON ${MAPS[S.map]?MAPS[S.map].n:'THIS MAP'}</i>`;card.onclick=card.ondblclick=e=>{e.stopPropagation();sfx('dry')}}}
+{const st=document.createElement('style');st.textContent='#modes .mc.na{opacity:.4;filter:grayscale(1);cursor:not-allowed}#modes .mc.na:hover{transform:none}';document.head.appendChild(st)}
+/* the top objective panel (Hardpoint, S&D, Gun Game, CTF) was rewritten every frame, which costs a style and layout pass each frame;
+   only touch the page when its text or class actually changes */
+{const el=document.getElementById('hpS');if(el){const pH=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML'),pC=Object.getOwnPropertyDescriptor(Element.prototype,'className');let h=null,c=null;
+  Object.defineProperty(el,'innerHTML',{get(){return pH.get.call(this)},set(v){if(v!==h){h=v;pH.set.call(this,v)}}});
+  Object.defineProperty(el,'className',{get(){return pC.get.call(this)},set(v){if(v!==c){c=v;pC.set.call(this,v)}}})}}
 /* ================= Audio ================= */
 let ac=null,master,nbuf;
 function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=(S.vol==null?80:S.vol)/100;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;/* the 2.2 s reverb is built here, on the first click, instead of on the first gunshot */audioFx()}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
@@ -8486,7 +8630,7 @@ function hud(){updLockUI();if(state!=='play'||!me)return;{const now=performance.
   {const pk=p=>MODE.gun?Math.min((p.gg||0)+1,GG.length):p.k,a=MODE.team?tScore[0]:pk(me),bb=MODE.team?tScore[1]:Math.max(...players.filter(p=>p!==me).map(pk),0);$('sMe').textContent=a;$('sLead').textContent=bb;$('sMeBar').style.width=Math.min(100,a/SCORE_LIM*100)+'%';$('sLeadBar').style.width=Math.min(100,bb/SCORE_LIM*100)+'%'}
   if(MODE.snd){const B=snd.bomb,el=$('hpS');el.hidden=false;const atk=me.team===snd.att,aA=alive(0).length,aB=alive(1).length;el.className='glass out '+(B&&B.planted?'theirs':'');
     el.innerHTML=`<b>ROUND ${snd.round} · ${atk?'ATTACKING':'DEFENDING'}</b><span style="color:${B&&B.planted?'#ff5a46':'#fff'}">${B&&B.planted?'BOMB PLANTED · SITE '+B.site.n:B&&B.carrier?(B.carrier===me?'YOU HAVE THE BOMB':(B.carrier.team===me.team?'BOMB CARRIED BY '+B.carrier.name.toUpperCase():'ENEMY HAS THE BOMB')):'BOMB DROPPED'}</span><em><span style="color:#4fa3ff">${'▮'.repeat(aA)}</span> ${aA} v ${aB} <span style="color:#ff5a46">${'▮'.repeat(aB)}</span></em>`}
-  else if(MODE===MODES.hp){const h=HILLS[hill.i],st=hill.state,el=$('hpS');el.hidden=false;el.className='glass out '+st;el.innerHTML=`<b>HARDPOINT · ${h.n}</b><span>${st==='ours'?'HELD BY '+TEAMS[0].n:st==='theirs'?'HELD BY '+TEAMS[1].n:st==='contested'?'CONTESTED':'UNCLAIMED'}</span><em class="${hill.t<=15?'soon':''}">${hill.t<=15?'MOVING IN '+Math.ceil(hill.t):'MOVES IN '+Math.ceil(hill.t)+'s'}</em>`}else if(MODE.gun){const el=$('hpS');el.hidden=false;el.className='glass out '+((me.gg||0)>=GG.length-1?'theirs':'');el.innerHTML=ggHud()}else $('hpS').hidden=true;const pl=MODE.snd&&snd.bomb&&snd.bomb.planted,mt=Math.max(0,MODE.snd&&snd.phase==='freeze'?snd.t:pl?snd.bomb.timer:matchT);$('sTime').textContent=MODE.snd&&snd.phase==='freeze'?'0:0'+Math.ceil(mt):`${Math.floor(mt/60)}:${String(Math.floor(mt%60)).padStart(2,'0')}`;$('sTime').style.color=pl?'#ff5a46':'';
+  else if(MODE===MODES.hp){const h=HILLS[hill.i],st=hill.state,el=$('hpS');el.hidden=false;el.className='glass out '+st;el.innerHTML=`<b>HARDPOINT · ${h.n}</b><span>${st==='ours'?'HELD BY '+TEAMS[0].n:st==='theirs'?'HELD BY '+TEAMS[1].n:st==='contested'?'CONTESTED':'UNCLAIMED'}</span><em class="${hill.t<=15?'soon':''}">${hill.t<=15?'MOVING IN '+Math.ceil(hill.t):'MOVES IN '+Math.ceil(hill.t)+'s'}</em>`}else if(MODE.gun){const el=$('hpS');el.hidden=false;el.className='glass out '+((me.gg||0)>=GG.length-1?'theirs':'');el.innerHTML=ggHud()}else if(!MODE.ctf)$('hpS').hidden=true;const pl=MODE.snd&&snd.bomb&&snd.bomb.planted,mt=Math.max(0,MODE.snd&&snd.phase==='freeze'?snd.t:pl?snd.bomb.timer:matchT);$('sTime').textContent=MODE.snd&&snd.phase==='freeze'?'0:0'+Math.ceil(mt):`${Math.floor(mt/60)}:${String(Math.floor(mt%60)).padStart(2,'0')}`;$('sTime').style.color=pl?'#ff5a46':'';
   {const pr=$('prog');const v=MODE.snd&&me.plantP>0?me.plantP/(snd.bomb.planted?DEFUSE_T:PLANT_T):0;pr.hidden=!v;if(v){pr.firstChild.textContent=snd.bomb.planted?'DEFUSING':'PLANTING';pr.lastChild.firstChild.style.width=v*100+'%'}}
   if(W.melee){$('aMag').textContent='—';$('aRes').textContent=''}else{$('aMag').textContent=c.mag;$('aRes').textContent='/ '+c.res}$('wName').textContent=c.rl>0?'RELOADING…':W.n;$('aMag').style.color=c.mag<=W.mag*.25?'#ff6b5a':'#fff';
   {const key=c.id+':'+c.mag+':'+(c.rl>0);if(key!==magKey){magKey=key;const n=W.mag;$('magBar').innerHTML=Array.from({length:W.melee?0:n},(_,i)=>`<i class="${i<c.mag&&!(c.rl>0)?'':'e'}" style="width:${n>20?3:n>8?5:9}px"></i>`).join('')}}
@@ -8509,8 +8653,8 @@ function sndHint(){const B=snd.bomb;if(!B)return'';if(!B.planted&&B.carrier===me
 function setupHud(){const t=MODE.team;$('sMeL').textContent=t?TEAMS[0].n:'YOU';$('sLeadL').textContent=t?TEAMS[1].n:'LEADER';$('sMeB').style.setProperty('--c',t?TEAMS[0].css:'#ffb02e');$('sLeadB').style.setProperty('--c',t?TEAMS[1].css:'#d8d0c4');$('sLimL').textContent=MODE.snd?'S&D · FIRST TO 4':MODE.n;magKey=''}
 function pingCell(p){if(!NET.on||!NET.inMatch)return'';if(p.isBot)return'<td class="pg">BOT</td>';if(p.nid===NET.hostId)return'<td class="pg" style="color:#ffb02e">HOST</td>';const v=p===me?NET.ping:p.ping;if(v==null)return'<td class="pg">—</td>';if(v<0)return'<td class="pg" style="color:#ff5a46">LAG</td>';const c=v<80?'#7be07b':v<150?'#ffd24d':'#ff5a46',n=v<80?4:v<150?3:v<250?2:1;return`<td class="pg"><span class="bars" style="color:${c}">${[1,2,3,4].map(i=>`<i style="height:${3+i*3}px;opacity:${i<=n?1:.2}"></i>`).join('')}</span> ${v}ms</td>`}
 const pingTh=()=>NET.on&&NET.inMatch?'<th>PING</th>':'';
-function renderBoard(){if(MODE.team){const L=players.slice().sort((a,b)=>(b.score||0)-(a.score||0)||b.k-a.k||a.d-b.d),hp=MODE===MODES.hp;
-    $('board').innerHTML=[0,1].map(tm=>`<div class="tn" style="color:${TEAMS[tm].css}">${TEAMS[tm].n} · ${tScore[tm]}</div><table><tr><th>#</th><th>PLAYER</th><th>SCORE</th><th>K</th><th>D</th>${hp?'<th>HILL</th>':'<th>K/D</th>'}${pingTh()}</tr>`+L.filter(p=>p.team===tm).map((p,i)=>`<tr class="${p===me?'me':''}"><td>${i+1}</td><td>${p.name}</td><td>${p.score||0}</td><td>${p.k}</td><td>${p.d}</td><td>${hp?(p.htime||0)+'s':(p.k/Math.max(1,p.d)).toFixed(2)}</td>${pingCell(p)}</tr>`).join('')+'</table>').join('');return}
+function renderBoard(){if(MODE.team){const L=players.slice().sort((a,b)=>(b.score||0)-(a.score||0)||b.k-a.k||a.d-b.d),hp=MODE===MODES.hp,cf=!!MODE.ctf;
+    $('board').innerHTML=[0,1].map(tm=>`<div class="tn" style="color:${TEAMS[tm].css}">${TEAMS[tm].n} · ${tScore[tm]}</div><table><tr><th>#</th><th>PLAYER</th><th>SCORE</th><th>K</th><th>D</th>${hp?'<th>HILL</th>':cf?'<th>CAPS</th>':'<th>K/D</th>'}${pingTh()}</tr>`+L.filter(p=>p.team===tm).map((p,i)=>`<tr class="${p===me?'me':''}"><td>${i+1}</td><td>${p.name}</td><td>${p.score||0}</td><td>${p.k}</td><td>${p.d}</td><td>${hp?(p.htime||0)+'s':cf?p.caps||0:(p.k/Math.max(1,p.d)).toFixed(2)}</td>${pingCell(p)}</tr>`).join('')+'</table>').join('');return}
   const gm=!!MODE.gun,L=players.slice().sort((a,b)=>(gm?(b.gg||0)-(a.gg||0):0)||b.k-a.k||a.d-b.d);$('board').innerHTML='<table><tr><th>#</th><th>PLAYER</th><th>'+(gm?'WEAPON':'SCORE')+'</th><th>KILLS</th><th>DEATHS</th><th>K/D</th>'+pingTh()+'</tr>'+L.map((p,i)=>`<tr class="${p===me?'me':''}"><td>${i+1}</td><td>${p.name}</td><td>${gm?`${Math.min(p.gg||0,GG.length-1)+1}/${GG.length} <small>${ggName(Math.min(p.gg||0,GG.length-1))}</small>`:p.score||0}</td><td>${p.k}</td><td>${p.d}</td><td>${(p.k/Math.max(1,p.d)).toFixed(2)}</td>${pingCell(p)}</tr>`).join('')+'</table>'}
 function overlay(){const W2=OV.width,H2=OV.height,dp=devicePixelRatio||1;ox.clearRect(0,0,W2,H2);if(state!=='play'||!VP||KC.on)return;
   
@@ -8543,6 +8687,7 @@ function overlay(){const W2=OV.width,H2=OV.height,dp=devicePixelRatio||1;ox.clea
     if(MODE.snd){const B=snd.bomb,el=$('hpS');el.hidden=false;const atk=me.team===snd.att,aA=alive(0).length,aB=alive(1).length;el.className='glass out '+(B&&B.planted?'theirs':'');
     el.innerHTML=`<b>ROUND ${snd.round} · ${atk?'ATTACKING':'DEFENDING'}</b><span style="color:${B&&B.planted?'#ff5a46':'#fff'}">${B&&B.planted?'BOMB PLANTED · SITE '+B.site.n:B&&B.carrier?(B.carrier===me?'YOU HAVE THE BOMB':(B.carrier.team===me.team?'BOMB CARRIED BY '+B.carrier.name.toUpperCase():'ENEMY HAS THE BOMB')):'BOMB DROPPED'}</span><em><span style="color:#4fa3ff">${'▮'.repeat(aA)}</span> ${aA} v ${aB} <span style="color:#ff5a46">${'▮'.repeat(aB)}</span></em>`}
   else if(MODE===MODES.hp){const h=HILLS[hill.i];ox.strokeStyle=hill.state==='ours'?'#4fa3ff':hill.state==='theirs'?'#ff5a46':hill.state==='contested'?'#ffb02e':'#fff';ox.lineWidth=2*dp;const hx=cl((h.x-me.x)*sc,-R0,R0),hz=cl((h.z-me.z)*sc,-R0,R0);ox.strokeRect(hx-h.w/2*sc,hz-h.d/2*sc,h.w*sc,h.d*sc)}
+    if(MODE.ctf)ctfMini(sc,R0,dp);
     if(MODE.snd){ox.font=`800 ${12*dp}px Rajdhani,Arial,sans-serif`;ox.textAlign='center';ox.textBaseline='middle';for(const st of SITES){const x=cl((st.x-me.x)*sc,-R0,R0),z=cl((st.z-me.z)*sc,-R0,R0);ox.save();ox.translate(x,z);ox.rotate(-me.yaw);ox.fillStyle='rgba(0,0,0,.6)';ox.fillRect(-7*dp,-7*dp,14*dp,14*dp);ox.fillStyle='#ffb02e';ox.fillText(st.n,0,.5*dp);ox.restore()}
       const B=snd.bomb;if(B&&(B.planted||(!B.carrier&&me.team===snd.att)||(B.carrier&&B.carrier.team===me.team))){ox.fillStyle=B.planted?'#ff5a46':'#ffb02e';ox.fillRect((B.x-me.x)*sc-3*dp,(B.z-me.z)*sc-3*dp,6*dp,6*dp)}}
     if(MODE.team)for(const p of players){if(p===me||p.dead||p.team!==me.team)continue;ox.fillStyle='#4fa3ff';ox.beginPath();ox.arc((p.x-me.x)*sc,(p.z-me.z)*sc,3.5*dp,0,7);ox.fill()}ox.restore()}
@@ -8558,6 +8703,7 @@ function overlay(){const W2=OV.width,H2=OV.height,dp=devicePixelRatio||1;ox.clea
   if(MODE.snd&&snd.bomb){const B=snd.bomb,wp=[];if(!B.planted)for(const st of SITES)wp.push([[st.x,1.9,st.z],st.n,me.team===snd.att?'#ffb02e':'#4fa3ff']);
     if(B.planted)wp.push([[B.x,B.y+1.2,B.z],'BOMB','#ff5a46']);else if(!B.carrier&&me.team===snd.att)wp.push([[B.x,B.y+1,B.z],'BOMB','#ffb02e']);
     const tgt=me.dead?specTarget():me;if(tgt)for(const[P,lab,col]of wp)drawWP(P,lab,col,Math.round(Math.hypot(P[0]-tgt.x,P[2]-tgt.z)),W2,H2,dp)}
+  if(MODE.ctf)ctfWP(W2,H2,dp);
   /* fire glow flicker */
   for(const f of FIRES){const s=project(f);if(!s)continue;const d=Math.hypot(f[0]-camE[0],f[2]-camE[2]);if(d>60||!los(camE,[f[0],f[1]+.2,f[2]]))continue;const r=(40-d*.5)*dp*(1+Math.sin(T*19+f[0])*.1);if(r<4)continue;const gr=ox.createRadialGradient(s[0],s[1],0,s[0],s[1],r);gr.addColorStop(0,'rgba(255,170,60,.35)');gr.addColorStop(1,'rgba(255,120,30,0)');ox.fillStyle=gr;ox.fillRect(s[0]-r,s[1]-r,r*2,r*2)};{const R0=84*dp,cx=16*dp+R0,cy=16*dp+R0;if(jammed(me)||empd(me)){ox.save();ox.beginPath();ox.arc(cx,cy,R0,0,7);ox.clip();for(let i=0;i<260;i++){const g=Math.random()*200|0;ox.fillStyle=`rgba(${g},${g},${g},.55)`;ox.fillRect(cx-R0+Math.random()*2*R0,cy-R0+Math.random()*2*R0,3*dp,2*dp)}ox.fillStyle='#ff5a46';ox.font=`700 ${12*dp}px Rajdhani,sans-serif`;ox.textAlign='center';ox.fillText(empd(me)?'NO SIGNAL':'JAMMED',cx,cy);ox.restore()}}streakOverlay(W2,H2,dp)}
 /* hardpoint x-ray: the zone's floor, corner posts, top edge and a light beam, drawn over walls so you can find it */
@@ -8624,6 +8770,7 @@ const MODE_CARDS=[['ffa','FREE FOR ALL','Everyone for themselves. First to 25 el
   ['gun','GUN GAME','Every kill gives you the next gun. Get a kill with all 20 to win. Knife kills set people back.',['RESPAWNS','LADDER','SOLO'],'#c78bff','GG'],
   ['tdm','TEAM DEATHMATCH','Ravens vs Vultures. First team to 50 eliminations.',['RESPAWNS','10 MIN','TEAMS'],'#4fa3ff','TDM'],
   ['hp','HARDPOINT','Hold the moving zone to score. First to 250 points.',['OBJECTIVE','ROTATING ZONE','TEAMS'],'#7be07b','HP'],
+  ['ctf','CAPTURE THE FLAG','Take the enemy flag back to your base. First team to 3 captures.',['RESPAWNS','FLAGS','TEAMS'],'#4fd6e8','CTF'],
   ['snd','SEARCH & DESTROY','One life per round. Plant the bomb or defuse it. First to 4.',['NO RESPAWNS','BOMB','ROUNDS'],'#ff5a46','S&D']];
 let menuStep=0;const mapImgs={};
 /* top-down preview of a map, drawn once from its collision boxes */
@@ -8739,6 +8886,7 @@ function drawFullMap(W2,H2,dp){const S2=Math.min(W2,H2)*.82,ox0=(W2-S2)/2,oy0=(H
   ox.textAlign='center';ox.textBaseline='middle';
   if(MODE.snd)for(const st of SITES){ox.strokeStyle='#ffb02e';ox.lineWidth=2*dp;ox.beginPath();ox.arc(X(st.x),Z(st.z),Math.max(8*dp,st.r*sc),0,7);ox.stroke();ox.fillStyle='#ffb02e';ox.font=`800 ${16*dp}px Rajdhani,Arial,sans-serif`;ox.fillText(st.n,X(st.x),Z(st.z))}
   if(MODE===MODES.hp&&HILLS[hill.i]){const h=HILLS[hill.i],col=hill.state==='ours'?'#4fa3ff':hill.state==='theirs'?'#ff5a46':hill.state==='contested'?'#ffb02e':'#fff';ox.strokeStyle=col;ox.lineWidth=2.5*dp;ox.strokeRect(X(h.x-h.w/2),Z(h.z-h.d/2),h.w*sc,h.d*sc);ox.fillStyle=col;ox.font=`700 ${12*dp}px Rajdhani,Arial,sans-serif`;ox.fillText(h.n,X(h.x),Z(h.z-h.d/2)-9*dp)}
+  if(MODE.ctf)ctfBig(X,Z,dp);
   const uavOn=uavFor(me);
   for(const p of players){if(p===me||p.dead)continue;const f=foe(me,p);if(f&&!(uavOn&&!p.ghost||markedFor(me,p)||spotted(p)||T-(p.lastShot||-9)<1.6&&!empd(me)))continue;ox.fillStyle=f?'#ff3b2f':'#4fa3ff';ox.beginPath();ox.arc(X(p.x),Z(p.z),(f?4.5:4)*dp,0,7);ox.fill()}
   if(!me.dead){ox.save();ox.translate(X(me.x),Z(me.z));ox.rotate(-me.yaw);ox.fillStyle='#ffb02e';ox.strokeStyle='rgba(0,0,0,.6)';ox.lineWidth=1.5*dp;ox.beginPath();ox.moveTo(0,-9*dp);ox.lineTo(6*dp,7*dp);ox.lineTo(0,3*dp);ox.lineTo(-6*dp,7*dp);ox.closePath();ox.fill();ox.stroke();ox.restore()}
