@@ -134,3 +134,10 @@ Measured per feature on software GL (1280x720 window, fixed views), then moved w
 - **Light on walls and ground:** signs already bake their glow into Neon's light texture (`c8_lights`); its strength (`lightK`) is up from 1.15 to 2.1 so the colour pools read. Free at run time.
 - Cost on software GL in one view: High 216 → 226 ms (+5%), Medium 108 → 118 ms (+9%), Low unchanged.
 - Gotcha: some glow triangles have non-finite colours, which made a light NaN and turned the street black; `neonLights` skips them, and the streak exponent is clamped (mediump overflow).
+
+## Neon: rain (Dec 2026)
+
+- Medium and High only, in `partPass` (replaces Neon's drifting dust): 2,600 streaks on High (1,300 on Medium) falling 9-12 m/s with a slight wind, in a 26 x 16 x 26 m box that follows the eye; drawn as thin view-facing streaks with the tracer mode, fading close up and with distance.
+- **Roof mask:** `rainRoof` (c3_neon.js) records the highest surface in each 50 cm cell from the map's faces at build; a drop is drawn only above it, so rain stops at canopies, signs and floors above, and there's none indoors.
+- **Splashes:** 140 slots on High (70 Medium), each flashing briefly at a new spot on open street every cycle.
+- Cost (software GL, one view): High ~+2%, Medium ~+1%. Low unchanged (keeps the dust).

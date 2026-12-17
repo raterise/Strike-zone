@@ -66,6 +66,16 @@ function neonLights(g){const C=new Map();
   const L=[];for(const q of C.values()){if(!(q.w>=.12))continue;const p=q.p.map(v=>v/q.w),c=q.c.map(v=>v/q.w),nl=Math.hypot(...q.n)||1,n=q.n.map(v=>v/nl);
     const o={p:[p[0]+n[0]*.4,p[1]+n[1]*.4,p[2]+n[2]*.4],c,w:Math.min(2.4,.6+q.w*.4)};if([...o.p,...o.c].every(Number.isFinite))L.push(o)}
   return L}
+/* ---- where rain can fall: the highest surface in each 50 cm cell (ground, canopies, signs, floors above), from the map's faces. ---- */
+let RAINR=null;
+function rainRoof(a,M){const C=.5,N=Math.ceil(2*M/C),H=new Float32Array(N*N).fill(-1);
+  for(let t=0;t+29<a.length;t+=30){if(Math.abs(a[t+4])<.3)continue;/* walls don't stop rain */
+    const x0=a[t],z0=a[t+2],x1=a[t+10],z1=a[t+12],x2=a[t+20],z2=a[t+22],y0=a[t+1],y1=a[t+11],y2=a[t+21],den=(z1-z2)*(x0-x2)+(x2-x1)*(z0-z2);if(Math.abs(den)<1e-9)continue;
+    const i0=Math.max(0,Math.floor((Math.min(x0,x1,x2)+M)/C)),i1=Math.min(N-1,Math.floor((Math.max(x0,x1,x2)+M)/C)),j0=Math.max(0,Math.floor((Math.min(z0,z1,z2)+M)/C)),j1=Math.min(N-1,Math.floor((Math.max(z0,z1,z2)+M)/C));
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const px=-M+(i+.5)*C,pz=-M+(j+.5)*C,l0=((z1-z2)*(px-x2)+(x2-x1)*(pz-z2))/den,l1=((z2-z0)*(px-x2)+(x0-x2)*(pz-z2))/den,l2=1-l0-l1;
+      if(l0<-.02||l1<-.02||l2<-.02)continue;const y=l0*y0+l1*y1+l2*y2,k=i*N+j;if(y>H[k])H[k]=y}}
+  return{H,N,C,M}}
+function rainH(x,z){const R=RAINR;if(!R)return 0;const i=Math.floor((x+R.M)/R.C),j=Math.floor((z+R.M)/R.C);if(i<0||j<0||i>=R.N||j>=R.N)return 99;const h=R.H[i*R.N+j];return h<-.5?0:h}
 function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MAPOL=NEON_OL;NAVX=[{x0:-16.3,x1:-1.8,z0:15.3,z1:19.7},{x0:1.8,x1:16.3,z0:15.3,z1:19.7}];const a=[],g=[];
   flat(a,-160,-160,160,160,-.02,[.05,.05,.07]);
   /* street surface inside the outline: dark asphalt, a tiled plaza, a market lane */
@@ -112,4 +122,4 @@ function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MA
   ROAMS=[...[[-26,-2],[26,2]].flatMap(([x,z])=>[{x,z,w:8,d:9,y:3.5},{x,z,w:8,d:9,y:3.5}]),{x:-18.7,z:-2,w:1.4,d:10,y:3.5},{x:18.7,z:2,w:1.4,d:10,y:3.5}];
   bombSites(a,[{n:'A',x:-4,z:-12.5,y:0,r:3.2},{n:'B',x:4,z:13,y:0,r:3.2}]);
   MAT=0;buildHills([{n:'PLAZA',x:0,z:0,w:9,d:7,y:0},{n:'CAPSULE FLOOR',x:-26,z:-2,w:9,d:9,y:3.5},{n:'NIGHT MARKET',x:0,z:-14,w:10,d:4,y:0},{n:'CLINIC FLOOR',x:26,z:2,w:9,d:9,y:3.5},{n:'CANAL WALK',x:0,z:13.5,w:10,d:3,y:0}]);
-  if(typeof hqDress==='function')hqDress(a,g);if(window.flushBVNow)flushBVNow(g);NEONL=neonLights(g);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+  if(typeof hqDress==='function')hqDress(a,g);if(window.flushBVNow)flushBVNow(g);NEONL=neonLights(g);RAINR=rainRoof(a,MAP);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
