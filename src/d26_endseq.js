@@ -79,13 +79,14 @@ function esAwards(){const L=players.filter(p=>p.k||p.d||p.score),A=[];const top=
   if(x=top(p=>stOf(p).hs,2))A.push({t:'SHARPSHOOTER',p:x[0],v:x[1]+' headshots',ic:'◎'});
   if(x=top(p=>stOf(p).bs,3))A.push({t:'UNSTOPPABLE',p:x[0],v:x[1]+' kill streak',ic:'▲'});
   if(MODE.snd&&(x=top(p=>stOf(p).obj,1)))A.push({t:'OBJECTIVE PLAYER',p:x[0],v:x[1]+(x[1]>1?' plants & defuses':' plant or defuse'),ic:'◆'});
+  else if(MODE.ctf&&(x=top(p=>p.caps||0,1)))A.push({t:'OBJECTIVE PLAYER',p:x[0],v:x[1]+(x[1]>1?' flag captures':' flag capture'),ic:'◆'});
   else if(MODE===MODES.hp&&(x=top(p=>p.htime||0,10)))A.push({t:'OBJECTIVE PLAYER',p:x[0],v:x[1]+'s on the hardpoint',ic:'◆'});
   if(x=top(p=>stOf(p).lng,25))A.push({t:'LONG SHOT',p:x[0],v:Math.round(x[1])+' m kill',ic:'⟶'});
   if(MODE.team&&(x=top(p=>p.k>=3?100-p.d*10+p.k:-1,0)))A.push({t:'SURVIVOR',p:x[0],v:x[0].d+(x[0].d===1?' death':' deaths'),ic:'✚'});
   /* the MVP card already shows their kills */
   const mvp=w?w[0]:null;return{mvp,aw:A.filter(a=>!(a.t==='MOST KILLS'&&a.p===mvp)).slice(0,4)}}
 function esResults(best0){const tc=p=>MODE.team?TEAMS[p.team].css:'var(--y)',kd=p=>(p.k/Math.max(1,p.d)).toFixed(2);
-  const modeCol=MODE.gun?['LVL',p=>`${Math.min(p.gg||0,GG.length-1)+1}/${GG.length}`]:MODE===MODES.hp?['TIME',p=>(p.htime||0)+'s']:MODE.snd?['OBJ',p=>stOf(p).obj]:null;
+  const modeCol=MODE.gun?['LVL',p=>`${Math.min(p.gg||0,GG.length-1)+1}/${GG.length}`]:MODE===MODES.hp?['TIME',p=>(p.htime||0)+'s']:MODE.ctf?['CAPS',p=>p.caps||0]:MODE.snd?['OBJ',p=>stOf(p).obj]:null;
   const head=`<tr><th></th><th class="l">PLAYER</th><th>SCORE</th><th>K</th><th>D</th><th>K/D</th><th>HS</th>${modeCol?`<th>${modeCol[0]}</th>`:''}</tr>`;
   const row=(p,i)=>`<tr class="${p===me?'me':''}"><td class="pos">${i+1}</td><td class="l nm">${esc(p.name)}${p.bot?'':' <small>●</small>'}</td><td>${p.score||0}</td><td>${p.k}</td><td>${p.d}</td><td>${kd(p)}</td><td>${stOf(p).hs}</td>${modeCol?`<td>${modeCol[1](p)}</td>`:''}</tr>`;
   const sortP=a=>a.slice().sort((a,b)=>(MODE.gun?(b.gg||0)-(a.gg||0):0)||(b.score||0)-(a.score||0)||b.k-a.k||a.d-b.d);
