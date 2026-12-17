@@ -23,7 +23,7 @@ INJECT = open(os.path.join(os.path.dirname(__file__), 'inject.js')).read()
 SEED = 1337
 MAPS = ['ashfall', 'yard', 'neon', 'aegean']
 # fixed camera per map: x, z, yaw, pitch (a busy, representative view)
-POSE = {'ashfall': (-20, -8, .6, -.08), 'yard': (-20, 0, 1.5708, -.08), 'neon': (0, 14, 3.14, -.08), 'aegean': (-9, 11, -.785, .0), 'forest': (-30, 0, 1.5708, -.08), 'mall': (-36, 0, 1.5708, -.08), 'ashfall6': (-20, -8, .6, -.08), 'yard6': (-20, 0, 1.5708, -.08)}
+POSE = {'ashfall': (-20, -8, .6, -.08), 'yard': (-20, 0, 1.5708, -.08), 'neon': (0, 14, 3.14, -.08), 'aegean': (-9, 11, -.785, .0), 'forest': (-30, 0, 1.5708, -.08), 'mall': (-36, 0, 1.5708, -.08), 'ashfall6': (-20, -8, .6, -.08), 'yard6': (-20, 0, 1.5708, -.08), 'meridian': (-44, 0, -1.5708, -.05, 4.0)}
 # scenario: (name, gfx, bots, weapon setup js, scope mode)
 SCEN = [
     ('high_nobots_hip', 'high', 0, "mkWepL('ar',{},[])", None),
@@ -153,7 +153,7 @@ async def map_loads(pg, maps, runs):
 SETUP = """(()=>{{const B=window.__szBench;S.gfxUser=true;S.gfx='{gfx}';S.scopeMode='{smode}';resize();
   S.map='{map}';S.mode='tdm';S.bots={bots};window.__noPause=1;startMatch();preT=0;
   me.w[0]={wep};me.wi=0;me.prot=1e9;
-  const P=[{x},{z},{yaw},{pitch}];me.x=P[0];me.z=P[1];me.y=floorAt(P[0],P[1],.3,.4);me.visY=me.y;me.yaw=P[2];me.pitch=P[3];
+  const P=[{x},{z},{yaw},{pitch}];me.x=P[0];me.z=P[1];me.y=floorAt(P[0],P[1],.3,{ylim});me.visY=me.y;me.yaw=P[2];me.pitch=P[3];
   mouse.r={ads};adsK={adsk};msgT=0;return {{players:players.length,gfx:S.gfx,fx:typeof FX!=='undefined'&&FX.ok}}}})()"""
 
 FRAMES = """(async()=>{{const B=window.__szBench,out=[];const P=[{x},{z},{yaw},{pitch}];
@@ -182,11 +182,11 @@ async def scenarios(pg, maps, frames, warm, sync):
     await pg.evaluate(f"window.__szBench.sync={'true' if sync else 'false'}")
     res = {}
     for m in maps:
-        x, z, yaw, pitch = POSE[m]
+        x, z, yaw, pitch = POSE[m][:4]; ylim = POSE[m][4] if len(POSE[m]) > 4 else .4
         for name, gfx, bots, wep, smode in SCEN:
             if os.environ.get('BENCH_SCEN') and name not in os.environ['BENCH_SCEN'].split(','): continue
             ads = 'true' if smode else 'false'
-            info = await pg.evaluate(SETUP.format(gfx=gfx, smode=smode if smode in ('pip', 'full') else 'pip', map=m, bots=bots, wep=wep, x=x, z=z, yaw=yaw, pitch=pitch, ads=ads, adsk=1 if smode else 0))
+            info = await pg.evaluate(SETUP.format(gfx=gfx, smode=smode if smode in ('pip', 'full') else 'pip', map=m, bots=bots, wep=wep, x=x, z=z, yaw=yaw, pitch=pitch, ylim=ylim, ads=ads, adsk=1 if smode else 0))
             fr = await pg.evaluate(FRAMES.format(n=frames + warm, warm=warm, x=x, z=z, yaw=yaw, pitch=pitch, ads=ads))
             r = agg_frames(fr); r['setup'] = info
             res[f'{m}/{name}'] = r

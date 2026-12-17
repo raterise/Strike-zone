@@ -3982,11 +3982,11 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
       {/* a bar sloping from (xa,ya) to (xb,yb), drawn in thin slices along x; th = its height */
         /* a straight sloping bar from (xa,ya) to (xb,yb): one smooth solid (no steps); colliders, when asked, are thin slices */
         const slope=(xa,ya,xb,yb,z0,z1,th,c,m,coll)=>{const h=th/2,P=(x,y,z)=>[X(x),y,Z(z)],B=[P(xa,ya-h,z0),P(xb,yb-h,z0),P(xb,yb-h,z1),P(xa,ya-h,z1)],T=[P(xa,ya+h,z0),P(xb,yb+h,z0),P(xb,yb+h,z1),P(xa,ya+h,z1)],cc=[c,c,c,c];
-          if(m===g)merLed(()=>{prismFaces(g,B,T,cc,c);prismFaces(g,T,B,cc,c)});else{prismFaces(a,B,T,cc,c);prismFaces(a,T,B,cc,c)}
+          if(m===g)merLed(()=>merPrism(g,B,T,c));else merPrism(a,B,T,c)
           if(coll){const n=Math.max(2,Math.ceil(Math.abs(xb-xa)/.2));for(let i=0;i<n;i++){const u0=i/n,u1=(i+1)/n,x0=xa+(xb-xa)*u0,x1=xa+(xb-xa)*u1,y=ya+(yb-ya)*(u0+u1)/2;COLL.push({x0:X(Math.min(x0,x1)),x1:X(Math.max(x0,x1)),y0:y-h,y1:y+h,z0:Z(z0),z1:Z(z1)})}}};
         /* bridge visor: the roof brow rakes forward and up over the windscreen (above head height on the bridge front deck) */
         for(let k=0;k<10;k++){const t0=k/10,t1=(k+1)/10,yA=L3+2.5+(L4+.35-(L3+2.5))*t0,yB=L3+2.5+(L4+.35-(L3+2.5))*t1,xA=77.3+2.1*t0*t0,xB=77.3+2.1*t1*t1;
-          COLL.push({x0:X(77.3),x1:X(Math.max(xA,xB)),y0:yA,y1:yB,z0:Z(2.2),z1:Z(17.8)});{const P=(x,y,z)=>[X(x),y,Z(z)],A=[P(77.3,yA,2.2),P(xA,yA,2.2),P(xB,yB,2.2),P(77.3,yB,2.2)],Bq=A.map(q=>[q[0],q[1],Z(17.8)]),cc=[C.hull,C.hull,C.hull,C.hull];prismFaces(a,A,Bq,cc,C.hull);prismFaces(a,Bq,A,cc,C.hull)}}/* smooth curved brow (colliders stay as slabs) */
+          COLL.push({x0:X(77.3),x1:X(Math.max(xA,xB)),y0:yA,y1:yB,z0:Z(2.2),z1:Z(17.8)});{const P=(x,y,z)=>[X(x),y,Z(z)],A=[P(77.3,yA,2.2),P(xA,yA,2.2),P(xB,yB,2.2),P(77.3,yB,2.2)],Bq=A.map(q=>[q[0],q[1],Z(17.8)]),cc=[C.hull,C.hull,C.hull,C.hull];merPrism(a,A,Bq,C.hull)}}/* smooth curved brow (colliders stay as slabs) */
         V(79.4,2.2,79.45,17.8,L4+.05,L4+.35,C.gun);merLed(()=>box(g,X(79.47),L4+.02,Z(10),.03,.04,15.6,C.led));
         /* the upper deck's side fascia sweeps down over its forward third, and the sun deck's dips into the bridge roof */
         
@@ -4151,6 +4151,34 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
     if(!merInHull(cx-50+hw,cz-10)||!merInHull(cx-50-hw,cz-10)||!merInHull(cx-50,cz-10+hd)||!merInHull(cx-50,cz-10-hd))q.noMantle=1}
   mountLamps(a,LAMPS.filter(l=>!l.flush));staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 genMeridian=lightsRecord(genMeridian);
+/* performance: hidden-face removal. Every face that lies on or inside another solid box and points into it (a slab top under a floor,
+   wall ends against walls, the backs of panels, the bottoms of furniture) can never be seen, so it is dropped before the mesh is
+   uploaded. Only exact axis-aligned boxes are used as occluders. Fewer triangles, and fewer coplanar faces to flicker */
+/* a closed prism from two 4-point sections: prismFaces' four sides and the far cap, plus the near cap (prismFaces leaves it open) */
+function merPrism(arr,B,T,c){prismFaces(arr,B,T,[c,c,c,c],c);const C=[0,1,2].map(j=>(B[0][j]+B[1][j]+B[2][j]+B[3][j])/4),D=[0,1,2].map(j=>(T[0][j]+T[1][j]+T[2][j]+T[3][j])/4),
+  e1=[0,1,2].map(j=>B[1][j]-B[0][j]),e2=[0,1,2].map(j=>B[2][j]-B[0][j]);let n=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];const L=Math.hypot(...n)||1;n=n.map(v=>v/L);
+  VM=matFor(c);if(n[0]*(C[0]-D[0])+n[1]*(C[1]-D[1])+n[2]*(C[2]-D[2])<0){n=n.map(v=>-v);quad(arr,B[0],B[3],B[2],B[1],n,c)}else quad(arr,B[0],B[1],B[2],B[3],n,c)}
+const merCullStats={};
+function merHiddenCull(arr,occ){if(!occ.length)return arr;const CS=2,H=new Map(),key=(i,j)=>i*8192+j;
+  for(const b of occ){for(let i=Math.floor(b[0]/CS);i<=Math.floor(b[3]/CS);i++)for(let j=Math.floor(b[2]/CS);j<=Math.floor(b[5]/CS);j++){const k=key(i,j);let c=H.get(k);if(!c)H.set(k,c=[]);c.push(b)}}
+  const keep=new Uint8Array(arr.length/30),e=.002,d=.004;let kept=0,drop=0;
+  for(let o=0;o<arr.length;o+=30){const ax=arr[o],ay=arr[o+1],az=arr[o+2],bx=arr[o+10],by=arr[o+11],bz=arr[o+12],cx=arr[o+20],cy=arr[o+21],cz=arr[o+22],nx=arr[o+3],ny=arr[o+4],nz=arr[o+5];
+    const mx=(ax+bx+cx)/3+nx*d,my=(ay+by+cy)/3+ny*d,mz=(az+bz+cz)/3+nz*d;const c=H.get(key(Math.floor(mx/CS),Math.floor(mz/CS)));let hid=false;
+    if(c)for(const b of c){if(mx<=b[0]||mx>=b[3]||my<=b[1]||my>=b[4]||mz<=b[2]||mz>=b[5])continue;
+      const inb=(x,y,z)=>x>=b[0]-e&&x<=b[3]+e&&y>=b[1]-e&&y<=b[4]+e&&z>=b[2]-e&&z<=b[5]+e;if(inb(ax,ay,az)&&inb(bx,by,bz)&&inb(cx,cy,cz)){hid=true;break}}
+    if(hid){drop++;continue}kept++;keep[o/30]=1}
+  merCullStats.kept=(merCullStats.kept||0)+kept;merCullStats.drop=(merCullStats.drop||0)+drop;if(!drop)return arr;let w=0;for(let t=0;t<keep.length;t++)if(keep[t]){if(w!==t*30)for(let q=0;q<30;q++)arr[w+q]=arr[t*30+q];w+=30}arr.length=w;return arr}
+{const gm=genMeridian;genMeridian=function(){const occ=[],b0=box,mk=mkChunked,mv=mkVBO;let A=null;merCullStats.kept=merCullStats.drop=0;
+  /* record the static mesh's axis-aligned boxes (glowing ones and thin decals don't hide anything) */
+  const glowQuad=(a,x,y,z,sx,sy,sz,c)=>{const m=Math.min(sx,sy,sz),ax=m===sx?0:m===sz?2:1,lo=[x-sx/2,y,z-sz/2],hi=[x+sx/2,y+sy,z+sz/2],u=(ax+1)%3,v=(ax+2)%3;VM=matFor(c);
+    for(const sd of[0,1]){const P=(i,j)=>{const q=[0,0,0];q[ax]=sd?hi[ax]:lo[ax];q[u]=i?hi[u]:lo[u];q[v]=j?hi[v]:lo[v];return q},n=[0,0,0];n[ax]=sd?1:-1;
+      const p0=P(0,0),p1=P(1,0),p2=P(1,1),p3=P(0,1),e1=[p1[0]-p0[0],p1[1]-p0[1],p1[2]-p0[2]],e2=[p2[0]-p0[0],p2[1]-p0[1],p2[2]-p0[2]],cr=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
+      if(cr[0]*n[0]+cr[1]*n[1]+cr[2]*n[2]>=0)quad(a,p0,p1,p2,p3,n,c);else quad(a,p0,p3,p2,p1,n,c)}};
+  box=function(a,x,y,z,sx,sy,sz,c,ct,ry){if(!ry&&(c[0]>1.05||c[1]>1.05||c[2]>1.05)&&Math.min(sx,sy,sz)<=.03&&Math.max(sx,sy,sz)<=.2){glowQuad(a,x,y,z,sx,sy,sz,c);return}
+    if(!ry&&sx>.012&&sy>.012&&sz>.012&&!(c[0]>1.05||c[1]>1.05||c[2]>1.05)){if(!A)A=a;if(a===A)occ.push([x-sx/2,y,z-sz/2,x+sx/2,y+sy,z+sz/2])}return b0.apply(this,arguments)};
+  mkChunked=function(a){if(a===A)merHiddenCull(a,occ);return mk.apply(this,arguments)};
+  mkVBO=function(a){if(A&&a!==A&&a.length>3000)merHiddenCull(a,occ);return mv.apply(this,arguments)};
+  try{return gm.apply(this,arguments)}finally{box=b0;mkChunked=mk;mkVBO=mv}}}
 /* crisp edges: the engine's bevel (rounded edges) is off for the whole yacht */
 {const gm=genMeridian;genMeridian=function(){const b=BEV_MAX;BEV_MAX=0;try{return gm.apply(this,arguments)}finally{BEV_MAX=b}}}
 /* Meridian isn't ready for players: it only exists on preview builds (Vercel branch URLs have "-git-"), locally, or with ?wip */
