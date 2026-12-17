@@ -53,9 +53,16 @@ function ctfFx(k,fi,p){if(!me)return;const ours=me.team===fi,nm=p?p.name.toUpper
     for(const[n,v]of c.c||[]){const p=byNid(n);if(p)p.caps=v}}return r}}
 {const _ps=preStart;preStart=function(quick=false){if(MODE.ctf)ctfReset();return _ps(quick)}}
 
-/* respawns on your own half (the first spawn already uses the team's end) */
-{const _sp=spawn;spawn=function(p,first){if(!MODE.ctf||first||CTF.f.length<2)return _sp(p,first);const H=CTF.f[p.team].home,E=CTF.f[1-p.team].home,all=SPAWNS,own=all.filter(s=>Math.hypot(s[0]-H[0],s[1]-H[2])<Math.hypot(s[0]-E[0],s[1]-E[2]));
-  if(own.length<4)return _sp(p,first);SPAWNS=own;try{return _sp(p,first)}finally{SPAWNS=all}}}
+/* spawn as close to your own flag as possible: only the CTF_NEAR spawn points nearest your flag are used, and the normal safety check
+   picks among them (so you don't drop in on top of an enemy at your base) */
+let CTF_NEAR=5,CTF_CLEAR=15;
+/* extra CTF-only spawn points [x, z, y] where a flag has too few nearby (Aegean east had 3 within 16 m) */
+const CTF_SPAWNS={aegean:[[52,-7,0],[50,4,0],[56,0,0]]};
+{const _sp=spawn;spawn=function(p,first){if(!MODE.ctf||p.team==null)return _sp(p,first);const B=ctfBases()[p.team];if(!B)return _sp(p,first);const H=[B[0],floorAt(B[0],B[1],.3,1),B[1]],all=SPAWNS,
+    ord=all.concat(CTF_SPAWNS[MAPID]||[]).map(s=>[Math.hypot(s[0]-H[0],s[1]-H[2])+Math.abs((s[2]||0)-H[1])*2,s]).sort((a,b)=>a[0]-b[0]).map(e=>e[1]),
+    hot=s=>players.some(o=>o!==p&&!o.dead&&foe(o,p)&&Math.hypot(o.x-s[0],o.z-s[1])<CTF_CLEAR),safe=first?ord:ord.filter(s=>!hot(s)),
+    near=(safe.length>=2?safe:ord).slice(0,CTF_NEAR);
+  SPAWNS=near;try{return _sp(p,first)}finally{SPAWNS=all}}}
 
 /* ---------- bots ---------- */
 Object.assign(BOT_SPREAD,{ctfdef:4,ctfesc:3,ctfatk:1.2});
