@@ -229,7 +229,15 @@ function buildRegions(){const N=NN*NN*NL;NAVR=new Int32Array(N).fill(-1);NG=new 
   let lab=0;const q=new Int32Array(N);for(let s=0;s<N;s++){if(NAV[s]||NAVR[s]>=0)continue;let h=0,t=0;q[t++]=s;NAVR[s]=lab;
     while(h<t){const k=q[h++],c=nodeCell(k),ci=Math.floor(c/NN),cj=c%NN;for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){if(!di&&!dj)continue;const nk=navLink(k,ci,cj,di,dj);if(nk>=0&&NAVR[nk]<0){NAVR[nk]=lab;q[t++]=nk}}}lab++}}
 /* start node: the floor nearest the bot's height in its cell (or a neighbour if it is standing somewhere odd) */
-function navStart(x,z,y){const[i,j]=cellOf(x,z);for(let r=0;r<=1;r++)for(let di=-r;di<=r;di++)for(let dj=-r;dj<=r;dj++){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=NN||nj>=NN)continue;const k=layerNear(ni*NN+nj,y==null?0:y,y==null?99:3);if(k>=0)return k}return -1}
+/* the floor to start a route from: the bot's own cell, else the nearest neighbouring cell it can step to without a wall in between.
+   (A bot pushed into a wall's margin used to snap to the first neighbour in scan order, often one through the wall, and re-planned
+   into that wall forever: Meridian's vestibule corner, its engine room) */
+function navStart(x,z,y){const[i,j]=cellOf(x,z),yy=y==null?0:y,tol=y==null?99:3;{const k=layerNear(i*NN+j,yy,tol);if(k>=0)return k}
+  const cand=[];for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=NN||nj>=NN)continue;const k=layerNear(ni*NN+nj,yy,tol);if(k<0)continue;
+    const cx=-MAP+(ni+.5)*NC,cz=-MAP+(nj+.5)*NC;cand.push([Math.hypot(cx-x,cz-z),k,cx,cz])}
+  if(!cand.length)return -1;cand.sort((a,b)=>a[0]-b[0]);const h=y==null?NAVH[cand[0][1]]:y;
+  for(const[,k,cx,cz]of cand){let clear=true;for(const t of[.3,.55,.8,1]){if(blockedAt(x+(cx-x)*t,z+(cz-z)*t,.12,h+.5,h+1.5)){clear=false;break}}if(clear)return k}
+  return cand[0][1]}
 function navGoal(x,z,y,reg,ys){const[i,j]=cellOf(x,z),c=i*NN+j,want=y!=null?y:ys!=null?ys:0;let best=-1,bd=1e9;for(let l=0;l<NL;l++){const k=c*NL+l;if(NAV[k]||NAVR[k]!==reg)continue;const d=Math.abs(NAVH[k]-want);if(d<bd){bd=d;best=k}}return y!=null&&bd>1.5?-1:best}
 /* built once per map at match start (navReady) rather than on the first bot route mid-match, where it stalled a frame
    for 70-220 ms */

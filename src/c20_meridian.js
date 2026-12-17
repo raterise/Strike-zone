@@ -177,12 +177,27 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
   /* forward vestibule (the chain locker ladder comes up here), door out to the foredeck */
   XW(72,2.3,17.7,L2,L3,[[10,2]],C.suiteW);FL(72.3,2.3,77.5,17.7,L2,C.lobby);XW(77.5,2,18,L2,L3,[[10,2]],C.hull);
   /* foredeck (spawn B): sunpad, anchor windlasses and chain, bollards; a stair up to the bridge front */
-  S(82,6.5,87,10,L2,L2+.5,C.cream);for(const z of[7.5,12.5])S(91,z-.6,92.4,z+.6,L2,L2+.9,C.dark);for(const z of[7.5,12.5]){let xe=92.4;while(bow(xe+.1)-.55>Math.abs(z-10))xe+=.1;V(92.4,z-.12,xe,z+.12,L2,L2+.06,C.dark);V(xe-.3,z-.25,xe+.05,z+.25,L2,L2+.22,C.steel)}/* chains run to hawse fittings inside the bulwark */
+  S(82,6.5,87,10,L2,L2+1.15,C.gun,C.cream);/* raised sunpad: cover in the middle of the foredeck */for(const z of[7.5,12.5])S(91,z-.6,92.4,z+.6,L2,L2+.9,C.dark);for(const z of[7.5,12.5]){let xe=92.4;while(bow(xe+.1)-.55>Math.abs(z-10))xe+=.1;V(92.4,z-.12,xe,z+.12,L2,L2+.06,C.dark);V(xe-.3,z-.25,xe+.05,z+.25,L2,L2+.22,C.steel)}/* chains run to hawse fittings inside the bulwark */
   for(const[x,z]of[[80,2],[80,17.4],[88,4.4],[88,15]])S(x,z,x+.6,z+.6,L2,L2+.6,C.steel);ST(80,12,86,14.5,L2,L3,'w',C.teak);
+
+  /* ======== LAYOUT PASS: lane breakers on the side decks, cover for spawn B ========
+     storage pods 2 m tall, gunmetal with an LED line, that can't be climbed */
+  const POD=[];const pod=(x0,z0,x1,z1,y,h)=>{S0(x0,z0,x1,z1,y,y+h,C.gun,C.gun);COLL[COLL.length-1].noMantle=1;POD.push([x0,z0,x1,z1,y,h])};
+  /* rail side only: the side decks are one nav cell wide (bots walk the line 0.5 m off the wall), so a pod against the wall would cut them off.
+     Pods every 10-15 m, between the doors, give hard cover all the way along */
+  for(const xa of[23.2,33.4,44.2,61.2,69.2])pod(xa,.2,xa+1.6,.95,L2,2);
+  for(const xa of[25.6,36.8,52.2,59.6,70.4])pod(xa,19.05,xa+1.6,19.8,L2,2);/* 19.05: a float edge at exactly 19 cuts the lane cell */
+  /* upper deck side walkways, x 18-61 */
+  for(const xa of[27,39,55.5])pod(xa,.2,xa+1.4,.95,L3,2);
+  for(const xa of[30,47.2,56])pod(xa,19.05,xa+1.4,19.8,L3,2);
+  /* spawn B: pods where the side decks open onto the foredeck, shielding the spawns from fire along the bulwarks */
+  pod(79.2,2.6,80.4,3.7,L2,1.3);pod(79.2,16.3,80.4,17.4,L2,1.3);/* inboard of the edge lane (bots walk 1.5 m in from the bulwark) */
+  /* sun deck: two planters break up the open roof */
+  S0(29.5,8.6,31,11.4,L4,L4+1.1,C.gun,P.plant);S0(52,10,53.5,12,L4,L4+1.1,C.gun,P.plant);
 
   /* ======== UPPER DECK (y 6.8) ======== */
   SL(0,0,80,20,L3,[[2,.4,10,1.8],[2,18.2,10,19.6],[49,3.5,54,5.5]],C.teak2,C.teak);
-  RAIL(0,0,61,.2,L3,1.05,C.hull);RAIL(73,0,80,.2,L3,1.05,C.hull);RAIL(0,19.8,61,20,L3,1.05,C.hull);RAIL(73,19.8,80,20,L3,1.05,C.hull);RAIL(79.8,.2,80,12,L3,1.05,C.rail);RAIL(79.8,14.5,80,19.8,L3,1.05,C.rail);
+  RAIL(0,0,61,.2,L3,1.05,C.hull);RAIL(73,0,80,.2,L3,1.05,C.hull);RAIL(0,19.8,61,20,L3,1.05,C.hull);RAIL(73,19.8,80,20,L3,1.05,C.hull);RAIL(79.8,.2,80,12,L3,1.75,C.glass);RAIL(79.8,14.5,80,19.8,L3,1.75,C.glass);/* a tinted screen at the bridge front: spawn B can't be shot from above (only through the stair opening) */
   ZW(2,18,77,L3,L4,[[22,2],[36,2],[45,2],[52,2],[67,2],[74,2]],C.hull);ZW(17.6,18,77,L3,L4,[[22,2],[36,2],[45,2],[52,2],[60,2],[67,2],[74,2]],C.hull);
   /* upper aft deck: outdoor bar and lounge; a stair up to the sun deck */
   S(3,13,8,15,L3,L3+1.1,C.wood);S(10,4,15,5.2,L3,L3+.8,C.sofa);ST(5,9,11.5,11,L3,L4,'e',C.teak);
@@ -269,6 +284,8 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
       /* under the rail caps on the main deck bulwark (meets the foredeck line) and the upper deck rails */
       for(const zl of[-.27,20.27])merLed(()=>box(g,X((13+BX)/2),L2+.89,Z(zl),BX-13,.04,.03,C.led));
       for(const[x0,x1]of[[0,61],[73,80]])for(const zl of[-.02,20.02])merLed(()=>box(g,X((x0+x1)/2),L3+.89,Z(zl),x1-x0,.04,.03,C.led));
+      /* storage pods: an LED line round the top */
+      for(const[x0,z0,x1,z1,y,h]of POD)merLed(()=>{box(g,X((x0+x1)/2),y+h-.12,Z(z0)-.02,x1-x0,.04,.03,C.led);box(g,X((x0+x1)/2),y+h-.12,Z(z1)+.02,x1-x0,.04,.03,C.led)});
       /* radar arch: LED along its top and down the legs */
       merLed(()=>box(g,X(36),L4+3.92,Z(10),.06,.03,15.6,C.led));for(const z of[2.18,17.82])merLed(()=>box(g,X(36),L4,Z(z),.06,3.4,.03,C.led));
       /* sky gym: lit frame lines on the tinted glass */
