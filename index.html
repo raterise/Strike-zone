@@ -4099,9 +4099,11 @@ const scopeKick=()=>{if(!me||BASE(curW(me).id)!=='dmr')return 0;const c=curW(me)
 function fire(p){const c=curW(p),W=WS(c);if(W.melee){if(c.cd>0||p.dead)return false;c.cd=1/W.rps;melee(p,true);return true}if(c.cd>0||c.rl>0||p.dead||(p===me&&(T<(p.sprintOut||0)||meleeT>0)))return false;if(c.mag<=0){reload(p);if(p===me)sfx('dry');return false}
   c.mag--;c.cd=1/W.rps;p.prot=0;const visualOnly=usesVisualOnlyRecoil(c.id),ads=p===me?adsK:(p.ai.tgt?1:0),moving=Math.hypot(p.vx,p.vz)>1,spr=lerp(W.hip,W.ads,ads)*(moving?1.5:1)*(p.ground?1:2)*(p.prone?.6:p.crouch?.8:1)+(p.bot?diffOf(p).aim*(1-p.ai.react*0):0)+(p===me&&!visualOnly?recoil*.4:0);
   if(W.akimbo&&p===me)akimboSide^=1;const o=eyeOf(p);let any=false,kill=false;if(W.proj)fireProj(p,W,o,spr);
-  for(let k=0;k<(W.proj?0:W.pel);k++){const sw=scopeSway(p),yaw=p.yaw+sw[0]+(p.bot?p.ai.aimE[0]:0)+R(-spr,spr),pitch=p.pitch+sw[1]+(p.bot?p.ai.aimE[1]:0)+R(-spr,spr),d=dirOf(yaw,pitch),w=rayWorld(o,d,200);let tB=w.t,who=null,hs=false,leg=false;
-    for(const q of players){if(q===p||q.dead||!foe(p,q))continue;const h=hitPlayer(o,d,q,tB);if(h&&h.t<tB){tB=h.t;who=q;hs=h.h;leg=h.leg}}
-    {const sk=rayStreaks(o,d,tB);if(sk){tB=sk.t;who=null;w.b=null;if(sk.h)damageHeli(sk.h,dmgAt(W,tB),p);else damageDrone(sk.dr,dmgAt(W,tB),p)}}
+  for(let k=0;k<(W.proj?0:W.pel);k++){const sw=scopeSway(p),yaw=p.yaw+sw[0]+(p.bot?p.ai.aimE[0]:0)+R(-spr,spr),pitch=p.pitch+sw[1]+(p.bot?p.ai.aimE[1]:0)+R(-spr,spr),d=dirOf(yaw,pitch),w=rayWorld(o,d,200);let tB=w.t,who=null,hs=false,leg=false;const pierce=BASE(c.id)==='dmr',thru=[];
+    for(const q of players){if(q===p||q.dead||!foe(p,q))continue;const h=hitPlayer(o,d,q,pierce?w.t:tB);if(!h)continue;if(pierce)thru.push([h.t,q,h.h,h.leg]);else if(h.t<tB){tB=h.t;who=q;hs=h.h;leg=h.leg}}
+    if(pierce&&thru.length){thru.sort((a,b)=>a[0]-b[0]);const lst=thru.pop();[tB,who,hs,leg]=lst}
+    {const sk=rayStreaks(o,d,tB);if(sk){tB=sk.t;who=null;w.b=null;while(thru.length&&thru[thru.length-1][0]>tB)thru.pop();if(sk.h)damageHeli(sk.h,dmgAt(W,tB),p);else damageDrone(sk.dr,dmgAt(W,tB),p)}}
+    for(const[t1,q1,hs1,leg1]of thru){const e1=[o[0]+d[0]*t1,o[1]+d[1]*t1,o[2]+d[2]*t1];if(q1.prot>T)continue;any=true;if(damage(q1,dmgAt(W,t1)*(hs1?W.hs:leg1?(W.limb||.85):1),p,hs1))kill=true;for(let i=0;i<4;i++)parts.push({x:e1[0],y:e1[1],z:e1[2],vx:R(-2,2),vy:R(0,3),vz:R(-2,2),t:.4,c:[.6,.05,.05],s:.12})}
     const end=[o[0]+d[0]*tB,o[1]+d[1]*tB,o[2]+d[2]*tB];
     if(k===0||W.pel<4){const mz=p===me?muzzleWorld(W.akimbo&&akimboSide):[o[0]+d[0]*.8,o[1]-.15+d[1]*.8,o[2]+d[2]*.8];tracers.push({a:mz,b:end,t:.06});recordShot(p,mz,end)}
     if(who&&who.prot>T){for(let i=0;i<3;i++)parts.push({x:end[0],y:end[1],z:end[2],vx:R(-1.5,1.5),vy:R(0,2),vz:R(-1.5,1.5),t:.3,c:[1.4,1.6,2],s:.08})}
@@ -4723,6 +4725,7 @@ function scoreKill(q,from,hs){
   const lines=[[100,'KILL','#fff']];if(hs)lines.push([20,'HEADSHOT','#ffb02e']);if(KILL_MELEE)lines.push([20,'MELEE','#ffb02e']);
   if(fb)lines.push([50,'FIRST BLOOD','#ff6b5a']);
   const d=Math.hypot(q.x-from.x,q.z-from.z);if(d>=35&&!KILL_MELEE)lines.push([25,'LONGSHOT','#ffe2b8']);
+  if(T-(from.colT??-9)<.06&&BASE(curW(from).id)==='dmr'&&!KILL_MELEE)lines.push([50,'COLLATERAL','#ff6b5a']);from.colT=T;
   if(from.lastKiller===q)lines.push([25,'REVENGE','#ffe2b8']);if((q.ks||0)>=3)lines.push([25,'BUZZKILL','#ffe2b8']);
   from.mk=T-(from.mkT||-9)<4?(from.mk||0)+1:1;from.mkT=T;if(from.mk>=2){const mk=({2:[50,'DOUBLE KILL'],3:[75,'TRIPLE KILL'],4:[100,'FURY KILL']})[from.mk]||[150,'FRENZY KILL'];lines.push([mk[0],mk[1],'#ff6b5a'])}
   const ksN=(from.ks||0)+1;if(ksN%5===0)lines.push([50,ksN+' KILL STREAK','#ffb02e']);
