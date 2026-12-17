@@ -73,6 +73,13 @@ await t('one player with bots: host starts at once, bots fill both teams, host c
   const st = R.room.gf; goLive(st); await sleep(150); const bot = st.slots.find((s) => s.bot && s.team === 1), mine = st.slots.find((s) => s.id === a.id);
   a.send({ t: 'gh', by: bot.id, v: mine.id, d: 20, w: st.load.p.id }); assert.equal(mine.hp, 80); R.stop();
 });
+await t('1v1: two people, size 1, no bots; the preview follows the host\'s size', async () => {
+  const R = makeRoom(Room); const a = await R.connect('Ann'), b = await R.connect('Bob');
+  const host = [a, b].find((x) => x.id === b.last('welcome').host), guest = host === a ? b : a;
+  host.send({ t: 'gfcfg', size: 1 }); assert.equal(guest.last('gfrdy').tm.length, 2);
+  guest.send({ t: 'gfready', on: 1 }); host.send({ t: 'gfreq', size: 1, bots: 1 });
+  const ro = host.last('gfgo').ro; assert.equal(ro.length, 2); assert.equal(ro.filter((r) => r[3]).length, 0); assert.notEqual(ro[0][2], ro[1][2]); R.stop();
+});
 await t('rematch starts when every connected person votes', async () => {
   const { R, a, b, c, d, st } = await started(); st.phase = 'over'; st.winner = 0;
   for (const x of [a, b, c]) x.send({ t: 'gfre' }); assert.equal(R.room.gf, st);

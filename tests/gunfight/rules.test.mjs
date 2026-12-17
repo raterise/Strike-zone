@@ -110,4 +110,13 @@ t('a player who reconnects plays again next round', () => {
 });
 t('snapshots are small', () => { const st = mk(); assert.ok(JSON.stringify(GFR.snap(st, 1)).length < 400); });
 t('restart keeps teams and gives a fresh match', () => { const st = mk(); st.score = [3, 2]; const n2 = GFR.restart(st, 50); assert.deepEqual(n2.score, [0, 0]); assert.deepEqual(n2.slots.map(s => s.team), st.slots.map(s => s.team)); });
+t('1v1: one each side, solo spawn in the middle of the bay, a kill ends the round', () => {
+  const R = GFR.assign([{ id: 'a', name: 'A' }], 1, ['Rook']); assert.equal(R.length, 2); assert.deepEqual(R.map(r => r.team).sort(), [0, 1]);
+  const st = GFR.create({ roster: R, now: 0, seed: 3, map: 'saltworks', cfg: { size: 1 } });
+  assert.equal(st.slots[0].x, 0); assert.equal(st.slots[1].x, 0); assert.ok(st.slots[0].z * st.slots[1].z < 0);
+  live(st); kill(st, 6, st.slots[0], st.slots[1]); GFR.step(st, 20); assert.equal(st.last.w, st.slots[0].team);
+  // sides still swap on round 3
+  for (let r = 0; r < 2; r++) { GFR.step(st, st.tEnd + .01); if (st.phase === 'count') { toOT(st); GFR.step(st, st.tEnd + .01); } }
+  assert.equal(st.round, 3); assert.equal(st.side, 1); assert.ok(st.slots[0].z > 0, 'team 0 starts at the south end after the swap');
+});
 console.log(`${n - fails}/${n} passed`); process.exit(fails ? 1 : 0);

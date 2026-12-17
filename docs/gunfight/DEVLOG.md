@@ -4,7 +4,7 @@ Branch `feature/gunfight`. Nothing here is merged into `main` or deployed to pro
 
 ## What it is
 
-2v2, one life per round, no health regen. Both teams get the same random loadout, which changes every two rounds.
+2v2 or 1v1, one life per round, no health regen. Both teams get the same random loadout, which changes every two rounds.
 First team to six round wins takes the match. A round lasts 40 s. If both teams still have someone alive at the
 end, 10 s of overtime starts with a capturable flag in the middle of the map. Capturing it (3 s, held while
 contested) or wiping the other team wins. If overtime runs out, the team with more combined health wins, and level
@@ -134,8 +134,9 @@ stairs_teleport, zfight, graphics), `tests/parity/parity.py` and `tests/drs.test
 
 - Deploy the test Worker and play online across real networks. The latency handling (favour-the-shooter claims
   and a 0.25 s trade window) has only run on localhost.
-- Only 2v2 is exposed. `size` is already a server parameter (1v1 and 3v3 are clamped 1–3), but the map has only
-  four spawn points per side and the UI assumes two per team. Add spawns and a size setting when needed.
+- 1v1 added (TEAM SIZE setting: 2V2 / 1V1). Offline it's you against one bot; online it needs one player per
+  team, or bots fill the gap. Solo players spawn in the middle of their bay. 3v3 isn't exposed: the server clamps
+  size to 1–3, but Saltworks has four spawn points per side and the HUD is laid out for two per team.
 - Loadout pool balance: a first pass. It has no damage-changing attachments, so the server's damage caps hold.
   Worth a look in the planned weapon balance pass.
 - Bots play Gunfight with the normal bot AI plus going for the flag in overtime. They don't play the flag

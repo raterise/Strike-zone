@@ -109,6 +109,10 @@ export class Room extends DurableObject {
         this.gfPreview();
         return true;
       }
+      case "gfcfg": { // the host changed the team size: update the lobby's team preview
+        if (me.id !== host) return true;
+        this.gfSize = Math.max(1, Math.min(3, m.size | 0 || 2)); this.gfPreview(); return true;
+      }
       case "gfreq": { // the host starts a Gunfight match
         if (me.id !== host) return true;
         if (this.gf && this.gf.phase !== "over") return true;
@@ -167,7 +171,7 @@ export class Room extends DurableObject {
   gfPreview() {
     if (this.gf && this.gf.phase !== "over") return;
     const people = this.peers().sort((a, b) => a.joined - b.joined);
-    const tm = GFR.assign(people.map((p) => ({ id: p.id, name: p.name })), 2).filter((r) => !r.bot).map((r) => [r.id, r.team]);
+    const tm = GFR.assign(people.map((p) => ({ id: p.id, name: p.name })), this.gfSize || 2).filter((r) => !r.bot).map((r) => [r.id, r.team]);
     this.broadcast(JSON.stringify({ t: "gfrdy", ids: [...(this.ready || [])], tm }));
   }
   gfRoster() { return this.gf.slots.map((s) => [s.id, s.name, s.team, s.bot ? 1 : 0]); }

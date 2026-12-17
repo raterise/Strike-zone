@@ -7,10 +7,11 @@
    Reused as-is: movement, weapons, recoil, grenades, bots, the 3-2-1 countdown (preT), S&D spectating, the kill feed. */
 MODES.gf={n:'GUNFIGHT',team:true,gf:true,lim:6,len:40,resp:1e9,noKs:true,noNuke:true,sub:'2v2 · One life · First to 6 rounds'};
 MODE_NM.gf='GUNFIGHT';
-MCFG.gf=[{k:'lim',n:'ROUNDS TO WIN',d:'First team to this many round wins takes the match.',min:3,max:8,st:1,def:6},
+MCFG.gf=[{k:'size',n:'TEAM SIZE',d:'2v2, or 1v1 duels.',o:[[2,'2V2'],[1,'1V1']],def:2},{k:'lim',n:'ROUNDS TO WIN',d:'First team to this many round wins takes the match.',min:3,max:8,st:1,def:6},
   {k:'rt',n:'ROUND TIME',d:'Seconds before overtime and the flag.',min:30,max:90,st:5,def:40,u:' S'},
   {k:'bots',n:'BOTS',d:'Online rooms: fill empty slots with bots so you can play with fewer than four people.',o:ONOFF,def:1}];
-CARD_TXT.gf=c=>[`2v2. One life, no health regen. Everyone gets the same random loadout. First to ${c.lim} rounds.`,['2V2','NO RESPAWNS','SALTWORKS']];
+const gfVs=s=>s===1?'1V1':'2V2';
+CARD_TXT.gf=c=>[`${c.size===1?'1v1 duel':'2v2'}. One life, no health regen. Everyone gets the same random loadout. First to ${c.lim} rounds.`,[gfVs(c.size),'NO RESPAWNS','SALTWORKS']];
 const GF={on:false,online:false,st:null,clock:0,ids:[],hp:[],g:null,map:'saltworks',cfg:{win:6,roundT:40},li:0,side:0,round:0,res:null,card:null,
   ready:[],teams:[],rv:[],boom:false,gun:false,starting:false,final:null,sendT:0,rc:{n:0,t:0},cap:false};
 const gfP=i=>byNid(GF.ids[i]),gfSlot=p=>p?GF.ids.indexOf(p.nid):-1,gfLoad=()=>GFR.POOL[GF.li]||GFR.POOL[0];
@@ -18,14 +19,14 @@ const gfLocal=p=>p===me||(p.bot&&(!NET.on||NET.host));
 const gfMine=t=>me&&t===me.team;
 const tcss=t=>TEAMS[t]?TEAMS[t].css:'#fff';
 /* settings follow the menu (the server gets them with the start request) */
-{const _ac=applyCfg;applyCfg=function(m,c){_ac(m,c);if(m!=='gf')return;c=Object.assign(cfgOf('gf'),c||{});const M=MODES.gf;M.lim=c.lim;M.len=c.rt;M.resp=1e9;M.noKs=true;M.noNuke=true;M.sub=`2v2 · One life · First to ${c.lim} rounds`;GF.cfg={win:c.lim,roundT:c.rt};GF.bots=c.bots}}
+{const _ac=applyCfg;applyCfg=function(m,c){_ac(m,c);if(m!=='gf')return;c=Object.assign(cfgOf('gf'),c||{});const M=MODES.gf;M.lim=c.lim;M.len=c.rt;M.resp=1e9;M.noKs=true;M.noNuke=true;GF.size=c.size===1?1:2;M.sub=`${GF.size===1?'1v1':'2v2'} · One life · First to ${c.lim} rounds`;GF.cfg={win:c.lim,roundT:c.rt,size:GF.size};GF.bots=c.bots}}
 /* the mode card in the menu; with Gunfight picked, the map cards and bot count step aside (it has its own map and is 2v2) */
-{const _rm=renderMenu;renderMenu=function(){try{if(!MODE_CARDS.some(c=>c[0]==='gf'))MODE_CARDS.push(['gf','GUNFIGHT','2v2. One life, no health regen. Everyone gets the same random loadout. First to 6 rounds.',['2V2','NO RESPAWNS','SALTWORKS'],'#ff7a59','GF'])}catch(e){}
+{const _rm=renderMenu;renderMenu=function(){try{if(!MODE_CARDS.some(c=>c[0]==='gf'))MODE_CARDS.push(['gf','GUNFIGHT','2v2 or 1v1. One life, no health regen. Everyone gets the same random loadout. First to 6 rounds.',['2V2','NO RESPAWNS','SALTWORKS'],'#ff7a59','GF'])}catch(e){}
   const r=_rm.apply(this,arguments);try{const gf=S.mode==='gf';document.body.classList.toggle('gfpick',gf);
     let n=$('gfMapNote');const mc=$('mapCards');if(!n&&mc){n=document.createElement('div');n.id='gfMapNote';mc.parentNode.insertBefore(n,mc)}
     if(n){n.hidden=!gf;n.innerHTML=`<b>${GFR.MAPS[GF.map].n}</b><span>Gunfight has its own map: a compact salt works at dusk with three lanes and the overtime flag in the middle. The maps below are for the other modes.</span>`}
     const bc=$('bcount');if(bc&&bc.parentElement)bc.parentElement.hidden=gf&&!inRoom();
-    const sm=$('mSum');if(sm&&gf){const df={easy:'EASY',normal:'NORMAL',hard:'HARD',mixed:'MIXED'}[S.diff]||'';sm.innerHTML=`<b>${GFR.MAPS[GF.map].n}</b> · GUNFIGHT · 2V2`+(inRoom()?'':` · 3 ${df} BOTS`)+(cfgCustom('gf')?' · <b>CUSTOM RULES</b>':'')}}catch(e){}return r}}
+    const sm=$('mSum');if(sm&&gf){const df={easy:'EASY',normal:'NORMAL',hard:'HARD',mixed:'MIXED'}[S.diff]||'';const one=cfgOf('gf').size===1;sm.innerHTML=`<b>${GFR.MAPS[GF.map].n}</b> · GUNFIGHT · ${one?'1V1':'2V2'}`+(inRoom()?'':` · ${one?'1 '+df+' BOT':'3 '+df+' BOTS'}`)+(cfgCustom('gf')?' · <b>CUSTOM RULES</b>':'')}}catch(e){}return r}}
 /* Gunfight always plays on a Gunfight map */
 {const _g=genMapOnce;genMapOnce=function(id){if(GF.starting||MODE===MODES.gf&&state==='play')id=GF.map;return _g(id)}}
 /* a test server can be picked with ?server= (Cloudflare workers.dev or this computer only) */
@@ -45,9 +46,9 @@ function gfArm(p){const L=gfLoad();p.perks=[];p.ghost=p.cold=p.silent=false;p.w=
 {const _po=preOverlay;preOverlay=function(g,W2,H2){if(MODE.gf&&preT>PRE_COUNT)return;return _po(g,W2,H2)}}
 
 /* ---------- starting a match ---------- */
-/* offline: the normal start with three bots (one team-mate, two enemies), then Gunfight takes over */
+/* offline: the normal start with three bots (one team-mate, two enemies), or one enemy bot for 1v1, then Gunfight takes over */
 {const _sm=startMatch;startMatch=function(quick=false){if(quick||S.mode!=='gf'||inRoom())return _sm.apply(this,arguments);
-  const nb=S.bots;S.bots=3;GF.starting=true;GF.on=false;try{_sm(false)}finally{S.bots=nb;GF.starting=false}gfBeginOffline()}}
+  const nb=S.bots;S.bots=cfgOf('gf').size===1?1:3;GF.starting=true;GF.on=false;try{_sm(false)}finally{S.bots=nb;GF.starting=false}gfBeginOffline()}}
 function gfBeginOffline(){GF.online=false;GF.clock=0;players.forEach((p,i)=>{p.nid=p===me?'me':'b'+i});
   const R=players.map(p=>({id:p.nid,name:p===me?(S.name||'You'):p.name,team:p.team,bot:p!==me}));
   GF.st=GFR.create({roster:R,now:0,seed:(Math.random()*2147483647)|0,map:GF.map,cfg:GF.cfg});gfInit(R.map(r=>r.id));
@@ -58,7 +59,7 @@ function gfOff(){GF.on=false;GF.st=null;document.body.classList.remove('gfm');fo
 /* online: the host asks the server, which picks teams and starts everyone together */
 {const _hs=hostStart;hostStart=function(){if(!NET.host)return;const L=NET.lobby;if(L.mode!=='gf'){gfOff();return _hs()}
   if(!NET.gfCap){pop('THIS SERVER CANNOT RUN GUNFIGHT YET','#ff5a46');lobbyMsg('This room server is an older version without Gunfight. See docs/gunfight/DEVLOG.md for the test server.');return}
-  const c=cfgOf('gf');netSend({t:'gfreq',map:GF.map,size:2,bots:c.bots?1:0,win:c.lim,rt:c.rt});pop('STARTING GUNFIGHT…','#ff7a59')}}
+  const c=cfgOf('gf');netSend({t:'gfreq',map:GF.map,size:c.size===1?1:2,bots:c.bots?1:0,win:c.lim,rt:c.rt});pop('STARTING GUNFIGHT…','#ff7a59')}}
 function gfGo(m){const R=m.ro.map(([id,nm,tm,b])=>({n:id,nm:cleanName(nm),tm,b,pr:'ar'}));S.mode='gf';NET.lobby.mode='gf';NET.roster=R;S.diff=NET.lobby.diff||S.diff;applyCfg('gf',NET.lobby.cfg);
   GF.starting=true;GF.on=false;try{startOnline('gf',R,null,m.g.m)}finally{GF.starting=false}
   GF.online=true;gfInit(m.ro.map(r=>r[0]));gfApply(m.g,m.ev||[]);
@@ -123,7 +124,7 @@ function gfRound(e,g){const first=GF.round===0;GF.round=e.r;GF.li=e.load;const s
 
 /* ---------- networking ---------- */
 {const _nr=netRecv;netRecv=function(m){
-  if(m.t==='welcome'){NET.gfCap=!!m.gf;GF.rc.n=0}
+  if(m.t==='welcome'){NET.gfCap=!!m.gf;GF.rc.n=0;GF.sentSize=null}
   if(m.t==='gfgo')return gfGo(m);
   if(m.t==='gfs'){if(GF.on&&GF.online)gfApply(m.g,m.ev);return}
   if(m.t==='gfrdy'){GF.ready=m.ids||[];GF.teams=m.tm||[];renderLobby();roomBar();return}
@@ -137,24 +138,26 @@ function gfRound(e,g){const first=GF.round===0;GF.round=e.r;GF.li=e.load;const s
     if(m.t==='leave'){const nm=NET.peers[m.id]?NET.peers[m.id].name:'A player';delete NET.peers[m.id];const was=NET.host;NET.hostId=m.host;NET.host=m.host===NET.id;
       const p=byNid(m.id);if(p){pushNote(`${nm} disconnected`);p.gfConn=0}if(NET.host&&!was)becomeHost();return}}
   return _nr(m)}}
+/* the host keeps the server's team preview in step with the team size */
+{const _rs=roomSync;roomSync=function(){_rs.apply(this,arguments);if(inRoom()&&S.mode==='gf'){const z=cfgOf('gf').size===1?1:2;if(GF.sentSize!==z){GF.sentSize=z;netSend({t:'gfcfg',size:z})}}}}
 /* a token per browser tab, so a dropped player gets their slot back */
 function gfTok(){try{let t=sessionStorage.getItem('szTok');if(!t){t=Math.random().toString(36).slice(2,12)+Date.now().toString(36);sessionStorage.setItem('szTok',t)}return t}catch(e){return''}}
 
 /* ---------- lobby: teams and ready-up ---------- */
-function gfTeamsHtml(){const T0=GF.teams||[],ps=lobbyPlayers(),nm=id=>{const p=ps.find(q=>q.id===id);return p?esc(p.name):'Player'};const fill=(NET.lobby.cfg||cfgOf('gf')).bots!==0;
+function gfTeamsHtml(){const T0=GF.teams||[],ps=lobbyPlayers(),nm=id=>{const p=ps.find(q=>q.id===id);return p?esc(p.name):'Player'};const lc=NET.lobby.cfg||cfgOf('gf'),fill=lc.bots!==0,sz=lc.size===1?1:2;
   return[0,1].map(t=>{const L=T0.filter(x=>x[1]===t).map(x=>`<i class="${GF.ready.includes(x[0])||x[0]===NET.hostId?'rd':''}">${nm(x[0])}${x[0]===NET.hostId?' ★':''}<em>${GF.ready.includes(x[0])?'READY':x[0]===NET.hostId?'HOST':'NOT READY'}</em></i>`);
-    while(L.length<2)L.push(`<i class="bot">${fill?'BOT':'OPEN'}</i>`);return`<div class="gft" style="--c:${tcss(t)}"><b>${TEAMS[t].n}</b>${L.join('')}</div>`}).join('')}
+    while(L.length<sz)L.push(`<i class="bot">${fill?'BOT':'OPEN'}</i>`);return`<div class="gft" style="--c:${tcss(t)}"><b>${TEAMS[t].n}</b>${L.join('')}</div>`}).join('')}
 {const _rl=renderLobby;renderLobby=function(){_rl();if($('lobby').hidden)return;let el=$('lbGf');const on=NET.lobby.mode==='gf'&&!NET.inMatch,isGf=NET.lobby.mode==='gf';
   {const lm=$('lbMode');if(lm&&!lm.querySelector('[data-v=gf]')){const b=document.createElement('button');b.className='chip';b.dataset.v='gf';b.textContent='Gunfight';b.disabled=!NET.host;lm.appendChild(b)}
     const gb=lm&&lm.querySelector('[data-v=gf]');if(gb)gb.setAttribute('aria-pressed',String(isGf))}
   for(const id of['lbMap','lbFill']){const c=$(id);if(!c)continue;c.hidden=isGf;const h=c.previousElementSibling;if(h&&!h.id&&!h.classList.contains('chips'))h.hidden=isGf}
   {let mp=$('lbGfMap');if(!mp){mp=document.createElement('p');mp.id='lbGfMap';mp.className='tagl';const c=$('lbMap');if(c)c.after(mp)}mp.hidden=!isGf;mp.textContent=`MAP · ${GFR.MAPS[GF.map].n} (Gunfight map)`}
-  if(isGf){const bt=document.querySelector('#lbPlayers .lbp.bot'),hum=lobbyPlayers().length,fill=(NET.lobby.cfg||cfgOf('gf')).bots!==0,nb=fill?Math.max(0,4-hum):0;if(bt){bt.hidden=!nb;bt.textContent=`+ ${nb} bot${nb===1?'':'s'}`}}
+  if(isGf){const bt=document.querySelector('#lbPlayers .lbp.bot'),hum=lobbyPlayers().length,lc=NET.lobby.cfg||cfgOf('gf'),fill=lc.bots!==0,nb=fill?Math.max(0,(lc.size===1?2:4)-hum):0;if(bt){bt.hidden=!nb;bt.textContent=`+ ${nb} bot${nb===1?'':'s'}`}}
   if(!el){el=document.createElement('div');el.id='lbGf';$('lbPlayers').after(el)}el.hidden=!on;if(!on)return;const me0=GF.ready.includes(NET.id);
   el.innerHTML=`<div class="gfts">${gfTeamsHtml()}</div><button class="big gfrb ${me0?'on':''}" id="gfReady">${me0?'✓ READY':'READY UP'}</button><small>Teams are set by the server when the host starts. Everyone must be ready.</small>`;
   $('gfReady').onclick=()=>netSend({t:'gfready',on:me0?0:1})}}
 {const _rb=roomBar;roomBar=function(){_rb();const el=$('roomBar');if(!el||el.hidden||S.mode!=='gf')return;const ps=lobbyPlayers(),need=ps.filter(p=>p.id!==NET.hostId),rd=need.filter(p=>GF.ready.includes(p.id)).length;
-  const fill=cfgOf('gf').bots!==0,nb=fill?Math.max(0,4-ps.length):0,bt=el.querySelector('.rbp .bot');if(bt){bt.hidden=!nb;bt.textContent=`+${nb} BOT${nb===1?'':'S'}`}
+  const fill=cfgOf('gf').bots!==0,nb=fill?Math.max(0,(cfgOf('gf').size===1?2:4)-ps.length):0,bt=el.querySelector('.rbp .bot');if(bt){bt.hidden=!nb;bt.textContent=`+${nb} BOT${nb===1?'':'S'}`}
   const d=document.createElement('div');d.className='gfrbar';d.innerHTML=`<div class="gfts sm">${gfTeamsHtml()}</div><span>${need.length?`READY ${rd}/${need.length}`:'READY · just you and bots'}</span>`;el.appendChild(d)}}
 
 /* ---------- final screen ---------- */
@@ -232,7 +235,7 @@ function gfAttNames(att){return Object.entries(att||{}).filter(([,v])=>v).map(([
       <div><em>LETHAL</em><b>${(LETHALS[L.l]||{n:L.l}).n}</b><span>× ${(LETHALS[L.l]||{c:1}).c}</span></div><div><em>TACTICAL</em><b>${(TACTICALS[L.t]||{n:L.t}).n}</b><span>× ${(TACTICALS[L.t]||{c:1}).c}</span></div></div>`}
   /* round result */
   const rs=$('gfRes'),R0=GF.res;rs.hidden=!R0;if(R0&&rs.dataset.k!==String(R0.t)){rs.dataset.k=R0.t;const won=R0.w===mt,dr=R0.w<0,c=dr?'#cfd6de':won?tcss(mt):'#ff5a46';
-    rs.style.setProperty('--c',c);rs.innerHTML=`<h2>${dr?'ROUND DRAW':won?'ROUND WON':'ROUND LOST'}</h2><p>${esc(R0.why).toUpperCase()}</p><div class="sc"><span style="color:${tcss(mt)}">${R0.sc[mt]}</span><em>–</em><span style="color:${tcss(ot)}">${R0.sc[ot]}</span></div>`}
+    rs.style.setProperty('--c',c);rs.innerHTML=`<h2>${dr?'ROUND DRAW':won?'ROUND WON':'ROUND LOST'}</h2><p>${esc(GF.ids.length===2?R0.why.replace('Team eliminated','Opponent eliminated').replace('Both teams eliminated','Both players down'):R0.why).toUpperCase()}</p><div class="sc"><span style="color:${tcss(mt)}">${R0.sc[mt]}</span><em>–</em><span style="color:${tcss(ot)}">${R0.sc[ot]}</span></div>`}
   /* the death panel speaks Gunfight */
   if(me.dead&&!$('death').hidden){const sp=specTarget();$('dTimer').textContent=sp?`Spectating ${sp.name} · click to switch`:'Your team is out · next round soon'}
   return r}}

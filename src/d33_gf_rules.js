@@ -30,7 +30,7 @@ const CAP={ar:[35,1,10],ar2:[45.9,1,7.2],ar3:[47.6,1,13],ar4:[47.6,1,9],smg:[32.
 const MELEE_MAX=150,EXPLOSIVE_BUDGET=320;
 /* Gunfight maps: spawn points per side (side 0 is the north end, z < 0; yaw 0 faces -z, so the north side faces pi) and the overtime flag. Add a map here and in the
    client's map list to make it playable; the server only needs this data. */
-const MAPS={saltworks:{n:'SALTWORKS',spawn:[[[-3,-21.5,Math.PI],[3,-21.5,Math.PI],[-6,-21,Math.PI],[6,-21,Math.PI]],[[3,21.5,0],[-3,21.5,0],[6,21,0],[-6,21,0]]],obj:{x:0,z:0,y:.3,r:CFG.capR}}};
+const MAPS={saltworks:{n:'SALTWORKS',solo:[[0,-21.5,Math.PI],[0,21.5,0]],spawn:[[[-3,-21.5,Math.PI],[3,-21.5,Math.PI],[-6,-21,Math.PI],[6,-21,Math.PI]],[[3,21.5,0],[-3,21.5,0],[6,21,0],[-6,21,0]]],obj:{x:0,z:0,y:.3,r:CFG.capR}}};
 const MAP_IDS=Object.keys(MAPS);
 function rng(seed){let s=(seed>>>0)||1;return()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296}}
 const r1=v=>Math.round(v*10)/10;
@@ -46,7 +46,7 @@ function assign(people,size,botNames){const R=[],t=[0,0];people.slice(0,size*2).
 function drawLoad(st){if(!st.bag.length){st.bag=POOL.map((_,i)=>i);for(let i=st.bag.length-1;i>0;i--){const j=Math.floor(st.rand()*(i+1));[st.bag[i],st.bag[j]]=[st.bag[j],st.bag[i]]}
     if(st.bag[st.bag.length-1]===st.loadI&&st.bag.length>1){const k=st.bag.length-1;[st.bag[k],st.bag[0]]=[st.bag[0],st.bag[k]]}}return st.bag.pop()}
 const teamSide=(st,team)=>team^st.side;
-function spawnOf(st,slot){const M=MAPS[st.map],side=teamSide(st,slot.team),mates=st.slots.filter(q=>q.team===slot.team),k=mates.indexOf(slot),pts=M.spawn[side];return pts[k%pts.length]}
+function spawnOf(st,slot){const M=MAPS[st.map],side=teamSide(st,slot.team),mates=st.slots.filter(q=>q.team===slot.team),k=mates.indexOf(slot),pts=M.spawn[side];if(mates.length===1&&M.solo)return M.solo[side];/* 1v1: the middle of the bay */return pts[k%pts.length]}
 function nextRound(st,now,ev){st.round++;const changed=st.round===1||(st.round-1)%st.cfg.loadEvery===0;if(changed){st.loadI=drawLoad(st);st.load=POOL[st.loadI]}
   st.side=Math.floor((st.round-1)/st.cfg.swapEvery)%2;st.phase='count';st.t0=now;st.tEnd=now+st.cfg.countT+(changed?st.cfg.revealT:0);st.obj={on:false,team:-1,prog:0,contest:false};st.last=null;
   for(const s of st.slots){const sp=spawnOf(st,s);s.x=sp[0];s.z=sp[1];s.y=0;s.yaw=sp[2];s.hp=100;s.alive=s.conn||s.bot;s.deadAt=-9;s.bucket={};s.boom=0;s.mel=-9}
