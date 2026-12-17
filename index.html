@@ -8398,20 +8398,28 @@ function ctfFx(k,fi,p){if(!me)return;const ours=me.team===fi,nm=p?p.name.toUpper
 
 /* spawn as close to your own flag as possible: only the CTF_NEAR spawn points nearest your flag are used, and the normal safety check
    picks among them (so you don't drop in on top of an enemy at your base) */
-let CTF_NEAR=5,CTF_CLEAR=15;
+let CTF_NEAR=5,CTF_CLEAR=30,CTF_PROT=.75;/* spawn protection in CTF: 0.75 s (2 s elsewhere), so attackers aren't shut out by a team respawning on its flag */
 /* extra CTF-only spawn points [x, z, y] where a flag has too few nearby (Aegean east had 3 within 16 m) */
 const CTF_SPAWNS={aegean:[[52,-7,0],[50,4,0],[56,0,0]]};
 {const _sp=spawn;spawn=function(p,first){if(!MODE.ctf||p.team==null)return _sp(p,first);const B=ctfBases()[p.team];if(!B)return _sp(p,first);const H=[B[0],floorAt(B[0],B[1],.3,1),B[1]],all=SPAWNS,
-    ord=all.concat(CTF_SPAWNS[MAPID]||[]).map(s=>[Math.hypot(s[0]-H[0],s[1]-H[2])+Math.abs((s[2]||0)-H[1])*2,s]).sort((a,b)=>a[0]-b[0]).map(e=>e[1]),
-    hot=s=>players.some(o=>o!==p&&!o.dead&&foe(o,p)&&Math.hypot(o.x-s[0],o.z-s[1])<CTF_CLEAR),safe=first?ord:ord.filter(s=>!hot(s)),
+    dl=all.concat(CTF_SPAWNS[MAPID]||[]).map(s=>[Math.hypot(s[0]-H[0],s[1]-H[2])+Math.abs((s[2]||0)-H[1])*2,s]).sort((a,b)=>a[0]-b[0]),ord=dl.map(e=>e[1]),
+    hot=s=>players.some(o=>o!==p&&!o.dead&&foe(o,p)&&Math.hypot(o.x-s[0],o.z-s[1])<CTF_CLEAR),safe=first?ord:dl.filter(e=>e[0]<35&&!hot(e[1])).map(e=>e[1]),
     near=(safe.length>=2?safe:ord).slice(0,CTF_NEAR);
-  SPAWNS=near;try{return _sp(p,first)}finally{SPAWNS=all}}}
+  SPAWNS=near;try{return _sp(p,first)}finally{SPAWNS=all;if(!first&&p.prot>T)p.prot=Math.min(p.prot,T+CTF_PROT)}}}
 
 /* ---------- bots ---------- */
-Object.assign(BOT_SPREAD,{ctfdef:4,ctfesc:3,ctfatk:1.2});
-function ctfRole(b){if(!b.ctfR){const mates=players.filter(p=>p.bot&&p.team===b.team),i=mates.indexOf(b);b.ctfR=!b.obj?(Math.random()<.5?'att':'free'):i%3===2?'def':'att'}return b.ctfR}
+Object.assign(BOT_SPREAD,{ctfdef:4,ctfesc:3,ctfatk:1.2,ctfrally:3.5});
+function ctfRole(b){if(!b.ctfR){const mates=players.filter(p=>p.bot&&p.team===b.team),i=mates.indexOf(b);b.ctfR=!b.obj?'att':i%4===2?'def':'att'}return b.ctfR}
 /* the n team bots nearest a point */
 const ctfNearest=(b,x,z,n)=>players.filter(p=>p.bot&&!p.dead&&p.team===b.team).sort((p,q)=>Math.hypot(p.x-x,p.z-z)-Math.hypot(q.x-x,q.z-z)).slice(0,n).includes(b);
+/* per-team attack wave: off = gather at the rally point; on = everyone goes for the flag. It starts when 2+ attackers are at the rally point
+   (or after 15 s of waiting) and lasts 20 s */
+const CTF_WAVE={};
+function ctfPush(tm){const W=CTF_WAVE[tm]||(CTF_WAVE[tm]={on:false,t:0,wait:0,rally:null,mid:null});
+  if(W.mid!==MAPID+CTF.f.length){W.mid=MAPID+CTF.f.length;W.on=false;W.t=0;W.wait=T+15;const a=CTF.f[tm].home,e=CTF.f[1-tm].home,f=.58,x=a[0]+(e[0]-a[0])*f,z=a[2]+(e[2]-a[2])*f;W.rally=[x,floorAt(x,z,.3,1),z]}
+  if(W.on){if(T>W.t){W.on=false;W.wait=T+15}return W}
+  const att=players.filter(p=>p.bot&&!p.dead&&p.team===tm&&ctfRole(p)==='att'),at=att.filter(p=>Math.hypot(p.x-W.rally[0],p.z-W.rally[2])<9).length;
+  if(at>=Math.min(2,att.length)&&att.length||T>W.wait){W.on=true;W.t=T+20}return W}
 function ctfBotPlan(b,A,K,urgentOnly){const my=CTF.f[b.team],en=CTF.f[1-b.team];if(!my||!en)return false;const role=ctfRole(b),H=my.home;
   const go=(x,z,y,why,sp)=>{if(botGo(b,A,x,z,y,why)){A.sprint=sp!=null?sp:true;return true}return false};
   if(en.car===b)return go(H[0],H[2],H[1],'ctfhome');
@@ -8422,14 +8430,19 @@ function ctfBotPlan(b,A,K,urgentOnly){const my=CTF.f[b.team],en=CTF.f[1-b.team];
     if(pathDone(A)){A.crouchHold=Math.random()<.3;if(T>(A.scanN||0)){A.scanN=T+R(1.2,2.8);A.look=Math.atan2(-(en.home[0]-b.x),-(en.home[2]-b.z))+R(-1.2,1.2)}
       A.holdT=(A.holdT||0)-.18;if(A.holdT<=0){A.holdT=R(4,8);go(H[0]+R(-5,5),H[2]+R(-5,5),H[1],'ctfdef2',false)}}return true}
   if(role==='att'){if(en.st===1&&en.car){const c=en.car;if(Math.hypot(c.x-b.x,c.z-b.z)>6)return go(c.x,c.z,c.y,'ctfesc');return false}
+    /* attack in waves: gather at a rally point part-way to the enemy flag, then push together; a dropped flag is grabbed straight away */
+    if(en.st===0){const P=ctfPush(b.team,K),rp=P.rally;if(!P.on&&rp&&Math.hypot(b.x-rp[0],b.z-rp[2])>5){if(go(rp[0],rp[2],rp[1],'ctfrally'))return true}
+      else if(!P.on&&rp){A.crouchHold=false;A.look=Math.atan2(-(en.x-b.x),-(en.z-b.z))+R(-.6,.6);return true}}
     return go(en.x,en.z,en.y,'ctfatk')}
   return false}
 {const _bp=botPlan;botPlan=function(b,A,K){if(MODE.ctf&&!A.cover){if(ctfBotPlan(b,A,K,true))return;
     const role=ctfRole(b),near=v=>Math.hypot(v.x-b.x,v.z-b.z),busy=role==='att'?A.lk&&T-A.lk.t<2&&near(A.lk)<20||A.inv&&A.inv.near&&near(A.inv)<10:A.lk&&T-A.lk.t<4||A.inv&&T-A.inv.t<3;if(!busy&&ctfBotPlan(b,A,K,false))return}return _bp(b,A,K)}}
 /* the carrier keeps running home while it fights (the same path-following bots use to fall back to cover) */
 {const _bt=botThink;botThink=function(b,dt){const A=b.ai;if(MODE.ctf&&!b.dead&&CTF.f.length){const car=CTF.f[1-b.team].car===b;
-    if(car&&A.tgt){if(!A.cover||!A.cover.ctf){const H=CTF.f[b.team].home;A.cover=null;if(botGo(b,A,H[0],H[2],H[1],'cover'))A.cover={x:H[0],z:H[2],until:T+.6,th:A.tgt,ctf:1}}else A.cover.until=T+.6}
-    else if(A.cover&&A.cover.ctf&&(!car||!A.tgt))A.cover=null}return _bt(b,dt)}}
+    /* where to keep moving while fighting: the carrier heads home, an attacker in an active wave heads for the enemy flag */
+    const en=CTF.f[1-b.team],dest=car?CTF.f[b.team].home:(A.tgt&&ctfRole(b)==='att'&&en.st!==1&&(en.st===2||CTF_WAVE[b.team]&&CTF_WAVE[b.team].on)&&Math.hypot(b.x-en.x,b.z-en.z)>2)?[en.x,en.y,en.z]:null;
+    if(dest&&A.tgt){if(!A.cover||!A.cover.ctf||Math.hypot(A.cover.x-dest[0],A.cover.z-dest[2])>2){A.cover=null;if(botGo(b,A,dest[0],dest[2],dest[1],'cover'))A.cover={x:dest[0],z:dest[2],until:T+.6,th:A.tgt,ctf:1}}else A.cover.until=T+.6}
+    else if(A.cover&&A.cover.ctf)A.cover=null}return _bt(b,dt)}}
 
 /* ---------- drawing ---------- */
 let CTFM=null;
