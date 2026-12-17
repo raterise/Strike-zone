@@ -3819,14 +3819,14 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
   for(const z of[2,18])V(11,z-.25,33,z+.25,2.8,3.05,C.pipe);
   /* crew: mess and laundry to starboard (the crew stair up is in the laundry), stores and crew cabins to port, the corridor between */
   ROOM(33,1,39.5,9,0,L2,[['s',36,2,0,2.2]],C.crewW);FL(33.3,1.3,39.2,8.7,0,C.crew);for(const z of[2.6,5])S(34.2,z,38,z+1.2,0,.8,C.wood);
-  ROOM(39.5,1,46,9,0,L2,[['s',43,2,0,2.2]],C.crewW);FL(39.8,1.3,45.7,8.7,0,C.crew);S(40,6.5,42,8.6,0,1,C.steel);ST(41,3,45.7,5,0,L2,'e',C.steel);
+  ROOM(39.5,1,46,9,0,L2,[['s',43,2,0,2.2]],C.crewW);FL(39.8,1.3,45.7,8.7,0,C.crew);S(40,6.5,42,8.6,0,1,C.steel);ST(41,3,45.7,5,0,L2,'e',C.steel);S(41.5,2.82,45.7,3,0,L2-.3,C.crewW);S(41.5,5,45.7,5.18,0,L2-.3,C.crewW);
   ROOM(33,11,39.5,19,0,L2,[['n',36,2,0,2.2]],C.crewW);FL(33.3,11.3,39.2,18.7,0,C.crew);for(const z of[14,17])S(34.6,z,37.6,z+.8,0,2,C.steel);
   ROOM(39.5,11,46,19,0,L2,[['n',43,2,0,2.2]],C.crewW);FL(39.8,11.3,45.7,18.7,0,C.crew);S(40,16.5,45.5,18.6,0,.6,C.sofa);S(40,16.5,45.5,18.6,1.5,1.7,C.sofa);
   FL(33,9,46,11,0,C.crew);
   /* guest lobby (the main stair starts here), guest cabins each with an en-suite, the guest corridor */
   ROOM(46,1,54,19,0,L2,[['w',10,2,0,2.4],['e',10,2,0,2.4]],C.guestW);FL(46.3,1.3,53.7,18.7,0,C.lobby);ST(47.5,14.5,52.5,16.5,0,L2,'e',P.linen);GUARD(47.5,14.2,52.5,14.5,0);
   for(const[x0,x1,z0,z1,side,dz]of[[54,61,1,9,'s',1],[61,68,1,9,'s',1],[54,61,11,19,'n',-1],[61,68,11,19,'n',-1]]){const cx=Math.floor((x0+x1)/2);ROOM(x0,z0,x1,z1,0,L2,[[side,cx,2,0,2.2]],C.guestW);FL(x0+.3,z0+.3,x1-.3,z1-.3,0,C.guest);
-    const bz=dz>0?z0+.3:z1-3.3;ROOM(x1-3,bz,x1-.3,bz+3,0,2.6,[['w',bz+1.5,1.2,0,2.1]],C.cream);BED(x0+.9,dz>0?z0+.75:z1-3.95,x0+2.5,dz>0?z0+3.95:z1-.75,0,dz>0?'n':'s',false)}
+    const bz=dz>0?z0+.3:z1-3.3;ROOM(x1-3,bz,x1-.3,bz+3,0,2.6,[['w',Math.floor(bz+1.5)+.5,1.4,0,2.1]],C.cream);BED(x0+.9,dz>0?z0+.75:z1-3.95,x0+2.5,dz>0?z0+3.95:z1-.75,0,dz>0?'n':'s',false)}
   FL(54,9,68,11,0,C.lobby);
   /* chain locker: anchor chain, and the ladder up to the forward vestibule */
   ROOM(68,1,BX,19,0,L2,[['w',10,2,0,2.4]],C.engW);FL(68.3,1.3,BX-.3,18.7,0,C.eng);S(70,3,74,6.5,0,1,C.dark);S(70,13.5,74,17,0,1,C.dark);ST(72.3,6.6,76,8.6,0,L2,'e',C.steel);
@@ -3862,7 +3862,7 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
   /* the superstructure's outer walls, with doors onto the side decks */
   for(const z of[2,17.6])ZW(z,13,77.5,L2,L3,merSide(L2,z).map(c=>[c,2]),MER_DARK?C.glass:C.hull);
   /* aft deck: outdoor dining; stairs up to the upper aft deck on both sides */
-  S(3,8,9,12,L2,L2+.8,C.wood);ST(2,.4,10,1.8,L2,L3,'e',C.teak);ST(2,18.2,10,19.6,L2,L3,'e',C.teak);
+  COLB(3,8,9,12,L2,L2+.78);TABLE(3,8,9,12,L2,.78,C.wood,DK);for(const x of[4,5.5,7,8.3])for(const[z,fz]of[[7.55,1],[12.45,-1]]){CHAIR(x,z,L2,0,fz,P.leather);COLB(x-.25,z-.25,x+.25,z+.25,L2,L2+.5)}/* aft dining table with chairs */ST(2,.4,10,1.8,L2,L3,'e',C.teak);ST(2,18.2,10,19.6,L2,L3,'e',C.teak);
   /* main salon (contested): glass doors aft, sofas, piano, bar */
   XW(13,2.3,17.6,L2,L3,[[10,8]],C.gl);FL(13.3,2.3,35,17.7,L2,C.salon);
   for(const[x0,z0,x1,z1,h]of[[17,4,23,5.2,.8],[26,4,32,5.2,.8],[20,8.6,24,11.4,.5],[27,13,31,15.6,.8],[15.5,14,18.5,16.5,1.1],[30,8,32.5,12,1.1]]){COLB(x0,z0,x1,z1,L2,L2+h);if(h>1)BAR(x0,z0,x1,z1,L2,h,C.wood);else if(h<.6)TABLE(x0,z0,x1,z1,L2,h,C.wood,DK);else SOFA(x0,z0,x1,z1,L2,P.linen,x1-x0>=z1-z0?((z0+z1)/2<10?'n':'s'):((x0+x1)/2<24?'w':'e'))};
@@ -3875,12 +3875,13 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
   S(58.2,2.6,61.2,3.6,L2,L2+1,C.steel);S(56.5,6,59.5,8,L2,L2+1,C.steel);S(58.2,15.8,61.2,16.8,L2,L2+2,C.steel);S(59,10.4,61.2,11.4,L2,L2+2,C.steel);
   /* owner's suite: bedroom, study, bathroom; windows forward */
   XW(61.5,2.3,17.7,L2,L3,[[7,2],[13,2]],C.suiteW);ZW(11.7,61.8,72,L2,L3,[[67,2]],C.suiteW);FL(61.8,2.3,72,17.7,L2,C.suite);
-  BED(63.2,5.2,67,8.4,L2,'w');S(63,14,66,15.4,L2,L2+.8,C.wood);ROOM(68,2.6,71.7,6,L2,L2+2.6,[['w',4.3,1.2,L2,2.1]],C.cream);
+  BED(63.2,5.2,67,8.4,L2,'w');S(63,14,66,15.4,L2,L2+.8,C.wood);ROOM(68,2.6,71.7,6,L2,L2+2.6,[['w',4.5,1.4,L2,2.1]],C.cream);
   /* forward vestibule (the chain locker ladder comes up here), door out to the foredeck */
-  XW(72,2.3,17.7,L2,L3,[[10,2]],C.suiteW);FL(72.3,2.3,77.5,17.7,L2,C.lobby);GUARD(72.3,8.6,76,8.75,L2);GUARD(72.3,6.45,76,6.6,L2);GUARD(72.3,6.6,72.45,8.6,L2);XW(77.5,2,18,L2,L3,[[10,2]],C.hull);
+  XW(72,2.3,17.7,L2,L3,[[10,2]],C.suiteW);FL(72.3,2.3,77.5,17.7,L2,C.lobby);GUARD(72.3,8.6,75.5,8.75,L2);GUARD(72.3,6.45,75.5,6.6,L2);GUARD(72.3,6.6,72.45,8.6,L2);XW(77.5,2,18,L2,L3,[[10,2]],C.hull);
   /* foredeck (spawn B): sunpad, anchor windlasses and chain, bollards; a stair up to the bridge front */
-  S(82,6.5,87,10,L2,L2+1.15,C.gun,C.cream);/* raised sunpad: cover in the middle of the foredeck */for(const z of[7.5,12.5])S(91,z-.6,92.4,z+.6,L2,L2+.9,C.dark);for(const z of[7.5,12.5]){let xe=92.4;while(bow(xe+.1)-.55>Math.abs(z-10))xe+=.1;V(92.4,z-.12,xe,z+.12,L2,L2+.06,C.dark);V(xe-.3,z-.25,xe+.05,z+.25,L2,L2+.22,C.steel)}/* chains run to hawse fittings inside the bulwark */
-  for(const[x,z]of[[80,2],[80,17.4],[88,4.4],[88,15]])S(x,z,x+.6,z+.6,L2,L2+.6,C.steel);ST(80,12,86,14.5,L2,L3,'w',C.teak);
+  S(82,6,87,9.5,L2,L2+1.15,C.gun,C.cream);/* raised sunpad: cover in the middle of the foredeck */for(const z of[7.5,12.5])S(91,z-.6,92.4,z+.6,L2,L2+.9,C.dark);for(const z of[7.5,12.5]){let xe=92.4;while(bow(xe+.1)-.55>Math.abs(z-10))xe+=.1;V(92.4,z-.12,xe,z+.12,L2,L2+.06,C.dark);V(xe-.3,z-.25,xe+.05,z+.25,L2,L2+.22,C.steel)}/* chains run to hawse fittings inside the bulwark */
+  for(const[x,z]of[[80,2],[80,17.4],[88,4.4],[88,15]])S(x,z,x+.6,z+.6,L2,L2+.6,C.steel);ST(80,12,86,14.5,L2,L3,'w',C.teak);/* sloped side walls on both sides of the bridge-front stair: one smooth solid each, colliders in steps */
+  for(const[z0,z1]of[[11.82,12],[14.5,14.68]]){const P=(x,y,z)=>[X(x),y,Z(z)],top=x=>L2+1+(L3-L2)*(86-x)/6;merPrism(a,[P(86,L2,z0),P(80,L2,z0),P(80,top(80),z0),P(86,top(86),z0)],[P(86,L2,z1),P(80,L2,z1),P(80,top(80),z1),P(86,top(86),z1)],C.hull);for(let x=80;x<86-1e-6;x+=.5)COLL.push({x0:X(x),x1:X(x+.5),y0:L2,y1:top(x),z0:Z(z0),z1:Z(z1),noMantle:1})}
 
   /* ======== LAYOUT PASS: lane breakers on the side decks, cover for spawn B ========
      storage pods 2 m tall, gunmetal with an LED line, that can't be climbed */
@@ -3985,9 +3986,9 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
           if(m===g)merLed(()=>merPrism(g,B,T,c));else merPrism(a,B,T,c)
           if(coll){const n=Math.max(2,Math.ceil(Math.abs(xb-xa)/.2));for(let i=0;i<n;i++){const u0=i/n,u1=(i+1)/n,x0=xa+(xb-xa)*u0,x1=xa+(xb-xa)*u1,y=ya+(yb-ya)*(u0+u1)/2;COLL.push({x0:X(Math.min(x0,x1)),x1:X(Math.max(x0,x1)),y0:y-h,y1:y+h,z0:Z(z0),z1:Z(z1)})}}};
         /* bridge visor: the roof brow rakes forward and up over the windscreen (above head height on the bridge front deck) */
-        for(let k=0;k<10;k++){const t0=k/10,t1=(k+1)/10,yA=L3+2.5+(L4+.35-(L3+2.5))*t0,yB=L3+2.5+(L4+.35-(L3+2.5))*t1,xA=77.3+2.1*t0*t0,xB=77.3+2.1*t1*t1;
+        for(let k=0;k<10;k++){const t0=k/10,t1=(k+1)/10,yA=L3+2.5+(L4-(L3+2.5))*t0,yB=L3+2.5+(L4-(L3+2.5))*t1,xA=77.3+2.1*t0*t0,xB=77.3+2.1*t1*t1;
           COLL.push({x0:X(77.3),x1:X(Math.max(xA,xB)),y0:yA,y1:yB,z0:Z(2.2),z1:Z(17.8)});{const P=(x,y,z)=>[X(x),y,Z(z)],A=[P(77.3,yA,2.2),P(xA,yA,2.2),P(xB,yB,2.2),P(77.3,yB,2.2)],Bq=A.map(q=>[q[0],q[1],Z(17.8)]),cc=[C.hull,C.hull,C.hull,C.hull];merPrism(a,A,Bq,C.hull)}}/* smooth curved brow (colliders stay as slabs) */
-        V(79.4,2.2,79.45,17.8,L4+.05,L4+.35,C.gun);merLed(()=>box(g,X(79.47),L4+.02,Z(10),.03,.04,15.6,C.led));
+        V(79.4,2.2,79.45,17.8,L4-.3,L4,C.gun);merLed(()=>box(g,X(79.47),L4-.17,Z(10),.03,.04,15.6,C.led));
         /* the upper deck's side fascia sweeps down over its forward third, and the sun deck's dips into the bridge roof */
         
         for(const[z0,z1]of[[1.92,1.96],[18.04,18.08]]){slope(46,L4-.34,77.3,L4-.72,z0,z1,.36,C.gun);slope(46,L4-.4,77.3,L4-.78,z0+(z0<10?-.01:.01),z1+(z0<10?-.01:.01),.04,C.led,g)}
@@ -4004,7 +4005,7 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
           for(const[a0,b0,a1,b1]of[[13.4,2.8,30.6,3],[13.4,17,30.6,17.2],[13.4,2.8,13.6,17.2],[30.4,2.8,30.6,17.2]])V(a0,b0,a1,b1,y+.02,y+.03,P.yellow);
           merLed(()=>{for(let x=13.5;x<=30.6;x+=2.15)for(const z of[2.6,17.4])box(g,X(x),y+.03,Z(z),.14,.012,.14,[.3,2.2,.6]);for(let z=4.8;z<=15.3;z+=2.6)for(const x of[13.25,30.75])box(g,X(x),y+.03,Z(z),.14,.012,.14,[.3,2.2,.6])})}
         /* drone pad on the raised sunpad: LED ring, H, and a parked drone */
-        {const cx=84.5,cz=8.25,y=L2+1.15;merLed(()=>{for(let i=0;i<16;i++){const a0=i/16*6.283,a1=(i+1)/16*6.283;merChords(g,[[cx+Math.cos(a0)*1.5,cz+Math.sin(a0)*1.5],[cx+Math.cos(a1)*1.5,cz+Math.sin(a1)*1.5]],y,y+.03,.06,C.led,1)}});
+        {const cx=84.5,cz=7.75,y=L2+1.15;merLed(()=>{for(let i=0;i<16;i++){const a0=i/16*6.283,a1=(i+1)/16*6.283;merChords(g,[[cx+Math.cos(a0)*1.5,cz+Math.sin(a0)*1.5],[cx+Math.cos(a1)*1.5,cz+Math.sin(a1)*1.5]],y,y+.03,.06,C.led,1)}});
           V(cx-.5,cz-.5,cx-.38,cz+.5,y,y+.01,P.linen);V(cx+.38,cz-.5,cx+.5,cz+.5,y,y+.01,P.linen);V(cx-.38,cz-.06,cx+.38,cz+.06,y,y+.01,P.linen);
           V(cx-.35,cz-.35,cx+.35,cz+.35,y+.18,y+.36,C.gun);for(const[dx,dz]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const ax=cx+dx*.3,bx=cx+dx*.75,az=cz+dz*.3,bz=cz+dz*.75;V(Math.min(ax,bx)-.05,Math.min(az,bz)-.05,Math.max(ax,bx)+.05,Math.max(az,bz)+.05,y+.28,y+.33,C.gun);V(bx-.06,bz-.06,bx+.06,bz+.06,y+.33,y+.35,C.gun);V(bx-.3,bz-.3,bx+.3,bz+.3,y+.35,y+.37,[.6,.65,.7])}
           for(const[dx,dz]of[[-1,-1],[1,1],[-1,1],[1,-1]])V(cx+dx*.25-.03,cz+dz*.25-.03,cx+dx*.25+.03,cz+dz*.25+.03,y,y+.18,C.gun)}
@@ -4104,6 +4105,7 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
     /* bridge cockpit: a faceted wraparound helm console (angular, no curves), a raised screen bank along its back edge,
        a throttle quadrant and joysticks, three pilot seats on pedestals, an overhead switch panel fixed to the ceiling, side stations on the walls */
     {const y=L3,ct=L3+.95,CON=[.14,.15,.17],SCR=[.4,1.6,2.3],SCR2=[1.6,1.1,.4],TOP=[.08,.09,.1];
+      S(74.6,2.3,77,3.7,L3,L3+1,C.dark,C.gun);S(75.9,3.7,77,4.4,L3,L3+1,C.dark,C.gun);/* chart cabinets fill the dead corner behind the helm */
       const seg=[[75.4,6.4,76.7,13.6],[74.5,4.4,75.9,6.4],[74.5,13.6,75.9,15.6],[73.4,3.7,74.6,5.0],[73.4,15.0,74.6,16.3]];
       for(const[x0,z0,x1,z1]of seg){S0(x0,z0,x1,z1,y,ct,CON,TOP);V(x0-.06,z0,x0,z1,y+.1,y+.18,C.gun);
         /* screens set flush into the console top, and an upright screen bank on the back edge */
@@ -4135,13 +4137,13 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
   /* ---- spawns: A in the beach club and garage (and the aft deck), B on the foredeck; some mid-ship for FFA ---- */
   protoSpawns(K,[[2.5,3,.5],[3,6,.5],[9,6,.5],[9,12.5,.5],[5,16,.5],[9.5,15.5,.5],[4,5,L2+.5],[4,15,L2+.5],[11,10,L2+.5],
     [80,4.5,L2+.5],[80,15.5,L2+.5],[84,4.5,L2+.5],[84,15.5,L2+.5],[89,10,L2+.5],[88,6,L2+.5],[88,14,L2+.5],[93,10,L2+.5],
-    [36,10,.5],[51,10,.5],[60,10,.5],[24,6,L2+.5],[40,5,L2+.5],[58,13,L2+.5],[67,9,L2+.5],[30,10,L3+.5],[43,6,L3+.5],[62,12,L3+.5],[25,10,L4+.5]]);
+    [36,10,.5],[51,10,.5],[60,10,.5],[24,6,L2+.5],[40,5,L2+.5],[58,13,L2+.5],[67,9,L2+.5],[30,10,L3+.5],[43,6,L3+.5],[62,12,L3+.5],[25,10,L4+.5],[75,14,L2+.5],[70,15,L3+.5],[56,10,.5],[52,12,L3+.5]]);/* forward-half respawns so the bow side isn't always 70 m from the salon */
   ROAMS=[[25,10,18,12,L3,14],[66,10,18,12,L3,14],[24,10,18,12,L2,12],[66,7,8,8,L2,10],[22,10,12,5,0,12],[45,10,8,10,L4,12],[60,10,12,2,0,8]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
   {const ol=[[0,0]];/* the fold-out balconies are part of the deck for bots too */for(const[b0,b1]of MER_BS)ol.push([b0,0],[b0,-2.3],[b1,-2.3],[b1,0]);for(let x=BX;x<TIP;x+=1)ol.push([x,10-bow(x)]);ol.push([TIP,10]);for(let x=TIP-1;x>=BX;x-=1)ol.push([x,10+bow(x)]);for(const[b0,b1]of[...MER_BP].reverse())ol.push([b1,20],[b1,22.3],[b0,22.3],[b0,20]);ol.push([0,20]);MAPOL=ol.map(([x,z])=>[X(x),Z(z)])}
   /* ---- objectives: S&D attackers come from the stern; hardpoint: beach club > salon > sky gym > engine room > bridge ---- */
   /* bomb sites: the engine's bombSites() always builds its crate and sign at y 0; Meridian's B is on the bridge, so build them at each site's own deck */
-  {SITES=[{n:'A',x:X(22),z:Z(10),y:0,r:1.8},{n:'B',x:X(66),z:Z(8),y:L3,r:2}];const LT={A:['.#.','#.#','###','#.#','#.#'],B:['##.','#.#','##.','#.#','##.']},sg=[];
-    for(const st of SITES){const y=st.y;MAT=6;solid(a,st.x,y,st.z,1.5,.95,1.1,PAL.wood,PAL.wood.map(v=>v*1.12));box(a,st.x+.2,y+.95,st.z,.9,.6,.8,[.3,.34,.24],[.36,.4,.28]);MAT=2;
+  {SITES=[{n:'A',x:X(22),z:Z(10),y:0,r:3},{n:'B',x:X(66),z:Z(8),y:L3,r:3}];const LT={A:['.#.','#.#','###','#.#','#.#'],B:['##.','#.#','##.','#.#','##.']},sg=[];
+    for(const st0 of SITES){const st={...st0,z:st0.z+(st0.n==='A'?2.2:-2.2)};/* crate and sign beside the site's centre, so the plant spot itself is open floor bots can reach */const y=st.y;MAT=6;solid(a,st.x,y,st.z,1.5,.95,1.1,PAL.wood,PAL.wood.map(v=>v*1.12));box(a,st.x+.2,y+.95,st.z,.9,.6,.8,[.3,.34,.24],[.36,.4,.28]);MAT=2;
       const sx=st.x+1.4,sz=st.z-.9;beam(a,[sx,y,sz],[sx,y+2.6,sz],.08,PAL.metal);box(a,sx,y+1.55,sz,1.05,1.15,.05,[.12,.11,.1]);
       LT[st.n].forEach((row,ri)=>[...row].forEach((ch,ci)=>{if(ch==='#')box(sg,sx-.3+ci*.3,y+2.4-ri*.2-.18,sz,.27,.17,.09,[2.2,1.4,.4])}))}
     siteMesh=mkVBO(sg);MAT=2}
@@ -8615,16 +8617,16 @@ addEventListener('mousedown',e=>{if(MODE.gf&&GF.on&&state==='play'&&me&&me.dead&
    The host (or the offline game) runs the rules; clients get the flags and a short event list in the game state. */
 MODES.ctf={n:'CAPTURE THE FLAG',team:true,ctf:true,lim:3,len:600,sub:'Take the enemy flag to your base. First to 3 captures'};
 /* maps that have flag bases (menu ids); Meridian gets one when it's built */
-const CTF_MAPS={ashfall:1,forest:1,mall:1,aegean:1};
+const CTF_MAPS={ashfall:1,forest:1,mall:1,aegean:1,meridian:1};
 /* base spots by built map id: [Ravens (west), Vultures (east)], [x, z]; checked open ground that bots can path to from both sides */
-const CTF_BASES={ashfall6:[[-45,2],[45,2]],forest:[[-44,-6],[44,-6]],mall:[[-44,2],[44,2]],aegean:[[-58,2],[49,-1]]};
+const CTF_BASES={ashfall6:[[-45,2],[45,2]],forest:[[-44,-6],[44,-6]],mall:[[-44,2],[44,2]],aegean:[[-58,2],[49,-1]],meridian:[[-48.4,0,3.4],[40,0,3.4]]};/* Meridian: aft deck (stern) and foredeck (bow), both open decks; a 3rd value is the base's deck height */
 let FLAG_RET=30;
 const CTF={f:[],ev:[],seq:0,seen:0};
 const ctfOk=id=>!!CTF_MAPS[id];
 
 /* bases for the loaded map; a map without set bases (shouldn't happen) uses the middle of each team's spawn end */
 function ctfBases(){const B=CTF_BASES[MAPID];if(B)return B;const ax=SPAWN_AX,S2=SPAWNS.slice().sort((a,b)=>a[ax]-b[ax]),avg=L=>[L.reduce((s,p)=>s+p[0],0)/L.length,L.reduce((s,p)=>s+p[1],0)/L.length];return[avg(S2.slice(0,4)),avg(S2.slice(-4))]}
-function ctfReset(){const B=ctfBases();CTF.f=B.map(([x,z],tm)=>{const y=floorAt(x,z,.3,1);return{tm,home:[x,y,z],st:0,car:null,x,y,z,dropT:0}});CTF.ev=[];CTF.seq=0;CTF.seen=0;CTF.synced=false;for(const p of players)p.caps=0}
+function ctfReset(){const B=ctfBases();CTF.f=B.map(([x,z,by],tm)=>{const y=floorAt(x,z,.3,(by||0)+1);return{tm,home:[x,y,z],st:0,car:null,x,y,z,dropT:0}});CTF.ev=[];CTF.seq=0;CTF.seen=0;CTF.synced=false;for(const p of players)p.caps=0}
 const ctfHost=()=>!NET.on||!NET.inMatch||NET.host;
 const ctfNear=(p,x,y,z,r)=>Math.hypot(p.x-x,p.z-z)<(r||1.5)&&p.y>y-1.2&&p.y<y+2.2;
 function ctfHome(F){F.st=0;F.car=null;[F.x,F.y,F.z]=F.home;F.dropT=0}
@@ -8669,7 +8671,7 @@ function ctfFx(k,fi,p){if(!me)return;const ours=me.team===fi,nm=p?p.name.toUpper
 let CTF_NEAR=5,CTF_CLEAR=30,CTF_PROT=.75;/* spawn protection in CTF: 0.75 s (2 s elsewhere), so attackers aren't shut out by a team respawning on its flag */
 /* extra CTF-only spawn points [x, z, y] where a flag has too few nearby (Aegean east had 3 within 16 m) */
 const CTF_SPAWNS={aegean:[[52,-7,0],[50,4,0],[56,0,0]]};
-{const _sp=spawn;spawn=function(p,first){if(!MODE.ctf||p.team==null)return _sp(p,first);const B=ctfBases()[p.team];if(!B)return _sp(p,first);const H=[B[0],floorAt(B[0],B[1],.3,1),B[1]],all=SPAWNS,
+{const _sp=spawn;spawn=function(p,first){if(!MODE.ctf||p.team==null)return _sp(p,first);const B=ctfBases()[p.team];if(!B)return _sp(p,first);const H=[B[0],floorAt(B[0],B[1],.3,(B[2]||0)+1),B[1]],all=SPAWNS,
     dl=all.concat(CTF_SPAWNS[MAPID]||[]).map(s=>[Math.hypot(s[0]-H[0],s[1]-H[2])+Math.abs((s[2]||0)-H[1])*2,s]).sort((a,b)=>a[0]-b[0]),ord=dl.map(e=>e[1]),
     hot=s=>players.some(o=>o!==p&&!o.dead&&foe(o,p)&&Math.hypot(o.x-s[0],o.z-s[1])<CTF_CLEAR),safe=first?ord:dl.filter(e=>e[0]<35&&!hot(e[1])).map(e=>e[1]),
     near=(safe.length>=2?safe:ord).slice(0,CTF_NEAR);
@@ -8684,7 +8686,7 @@ const ctfNearest=(b,x,z,n)=>players.filter(p=>p.bot&&!p.dead&&p.team===b.team).s
    (or after 15 s of waiting) and lasts 20 s */
 const CTF_WAVE={};
 function ctfPush(tm){const W=CTF_WAVE[tm]||(CTF_WAVE[tm]={on:false,t:0,wait:0,rally:null,mid:null});
-  if(W.mid!==MAPID+CTF.f.length){W.mid=MAPID+CTF.f.length;W.on=false;W.t=0;W.wait=T+15;const a=CTF.f[tm].home,e=CTF.f[1-tm].home,f=.58,x=a[0]+(e[0]-a[0])*f,z=a[2]+(e[2]-a[2])*f;W.rally=[x,floorAt(x,z,.3,1),z]}
+  if(W.mid!==MAPID+CTF.f.length){W.mid=MAPID+CTF.f.length;W.on=false;W.t=0;W.wait=T+15;const a=CTF.f[tm].home,e=CTF.f[1-tm].home,f=.58,x=a[0]+(e[0]-a[0])*f,z=a[2]+(e[2]-a[2])*f;W.rally=[x,floorAt(x,z,.3,Math.max(a[1],e[1])+1),z]}
   if(W.on){if(T>W.t){W.on=false;W.wait=T+15}return W}
   const att=players.filter(p=>p.bot&&!p.dead&&p.team===tm&&ctfRole(p)==='att'),at=att.filter(p=>Math.hypot(p.x-W.rally[0],p.z-W.rally[2])<9).length;
   if(at>=Math.min(2,att.length)&&att.length||T>W.wait){W.on=true;W.t=T+20}return W}

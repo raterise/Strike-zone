@@ -4,16 +4,16 @@
    The host (or the offline game) runs the rules; clients get the flags and a short event list in the game state. */
 MODES.ctf={n:'CAPTURE THE FLAG',team:true,ctf:true,lim:3,len:600,sub:'Take the enemy flag to your base. First to 3 captures'};
 /* maps that have flag bases (menu ids); Meridian gets one when it's built */
-const CTF_MAPS={ashfall:1,forest:1,mall:1,aegean:1};
+const CTF_MAPS={ashfall:1,forest:1,mall:1,aegean:1,meridian:1};
 /* base spots by built map id: [Ravens (west), Vultures (east)], [x, z]; checked open ground that bots can path to from both sides */
-const CTF_BASES={ashfall6:[[-45,2],[45,2]],forest:[[-44,-6],[44,-6]],mall:[[-44,2],[44,2]],aegean:[[-58,2],[49,-1]]};
+const CTF_BASES={ashfall6:[[-45,2],[45,2]],forest:[[-44,-6],[44,-6]],mall:[[-44,2],[44,2]],aegean:[[-58,2],[49,-1]],meridian:[[-48.4,0,3.4],[40,0,3.4]]};/* Meridian: aft deck (stern) and foredeck (bow), both open decks; a 3rd value is the base's deck height */
 let FLAG_RET=30;
 const CTF={f:[],ev:[],seq:0,seen:0};
 const ctfOk=id=>!!CTF_MAPS[id];
 
 /* bases for the loaded map; a map without set bases (shouldn't happen) uses the middle of each team's spawn end */
 function ctfBases(){const B=CTF_BASES[MAPID];if(B)return B;const ax=SPAWN_AX,S2=SPAWNS.slice().sort((a,b)=>a[ax]-b[ax]),avg=L=>[L.reduce((s,p)=>s+p[0],0)/L.length,L.reduce((s,p)=>s+p[1],0)/L.length];return[avg(S2.slice(0,4)),avg(S2.slice(-4))]}
-function ctfReset(){const B=ctfBases();CTF.f=B.map(([x,z],tm)=>{const y=floorAt(x,z,.3,1);return{tm,home:[x,y,z],st:0,car:null,x,y,z,dropT:0}});CTF.ev=[];CTF.seq=0;CTF.seen=0;CTF.synced=false;for(const p of players)p.caps=0}
+function ctfReset(){const B=ctfBases();CTF.f=B.map(([x,z,by],tm)=>{const y=floorAt(x,z,.3,(by||0)+1);return{tm,home:[x,y,z],st:0,car:null,x,y,z,dropT:0}});CTF.ev=[];CTF.seq=0;CTF.seen=0;CTF.synced=false;for(const p of players)p.caps=0}
 const ctfHost=()=>!NET.on||!NET.inMatch||NET.host;
 const ctfNear=(p,x,y,z,r)=>Math.hypot(p.x-x,p.z-z)<(r||1.5)&&p.y>y-1.2&&p.y<y+2.2;
 function ctfHome(F){F.st=0;F.car=null;[F.x,F.y,F.z]=F.home;F.dropT=0}
@@ -58,7 +58,7 @@ function ctfFx(k,fi,p){if(!me)return;const ours=me.team===fi,nm=p?p.name.toUpper
 let CTF_NEAR=5,CTF_CLEAR=30,CTF_PROT=.75;/* spawn protection in CTF: 0.75 s (2 s elsewhere), so attackers aren't shut out by a team respawning on its flag */
 /* extra CTF-only spawn points [x, z, y] where a flag has too few nearby (Aegean east had 3 within 16 m) */
 const CTF_SPAWNS={aegean:[[52,-7,0],[50,4,0],[56,0,0]]};
-{const _sp=spawn;spawn=function(p,first){if(!MODE.ctf||p.team==null)return _sp(p,first);const B=ctfBases()[p.team];if(!B)return _sp(p,first);const H=[B[0],floorAt(B[0],B[1],.3,1),B[1]],all=SPAWNS,
+{const _sp=spawn;spawn=function(p,first){if(!MODE.ctf||p.team==null)return _sp(p,first);const B=ctfBases()[p.team];if(!B)return _sp(p,first);const H=[B[0],floorAt(B[0],B[1],.3,(B[2]||0)+1),B[1]],all=SPAWNS,
     dl=all.concat(CTF_SPAWNS[MAPID]||[]).map(s=>[Math.hypot(s[0]-H[0],s[1]-H[2])+Math.abs((s[2]||0)-H[1])*2,s]).sort((a,b)=>a[0]-b[0]),ord=dl.map(e=>e[1]),
     hot=s=>players.some(o=>o!==p&&!o.dead&&foe(o,p)&&Math.hypot(o.x-s[0],o.z-s[1])<CTF_CLEAR),safe=first?ord:dl.filter(e=>e[0]<35&&!hot(e[1])).map(e=>e[1]),
     near=(safe.length>=2?safe:ord).slice(0,CTF_NEAR);
@@ -73,7 +73,7 @@ const ctfNearest=(b,x,z,n)=>players.filter(p=>p.bot&&!p.dead&&p.team===b.team).s
    (or after 15 s of waiting) and lasts 20 s */
 const CTF_WAVE={};
 function ctfPush(tm){const W=CTF_WAVE[tm]||(CTF_WAVE[tm]={on:false,t:0,wait:0,rally:null,mid:null});
-  if(W.mid!==MAPID+CTF.f.length){W.mid=MAPID+CTF.f.length;W.on=false;W.t=0;W.wait=T+15;const a=CTF.f[tm].home,e=CTF.f[1-tm].home,f=.58,x=a[0]+(e[0]-a[0])*f,z=a[2]+(e[2]-a[2])*f;W.rally=[x,floorAt(x,z,.3,1),z]}
+  if(W.mid!==MAPID+CTF.f.length){W.mid=MAPID+CTF.f.length;W.on=false;W.t=0;W.wait=T+15;const a=CTF.f[tm].home,e=CTF.f[1-tm].home,f=.58,x=a[0]+(e[0]-a[0])*f,z=a[2]+(e[2]-a[2])*f;W.rally=[x,floorAt(x,z,.3,Math.max(a[1],e[1])+1),z]}
   if(W.on){if(T>W.t){W.on=false;W.wait=T+15}return W}
   const att=players.filter(p=>p.bot&&!p.dead&&p.team===tm&&ctfRole(p)==='att'),at=att.filter(p=>Math.hypot(p.x-W.rally[0],p.z-W.rally[2])<9).length;
   if(at>=Math.min(2,att.length)&&att.length||T>W.wait){W.on=true;W.t=T+20}return W}
