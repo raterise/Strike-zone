@@ -128,3 +128,8 @@ CARD_TXT.ctf=c=>[`Take the enemy flag back to your base. First team to ${c.lim} 
   card.querySelector('p').textContent='Played on '+Object.keys(CTF_MAPS).filter(k=>MAPS[k]).map(k=>MAPS[k].n.replace(/\b\w+/g,w=>w[0]+w.slice(1).toLowerCase())).join(', ')+'. Pick one of those maps first.';
   card.querySelector('.tags').innerHTML=`<i>NOT ON ${MAPS[S.map]?MAPS[S.map].n:'THIS MAP'}</i>`;card.onclick=card.ondblclick=e=>{e.stopPropagation();sfx('dry')}}}
 {const st=document.createElement('style');st.textContent='#modes .mc.na{opacity:.4;filter:grayscale(1);cursor:not-allowed}#modes .mc.na:hover{transform:none}';document.head.appendChild(st)}
+/* the top objective panel (Hardpoint, S&D, Gun Game, CTF) was rewritten every frame, which costs a style and layout pass each frame;
+   only touch the page when its text or class actually changes */
+{const el=document.getElementById('hpS');if(el){const pH=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML'),pC=Object.getOwnPropertyDescriptor(Element.prototype,'className');let h=null,c=null;
+  Object.defineProperty(el,'innerHTML',{get(){return pH.get.call(this)},set(v){if(v!==h){h=v;pH.set.call(this,v)}}});
+  Object.defineProperty(el,'className',{get(){return pC.get.call(this)},set(v){if(v!==c){c=v;pC.set.call(this,v)}}})}}
