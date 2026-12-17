@@ -564,7 +564,7 @@ function merHiddenCull(arr,occ){if(!occ.length)return arr;const CS=2,H=new Map()
 /* crisp edges: the engine's bevel (rounded edges) is off for the whole yacht */
 {const gm=genMeridian;genMeridian=function(){const b=BEV_MAX;BEV_MAX=0;try{return gm.apply(this,arguments)}finally{BEV_MAX=b}}}
 /* Meridian isn't ready for players: it only exists on preview builds (Vercel branch URLs have "-git-"), locally, or with ?wip */
-const MERIDIAN_ON=/-git-|localhost|127\.0\.0\.1/.test(location.hostname)||new URLSearchParams(location.search).has('wip');
+const MERIDIAN_ON=true;/* live everywhere */
 if(MERIDIAN_ON)PROTO_MAPS.meridian=genMeridian;
 {const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.meridian)ENVS.meridian=Object.assign({},ENVS.aegean,MER_SUNSET)}}
 /* sunset: a low warm sun over the water, an orange horizon fading to dusky blue overhead, dimmer ambient so the yacht's lamps and LEDs read */
@@ -573,7 +573,7 @@ const MER_SUNSET={sky:[.98,.6,.4],zen:[.2,.24,.46],fog:[.74,.54,.5],sun:[1.55,.9
 let SUN_DEF=null;const SUN_MER=(()=>{const v=[.72,.2,-.66],l=Math.hypot(...v);return v.map(x=>x/l)})();
 function merSun(on){if(!SUN_DEF)SUN_DEF=SUN.slice();SUN.splice(0,3,...(on?SUN_MER:SUN_DEF))}/* SUN is defined later in the build: only touched at run time */
 {const ae=applyEnv;applyEnv=function(id){merSun(id==='meridian');return ae.apply(this,arguments)}}
-if(MERIDIAN_ON)MAPS.meridian={n:'MERIDIAN',d:'Superyacht at sea (greybox). Beach club and engine room below, the salon and owner\'s suite, the sky lounge and bridge, a sun deck on top.',tags:['100 × 20 M','GREYBOX','FOUR DECKS']};
+if(MERIDIAN_ON)MAPS.meridian={n:'MERIDIAN',d:'Trimaran superyacht at sunset. Beach club and engine room below, the salon and owner\'s suite, the sky lounge and bridge, a helipad on top.',tags:['100 × 20 M','SUPERYACHT','FOUR DECKS']};
 
 /* ---- overboard: land in the sea and you're put on the swim platform at the stern ---- */
 {const _up=update;update=function(dt){_up(dt);if(MAPID!=='meridian'||state!=='play'||!me||me.dead)return;
