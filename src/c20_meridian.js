@@ -5,6 +5,8 @@
    and a small sun deck (y 10.2: jacuzzi, bar, radar arch, sky gym). Side decks run both sides of the main and upper
    decks; a crew corridor runs down the lower deck. Each zone has its own colour so you know where you are.
    Fall overboard and you climb back up from the swim platform. See docs/plans/m5.5-meridian.md. */
+/* side doors in the superstructure walls, per deck and side (z<10 starboard); 46.4 is the captain's window */
+const MER_SIDE={L2s:[20,30,40,47.5,57,66,75],L2p:[20,30,40,50,57,66,75],L3s:[22,36,45,52,67,74],L3p:[22,36,42.5,46.4,50.3,60,67,74]},merSide=(y,z)=>MER_SIDE[(y<5?'L2':'L3')+(z<10?'s':'p')];
 let MER_DOORS=[],MER_DROPPED=[];const MER={L2:3.4,L3:6.8,L4:10.2,SEA:-2.9,TIP:100,BOX:78};if(typeof PLAYB!=='undefined')PLAYB.meridian=[52,12];
 /* the bow's half-width at px (yacht coords): a full, convex entry that closes to a fine point at the stem */
 MER.hw=px=>{const t=(px-MER.BOX)/(MER.TIP-MER.BOX);return t<=0?10:t>=1?0:10*(1-Math.pow(t,1.7))};
@@ -154,7 +156,7 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
     V(-.3,0,0,4,VTOP,L2+1.1,C.hull);V(-.3,9,0,11,VTOP,L2+1.1,C.hull);V(-.3,17,0,20,VTOP,L2+1.1,C.hull);V(-.3,4,0,9,2.6,L2+1.1,C.hull);V(-.3,11,0,17,2.8,L2+1.1,C.hull);for(const[y0,y1,ins,c]of HULLV){if(y1>VTOP+.001)continue;if(y0<-.05)V(-.3,-.25,0,20.25,y0,y1,c);else for(const[a,b]of[[-.25,4],[9,11],[17,20.25]])V(-.3,a,0,b,y0,y1,c)}/* the transom is flat and full width down into the water; the beach club and garage openings stay clear */
     /* window bands outside the superstructure, overhangs */
     /* window bands, broken at every side door (a band across a doorway reads as a window you can walk through) */
-    for(const z of[1.96,17.9])for(const[y,x0,x1,ds]of[[L2,13.5,77,[20,30,40,50,57,66,75]],[L3,18.5,76.5,z>10?[22,36,42.5,46.4,52,60,67,74]:[22,36,45,52,60,67,74]]]){let u=x0;for(const dc of[...ds,1e9]){const hw=dc===46.4?2.3:1.15,e=Math.min(dc-hw,x1);if(e-u>.3)V(u,z,e,z+.04,y+.9,y+2.3,C.glass);u=dc+hw;if(u>=x1)break}}
+    for(const z of[1.96,17.9])for(const[y,x0,x1,ds]of[[L2,13.5,77,merSide(L2,z)],[L3,18.5,76.5,merSide(L3,z)]]){let u=x0;for(const dc of[...ds,1e9]){const hw=dc===46.4?2.3:1.15,e=Math.min(dc-hw,x1);if(e-u>.3)V(u,z,e,z+.04,y+.9,y+2.3,C.glass);u=dc+hw;if(u>=x1)break}}
     
   }finally{BEVEL_ON=true}
   /* MOCK trimaran: a slim outrigger hull (ama) each side, joined to the main hull by wings that sweep down from the balconies and flare out */
@@ -198,7 +200,7 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
   /* crew: mess and laundry to starboard (the crew stair up is in the laundry), stores and crew cabins to port, the corridor between */
   ROOM(33,1,39.5,9,0,L2,[['s',36,2,0,2.2]],C.crewW);FL(33.3,1.3,39.2,8.7,0,C.crew);for(const z of[2.6,5])S(34.2,z,38,z+1.2,0,.8,C.wood);
   ROOM(39.5,1,46,9,0,L2,[['s',43,2,0,2.2]],C.crewW);FL(39.8,1.3,45.7,8.7,0,C.crew);S(40,6.5,42,8.6,0,1,C.steel);ST(41,3,45.7,5,0,L2,'e',C.steel);
-  ROOM(33,11,39.5,19,0,L2,[['n',36,2,0,2.2]],C.crewW);FL(33.3,11.3,39.2,18.7,0,C.crew);for(const z of[14,17])S(34,z,38.5,z+.8,0,2,C.steel);
+  ROOM(33,11,39.5,19,0,L2,[['n',36,2,0,2.2]],C.crewW);FL(33.3,11.3,39.2,18.7,0,C.crew);for(const z of[14,17])S(34.6,z,37.6,z+.8,0,2,C.steel);
   ROOM(39.5,11,46,19,0,L2,[['n',43,2,0,2.2]],C.crewW);FL(39.8,11.3,45.7,18.7,0,C.crew);S(40,16.5,45.5,18.6,0,.6,C.sofa);S(40,16.5,45.5,18.6,1.5,1.7,C.sofa);
   FL(33,9,46,11,0,C.crew);
   /* guest lobby (the main stair starts here), guest cabins each with an en-suite, the guest corridor */
@@ -238,12 +240,12 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
         prismFaces(a,[W3(xa,.28,ya),W3(xb,.28,yb),W3(xb,-.13,yb),W3(xa,-.13,ya)],[W3(xa,.28,ya+.05),W3(xb,.28,yb+.05),W3(xb,-.13,yb+.05),W3(xa,-.13,ya+.05)],[P.chrome,P.chrome,P.chrome,P.chrome],P.chrome);
         merLed(()=>prismFaces(g,[W3(xa,.27,ya-.16),W3(xb,.27,yb-.16),W3(xb,.25,yb-.16),W3(xa,.25,ya-.16)],[W3(xa,.27,ya-.12),W3(xb,.27,yb-.12),W3(xb,.25,yb-.12),W3(xa,.25,ya-.12)],[C.led,C.led,C.led,C.led],C.led))}}}finally{BEVEL_ON=true}}
   /* the superstructure's outer walls, with doors onto the side decks */
-  ZW(2,13,77.5,L2,L3,[[20,2],[30,2],[40,2],[50,2],[57,2],[66,2],[75,2]],MER_DARK?C.glass:C.hull);ZW(17.6,13,77.5,L2,L3,[[20,2],[30,2],[40,2],[50,2],[57,2],[66,2],[75,2]],MER_DARK?C.glass:C.hull);
+  for(const z of[2,17.6])ZW(z,13,77.5,L2,L3,merSide(L2,z).map(c=>[c,2]),MER_DARK?C.glass:C.hull);
   /* aft deck: outdoor dining; stairs up to the upper aft deck on both sides */
   S(3,8,9,12,L2,L2+.8,C.wood);ST(2,.4,10,1.8,L2,L3,'e',C.teak);ST(2,18.2,10,19.6,L2,L3,'e',C.teak);
   /* main salon (contested): glass doors aft, sofas, piano, bar */
   XW(13,2.3,17.6,L2,L3,[[10,8]],C.gl);FL(13.3,2.3,35,17.7,L2,C.salon);
-  for(const[x0,z0,x1,z1,h]of[[17,4,23,5.2,.8],[26,4,32,5.2,.8],[20,8.6,24,11.4,.5],[27,13,31,15.6,.8],[15.5,14,18.5,16.5,1.1],[31,8,34,12,1.1]]){COLB(x0,z0,x1,z1,L2,L2+h);if(h>1)BAR(x0,z0,x1,z1,L2,h,C.wood);else if(h<.6)TABLE(x0,z0,x1,z1,L2,h,C.wood,DK);else SOFA(x0,z0,x1,z1,L2,P.linen,x1-x0>=z1-z0?((z0+z1)/2<10?'n':'s'):((x0+x1)/2<24?'w':'e'))};
+  for(const[x0,z0,x1,z1,h]of[[17,4,23,5.2,.8],[26,4,32,5.2,.8],[20,8.6,24,11.4,.5],[27,13,31,15.6,.8],[15.5,14,18.5,16.5,1.1],[30,8,32.5,12,1.1]]){COLB(x0,z0,x1,z1,L2,L2+h);if(h>1)BAR(x0,z0,x1,z1,L2,h,C.wood);else if(h<.6)TABLE(x0,z0,x1,z1,L2,h,C.wood,DK);else SOFA(x0,z0,x1,z1,L2,P.linen,x1-x0>=z1-z0?((z0+z1)/2<10?'n':'s'):((x0+x1)/2<24?'w':'e'))};
   /* dining room */
   XW(35,2.3,17.7,L2,L3,[[10,2]],C.salonW);FL(35.3,2.3,46,17.7,L2,C.wood);COLB(37,8,44,12,L2,L2+.8);TABLE(37,8,44,12,L2,.8,C.wood,DK);S(41.2,16.2,44.5,17.4,L2,L2+1,C.wood);
   /* main lobby: the stair up to the upper deck, the stair down from the guest lobby */
@@ -253,7 +255,7 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
   S(58.2,2.6,61.2,3.6,L2,L2+1,C.steel);S(56.5,6,59.5,8,L2,L2+1,C.steel);S(58.2,15.8,61.2,16.8,L2,L2+2,C.steel);S(59,10.4,61.2,11.4,L2,L2+2,C.steel);
   /* owner's suite: bedroom, study, bathroom; windows forward */
   XW(61.5,2.3,17.7,L2,L3,[[7,2],[13,2]],C.suiteW);ZW(11.7,61.8,72,L2,L3,[[67,2]],C.suiteW);FL(61.8,2.3,72,17.7,L2,C.suite);
-  BED(63.2,4.4,67,7.6,L2,'w');S(63,14,66,15.4,L2,L2+.8,C.wood);ROOM(68,2.6,71.7,6,L2,L2+2.6,[['w',4.3,1.2,L2,2.1]],C.cream);
+  BED(63.2,5.2,67,8.4,L2,'w');S(63,14,66,15.4,L2,L2+.8,C.wood);ROOM(68,2.6,71.7,6,L2,L2+2.6,[['w',4.3,1.2,L2,2.1]],C.cream);
   /* forward vestibule (the chain locker ladder comes up here), door out to the foredeck */
   XW(72,2.3,17.7,L2,L3,[[10,2]],C.suiteW);FL(72.3,2.3,77.5,17.7,L2,C.lobby);GUARD(72.3,8.6,76,8.75,L2);GUARD(72.3,6.45,76,6.6,L2);GUARD(72.3,6.6,72.45,8.6,L2);XW(77.5,2,18,L2,L3,[[10,2]],C.hull);
   /* foredeck (spawn B): sunpad, anchor windlasses and chain, bollards; a stair up to the bridge front */
@@ -273,12 +275,12 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
   /* ======== UPPER DECK (y 6.8) ======== */
   SLX(0,0,80,20,L3,[[2,.4,10,1.8],[2,18.2,10,19.6],[49,3.5,54,5.5]],C.teak2,C.teak);
   RAIL(0,0,61,.2,L3,1.05,C.hull);RAIL(73,0,80,.2,L3,1.05,C.hull);RAIL(0,19.8,61,20,L3,1.05,C.hull);RAIL(73,19.8,80,20,L3,1.05,C.hull);RAIL(79.8,.2,80,12,L3,1.75,C.glass);RAIL(79.8,14.5,80,19.8,L3,1.75,C.glass);/* a tinted screen at the bridge front: spawn B can't be shot from above (only through the stair opening) */
-  ZW(2,18,77,L3,L4,[[22,2],[36,2],[45,2],[52,2],[67,2],[74,2]],MER_DARK?C.glass:C.hull);ZW(17.6,18,77,L3,L4,[[22,2],[36,2],[42.5,2],[46.4,4.4],[52,2],[60,2],[67,2],[74,2]],MER_DARK?C.glass:C.hull);{const k=DOORS.findIndex(d=>d.z0===17.6&&Math.abs(d.x0-44.2)<.01);if(k>=0)DOORS.splice(k,1)}/* captain's window: a big pane to port, chrome frame and mullions; you can't walk, mantle or shoot through it */S(44.2,17.6,48.6,17.9,L3,L3+.7,MER_DARK?C.glass:C.hull);V(44.2,17.56,48.6,17.94,L3+.7,L3+.73,P.chrome);V(44.2,17.56,48.6,17.94,L3+2.35,L3+2.4,P.chrome);for(const x of[44.2,45.6,47.0,48.52])V(x,17.7,x+.08,17.8,L3+.7,L3+2.35,P.chrome);COLL.push({x0:X(44.2),x1:X(48.6),y0:L3+.7,y1:L3+2.4,z0:Z(17.72),z1:Z(17.78),noMantle:1,nd:1});
+  for(const z of[2,17.6])ZW(z,18,77,L3,L4,merSide(L3,z).map(c=>[c,c===46.4?4.4:2]),MER_DARK?C.glass:C.hull);{const k=DOORS.findIndex(d=>d.z0===17.6&&Math.abs(d.x0-44.2)<.01);if(k>=0)DOORS.splice(k,1)}/* captain's window: a big pane to port, chrome frame and mullions; you can't walk, mantle or shoot through it */S(44.2,17.6,48.6,17.9,L3,L3+.7,MER_DARK?C.glass:C.hull);V(44.2,17.56,48.6,17.94,L3+.7,L3+.73,P.chrome);V(44.2,17.56,48.6,17.94,L3+2.35,L3+2.4,P.chrome);for(const x of[44.2,45.6,47.0,48.52])V(x,17.7,x+.08,17.8,L3+.7,L3+2.35,P.chrome);COLL.push({x0:X(44.2),x1:X(48.6),y0:L3+.7,y1:L3+2.4,z0:Z(17.72),z1:Z(17.78),noMantle:1,nd:1});
   /* upper aft deck: outdoor bar and lounge; a stair up to the sun deck */
   S(3,13,8,15,L3,L3+1.1,C.wood);S(10,4,15,5.2,L3,L3+.8,C.sofa);ST(5,9,11.5,11,L3,L4,'e',C.teak);
   /* sky lounge (contested): glass doors aft, a cinema screen, sofas, a bar */
   XW(18,2.3,17.6,L3,L4,[[10,8]],C.gl);FL(18.3,2.3,41,17.7,L3,C.sky);
-  V(40.6,2.3,40.95,8.9,L3,L4-.3,C.skyW);V(40.6,11.1,40.95,17.7,L3,L4-.3,C.skyW);V(40.6,8.9,40.95,11.1,L3+2.4,L4-.3,C.skyW);/* the feature wall (no TV): the LED globe graphic sits on it */for(const[x0,z0,x1,z1,h]of[[22,5,30,6.2,.8],[22,13.8,30,15,.8],[33,3.5,39,4.7,1.1],[25,8.6,29,11.4,.5]]){COLB(x0,z0,x1,z1,L3,L3+h);if(h>1)BAR(x0,z0,x1,z1,L3,h,C.wood);else if(h<.6)TABLE(x0,z0,x1,z1,L3,h,C.wood,DK);else SOFA(x0,z0,x1,z1,L3,P.linen,x1-x0>=z1-z0?((z0+z1)/2<10?'n':'s'):((x0+x1)/2<30?'w':'e'))};
+  V(40.6,2.3,40.95,8.9,L3,L4-.3,C.skyW);V(40.6,11.1,40.95,17.7,L3,L4-.3,C.skyW);V(40.6,8.9,40.95,11.1,L3+2.4,L4-.3,C.skyW);/* the feature wall (no TV): the LED globe graphic sits on it */for(const[x0,z0,x1,z1,h]of[[22,5,30,6.2,.8],[22,13.8,30,15,.8],[33,4.2,39,5.4,1.1],[25,8.6,29,11.4,.5]]){COLB(x0,z0,x1,z1,L3,L3+h);if(h>1)BAR(x0,z0,x1,z1,L3,h,C.wood);else if(h<.6)TABLE(x0,z0,x1,z1,L3,h,C.wood,DK);else SOFA(x0,z0,x1,z1,L3,P.linen,x1-x0>=z1-z0?((z0+z1)/2<10?'n':'s'):((x0+x1)/2<30?'w':'e'))};
   /* captain's cabin */
   XW(41,2.3,17.7,L3,L4,[[10,2]],C.skyW);FL(41.3,2.3,49,17.7,L3,C.suite);BED(45.1,8.4,48.85,11.6,L3,'e');S(46,3.5,48.5,5,L3,L3+.8,C.wood);
   /* upper lobby: the stair from the main lobby arrives, the stair up to the sun deck */
@@ -314,12 +316,12 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
       [5,5,L2-.25],[5,15,L2-.25],[52,10,L3-.25],[75,10,L3-.25],[57,5,L3-.25],[45,10,L4-.25],[45,6,L4-.25],[45,14,L4-.25],[22,4.5,L3-.25],[22,15.5,L3-.25],[30,10,L3-.25]])V(x-.18,z-.18,x+.18,z+.18,y-.22,y-.19,[2.2,2,1.7]);
     /* daylight through the windows: bright panels on the inside of the long outer walls, between the side doors */
     const DAY=[1.08,1.2,1.32];MATMAP.set(DAY,0);
-    for(const[y,x0,x1,dl]of[[L2,13.6,77,[20,30,40,50,57,66,75]],[L3,18.6,76.6,[22,36,45,52,60,67,74]]])for(const[z,d]of[[2.36,.03],[17.54,-.03]]){
-      const doors=y===L3&&z>10?[22,36,42.5,46.4,52,60,67,74]:dl;/* port side of the captain's cabin: a door and the real window */
+    for(const[y,x0,x1]of[[L2,13.6,77],[L3,18.6,76.6]])for(const[z,d]of[[2.36,.03],[17.54,-.03]]){
+      const doors=merSide(y,z);
       let u=x0;for(const dc of[...doors,1e9]){const hw=dc===46.4?2.6:1.3,e=Math.min(dc-hw,x1);if(e-u>.6)V(u,Math.min(z,z+d),e,Math.max(z,z+d),y+1,y+2.2,DAY);u=dc+hw;if(u>x1)break}}
     /* wainscot: lacquered panelling to 1 m with a dark skirting, along the salon, dining room, sky lounge and owner's suite walls */
     const SKIRT=[.16,.12,.1];MATMAP.set(SKIRT,24);
-    const DOORS={[L2]:[20,30,40,50,57,66,75],[L3]:[22,36,45,52,60,67,74]};
+    const DOORS={[L2]:[...new Set([...MER_SIDE.L2s,...MER_SIDE.L2p])],[L3]:[...new Set([...MER_SIDE.L3s,...MER_SIDE.L3p])]};
     for(const[y,xa,xb]of[[L2,13.6,46],[L2,62,72],[L3,18.6,41]])for(const[z0,z1]of[[2.3,2.36],[17.54,17.6]]){let u=xa;for(const dc of[...DOORS[y],1e9]){const e=Math.min(dc-1.05,xb);if(e-u>.3){V(u,z0,e,z1,y,y+.95,C.wood);V(u,z0-.025,e,z1+.025,y,y+.12,SKIRT);V(u,z0-.025,e,z1+.025,y+.95,y+1,P.brass)}u=Math.max(u,dc+1.05);if(u>=xb)break}}
     MATMAP.set(C.beach,20);
     /* ======== THE STERN ======== */
@@ -446,13 +448,18 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
     for(const[x,z]of[[30.4,1.32],[31.4,1.32]])V(x,z,x+.5,z+.04,1.4,1.8,P.screen);
     /* ---- crew: bunks, washer stack, mess benches, a notice board ---- */
     for(const z of[2.4,4.8])V(34.2,z-.5,38,z-.2,0,.45,P.stool);S(42.4,1.3,45.6,2.2,0,2,P.steelT);for(const x of[43,44.5])V(x,2.2,x+.8,2.24,.9,1.5,P.black);
-    V(33.32,4,33.34,7,1.4,2.2,P.art2);for(const z of[11.6,14])S(34,z,38.5,z+.6,0,2,C.steel);
+    V(33.32,4,33.34,7,1.4,2.2,P.art2);
     /* ---- guest lobby: a sculpture plinth, wall art; guest cabins: headboards, wardrobes ---- */
-    V(49.5,6,50.5,7,0,1,P.pot);V(49.8,6.3,50.2,6.7,1,1.8,P.brass);V(46.32,3,46.34,6,1.2,2.2,P.art1);V(53.66,12,53.68,15,1.2,2.2,P.art3);
+    S(49.5,6,50.5,7,0,1,P.pot);/* lobby sign on the plinth: a dark board on a chrome stem, "LOWER DECK" in lit dots on both faces, an LED rule under it */
+    V(49.96,6.45,50.04,6.55,1,1.08,P.chrome);V(49.95,5.85,50.05,7.15,1.08,1.78,DK);V(49.93,5.83,50.07,7.17,1.78,1.8,P.chrome);
+    merLed(()=>{const F={L:['10000','10000','10000','10000','11111'],O:['01110','10001','10001','10001','01110'],W:['10001','10001','10101','11011','10001'],E:['11111','10000','11110','10000','11111'],R:['11110','10001','11110','10100','10010'],D:['11110','10001','10001','10001','11110'],C:['01111','10000','10000','10000','01111'],K:['10001','10010','11100','10010','10001']},px=.03,C1=[.7,2.1,2.6];
+      for(const[xf,dir]of[[49.945,1],[50.055,-1]])for(const[word,ty]of[['LOWER',1.66],['DECK',1.44]]){const W=word.length*5*px+(word.length-1)*.04;let z=6.5-dir*W/2;
+        for(const ch of word){const gl=F[ch];for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(gl[r][c]==='1')box(g,X(xf),ty-r*px,Z(z+dir*(c*px+px/2)),.01,px*.85,px*.85,C1);z+=dir*(5*px+.04)}
+        box(g,X(xf),1.2,Z(6.5),.01,.012,.9,C1)}});V(46.32,3,46.34,6,1.2,2.2,P.art1);V(53.66,12,53.68,15,1.2,2.2,P.art3);
     for(const[x0,dz,z0,z1]of[[54,1,1,9],[61,1,1,9],[54,-1,11,19],[61,-1,11,19]]){const hz=dz>0?z0+.3:z1-.5;S(x0+3.8,dz>0?z1-1.1:z0+.4,x0+5.8,dz>0?z1-.4:z0+1.1,0,2.1,C.wood)}
     /* ---- main salon: rugs, coffee tables, lamps, art, a bar with stools, a TV wall ---- */
     V(19,6,29,13,L2+.06,L2+.075,P.rugS);V(25.4,9.4,27.6,10.6,L2,L2+.45,C.wood);for(const[x,z]of[[16.5,4.4],[33,4.4],[16.5,16.6]]){TABLE(x-.3,z-.3,x+.3,z+.3,L2,.6,C.wood,DK);V0(x-.1,z-.1,x+.1,z+.1,L2+.6,L2+.62,P.brass);V0(x-.015,z-.015,x+.015,z+.015,L2+.62,L2+1.05,P.brass);V0(x-.2,z-.2,x+.2,z+.2,L2+1.0,L2+1.32,P.linen);V0(x-.16,z-.16,x+.16,z+.16,L2+1.32,L2+1.34,P.linen);merLed(()=>box(g,X(x),L2+.995,Z(z),.36,.004,.36,[1.9,1.6,1.1]))}
-    for(const z of[8.4,10,11.6])STOOL(30.5,z,L2,.75);V(34.93,3.6,35,8.4,L2+.6,L2+2.3,[.1,.11,.13]);merLed(()=>{for(const[amp,ph,yc,c]of[[.16,0,L2+1.6,[.6,2,2.6]],[.12,1.3,L2+1.3,[.4,1.4,2.1]],[.09,2.4,L2+1.05,[.3,1,1.6]]])for(let z=3.8;z<8.25;z+=.055)box(g,X(34.9),yc+Math.sin(z*2.2+ph)*amp,Z(z),.02,.035,.035,c)});/* an LED wave graphic instead of a TV */
+    for(const z of[8.4,10,11.6])STOOL(29.5,z,L2,.75);V(34.93,3.6,35,8.4,L2+.6,L2+2.3,[.1,.11,.13]);merLed(()=>{for(const[amp,ph,yc,c]of[[.16,0,L2+1.6,[.6,2,2.6]],[.12,1.3,L2+1.3,[.4,1.4,2.1]],[.09,2.4,L2+1.05,[.3,1,1.6]]])for(let z=3.8;z<8.25;z+=.055)box(g,X(34.9),yc+Math.sin(z*2.2+ph)*amp,Z(z),.02,.035,.035,c)});/* an LED wave graphic instead of a TV */
     for(const[x,z0,a]of[[23.3,2.33,P.art1],[26.7,2.33,P.art2],[24,17.55,P.art3]])V(x-1.2,z0,x+1.2,z0+.03,L2+1.1,L2+2.3,a);
     V(13.6,3,14.6,4,L2,L2+.5,P.pot);PLANT(13.8,3.2,14.4,3.8,L2+.5,L2+1.6);V(13.6,16,14.6,17,L2,L2+.5,P.pot);PLANT(13.8,16.2,14.4,16.8,L2+.5,L2+1.6);
     /* dining: eight chairs, a chandelier, a sideboard with a mirror */
@@ -471,7 +478,7 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
     for(const x of[4,5.5,7])STOOL(x,12.65,L3,.75);S(10,7,14,8.4,L3,L3+.7,C.wood);
     /* sky lounge: cinema seats, the screen lit, bar stools, a rug */
     V(21,7.5,30,12.5,L3+.06,L3+.075,P.rugK);for(const z of[7.6,9.4,11.2]){COLB(31.5,z-.6,33,z+.6,L3,L3+.85);SOFA(31.5,z-.6,33,z+.6,L3,P.leather,'w')}
-    for(const x of[34,36,38])STOOL(x,5.25,L3,.75);lamp2(36,L4-.4,3.6,[1.4,1.2,1.6]);
+    for(const x of[34,36,38])STOOL(x,5.95,L3,.75);lamp2(36,L4-.4,4.3,[1.4,1.2,1.6]);
     /* captain's cabin: a desk, a chart on the wall */
     SOFA(41.4,2.6,42.3,3.5,L3,P.leather,'w');
     /* bridge cockpit: a faceted wraparound helm console (angular, no curves), a raised screen bank along its back edge,
@@ -508,11 +515,16 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
   /* ---- spawns: A in the beach club and garage (and the aft deck), B on the foredeck; some mid-ship for FFA ---- */
   protoSpawns(K,[[2.5,3,.5],[3,6,.5],[9,6,.5],[9,12.5,.5],[5,16,.5],[9.5,15.5,.5],[4,5,L2+.5],[4,15,L2+.5],[11,10,L2+.5],
     [80,4.5,L2+.5],[80,15.5,L2+.5],[84,4.5,L2+.5],[84,15.5,L2+.5],[89,10,L2+.5],[88,6,L2+.5],[88,14,L2+.5],[93,10,L2+.5],
-    [36,10,.5],[51,10,.5],[60,10,.5],[24,6,L2+.5],[40,5,L2+.5],[58,13,L2+.5],[67,9,L2+.5],[30,10,L3+.5],[45,10,L3+.5],[66,8,L3+.5],[25,10,L4+.5]]);
-  ROAMS=[[25,10,18,12,L3,14],[66,10,18,12,L3,14],[24,10,18,12,L2,12],[66,7,8,8,L2,10],[22,10,14,2,1.1,12],[45,10,8,10,L4,12],[60,10,12,2,0,8]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
+    [36,10,.5],[51,10,.5],[60,10,.5],[24,6,L2+.5],[40,5,L2+.5],[58,13,L2+.5],[67,9,L2+.5],[30,10,L3+.5],[43,6,L3+.5],[62,12,L3+.5],[25,10,L4+.5]]);
+  ROAMS=[[25,10,18,12,L3,14],[66,10,18,12,L3,14],[24,10,18,12,L2,12],[66,7,8,8,L2,10],[22,10,12,5,0,12],[45,10,8,10,L4,12],[60,10,12,2,0,8]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
   {const ol=[[0,0]];/* the fold-out balconies are part of the deck for bots too */for(const[b0,b1]of MER_BS)ol.push([b0,0],[b0,-2.3],[b1,-2.3],[b1,0]);for(let x=BX;x<TIP;x+=1)ol.push([x,10-bow(x)]);ol.push([TIP,10]);for(let x=TIP-1;x>=BX;x-=1)ol.push([x,10+bow(x)]);for(const[b0,b1]of[...MER_BP].reverse())ol.push([b1,20],[b1,22.3],[b0,22.3],[b0,20]);ol.push([0,20]);MAPOL=ol.map(([x,z])=>[X(x),Z(z)])}
   /* ---- objectives: S&D attackers come from the stern; hardpoint: beach club > salon > sky gym > engine room > bridge ---- */
-  bombSites(a,[{n:'A',x:X(22),z:Z(10),y:1.1,r:1.6},{n:'B',x:X(66),z:Z(8),y:L3,r:2}]);
+  /* bomb sites: the engine's bombSites() always builds its crate and sign at y 0; Meridian's B is on the bridge, so build them at each site's own deck */
+  {SITES=[{n:'A',x:X(22),z:Z(10),y:0,r:1.8},{n:'B',x:X(66),z:Z(8),y:L3,r:2}];const LT={A:['.#.','#.#','###','#.#','#.#'],B:['##.','#.#','##.','#.#','##.']},sg=[];
+    for(const st of SITES){const y=st.y;MAT=6;solid(a,st.x,y,st.z,1.5,.95,1.1,PAL.wood,PAL.wood.map(v=>v*1.12));box(a,st.x+.2,y+.95,st.z,.9,.6,.8,[.3,.34,.24],[.36,.4,.28]);MAT=2;
+      const sx=st.x+1.4,sz=st.z-.9;beam(a,[sx,y,sz],[sx,y+2.6,sz],.08,PAL.metal);box(a,sx,y+1.55,sz,1.05,1.15,.05,[.12,.11,.1]);
+      LT[st.n].forEach((row,ri)=>[...row].forEach((ch,ci)=>{if(ch==='#')box(sg,sx-.3+ci*.3,y+2.4-ri*.2-.18,sz,.27,.17,.09,[2.2,1.4,.4])}))}
+    siteMesh=mkVBO(sg);MAT=2}
   MAT=0;buildHills([{n:'BEACH CLUB',x:X(5.5),z:Z(5.5),w:9,d:6,y:0},{n:'MAIN SALON',x:X(24),z:Z(10),w:16,d:10,y:L2},{n:'SKY GYM',x:X(45),z:Z(10),w:8,d:10,y:L4},{n:'ENGINE ROOM',x:X(22),z:Z(10),w:12,d:5,y:0},{n:'BRIDGE',x:X(66),z:Z(10),w:14,d:10,y:L3}]);
   /* every rail or bulwark on the outside edge of the yacht (anything low within 0.6 m of open water) can't be climbed or vaulted, so no one goes overboard over it */
   for(const q of COLL){const h=q.y1-q.y0;if(h>1.6||q.y1<L2-.5)continue;const cx=(q.x0+q.x1)/2+50,cz=(q.z0+q.z1)/2+10,hw=(q.x1-q.x0)/2+.6,hd=(q.z1-q.z0)/2+.6;
