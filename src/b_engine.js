@@ -78,8 +78,8 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   else if(m<19.5){vec2 tq=fract(uv*.8);float sm=min(min(smoothstep(0.,.012,tq.x),smoothstep(1.,.988,tq.x)),min(smoothstep(0.,.012,tq.y),smoothstep(1.,.988,tq.y)));
    vec2 tid=floor(uv*.8);float v1=abs(fb(uv*.45+h(tid)*7.+fb(uv*1.3)*1.6)-.5),v2=abs(fb(uv*1.1+3.1)-.5);float vein=((1.-smoothstep(0.,.1,v1))*.4+(1.-smoothstep(0.,.06,v2))*.16)*(.35+.65*fq2);/* soft, wide veins: thin ones alias into stripes at a glance */
    c=mix(c,c*vec3(.62,.6,.6),clamp(vein,0.,1.));k=(.96+.05*h(tid))*mix(.82,1.,sm);bh=(1.-sm)*.004;}
-  else if(m<20.5){vec2 pq=vert?vec2(uv.x/1.2,vW.y/2.6):uv/1.2;vec2 fp=fract(pq);float sm=min(min(smoothstep(0.,.008,fp.x),smoothstep(1.,.992,fp.x)),vert?1.:min(smoothstep(0.,.008,fp.y),smoothstep(1.,.992,fp.y)));
-   k=(.95+.04*fb(uv*.5)+.02*fine)*mix(.8,1.,sm);bh=(1.-sm)*.003;}
+  else if(m<20.5){vec2 pq=vert?vec2(uv.x/1.2,vW.y/2.6):uv/1.2;vec2 fp=fract(pq);float sm=min(min(smoothstep(0.,.012,fp.x),smoothstep(1.,.988,fp.x)),vert?1.:min(smoothstep(0.,.012,fp.y),smoothstep(1.,.988,fp.y)));
+   k=(.95+.04*fb(uv*.5)+.02*fine)*mix(.52,1.,sm);bh=(1.-sm)*.012;}
   else if(m<21.5){float st=n2(vec2(uv.x*1.2,uv.y*70.))*.6+n2(vec2(uv.x*3.,uv.y*160.))*.4;k=.9+.12*st*(.4+.6*fq2)+.04*fb(uv*.6);bh=st*.0008*fq2;}
   else if(m<22.5){vec2 p4=uv*4.5;float q=abs(fract(p4.x+p4.y)-.5)+abs(fract(p4.x-p4.y)-.5);float tf=smoothstep(0.,.18,q);k=.8+.18*tf+.05*fine;bh=tf*.006*fq2;}
   else if(m<23.5){if(!vert){float pz=uv.y/.14,row=floor(pz),f=fract(pz);float x4=uv.x+h(vec2(row,2.))*4.;float but=fract(x4/4.2);float seam=min(min(smoothstep(0.,.07,f),smoothstep(1.,.93,f)),min(smoothstep(0.,.006,but),smoothstep(1.,.994,but)));
