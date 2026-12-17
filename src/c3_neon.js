@@ -54,6 +54,18 @@ function neonHouse(a,g,cx,cz,f,skin){const W=(x)=>cx+f*x,Zw=(z)=>cz+f*z,c=skin.w
   box(g,W(6.3),TOP-1.2,Zw(0),.12,1.5,9,skin.neon);box(g,W(6.35),TOP-1.05,Zw(0),.08,1.2,8.4,skin.neon2);
   box(g,W(-6.25),2.5,Zw(0),.08,.25,2.6,skin.neon);
   MAT=2}
+/* ---- the signs as lights: the glowing geometry clustered into 2 m cells; each cluster becomes a coloured point light just in front of it.
+   e_render picks the nearest few each frame (Medium and High): they pool colour on walls and ground and streak across the wet street. ---- */
+let NEONL=[];
+function neonLights(g){const C=new Map();
+  for(let t=0;t+29<g.length;t+=30){const ax=g[t+10]-g[t],ay=g[t+11]-g[t+1],az=g[t+12]-g[t+2],bx=g[t+20]-g[t],by=g[t+21]-g[t+1],bz=g[t+22]-g[t+2];
+    const ar=.5*Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx);if(!(ar>1e-5)||!isFinite(g[t+6]+g[t+7]+g[t+8]))continue;const cx=(g[t]+g[t+10]+g[t+20])/3,cy=(g[t+1]+g[t+11]+g[t+21])/3,cz=(g[t+2]+g[t+12]+g[t+22])/3;
+    const r=g[t+6],gg=g[t+7],b=g[t+8],mx=Math.max(r,gg,b);if(mx<.3)continue;
+    const k=Math.floor(cx/2)+'|'+Math.floor(cy/2)+'|'+Math.floor(cz/2);let q=C.get(k);if(!q)C.set(k,q={w:0,p:[0,0,0],c:[0,0,0],n:[0,0,0]});
+    q.w+=ar;q.p[0]+=cx*ar;q.p[1]+=cy*ar;q.p[2]+=cz*ar;q.c[0]+=r/mx*ar;q.c[1]+=gg/mx*ar;q.c[2]+=b/mx*ar;q.n[0]+=g[t+3]*ar;q.n[1]+=g[t+4]*ar;q.n[2]+=g[t+5]*ar}
+  const L=[];for(const q of C.values()){if(!(q.w>=.12))continue;const p=q.p.map(v=>v/q.w),c=q.c.map(v=>v/q.w),nl=Math.hypot(...q.n)||1,n=q.n.map(v=>v/nl);
+    const o={p:[p[0]+n[0]*.4,p[1]+n[1]*.4,p[2]+n[2]*.4],c,w:Math.min(2.4,.6+q.w*.4)};if([...o.p,...o.c].every(Number.isFinite))L.push(o)}
+  return L}
 function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MAPOL=NEON_OL;NAVX=[{x0:-16.3,x1:-1.8,z0:15.3,z1:19.7},{x0:1.8,x1:16.3,z0:15.3,z1:19.7}];const a=[],g=[];
   flat(a,-160,-160,160,160,-.02,[.05,.05,.07]);
   /* street surface inside the outline: dark asphalt, a tiled plaza, a market lane */
@@ -100,4 +112,4 @@ function genNeon(){MAP=42;seed=2077;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];MA
   ROAMS=[...[[-26,-2],[26,2]].flatMap(([x,z])=>[{x,z,w:8,d:9,y:3.5},{x,z,w:8,d:9,y:3.5}]),{x:-18.7,z:-2,w:1.4,d:10,y:3.5},{x:18.7,z:2,w:1.4,d:10,y:3.5}];
   bombSites(a,[{n:'A',x:-4,z:-12.5,y:0,r:3.2},{n:'B',x:4,z:13,y:0,r:3.2}]);
   MAT=0;buildHills([{n:'PLAZA',x:0,z:0,w:9,d:7,y:0},{n:'CAPSULE FLOOR',x:-26,z:-2,w:9,d:9,y:3.5},{n:'NIGHT MARKET',x:0,z:-14,w:10,d:4,y:0},{n:'CLINIC FLOOR',x:26,z:2,w:9,d:9,y:3.5},{n:'CANAL WALK',x:0,z:13.5,w:10,d:3,y:0}]);
-  if(typeof hqDress==='function')hqDress(a,g);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+  if(typeof hqDress==='function')hqDress(a,g);if(window.flushBVNow)flushBVNow(g);NEONL=neonLights(g);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}

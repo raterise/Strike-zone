@@ -126,3 +126,11 @@ Measured per feature on software GL (1280x720 window, fixed views), then moved w
 **Performance.** These maps are already light (23k-78k static triangles, 100-180 draw calls; Aegean is 148k). Their frame time is almost all per-pixel shading, so geometry cuts gain little.
 - Box faces completely covered by another box's face (back-to-back walls, slabs) are left out (marked for the dressing scans like the Forest ncyl faces); `mkChunked` now strips any scan-only faces itself, so maps without dressing are safe. Small saving (Neon -400, Aegean -1.8k triangles), renders identical.
 - Fire lights (a per-pixel loop) now reach 28 m instead of 38 m (glow there is ~2%), and Low lights only the 3 nearest: Ashfall Low ~11% faster in the view measured.
+
+## Neon: wet streets and sign light (Dec 2026)
+
+- **Sign lights:** at map build, Neon's glowing geometry is clustered into 2 m cells (`neonLights`, c3_neon.js; ~425 lights). The fire-light uniforms now carry a colour each (`uFC`); each frame the nearest are picked (fires first, then signs), and the last one fades out as it nears the next in line so nothing pops.
+- **Wet streets (Medium and High, street level only):** each sign light streaks across the ground toward the eye (an anisotropic highlight stretched along the view direction), patchy so it reads as puddles and drying ground; the street is darkened a little where wet and picks up the night sky at grazing angles. High uses the 6 nearest lights, Medium 3. Pixels that aren't wet street only loop over fires, so other maps are unaffected.
+- **Light on walls and ground:** signs already bake their glow into Neon's light texture (`c8_lights`); its strength (`lightK`) is up from 1.15 to 2.1 so the colour pools read. Free at run time.
+- Cost on software GL in one view: High 216 → 226 ms (+5%), Medium 108 → 118 ms (+9%), Low unchanged.
+- Gotcha: some glow triangles have non-finite colours, which made a light NaN and turned the street black; `neonLights` skips them, and the streak exponent is clamped (mediump overflow).
