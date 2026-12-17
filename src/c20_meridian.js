@@ -16,7 +16,7 @@ function merLed(f){const lb=LAMP_BOOST;LAMP_BOOST=0;try{f()}finally{LAMP_BOOST=l
 function merChords(m,P,y0,y1,th,c,centred){for(let i=0;i<P.length-1;i++){const[ax,az]=P[i],[bx,bz]=P[i+1],dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);if(L<.01)continue;
   let nx=-dz/L,nz=dx/L;const mx=(ax+bx)/2,mz=(az+bz)/2;const inz=10-mz;if(Math.abs(inz)>.05?nz*inz<0:nx>0){nx=-nx;nz=-nz}const o=centred?0:th/2;
   box(m,mx+nx*o-50,y0,mz+nz*o-10,th,y1-y0,L+.06,c,c,Math.atan2(dx,dz))}}
-function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
+function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
   const K=protoKit(a,g,50,10),{X,Z,SH,SL,RAIL,glow}=K;let{ST}=K;const L2=MER.L2,L3=MER.L3,L4=MER.L4,SEA=MER.SEA,TIP=MER.TIP,BX=MER.BOX;
   /* a wall or post that runs up to a deck would put its top face exactly in the deck surface (they flicker against each other):
      stop anything taller than a slab 2 cm short of a deck level, inside the slab where its top can't be seen */
@@ -356,7 +356,13 @@ genMeridian=lightsRecord(genMeridian);
 /* Meridian isn't ready for players: it only exists on preview builds (Vercel branch URLs have "-git-"), locally, or with ?wip */
 const MERIDIAN_ON=/-git-|localhost|127\.0\.0\.1/.test(location.hostname)||new URLSearchParams(location.search).has('wip');
 if(MERIDIAN_ON)PROTO_MAPS.meridian=genMeridian;
-{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.meridian)ENVS.meridian=Object.assign({},ENVS.aegean,{sky:[.56,.7,.88],fog:[.72,.8,.9],sun:[1.34,1.2,1.0],halo:[1,.9,.74],cloud:1,fd:.0016,bloom:.14,lightK:.85,amb:[.68,.71,.77],ssao:0,shaft:0})}}
+{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.meridian)ENVS.meridian=Object.assign({},ENVS.aegean,MER_SUNSET)}}
+/* sunset: a low warm sun over the water, an orange horizon fading to dusky blue overhead, dimmer ambient so the yacht's lamps and LEDs read */
+const MER_SUNSET={sky:[.98,.6,.4],zen:[.2,.24,.46],fog:[.74,.54,.5],sun:[1.55,.92,.52],halo:[1.25,.72,.42],cloud:1,fd:.0015,bloom:.24,lightK:1.15,amb:[.4,.36,.44],ssao:0,shaft:0,exp:.95};
+/* the sun sits low for Meridian only (SUN is shared: every other map gets the usual sun back) */
+let SUN_DEF=null;const SUN_MER=(()=>{const v=[.72,.2,-.66],l=Math.hypot(...v);return v.map(x=>x/l)})();
+function merSun(on){if(!SUN_DEF)SUN_DEF=SUN.slice();SUN.splice(0,3,...(on?SUN_MER:SUN_DEF))}/* SUN is defined later in the build: only touched at run time */
+{const ae=applyEnv;applyEnv=function(id){merSun(id==='meridian');return ae.apply(this,arguments)}}
 if(MERIDIAN_ON)MAPS.meridian={n:'MERIDIAN',d:'Superyacht at sea (greybox). Beach club and engine room below, the salon and owner\'s suite, the sky lounge and bridge, a sun deck on top.',tags:['100 × 20 M','GREYBOX','FOUR DECKS']};
 
 /* ---- overboard: land in the sea and you're put on the swim platform at the stern ---- */
