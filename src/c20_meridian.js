@@ -6,7 +6,16 @@
    decks; a crew corridor runs down the lower deck. Each zone has its own colour so you know where you are.
    Fall overboard and you climb back up from the swim platform. See docs/plans/m5.5-meridian.md. */
 let MER_DOORS=[],MER_DROPPED=[];const MER={L2:3.4,L3:6.8,L4:10.2,SEA:-2.2,TIP:100,BOX:78};if(typeof PLAYB!=='undefined')PLAYB.meridian=[52,12];
-function merInHull(x,z){const px=x+50,pz=z+10;if(px<0||pz<0||pz>20)return false;if(px<=MER.BOX)return true;if(px>=MER.TIP)return false;return Math.abs(pz-10)<=10*(MER.TIP-px)/(MER.TIP-MER.BOX)}
+/* the bow's half-width at px (yacht coords): a full, convex entry that closes to a fine point at the stem */
+MER.hw=px=>{const t=(px-MER.BOX)/(MER.TIP-MER.BOX);return t<=0?10:t>=1?0:10*(1-Math.pow(t,1.7))};
+function merInHull(x,z){const px=x+50,pz=z+10;if(px<0||pz<0||pz>20)return false;if(px<=MER.BOX)return true;if(px>=MER.TIP)return false;return Math.abs(pz-10)<=MER.hw(px)}
+/* boxes along a polyline P ([x,z] yacht coords) from y0 to y1: each segment's outer face lies on the line, th thick toward the centre line (z 10);
+   centred=1 puts the line through the middle (thin trims and LED strips) */
+/* accent LED lines glow but don't light the yacht (they'd tint everything cyan) */
+function merLed(f){const lb=LAMP_BOOST;LAMP_BOOST=0;try{f()}finally{LAMP_BOOST=lb}}
+function merChords(m,P,y0,y1,th,c,centred){for(let i=0;i<P.length-1;i++){const[ax,az]=P[i],[bx,bz]=P[i+1],dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz);if(L<.01)continue;
+  let nx=-dz/L,nz=dx/L;const mx=(ax+bx)/2,mz=(az+bz)/2;const inz=10-mz;if(Math.abs(inz)>.05?nz*inz<0:nx>0){nx=-nx;nz=-nz}const o=centred?0:th/2;
+  box(m,mx+nx*o-50,y0,mz+nz*o-10,th,y1-y0,L+.06,c,c,Math.atan2(dx,dz))}}
 function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
   const K=protoKit(a,g,50,10),{X,Z,SH,SL,RAIL,glow}=K;let{ST}=K;const L2=MER.L2,L3=MER.L3,L4=MER.L4,SEA=MER.SEA,TIP=MER.TIP,BX=MER.BOX;
   /* a wall or post that runs up to a deck would put its top face exactly in the deck surface (they flicker against each other):
@@ -27,7 +36,7 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   const C={hull:[.8,.81,.82],navy:[.1,.15,.26],glass:[.12,.17,.23],teak:[.64,.5,.34],teak2:[.55,.42,.28],steel:[.7,.72,.74],rail:[.78,.8,.82],sea:[.1,.3,.42],water:[.3,.62,.74],
     beach:[.36,.62,.62],crew:[.5,.56,.5],crewW:[.62,.66,.6],eng:[.26,.27,.29],engW:[.38,.39,.4],pipe:[.75,.42,.2],guest:[.42,.52,.7],guestW:[.75,.78,.84],
     salon:[.84,.78,.66],salonW:[.78,.7,.56],wood:[.42,.28,.18],lobby:[.55,.6,.68],galley:[.74,.76,.78],suite:[.3,.35,.5],suiteW:[.8,.76,.7],
-    sky:[.2,.25,.4],skyW:[.32,.36,.5],bridge:[.48,.36,.24],bridgeW:[.86,.66,.36],cream:[.84,.8,.72],sofa:[.7,.66,.6],dark:[.22,.24,.26],gl:[.45,.74,.82]};
+    gun:[.17,.19,.22],led:[.45,2.05,2.6],sky:[.2,.25,.4],skyW:[.32,.36,.5],bridge:[.48,.36,.24],bridgeW:[.86,.66,.36],cream:[.84,.8,.72],sofa:[.7,.66,.6],dark:[.22,.24,.26],gl:[.45,.74,.82]};
   /* materials: registered before any geometry, because box() reads the material when it is called */
   const P={steelT:[.76,.78,.8],brass:[.78,.62,.34],chrome:[.76,.78,.8],orange:[.95,.42,.12],red:[.7,.12,.1],green:[.12,.6,.25],yellow:[.9,.74,.1],black:[.08,.08,.09],
     linen:[.82,.8,.76],rugS:[.62,.5,.4],rugK:[.3,.34,.46],art1:[.25,.45,.6],art2:[.7,.42,.26],art3:[.36,.5,.34],plant:[.24,.42,.22],pot:[.8,.78,.74],
@@ -42,7 +51,7 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
     [C.beach,[[.66,.52,.36],23]],[C.bridge,[[.46,.32,.2],24]],[C.wood,[[.44,.29,.18],24]],[C.eng,[[.42,.44,.46],21]],[C.galley,[[.76,.77,.78],2]],[C.crew,[[.6,.62,.6],2]]]);
   for(const c of[C.crewW,C.guestW,C.suiteW,C.skyW])MATMAP.set(c,20);for(const c of[C.salonW,C.bridgeW,C.wood])MATMAP.set(c,24);
   for(const c of[C.steel,C.rail,C.dark,C.pipe,P.chrome,P.steelT,P.brass])MATMAP.set(c,21);for(const c of[C.sofa,C.cream,P.leather,P.linen])MATMAP.set(c,22);
-  for(const c of[C.teak,C.teak2])MATMAP.set(c,23);for(const c of[C.hull,C.navy,P.boat])MATMAP.set(c,25);
+  for(const c of[C.teak,C.teak2])MATMAP.set(c,23);for(const c of[C.hull,C.navy,P.boat,C.gun])MATMAP.set(c,25);
   const LAMPS=[],lamp=(x,y,z)=>{glow(x,y,z,.3,[2.4,2.1,1.6]);LAMPS.push([X(x),y,Z(z),.3])};
   /* floor finish for a zone. Tiles are laid at the end, with every stairwell that reaches that deck cut out of them (a tile laid over a stair opening looks like the floor runs across the entrance) */
   const FLQ=[],STQ=[],FL=(x0,z0,x1,z1,y,c)=>FLQ.push([x0,z0,x1,z1,y,c]);
@@ -57,7 +66,7 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
     let cs=[[x0,z0,x1,z1]];for(const t of STQ)if(Math.abs(t[4]-y)<.05&&t[5]>y+.5)cs=cs.flatMap(r=>cut(r,[t[0]-.15,t[1]-.15,t[2]+.15,t[3]+.15]));
     const cy=y<.5?L2-.3:y<L2+.5?L3-.3:y<L3+.5?L4-.3:L4+2.5;for(const[a0,b0,a1,b1]of cs)if(a1-a0>.05&&b1-b0>.05)V(a0,b0,a1,b1,cy-.1,cy,CEIL)}};
   const CEIL=[.9,.89,.86];MATMAP.set(CEIL,20);
-  const bow=x=>10*(TIP-x)/(TIP-BX);
+  const bow=x=>MER.hw(x);
   /* a cross wall (along z) from z0 to z1 at x, with door gaps [centre, width] (door tops 2.4 m) */
   const DOORS=[];MER_DOORS=DOORS;
   const ROOM=(x0,z0,x1,z1,y0,y1,doors,c,t)=>{const th=t||.3;for(const[sd,cc,w,b]of doors){const yb=y0+(b||0);
@@ -74,12 +83,22 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
     for(const[x0,z0,x1,z1]of[[-90,-70,190,-1],[-90,21,190,90],[-90,-1,-5,21],[TIP+1,-1,190,21]])V(x0,z0,x1,z1,SEA-.06,SEA,C.sea);
     V(-5,-1,TIP+1,21,SEA-.07,SEA-.01,C.sea);
     /* hull sides: narrow at the waterline, flaring out; navy boot stripe, white topsides, a row of ports on the lower deck */
-    for(const sg of[-1,1]){const zo=sg<0?0:20;for(const[y0,y1,ins,c]of[[SEA,SEA+.45,.8,C.navy],[SEA+.45,SEA+1.4,.45,C.hull],[SEA+1.4,0,.2,C.hull],[0,L2+1.1,0,C.hull]]){const z=zo-sg*ins;V(0,sg<0?z-.25:z,BX,sg<0?z:z+.25,y0,y1,c)}
-      V(0,sg<0?-.27:20,BX,sg<0?-.02:20.27,1.5,1.75,C.navy);for(let x=14;x<72;x+=5)V(x,sg<0?-.29:20.27,x+1.6,sg<0?-.27:20.29,.9,1.5,C.glass)}
-    /* the bow: two flat sides meeting at a raked point, the sheer rising toward it */
-    {const L=Math.hypot(TIP-BX,10),ang=Math.atan2(TIP-BX,10);for(const[y0,y1,ins,c]of[[SEA,SEA+.5,.9,C.navy],[SEA+.5,0,.4,C.hull],[0,L2+1.1,0,C.hull],[L2+1.1,L2+1.7,0,C.hull]])
-      for(const sg of[-1,1])box(a,X((BX+TIP)/2)-ins*.4,y0,Z(10+sg*(5-ins*.5)),.25,y1-y0,L,c,c,sg<0?ang:-ang);box(a,X(TIP)-.3,SEA,Z(10),.7,L2+2.2-SEA,.7,C.hull,C.hull,0)}
-    for(let x=56;x<BX;x+=2){const h=(x-56)/22*.6;V(x,-.27,x+2,-.02,L2+1.1,L2+1.1+h,C.hull);V(x,20.02,x+2,20.27,L2+1.1,L2+1.1+h,C.hull)}
+    for(const sg of[-1,1]){const zo=sg<0?0:20;for(const[y0,y1,ins,c]of[[SEA,SEA+.45,.8,C.gun],[SEA+.45,SEA+1.4,.45,C.hull],[SEA+1.4,0,.2,C.hull],[0,L2+1.1,0,C.hull]]){const z=zo-sg*ins;V(0,sg<0?z-.25:z,BX,sg<0?z:z+.25,y0,y1,c)}
+      /* hull window band: one long tinted ribbon along the lower deck, chrome trim, a cyan LED line under it; and the LED waterline */
+      {const zg=sg<0?-.27:20.25,zg1=sg<0?-.25:20.27;V(13,zg,73,zg1,.75,1.55,C.glass);V(13,sg<0?-.29:20.26,73,sg<0?-.26:20.29,1.55,1.6,C.rail);
+        merLed(()=>box(g,X(43),.68,Z(sg<0?-.28:20.28),60,.05,.03,C.led));merLed(()=>box(g,X(BX/2),SEA+.45,Z(sg<0?.535:19.465),BX,.05,.03,C.led))}}
+    /* the bow: built from 1 m chords along the curved plan (MER.hw). Below the deck the stem rakes forward (an axe bow): each hull band
+       reaches a little further forward the lower it sits, and the lower bands are drawn in (flare) like the straight hull */
+    {const n=22,BANDS=[[SEA,SEA+.45,.8,C.gun],[SEA+.45,SEA+1.4,.45,C.hull],[SEA+1.4,0,.2,C.hull],[0,L2,0,C.hull]];
+      const side=(sg,ins,k)=>{const x=BX+(TIP-BX)*k/n;return[x,10+sg*(Math.max(0,bow(x)-ins)+.25)]};
+      for(const[y0,y1,ins,c]of BANDS)for(const sg of[-1,1]){const P=[];for(let k=0;k<=n;k++)P.push(side(sg,ins,k));merChords(a,P,y0,y1,.3,c)}
+      /* LED waterline round the bow */
+      for(const sg of[-1,1]){const P=[];for(let k=0;k<=n;k++){const q=side(sg,.8,k);q[1]+=sg*.02;P.push(q)}merLed(()=>merChords(g,P,SEA+.43,SEA+.48,.03,C.led,1))}
+      /* the stem: a blade raked forward toward the waterline (an axe bow), in thin slices so its edge reads as one line */
+      const RAKE=2.2,NS=32;for(let k=0;k<NS;k++){const y0=SEA+(L2-SEA)*k/NS,y1=SEA+(L2-SEA)*(k+1)/NS,f=1-(k+.5)/NS,tip=TIP+.25+RAKE*f,c=y1<=SEA+.46?C.gun:C.hull;
+        for(const sg of[-1,1])merChords(a,[[TIP-2.2,10+sg*(bow(TIP-2.2)+.2)],[tip,10]],y0,y1,.22,c)}
+      /* the LED line follows the stem down */
+      for(const sg of[-1,1])merLed(()=>merChords(g,[[TIP-.2,10+sg*.22],[TIP+.25+RAKE*(1-.5/32)+.02,10+sg*.03]],SEA+.43,SEA+.48,.03,C.led,1))}
     /* the transom, with the beach club and garage doors */
     V(-.3,0,0,4,SEA,L2+1.1,C.hull);V(-.3,9,0,11,SEA,L2+1.1,C.hull);V(-.3,17,0,20,SEA,L2+1.1,C.hull);V(-.3,4,0,9,2.6,L2+1.1,C.hull);V(-.3,11,0,17,2.8,L2+1.1,C.hull);V(-.3,4,0,17,SEA,-.05,C.hull);
     /* window bands outside the superstructure, overhangs */
@@ -93,7 +112,9 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
 
   /* ======== LOWER DECK (y 0) ======== */
   S(0,0,BX,1,0,L2,C.hull);S(0,19,BX,20,0,L2,C.hull);
-  for(let k=0;k<11;k++){const x0=BX+k*2,w=bow(x0+2);S(x0,10-w,x0+2,10+w,0,L2,C.hull)}
+  /* the bow is solid under the foredeck: 0.5 m slices out to the hull line at each slice's wider end, so there is never a gap at the edge.
+     Colliders only; what you see is the hull (chords) and the teak foredeck laid below */
+  for(let x=BX;x<TIP-1e-6;x+=.5){const w=bow(x)+.05;COLL.push({x0:X(x),x1:X(Math.min(TIP,x+.5)),y0:0,y1:L2,z0:Z(10-w),z1:Z(10+w)})}
   /* beach club (spawn A): a bar, a gym corner, steps up to the aft deck */
   ROOM(0,1,11,10,0,L2,[['w',6.5,4,0,2.6],['e',5,2,0,2.4],['s',6,2,0,2.4]],C.beach);FL(.3,1.3,10.7,9.7,0,C.beach);
   S(2,7.6,5,8.8,0,1.1,C.wood);S(8,6.5,10.4,7.3,0,.6,C.dark);ST(6,1.9,10.6,3.7,0,L2,'e',C.teak);
@@ -125,7 +146,17 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   SL(0,0,BX,20,L2,[[6,1.9,10.6,3.7],[6,16.3,10.6,18.1],[41,3,45.7,5],[47.5,14.5,52.5,16.5],[72,9,77,11]],C.teak2,C.teak);
   /* deck edge: white bulwark (side decks), a steel rail across the open aft deck */
   RAIL(13,0,BX,.2,L2,1.05,C.hull);RAIL(13,19.8,BX,20,L2,1.05,C.hull);
-  for(let k=0;k<11;k++){const x0=BX+k*2,w0=bow(x0);RAIL(x0,10-w0,x0+2,10-w0+.2,L2,1.05,C.hull);RAIL(x0,10+w0-.2,x0+2,10+w0,L2,1.05,C.hull)}
+  /* the foredeck bulwark: one continuous wall following the curve. Collision is 0.5 m slices from the outer hull line to 0.35 m inside the
+     narrower end (overlapping, no gaps, can't be climbed); what you see are 1 m chords. It rises toward the stem */
+  {const rise=x=>.55*Math.pow((x-BX)/(TIP-BX),2),top=x=>L2+1.05+rise(x);
+    for(let x=BX;x<TIP-1e-6;x+=.5){const x1=Math.min(TIP,x+.5),wo=bow(x)+.25,wi=Math.max(0,bow(x1)-.35);
+      for(const sg of[-1,1]){const za=10+sg*wo,zb=10+sg*wi;COLL.push({x0:X(x),x1:X(x1),y0:L2,y1:top(x1),z0:Z(Math.min(za,zb)),z1:Z(Math.max(za,zb)),noMantle:1})}
+      /* teak foredeck, inside the bulwark */
+      const wd=Math.max(0,bow(x1)-.3);if(wd>.05)V0(x,10-wd,x1,10+wd,L2-.04,L2,C.teak2,C.teak)}
+    /* no edge bevel on the chords: they're one smooth wall, not panels */
+    BEVEL_ON=false;try{for(const sg of[-1,1]){const Q=[],Qc=[];for(let k=0;k<=22;k++){const x=BX+k;Q.push([x,10+sg*(bow(x)+.25)]);Qc.push([x,10+sg*(bow(x)+.1)])}
+      /* outside face (hull white, to the sheer), inside face (lighter, from the deck), a chrome cap and a cyan LED line under it */
+      for(let k=0;k<22;k++){const x=BX+k+.5,y1=top(x);merChords(a,[Q[k],Q[k+1]],L2-.3,y1,.35,C.hull);merChords(a,[Qc[k],Qc[k+1]],y1,y1+.05,.4,P.chrome,1);merLed(()=>merChords(g,[Q[k],Q[k+1]].map(q=>[q[0],q[1]+sg*.02]),y1-.16,y1-.12,.03,C.led,1))}}}finally{BEVEL_ON=true}}
   /* the superstructure's outer walls, with doors onto the side decks */
   ZW(2,13,77.5,L2,L3,[[20,2],[30,2],[40,2],[50,2],[57,2],[66,2],[75,2]],C.hull);ZW(17.6,13,77.5,L2,L3,[[20,2],[30,2],[40,2],[50,2],[57,2],[66,2],[75,2]],C.hull);
   /* aft deck: outdoor dining; stairs up to the upper aft deck on both sides */
@@ -146,7 +177,7 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   /* forward vestibule (the chain locker ladder comes up here), door out to the foredeck */
   XW(72,2.3,17.7,L2,L3,[[10,2]],C.suiteW);FL(72.3,2.3,77.5,17.7,L2,C.lobby);XW(77.5,2,18,L2,L3,[[10,2]],C.hull);
   /* foredeck (spawn B): sunpad, anchor windlasses and chain, bollards; a stair up to the bridge front */
-  S(82,6.5,87,10,L2,L2+.5,C.cream);for(const z of[7.5,12.5])S(91,z-.6,92.4,z+.6,L2,L2+.9,C.dark);for(const z of[7.5,12.5])V(92.4,z-.12,97,z+.12,L2,L2+.06,C.dark);
+  S(82,6.5,87,10,L2,L2+.5,C.cream);for(const z of[7.5,12.5])S(91,z-.6,92.4,z+.6,L2,L2+.9,C.dark);for(const z of[7.5,12.5]){let xe=92.4;while(bow(xe+.1)-.55>Math.abs(z-10))xe+=.1;V(92.4,z-.12,xe,z+.12,L2,L2+.06,C.dark);V(xe-.3,z-.25,xe+.05,z+.25,L2,L2+.22,C.steel)}/* chains run to hawse fittings inside the bulwark */
   for(const[x,z]of[[80,2],[80,17.4],[88,4.4],[88,15]])S(x,z,x+.6,z+.6,L2,L2+.6,C.steel);ST(80,12,86,14.5,L2,L3,'w',C.teak);
 
   /* ======== UPPER DECK (y 6.8) ======== */
@@ -173,8 +204,8 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   SL(11.5,2,56.5,18,L4,[[51.5,14.5,56.2,16.5]],C.teak2,C.teak);
   RAIL(11.5,2,56.5,2.2,L4,1.05,C.rail);RAIL(11.5,17.8,56.5,18,L4,1.05,C.rail);RAIL(11.5,2.2,11.7,9,L4,1.05,C.rail);RAIL(11.5,11,11.7,17.8,L4,1.05,C.rail);RAIL(56.3,2.2,56.5,14.5,L4,1.05,C.rail);
   S(14,4,19,9,L4,L4+.8,C.hull);V(14.4,4.4,18.6,8.6,L4+.8,L4+.82,C.water);S(22,3,27,4.2,L4,L4+1.1,C.wood);for(const z of[12,14.5])S(22,z,30,z+1.5,L4,L4+.45,C.cream);
-  S(34.5,2.2,37.5,3.2,L4,L4+3.4,C.hull);S(34.5,16.8,37.5,17.8,L4,L4+3.4,C.hull);V(34.5,2.2,37.5,17.8,L4+3.4,L4+3.9,C.hull);V(35.5,9.4,36.5,10.6,L4+3.9,L4+4.6,C.steel);
-  ROOM(40,4,50,16,L4,L4+2.8,[['w',10,2,L4,2.2],['e',8,2,L4,2.2]],C.gl,.12);FL(40.12,4.12,49.88,15.88,L4,C.galley);for(const[x,z]of[[42,6],[42,12.5],[46,6],[46,12.5]])S(x,z,x+1.6,z+1.2,L4,L4+1.2,C.dark);
+  S(34.5,2.2,37.5,3.2,L4,L4+3.4,C.gun);S(34.5,16.8,37.5,17.8,L4,L4+3.4,C.gun);V(34.5,2.2,37.5,17.8,L4+3.4,L4+3.9,C.gun);V(35.5,9.4,36.5,10.6,L4+3.9,L4+4.6,C.steel);
+  ROOM(40,4,50,16,L4,L4+2.8,[['w',10,2,L4,2.2],['e',8,2,L4,2.2]],C.glass,.12);FL(40.12,4.12,49.88,15.88,L4,C.galley);for(const[x,z]of[[42,6],[42,12.5],[46,6],[46,12.5]])S(x,z,x+1.6,z+1.2,L4,L4+1.2,C.dark);
   SL(39.8,3.8,50.2,16.2,L4+2.8,[],C.hull,C.hull);
   /* lamps */
   for(const[x,z]of[[20,10],[30,6],[40,10],[50,10],[58,6],[67,10],[75,10]])lamp(x,L3-.4,z);for(const[x,z]of[[25,10],[34,6],[45,10],[53,10],[63,10],[70,6]])lamp(x,L4-.4,z);
@@ -228,13 +259,27 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
     /* engine room: cold work lights over the engines; the beach club: underwater-blue glow across the transom doors */
     for(const x of[16,21,26])for(const z of[5,15])V(x-.6,z-.08,x+.6,z+.08,L2-.52,L2-.47,[1.5,1.8,2]);V(.06,4.6,.1,8.4,.05,.12,[.5,1.6,2.2]);V(.06,11.2,.1,16.8,.05,.12,[.5,1.6,2.2]);
     /* ---- exterior: stainless top rails, stanchions on the open aft deck, life rings, navigation lights, the name band, an anchor, radar domes ---- */
+    /* ---- futuristic exterior: every deck edge gets a gunmetal fascia with a cyan LED line under it; LED lines under the rail caps ---- */
+    {const fas=(x0,z0,x1,z1,y)=>{V(x0,z0,x1,z1,y-.34,y+.005,C.gun);const ax=x1-x0>z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2,o=.025;
+        if(ax){const zl=z0<10?z0-o:z1+o;merLed(()=>box(g,X(cx),y-.38,Z(zl),x1-x0,.04,.03,C.led))}else{const xl=x0<40?x0-o:x1+o;merLed(()=>box(g,X(xl),y-.38,Z(cz),.03,.04,z1-z0,C.led))}};
+      /* upper deck slab (overhangs the main deck side decks), its front edge; sun deck; bridge roof; sky gym roof */
+      fas(0,-.05,80,0,L3);fas(0,20,80,20.05,L3);fas(80,0,80.05,20,L3);
+      fas(11.5,1.95,56.5,2,L4);fas(11.5,18,56.5,18.05,L4);fas(56.5,1.95,77.3,2,L4);fas(56.5,18,77.3,18.05,L4);fas(77.3,2,77.35,18,L4);fas(11.45,2,11.5,18,L4);
+      fas(39.8,3.75,50.2,3.8,L4+2.8);fas(39.8,16.2,50.2,16.25,L4+2.8);
+      /* under the rail caps on the main deck bulwark (meets the foredeck line) and the upper deck rails */
+      for(const zl of[-.27,20.27])merLed(()=>box(g,X((13+BX)/2),L2+.89,Z(zl),BX-13,.04,.03,C.led));
+      for(const[x0,x1]of[[0,61],[73,80]])for(const zl of[-.02,20.02])merLed(()=>box(g,X((x0+x1)/2),L3+.89,Z(zl),x1-x0,.04,.03,C.led));
+      /* radar arch: LED along its top and down the legs */
+      merLed(()=>box(g,X(36),L4+3.92,Z(10),.06,.03,15.6,C.led));for(const z of[2.18,17.82])merLed(()=>box(g,X(36),L4,Z(z),.06,3.4,.03,C.led));
+      /* sky gym: lit frame lines on the tinted glass */
+      for(const[x,z]of[[40,4],[50,4],[40,16],[50,16]])merLed(()=>box(g,X(x),L4,Z(z),.05,2.8,.05,C.led))}
     for(const[y,x0,x1]of[[L2+1.05,13,BX],[L3+1.05,0,61],[L3+1.05,73,80]])for(const z of[.02,19.82])V(x0,z,x1,z+.16,y,y+.06,P.chrome);
     
     for(const[x,z]of[[16,.2],[46,.2],[16,19.6],[46,19.6],[3,.2],[3,19.6]])V(x,z,x+.75,z+.2,L2+.3,L2+1.05,P.orange);
     V(60,-1.84,60.5,-1.8,L3+1.05,L3+1.35,P.navG);V(60,21.8,60.5,21.84,L3+1.05,L3+1.35,P.navR);glow(60.25,L3+1.2,-1.9,.25,[.4,2.2,.6]);glow(60.25,L3+1.2,21.9,.25,[2.4,.4,.3]);
     V(35.8,9.8,36.2,10.2,L4+4.6,L4+5,P.navW);glow(36,L4+4.8,10,.3,[1.8,1.8,1.7]);V(-.32,9.5,-.3,10.5,L2+.6,L2+.9,P.navW);glow(-.4,L2+.75,10,.25,[1.8,1.8,1.7]);
     V(-.34,5,-.31,15,L2+1.4,L2+2.2,C.navy);/* name band across the stern */
-    for(const z of[3.6,16.4])V(BX+3.96,z-.5,BX+5.2,z+.5,1.6,2.6,P.black);/* hawse pockets for the anchors */
+    /* (anchors stow flush in the hull: no pockets) */
     for(const z of[5,15]){V(33.6,z-.6,34.4,z+.6,L4+3.9,L4+4.7,C.hull);V(33.7,z-.5,34.3,z+.5,L4+4.7,L4+5.2,C.hull)}V(37.5,4,37.9,4.2,L4+3.9,L4+6.2,P.chrome);V(37.5,15.8,37.9,16,L4+3.9,L4+5.6,P.chrome);
     /* deck lights along the side decks and in the overhangs */
     for(let x=18;x<=72;x+=9){lamp2(x,L3-.5,1);lamp2(x,L3-.5,19)}
@@ -299,7 +344,7 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
     [80,4.5,L2+.5],[80,15.5,L2+.5],[84,4.5,L2+.5],[84,15.5,L2+.5],[89,10,L2+.5],[88,6,L2+.5],[88,14,L2+.5],[93,10,L2+.5],
     [36,10,.5],[51,10,.5],[60,10,.5],[24,6,L2+.5],[40,5,L2+.5],[58,13,L2+.5],[67,9,L2+.5],[30,10,L3+.5],[45,10,L3+.5],[66,8,L3+.5],[25,10,L4+.5]]);
   ROAMS=[[25,10,18,12,L3,14],[66,10,18,12,L3,14],[24,10,18,12,L2,12],[66,7,8,8,L2,10],[22,10,14,2,1.1,12],[45,10,8,10,L4,12],[60,10,12,2,0,8]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
-  MAPOL=[[0,0],[BX,0],[TIP,10],[BX,20],[0,20]].map(([x,z])=>[X(x),Z(z)]);
+  {const ol=[[0,0]];for(let x=BX;x<TIP;x+=1)ol.push([x,10-bow(x)]);ol.push([TIP,10]);for(let x=TIP-1;x>=BX;x-=1)ol.push([x,10+bow(x)]);ol.push([0,20]);MAPOL=ol.map(([x,z])=>[X(x),Z(z)])}
   /* ---- objectives: S&D attackers come from the stern; hardpoint: beach club > salon > sky gym > engine room > bridge ---- */
   bombSites(a,[{n:'A',x:X(22),z:Z(10),y:1.1,r:1.6},{n:'B',x:X(66),z:Z(8),y:L3,r:2}]);
   MAT=0;buildHills([{n:'BEACH CLUB',x:X(5.5),z:Z(5.5),w:9,d:6,y:0},{n:'MAIN SALON',x:X(24),z:Z(10),w:16,d:10,y:L2},{n:'SKY GYM',x:X(45),z:Z(10),w:8,d:10,y:L4},{n:'ENGINE ROOM',x:X(22),z:Z(10),w:13,d:2,y:1.1},{n:'BRIDGE',x:X(66),z:Z(10),w:14,d:10,y:L3}]);

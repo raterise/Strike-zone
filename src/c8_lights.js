@@ -57,7 +57,8 @@ function lightsRecord(fn){return function(){LIGHTS=[];const rec=[],_b=box;
     /* Neon facade panels were placed 78 cm out from the street line, inside the 9 m wall (and behind the tall facade above it):
        bring them onto the surface you can actually see */
     SIGN_FRONT=null;if(signs&&MAPID==='neon'&&sx===1.4&&sy===.9&&sz===.06&&c&&Math.max(c[0],c[1],c[2])>1.05){const nx=-Math.sin(ry||0),nz=-Math.cos(ry||0),off=y<9?-.82:-.08;x+=nx*off;z+=nz*off;SIGN_FRONT=inOL(x-nx*2,z-nz*2)?[-nx,-nz]:[nx,nz]}
-    if(c&&Math.max(c[0],c[1],c[2])>1.05){rec.push([x,y,z,sx,sy,sz,c,LAMP_BOOST*(signs&&Math.min(sx,sz)<=.15&&sy>=.6&&Math.max(sx,sz)>=.8?.6:1)]);
+    /* LAMP_BOOST 0 (accent lines: Meridian's LED trims) glows but adds no baked light */
+    if(c&&Math.max(c[0],c[1],c[2])>1.05){if(LAMP_BOOST)rec.push([x,y,z,sx,sy,sz,c,LAMP_BOOST*(signs&&Math.min(sx,sz)<=.15&&sy>=.6&&Math.max(sx,sz)>=.8?.6:1)]);
       /* a flat lit panel big enough to read: draw it as a sign; a second panel laid over the first is the same sign */
       if(signs&&LAMP_BOOST===1&&Math.min(sx,sz)<=.15&&sy>=.6&&Math.max(sx,sz)>=.8){if(panels.some(q=>Math.abs(q[0]-x)<.4&&Math.abs(q[2]-z)<.4&&Math.abs(q[1]-y)<.5&&q[3]>=Math.max(sx,sz)-.01&&Math.abs(q[4]-(sx<=sz))<.5))return;
         panels.push([x,y,z,Math.max(sx,sz),sx<=sz?1:0]);return signArt(_b,a,x,y,z,sx,sy,sz,c,ry)}}
