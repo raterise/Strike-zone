@@ -12,8 +12,9 @@ health is a draw. Teams swap ends every two rounds. Friendly fire is off.
 
 Map: **Saltworks**, an original compact map (52 × 52 m) of an abandoned salt works at dusk. It is mirror-symmetric
 end to end and has three lanes: the pump house (close range, windows onto mid), the salt yard (open mid, low cover,
-the flag under a broken conveyor gantry) and tank row (a 1.2 m raised dock, the map's only height). Spawn bays are
-protected by a silo that blocks the long sightline from mid, plus blast barriers.
+the flag under a broken conveyor gantry) and tank row (a 1.2 m raised dock, the map's only height). Each spawn bay is
+closed off by a fence with three covered exits (behind the silo in the middle, and behind a baffle wall either
+side), so nothing in one bay can see into the other. Blast barriers and sandbags give cover just outside.
 
 ## How it fits the existing game
 
@@ -129,6 +130,14 @@ stairs_teleport, zfight, graphics), `tests/parity/parity.py` and `tests/drs.test
   players) has a median of 106 ms and about 180 draw calls. Stackyard (TDM, 4 players) has a median of 138 ms and
   about 161 draw calls. Absolute numbers on this machine mean nothing. Saltworks is about 23% cheaper per frame
   than the smallest live map. 11.7k static triangles.
+
+## Changes after the first playtest
+
+- More cover at spawn: the bay fences and exits above. Before, about 41% of point pairs between the two bays could
+  see each other, including straight 42 m lines between actual spawn points; now there are none (checked in
+  `offline.py`).
+- Fixed: the raised dock only had steps and a parapet at the south end, so the map wasn't symmetric. Its steps are
+  now stair-marked so bots path onto it.
 
 ## Outstanding / next
 
