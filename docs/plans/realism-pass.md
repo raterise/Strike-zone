@@ -141,3 +141,10 @@ Measured per feature on software GL (1280x720 window, fixed views), then moved w
 - **Roof mask:** `rainRoof` (c3_neon.js) records the highest surface in each 50 cm cell from the map's faces at build; a drop is drawn only above it, so rain stops at canopies, signs and floors above, and there's none indoors.
 - **Splashes:** 140 slots on High (70 Medium), each flashing briefly at a new spot on open street every cycle.
 - Cost (software GL, one view): High ~+2%, Medium ~+1%. Low unchanged (keeps the dust).
+
+## Neon: storm (Dec 2026)
+
+- **Lightning** (`STORM`, e2_alive.js; Medium and High): one possible strike per 11 s slot of the match clock (`1000 - matchT`, so everyone in a match sees the same strikes; ~85% of slots strike, at a random point in the slot). A strike is a bright hit, a dip, a second hit and a fading glow over ~1 s: the sky, fog and ambient light are raised for that frame (render wrapper), so the whole street flashes. A jagged bolt with a branch or two is drawn for the first half second, 75-120 m out and high in the sky (the towers hide anything lower). The rain also catches the flash.
+- **Heavier rain:** 3,600 streaks on High (1,800 Medium), faster and more wind-driven; 180 splash slots (90 Medium).
+- **No thunder:** the game's sound is off-limits for now; a thunder clap would hook on `STORM.age` crossing 0 (delay it by distance for realism).
+- Test hook: `window.__STORMT` overrides the storm clock.

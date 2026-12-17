@@ -123,17 +123,17 @@ function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw
       if(ai%37===0){if(!lo)put(emb,x,y,z,a[4]*.45,.55+.45*Math.sin(rt*9+ai),a[3])}else put(a[6]<.45?ash2:ash,x,y,z,a[4],.7+.25*a[6],a[3]+rt*(.5+a[6]))}}
   else if(MAPID==='neon'&&!lo&&typeof RAINR!=='undefined'&&RAINR){/* Neon: rain (Medium and High). Streaks fall in a box that follows the eye; a drop is
        drawn only above the highest surface in its 50 cm cell (RAINR), so it stops at canopies, signs and floors above. Small splashes on open street. */
-    if(!RAINF){RAINF=[];for(let i=0;i<2600;i++)RAINF.push([Math.random()*26,Math.random()*16,Math.random()*26,9+Math.random()*3,Math.random()])}
-    const W=26,Hh=16,R=RAINR,wx=-.9,wz=.35;
+    if(!RAINF){RAINF=[];for(let i=0;i<3600;i++)RAINF.push([Math.random()*26,Math.random()*16,Math.random()*26,10+Math.random()*4,Math.random()])}
+    const W=26,Hh=16,R=RAINR,wx=-1.8,wz=.6;/* storm: heavy, wind-driven */
     for(let ai=0;ai<RAINF.length;ai+=particleStep){const a=RAINF[ai],x=eye[0]+((a[0]+rt*wx-eye[0])%W+W*1.5)%W-W/2,z=eye[2]+((a[2]+rt*wz-eye[2])%W+W*1.5)%W-W/2,
         y=eye[1]+((a[1]-rt*a[3]-eye[1]+Hh*.35)%Hh+Hh)%Hh-Hh*.35,L=.5+a[4]*.35,yb=y-L;
       if(yb<rainH(x,z))continue;const dx=x-eye[0],dz=z-eye[2],d2=dx*dx+dz*dz+(y-eye[1])**2;if(d2<.5)continue;
       const B=[x-wx*L/a[3],yb,z-wz*L/a[3]],A=[x,y,z],m=[(A[0]+B[0])/2-eye[0],(A[1]+B[1])/2-eye[1],(A[2]+B[2])/2-eye[2]],d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]];
       let sd=[d[1]*m[2]-d[2]*m[1],d[2]*m[0]-d[0]*m[2],d[0]*m[1]-d[1]*m[0]];const sl=Math.hypot(...sd);if(sl<1e-6)continue;const w=.008+Math.sqrt(d2)*.0009;sd=sd.map(v=>v/sl*w);
-      const al=.32*Math.min(1,d2/4)*(1-Math.min(1,d2/(12*12))*.6);
+      const al=.36*Math.min(1,d2/4)*(1-Math.min(1,d2/(12*12))*.6)*(1+(typeof STORM!=='undefined'?STORM.f*1.5:0));/* lit up by the lightning */
       const v=(P,k,side)=>pbPush(rain,P[0]+sd[0]*side,P[1]+sd[1]*side,P[2]+sd[2]*side,0,1,0,k,(side+1)/2,al);v(A,0,-1);v(B,1,-1);v(B,1,1);v(A,0,-1);v(B,1,1);v(A,0,1)}
     /* splashes: each slot flashes for a moment at a spot that changes every cycle, only on open street */
-    for(let i=0;i<(lo?0:S.gfx==='medium'?70:140);i++){const per=.42+(i%7)*.05,cyc=Math.floor((rt+i*.137)/per),ph=((rt+i*.137)/per)%1,h1=Math.sin(i*12.9898+cyc*78.233)*43758.5453,h2=Math.sin(i*39.346+cyc*11.135)*24634.6345;
+    for(let i=0;i<(lo?0:S.gfx==='medium'?90:180);i++){const per=.42+(i%7)*.05,cyc=Math.floor((rt+i*.137)/per),ph=((rt+i*.137)/per)%1,h1=Math.sin(i*12.9898+cyc*78.233)*43758.5453,h2=Math.sin(i*39.346+cyc*11.135)*24634.6345;
       const x=eye[0]+((h1-Math.floor(h1))-.5)*22,z=eye[2]+((h2-Math.floor(h2))-.5)*22,gh=rainH(x,z);if(gh>.3||ph>.35)continue;
       put(splash,x,gh+.04+ph*.06,z,.05+ph*.12,(1-ph/.35)*.45,i)}}
   else if(MAPID!=='aegean'&&MAPID!=='yard'){if(!ASH){ASH=[];for(let i=0;i<220;i++)ASH.push([Math.random()*36,Math.random()*16,Math.random()*36,Math.random()*6.28,.025+Math.random()*.035])}
@@ -143,6 +143,11 @@ function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform1f(U.uMode,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);
   for(const[arr,col]of[[smoke,[.2,.19,.18]],[ash,[.78,.75,.72]],[ash2,[.26,.25,.24]],[emb,[4.5,1.8,.5]]]){if(!arr.n)continue;gl.uniform3fv(U.uPC,col);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,arr.f.subarray(0,arr.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:arr.n/10})}
   if(rain.n){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[.62,.66,.86]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,rain.f.subarray(0,rain.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:rain.n/10});gl.uniform1f(U.uMode,1)}
+  if(typeof STORM!=='undefined'&&STORM.bolt&&MAPID==='neon'){/* lightning bolt: bright strips facing the eye; it flickers with the flash */
+    const bo=pbGet('bolt'),fa=Math.min(1,STORM.f*1.3);for(const[A,B,wk]of STORM.bolt.segs){const d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],m=[(A[0]+B[0])/2-eye[0],(A[1]+B[1])/2-eye[1],(A[2]+B[2])/2-eye[2]];
+      let sd=[d[1]*m[2]-d[2]*m[1],d[2]*m[0]-d[0]*m[2],d[0]*m[1]-d[1]*m[0]];const sl=Math.hypot(...sd);if(sl<1e-6)continue;sd=sd.map(v=>v/sl*3*wk);const al=fa*wk;
+      const v=(P,k,side)=>pbPush(bo,P[0]+sd[0]*side,P[1]+sd[1]*side,P[2]+sd[2]*side,0,1,0,k,(side+1)/2,al);v(A,0,-1);v(B,1,-1);v(B,1,1);v(A,0,-1);v(B,1,1);v(A,0,1)}
+    if(bo.n){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[3.4,3.4,4.4]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,bo.f.subarray(0,bo.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:bo.n/10});gl.uniform1f(U.uMode,1)}}
   if(splash.n){gl.uniform3fv(U.uPC,[.7,.74,.95]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,splash.f.subarray(0,splash.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:splash.n/10})}
   /* bullet tracers: drawn in the world with depth testing so walls hide them */
   const tr=pbGet('tr');for(const t of tracers){const A=t.a,B=t.b,d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],m=[(A[0]+B[0])/2-eye[0],(A[1]+B[1])/2-eye[1],(A[2]+B[2])/2-eye[2]];

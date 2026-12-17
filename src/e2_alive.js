@@ -259,3 +259,23 @@ if(/[?&]keys=1\b/.test(location.search)){const el=document.createElement('div');
   if(s.warn||s.run)for(const b of players){if(!b.bot||b.dead||b.y>-1||Math.abs(b.z-TRAIN.z)>hw+.4)continue;const A=b.ai;if(!A)continue;
     const south=b.z>TRAIN.z&&Math.abs(b.x)<10,z=south?TRAIN.z+2.3:TRAIN.z-2.3;if(!A.goal||A.goal.why!=='flee'||Math.abs(A.goal.z-z)>.5)botGo(b,A,b.x,z,TRAIN.y,'flee',1);
     /* and actually step off: a bot fighting can ignore its goal */moveBody(b,dt,0,Math.sign(z-b.z),5,false)}}}
+
+/* ---- Neon: the storm. Lightning on a schedule from the match clock (the same for everyone in a match): each strike is a few quick flickers
+   that light the sky and the whole street, and a jagged bolt far out over the rooftops (drawn in partPass). Medium and High.
+   (No thunder: the game's sound is left alone.) ---- */
+const STORM={f:0,bolt:null,age:9};
+function stormNow(){if(MAPID!=='neon'||S.gfx==='low'){STORM.f=0;STORM.bolt=null;return}
+  const t=window.__STORMT!=null?window.__STORMT:state==='play'&&typeof matchT==='number'?1000-matchT:performance.now()/1000,/* __STORMT: test hook */SL=11,s=Math.floor(t/SL),h=k=>{const v=Math.sin(s*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};
+  const off=1+h(1)*8,age=t-s*SL-off;STORM.age=age;
+  if(h(2)<.15||age<0||age>1.2){STORM.f=0;STORM.bolt=null;return}
+  /* flicker: a bright hit, a dip, a second hit, then a fading glow */
+  const pulse=(t0,k,d)=>age<t0?0:k*Math.exp(-(age-t0)/d);STORM.f=Math.min(1.4,pulse(0,1,.07)+pulse(.13,.65,.06)+pulse(.28,.9,.18)+(h(3)>.5?pulse(.55,.5,.12):0));
+  if(age<.5){if(!STORM.bolt||STORM.bolt.s!==s){/* the bolt: a ragged path from the clouds down behind the buildings, with a branch or two */
+      const a=h(4)*6.2832,d=75+h(5)*45,cx=Math.cos(a)*d,cz=Math.sin(a)*d,P=[];let x=cx,z=cz,y=250;const segs=[];
+      for(let i=0;i<24;i++){const nx=x+(h(10+i)-.5)*30,nz=z+(h(30+i)-.5)*30,ny=y-9-h(50+i)*4;/* the city is walled in by towers: the bolt shows in the sky above them */segs.push([[x,y,z],[nx,ny,nz],1]);
+        if(i>3&&i<18&&h(70+i)>.75){let bx=nx,by=ny,bz=nz;for(let j=0;j<5;j++){const ex=bx+(h(90+i*7+j)-.5)*22,ez=bz+(h(130+i*7+j)-.5)*22,ey=by-5;segs.push([[bx,by,bz],[ex,ey,ez],.5]);bx=ex;by=ey;bz=ez}}
+        x=nx;y=ny;z=nz}
+      STORM.bolt={s,segs}}}else STORM.bolt=null}
+{const _r=render;render=function(){stormNow();const f=STORM.f;if(f<=.001)return _r.apply(this,arguments);
+  const sk=SKY.slice(),fg=FOG.slice(),am=LIGHT.amb;SKY.splice(0,3,SKY[0]+f*.42,SKY[1]+f*.46,SKY[2]+f*.7);FOG.splice(0,3,FOG[0]+f*.2,FOG[1]+f*.22,FOG[2]+f*.34);LIGHT.amb=am.map((v,i)=>v*(1+f*[.9,.95,1.2][i]));
+  try{return _r.apply(this,arguments)}finally{SKY.splice(0,3,...sk);FOG.splice(0,3,...fg);LIGHT.amb=am}}}
