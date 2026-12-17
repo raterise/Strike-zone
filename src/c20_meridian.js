@@ -307,9 +307,12 @@ function genMeridian(){MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWNS=[];FIRES=[]
   for(const q of COLL){const h=q.y1-q.y0;if(h>1.6||q.y1<L2-.5)continue;const cx=(q.x0+q.x1)/2+50,cz=(q.z0+q.z1)/2+10,hw=(q.x1-q.x0)/2+.6,hd=(q.z1-q.z0)/2+.6;
     if(!merInHull(cx-50+hw,cz-10)||!merInHull(cx-50-hw,cz-10)||!merInHull(cx-50,cz-10+hd)||!merInHull(cx-50,cz-10-hd))q.noMantle=1}
   mountLamps(a,LAMPS);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
-genMeridian=lightsRecord(genMeridian);PROTO_MAPS.meridian=genMeridian;
+genMeridian=lightsRecord(genMeridian);
+/* Meridian isn't ready for players: it only exists on preview builds (Vercel branch URLs have "-git-"), locally, or with ?wip */
+const MERIDIAN_ON=/-git-|localhost|127\.0\.0\.1/.test(location.hostname)||new URLSearchParams(location.search).has('wip');
+if(MERIDIAN_ON)PROTO_MAPS.meridian=genMeridian;
 {const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.meridian)ENVS.meridian=Object.assign({},ENVS.aegean,{sky:[.56,.7,.88],fog:[.72,.8,.9],sun:[1.34,1.2,1.0],halo:[1,.9,.74],cloud:1,fd:.0016,bloom:.14,lightK:.85,amb:[.68,.71,.77],ssao:0,shaft:0})}}
-MAPS.meridian={n:'MERIDIAN',d:'Superyacht at sea (greybox). Beach club and engine room below, the salon and owner\'s suite, the sky lounge and bridge, a sun deck on top.',tags:['100 × 20 M','GREYBOX','FOUR DECKS']};
+if(MERIDIAN_ON)MAPS.meridian={n:'MERIDIAN',d:'Superyacht at sea (greybox). Beach club and engine room below, the salon and owner\'s suite, the sky lounge and bridge, a sun deck on top.',tags:['100 × 20 M','GREYBOX','FOUR DECKS']};
 
 /* ---- overboard: land in the sea and you're put on the swim platform at the stern ---- */
 {const _up=update;update=function(dt){_up(dt);if(MAPID!=='meridian'||state!=='play'||!me||me.dead)return;
