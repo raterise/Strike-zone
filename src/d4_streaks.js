@@ -42,7 +42,7 @@ function scoreKill(q,from,hs){
   const lines=[[100,'KILL','#fff']];if(hs)lines.push([20,'HEADSHOT','#ffb02e']);if(KILL_MELEE)lines.push([20,'MELEE','#ffb02e']);
   if(fb)lines.push([50,'FIRST BLOOD','#ff6b5a']);
   const d=Math.hypot(q.x-from.x,q.z-from.z);if(d>=35&&!KILL_MELEE)lines.push([25,'LONGSHOT','#ffe2b8']);
-  if(T-(from.colT??-9)<.06&&BASE(curW(from).id)==='dmr'&&!KILL_MELEE)lines.push([50,'COLLATERAL','#ff6b5a']);from.colT=T;
+  if(T-(from.colT??-9)<.06&&['snp2','dmr'].includes(curW(from).id)&&!KILL_MELEE)lines.push([50,'COLLATERAL','#ff6b5a']);from.colT=T;
   if(from.lastKiller===q)lines.push([25,'REVENGE','#ffe2b8']);if((q.ks||0)>=3)lines.push([25,'BUZZKILL','#ffe2b8']);
   from.mk=T-(from.mkT||-9)<4?(from.mk||0)+1:1;from.mkT=T;if(from.mk>=2){const mk=({2:[50,'DOUBLE KILL'],3:[75,'TRIPLE KILL'],4:[100,'FURY KILL']})[from.mk]||[150,'FRENZY KILL'];lines.push([mk[0],mk[1],'#ff6b5a'])}
   const ksN=(from.ks||0)+1;if(ksN%5===0)lines.push([50,ksN+' KILL STREAK','#ffb02e']);
