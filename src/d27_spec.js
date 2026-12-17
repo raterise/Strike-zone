@@ -4,7 +4,7 @@
    shoulder, pulled in when a wall is behind) and a free camera. Free camera moves with your movement keys, jump/crouch
    for up/down and sprint to go faster. When your whole team is out, it switches to the free camera on its own. */
 const SPEC={mode:'fp',auto:false,tgt:null,sy:0,sp:0,x:0,y:0,z:0,yaw:0,pitch:0,lt:0,dead0:0};
-const specOn=()=>state==='play'&&me&&me.dead&&MODE.snd&&!KC.on&&!(ES&&ES.on);
+const specOn=()=>state==='play'&&me&&me.dead&&(MODE.snd||MODE.gf)&&!KC.on&&!(ES&&ES.on);
 function specCycle(){SPEC.auto=false;const order=['fp','tp','free'];let i=(order.indexOf(SPEC.mode)+1)%3;if(order[i]!=='free'&&!specTarget())i=2;specSet(order[i])}
 function specSet(m){if(m==='free'&&SPEC.mode!=='free'){SPEC.x=camE[0];SPEC.y=camE[1];SPEC.z=camE[2];SPEC.yaw=camY;SPEC.pitch=camP}SPEC.mode=m}
 addEventListener('keydown',e=>{if(e.code==='KeyT'&&!e.repeat&&specOn()&&playInputActive()){e.preventDefault();specCycle()}});

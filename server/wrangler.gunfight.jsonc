@@ -1,0 +1,13 @@
+{
+  // A separate Cloudflare Worker for testing online Gunfight without touching the live server.
+  // Deploy with:  npx wrangler deploy -c server/wrangler.gunfight.jsonc
+  // It gets its own address (https://strike-zone-gunfight.<your-subdomain>.workers.dev) and its own rooms.
+  // Point a preview at it with ?server=https://strike-zone-gunfight.<your-subdomain>.workers.dev
+  "name": "strike-zone-gunfight",
+  "main": "src/index.js",
+  "compatibility_date": "2025-09-01",
+  "durable_objects": {
+    "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}
