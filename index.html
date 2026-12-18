@@ -8813,11 +8813,14 @@ function olSend(k,v){if(!NET.on)return;if(k==='ready')netSend({t:'gfready',on:v?
 /* host-only controls */
 function olHost(a,v){if(!NET.host)return;const L=NET.lobby;olEnsure();
   if(a==='deal')olDeal(L);
-  else if(a==='pick'){L.pick=L.pick?0:1;if(!L.pick)olResolve(L);else if(!OL_PICK.includes(L.mode))L.mode='tdm'}
+  else if(a==='setpick'){if(!!+v===!!L.pick)return;a='pick'}
+  if(a==='pick'){L.pick=L.pick?0:1;if(!L.pick)olResolve(L);else if(!OL_PICK.includes(L.mode))L.mode='tdm'}
   else if(a==='pmode'&&L.pick&&OL_PICK.includes(v)){L.mode=v;if(v==='ctf'&&!olCtf(L.map))L.map=olMaps().filter(olCtf)[0]||L.map}
   else if(a==='pmap'&&L.pick&&MAPS[v]&&!(L.mode==='ctf'&&!olCtf(v)))L.map=v;
   else if(a==='fill')L.fill=+v;
   else if(a==='diff')L.diff=v;
+  else if(a==='move'){const[id,t]=String(v).split('|'),tm=+t?1:0;if(!olIds().includes(id)||L.teams[id]===tm)return;
+    if(olIds().filter(i=>i!==id&&L.teams[i]===tm).length>=OL_TEAMMAX){lobbyMsg((TEAMS[tm].n||'That team')+' is full');return}L.teams[id]=tm}
   S.mode=L.mode;S.map=L.map;S.fill=L.fill;S.diff=L.diff;save();hostLobbySync()}
 
 /* ---------- networking hooks ---------- */
@@ -8860,6 +8863,9 @@ const OL_CSS=`#olb{position:fixed;inset:0;z-index:6;background:#080c11;color:#e6
 .olp{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;background:rgba(255,255,255,.04);font-weight:600;font-size:16px;min-height:40px}
 .olp.me{background:color-mix(in srgb,var(--tc) 22%,transparent)}.olp em{font-style:normal;font:600 11px 'Chakra Petch',Arial,sans-serif;letter-spacing:1px;color:#4fd6e8;margin-left:6px}
 .olp i{font-style:normal;font:600 12px 'Chakra Petch',Arial,sans-serif;letter-spacing:1px;color:#8a9bab}.olp i.r{color:#7fd47a}
+.olp.drag{cursor:grab}.olp.dragging{opacity:.4}.olteam.over{outline:2px dashed var(--tc);outline-offset:-2px}
+.olsw{order:3;margin-left:4px;width:28px;height:28px;padding:0;background:transparent;border:1px solid #2a3a48;color:#9fb0c0;font-size:15px;line-height:1}.olsw:hover{border-color:#4fd6e8;color:#e6edf3}
+.olp>span{flex:1}.olp>i{order:2}
 .olp.bot{background:transparent;border:1px dashed #2a3a48;color:#8a9bab;font-weight:500;font-size:14px}
 .olp.open{background:transparent;border:1px dashed #1f2c38;color:#5d6d7c;font-weight:500;font-size:14px}
 .oljoin{margin-top:auto;padding:12px;border:1px solid var(--tc);background:var(--tc);color:#071018;font-weight:700;font-size:15px;letter-spacing:1px}
@@ -8879,7 +8885,8 @@ const OL_CSS=`#olb{position:fixed;inset:0;z-index:6;background:#080c11;color:#e6
 .olmap .t{display:flex;justify-content:space-between;align-items:baseline;padding:8px 10px 4px;font-weight:700;font-size:16px;letter-spacing:.5px}.olmap .t .n{font-size:18px}
 .olmap .bar{height:4px;margin:0 10px 9px;background:#1f2c38}.olmap .bar i{display:block;height:4px;background:#4fd6e8}
 .olmap.lead{border-color:#4fd6e8}.olmap.mine .t b:after{content:' · YOUR VOTE';font-size:10px;color:#4fd6e8;letter-spacing:1px}
-.olmap:disabled{opacity:.35}.olmap.bad{opacity:.45}.olmap .nf{position:absolute;left:8px;top:8px;background:#071018;color:#ff8a7d;font:600 11px 'Chakra Petch',Arial,sans-serif;letter-spacing:1px;padding:3px 7px}.olmap.sel{border-color:#4fd6e8;background:#12303a}
+.olmap:disabled{opacity:.35}.olm.sel:disabled,.olmap.sel:disabled{opacity:1}.olmap.bad{opacity:.45}.olmap .nf{position:absolute;left:8px;top:8px;background:#071018;color:#ff8a7d;font:600 11px 'Chakra Petch',Arial,sans-serif;letter-spacing:1px;padding:3px 7px}.olmap.sel{border-color:#4fd6e8;background:#12303a}
+.olseg{display:grid;grid-template-columns:1fr 1fr;border:1px solid #2a3a48}.olseg button{padding:11px;background:transparent;border:0;color:#8a9bab;font-weight:700;font-size:14px;letter-spacing:1.5px}.olseg button[aria-pressed=true]{background:#12303a;color:#e6edf3;box-shadow:inset 0 -2px 0 #4fd6e8}.olseg button:disabled{cursor:default}.olseg button:not([aria-pressed=true]):not(:disabled):hover{color:#e6edf3}
 .olhost{margin-top:auto;border-top:1px solid #1f2c38;padding-top:12px;display:flex;flex-direction:column;gap:9px}
 .olrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.olrow>span{font:600 12px 'Chakra Petch',Arial,sans-serif;letter-spacing:2px;color:#8a9bab;min-width:92px}
 .olrow .chip{border-radius:0;background:transparent;border:1px solid #2a3a48;color:#9fb0c0;font:600 13px 'Chakra Petch',Arial,sans-serif;letter-spacing:1px;padding:6px 11px;min-height:34px}
@@ -8891,7 +8898,14 @@ const OL_CSS=`#olb{position:fixed;inset:0;z-index:6;background:#080c11;color:#e6
 .olrd{padding:13px 24px;background:transparent;border:1px solid #7fd47a;color:#7fd47a;font-weight:700;font-size:15px;letter-spacing:1px}.olrd.on{background:#7fd47a;color:#071018}
 #olMsg{color:#ff8a7a;min-height:1em;margin:0;font-size:14px}`;
 function olEl(){let el=$('olb');if(el)return el;const st=document.createElement('style');st.textContent=OL_CSS;document.head.appendChild(st);
-  el=document.createElement('section');el.id='olb';el.hidden=true;document.body.appendChild(el);el.onclick=olClick;return el}
+  el=document.createElement('section');el.id='olb';el.hidden=true;document.body.appendChild(el);el.onclick=olClick;
+  /* host: drag a name onto the other team */
+  let dragId=null;
+  el.addEventListener('dragstart',e=>{const r=e.target.closest&&e.target.closest('.olp.drag');if(!r||!NET.host)return;dragId=r.dataset.id;r.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',dragId)}catch(_){}});
+  el.addEventListener('dragend',()=>{dragId=null;el.querySelectorAll('.dragging,.over').forEach(x=>x.classList.remove('dragging','over'))});
+  el.addEventListener('dragover',e=>{const s=dragId&&e.target.closest('.olteam[data-t]');if(!s)return;e.preventDefault();el.querySelectorAll('.olteam.over').forEach(x=>x!==s&&x.classList.remove('over'));s.classList.add('over')});
+  el.addEventListener('drop',e=>{const s=dragId&&e.target.closest('.olteam[data-t]');if(!s)return;e.preventDefault();const id=dragId;dragId=null;sfx('swap');olHost('move',id+'|'+s.dataset.t)});
+  return el}
 function olShow(){const el=olEl();for(const id of['menu','lobby','over','onM','setM','hud','loadout'])if($(id))$(id).hidden=true;
   state='lobby';try{document.exitPointerLock()}catch(e){}document.body.classList.remove('inroom');
   if(NET.host){const L=NET.lobby;if(L.after){L.after=0;olDeal(L);L.ready={}}if(!L.opts){L.mode=S.mode&&OL_PICK.includes(S.mode)?S.mode:L.mode;L.fill=S.fill==null?L.fill:S.fill;L.diff=S.diff||L.diff;olDeal(L)}hostLobbySync()}
@@ -8912,10 +8926,10 @@ function olRender(){const el=$('olb');if(!el||el.hidden)return;const L=NET.lobby
   /* the bots the host will add, split the way buildRoster splits them */
   const humans=[tm(0).length,tm(1).length],bots=[0,0];let left=Math.max(0,(L.fill||0)-ps.length);if(team)while(left-->0){const t=humans[0]+bots[0]<=humans[1]+bots[1]?0:1;bots[t]++}
   const col=t=>{const list=tm(t),full=list.length>=OL_TEAMMAX,isMe=myT===t,TN=TEAMS[t];
-    const rows=list.map(p=>`<div class="olp ${p.me?'me':''}"><span>${esc(p.name)}${p.id===NET.hostId?'<em>HOST</em>':''}${p.me?'<em>YOU</em>':''}</span><i class="${R[p.id]?'r':''}">${R[p.id]||p.id===NET.hostId?'READY':'NOT READY'}</i></div>`);
+    const rows=list.map(p=>`<div class="olp ${p.me?'me':''} ${host?'drag':''}" data-id="${esc(p.id)}" ${host?'draggable="true"':''}>${host?`<button class="olsw" data-a="move" data-v="${esc(p.id)}|${1-t}" title="Move to ${TEAMS[1-t].n}" aria-label="Move ${esc(p.name)} to ${TEAMS[1-t].n}">${t?'‹':'›'}</button>`:''}<span>${esc(p.name)}${p.id===NET.hostId?'<em>HOST</em>':''}${p.me?'<em>YOU</em>':''}</span><i class="${R[p.id]?'r':''}">${R[p.id]||p.id===NET.hostId?'READY':'NOT READY'}</i></div>`);
     for(let i=0;i<bots[t];i++)rows.push(`<div class="olp bot">Bot</div>`);
     while(rows.length<OL_TEAMMAX)rows.push(`<div class="olp open">Open</div>`);
-    return `<section class="olteam ${team?'':'off'}" style="--tc:${TN.css}"><h2>${TN.n}<span>${list.length+bots[t]} / ${OL_TEAMMAX}</span></h2>${rows.slice(0,OL_TEAMMAX).join('')}
+    return `<section class="olteam ${team?'':'off'}" data-t="${t}" style="--tc:${TN.css}"><h2>${TN.n}<span>${list.length+bots[t]} / ${OL_TEAMMAX}</span></h2>${rows.slice(0,OL_TEAMMAX).join('')}
       ${team?'':`<p class="olnote">${L.mode==='gf'?'Gunfight sets its own 2v2 teams.':'Free for all: teams are ignored this match.'}</p>`}
       <button class="oljoin" data-a="team" data-v="${t}" ${isMe||full&&!isMe?'disabled':''}>${isMe?`YOU'RE ON ${TN.n}`:full?`${TN.n} IS FULL`:`JOIN ${TN.n}`}</button></section>`};
   const mt=olTally(L,'m'),pt=olTally(L,'p'),nv=Object.values(V).filter(v=>v&&v.p).length||1;
@@ -8929,15 +8943,16 @@ function olRender(){const el=$('olb');if(!el||el.hidden)return;const L=NET.lobby
   const rules=(typeof MCFG!=='undefined'&&MCFG[L.mode])?(()=>{const c=Object.assign(cfgOf(L.mode),L.cfg&&!host?L.cfg:{});return MCFG[L.mode].map(r=>`${r.n} ${cfgVal(r,c[r.k])}`).join(' · ')})():'';
   const hostBox=host?`<div class="olrow"><span>BOTS</span>${chip('fill',[[0,'None'],[6,'Fill to 6'],[8,'Fill to 8'],[10,'Fill to 10'],[12,'Fill to 12']],L.fill||0)}</div>
       <div class="olrow"><span>DIFFICULTY</span>${chip('diff',[['easy','Easy'],['normal','Normal'],['hard','Hard'],['mixed','Mixed']],L.diff)}</div>
-      <div class="olrow"><span>HOST</span><button class="olbtn ${L.pick?'on':''}" data-a="pick">${L.pick?'BACK TO VOTING':'HOST PICKS'}</button>${L.pick?'':'<button class="olbtn" data-a="deal">NEW OPTIONS</button>'}</div>`
+      ${L.pick?'':'<div class="olrow"><span>VOTE</span><button class="olbtn" data-a="deal">NEW OPTIONS</button></div>'}`
     :`<div class="olrow"><span>HOST SETTINGS</span><b style="font-weight:600;font-size:14px">${L.fill?'Bots fill to '+L.fill:'No bots'} · ${String(L.diff||'normal').replace(/^./,c=>c.toUpperCase())}</b></div>`;
   const nReady=ps.filter(p=>R[p.id]||p.id===NET.hostId).length,meReady=!!R[NET.id];
   const mapN=L.mode==='gf'?(typeof GFR!=='undefined'&&typeof GF!=='undefined'&&GFR.MAPS[GF.map]?GFR.MAPS[GF.map].n:'SALTWORKS'):(MAPS[L.map]?MAPS[L.map].n:'');
   el.innerHTML=`<div class="olh"><div class="olt"><h1>ONLINE LOBBY</h1><small>CODE <b>${esc(NET.code||'----')}</b> · ${ps.length} / 12 PLAYERS</small></div>
       <div class="olrow"><button class="olbtn" data-a="copy">COPY INVITE</button><button class="olbtn red" data-a="leave">LEAVE</button></div></div>
     <div class="olg">${col(0)}
-      <section class="olv"><p class="ollab">${L.pick?'MODE · HOST PICKS':'VOTE · MODE'}<b>${L.pick?'':'Most votes wins · ties go left'}</b></p>${modes}
-        <p class="ollab">${L.pick?'MAP · HOST PICKS':'VOTE · MAP'}${L.mode==='gf'?'<b>Gunfight has its own map</b>':''}</p>${maps}
+      <section class="olv"><div class="olseg" role="group" aria-label="How the match is chosen"><button data-a="setpick" data-v="0" aria-pressed="${!L.pick}" ${host?'':'disabled'}>PLAYERS VOTE</button><button data-a="setpick" data-v="1" aria-pressed="${!!L.pick}" ${host?'':'disabled'}>HOST CHOOSES</button></div>
+        <p class="ollab">${L.pick?'MODE':'VOTE · MODE'}<b>${L.pick?(host?'Pick any mode':'The host is choosing'):'Most votes wins · ties go left'}</b></p>${modes}
+        <p class="ollab">${L.pick?'MAP':'VOTE · MAP'}${L.mode==='gf'?'<b>Gunfight has its own map</b>':''}</p>${maps}
         <div class="olhost">${hostBox}${rules?`<div class="olrules">${rules}</div>`:''}</div></section>
       ${col(1)}</div>
     <p id="olMsg"></p>
