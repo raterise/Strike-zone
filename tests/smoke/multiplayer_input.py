@@ -17,6 +17,7 @@ async def check(browser, url):
     await page.add_init_script("window.requestAnimationFrame = () => 0; window.__noPause = 1")
     await page.route("https://**/*", lambda route: route.abort())
     await page.goto(url)
+    await page.evaluate("qpRoll=()=>({mode:'ffa',map:'ashfall'})")
     await page.click("#quickPlay")
     results = await page.evaluate("""() => {
       const originalSend = netSend;
