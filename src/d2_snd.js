@@ -10,7 +10,7 @@ function sndRound(){snd.round++;if(snd.round===HALF+1){snd.att=1;msg('SWITCHING 
   for(const p of players){p.ai.path=null;p.ai.tgt=null;p.ai.look=null;p.plantP=0;p.site=p.bot?(players.indexOf(p)%2):0}
   const atk=players.filter(p=>p.team===snd.att),hum=atk.filter(p=>!p.isBot&&(p===me||p.remote));const pool=NET.on?(hum.length?hum:atk):null;const carrier=NET.on?pool[Math.floor(Math.random()*pool.length)]:(me.team===snd.att?me:atk[Math.floor(Math.random()*atk.length)]);
   snd.bomb={carrier,x:carrier.x,y:0,z:carrier.z,planted:false,site:null,timer:BOMB_T,defP:0,beep:0};
-  if(NET.on&&NET.host)netSend({t:'round',r:snd.round,a:snd.att,tg:snd.target,sp:players.map(p=>[p.nid,r2(p.x),r2(p.z),r2(p.yaw)])});
+  if(NET.on&&NET.host)netSend({t:'round',r:snd.round,a:snd.att,tg:snd.target,sp:players.map(p=>[p.nid,r2(p.x),r2(p.z),r2(p.yaw),r2(p.y||0)])});
   msg(`ROUND ${snd.round}`,me.team===snd.att?'ATTACK · plant the bomb at A or B':'DEFEND · protect sites A and B',FREEZE_T,true);magKey=''}
 function sndEnd(win,why){if(snd.phase==='post')return;snd.phase='post';snd.post=4.5;tScore[win]++;if(NET.on&&NET.host)netSend({t:'rend',w:win,why,ts:tScore,boom:why.includes('destroyed')?1:0});const mine=win===me.team;
   msg(mine?'ROUND WON':'ROUND LOST',why,4,false);sfx(mine?'kill':'hurt');for(const p of players)p.plantP=0}

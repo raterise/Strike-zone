@@ -3624,7 +3624,7 @@ PROTO_MAPS.mall2=genMall2;PROTO_MAPS.mall=genMall3;
    dining, lobby, galley, owner's suite, foredeck), upper (y 6.8: aft deck, sky lounge, captain, bridge with wings)
    and a small sun deck (y 10.2: jacuzzi, bar, radar arch, sky gym). Side decks run both sides of the main and upper
    decks; a crew corridor runs down the lower deck. Each zone has its own colour so you know where you are.
-   Fall overboard and you climb back up from the swim platform. See docs/plans/m5.5-meridian.md. */
+   Fall overboard and you have 5 seconds to climb back up from the swim platform before you drown. See docs/plans/m5.5-meridian.md. */
 /* side doors in the superstructure walls, per deck and side (z<10 starboard); 46.4 is the captain's window */
 const MER_SIDE={L2s:[20,30,40,47.5,57,66,75],L2p:[20,30,40,50,57,66,75],L3s:[22,36,45,52,67,74],L3p:[22,36,42.5,46.4,50.3,60,67,74]},merSide=(y,z)=>MER_SIDE[(y<5?'L2':'L3')+(z<10?'s':'p')];
 let MER_DOORS=[],MER_DROPPED=[];const MER={L2:3.4,L3:6.8,L4:10.2,SEA:-2.9,TIP:100,BOX:78};if(typeof PLAYB!=='undefined')PLAYB.meridian=[52,12];
@@ -4197,11 +4197,16 @@ function merSun(on){if(!SUN_DEF)SUN_DEF=SUN.slice();SUN.splice(0,3,...(on?SUN_ME
 {const ae=applyEnv;applyEnv=function(id){merSun(id==='meridian');return ae.apply(this,arguments)}}
 if(MERIDIAN_ON)MAPS.meridian={n:'MERIDIAN',d:'Trimaran superyacht at sunset. Beach club and engine room below, the salon and owner\'s suite, the sky lounge and bridge, a helipad on top.',tags:['100 × 20 M','SUPERYACHT','FOUR DECKS']};
 
-/* ---- overboard: land in the sea and you're put on the swim platform at the stern ---- */
-{const _up=update;update=function(dt){_up(dt);if(MAPID!=='meridian'||state!=='play'||!me||me.dead)return;
-  const onPlat=me.x<-50&&me.x>-55.6&&me.z>-7.5&&me.z<7.5;
-  if(!me.overT&&me.y<MER.SEA+.4&&!merInHull(me.x,me.z)&&!onPlat){me.overT=T+2.5;pop('OVERBOARD · SWIMMING TO THE STERN','#4fd6e8')}
-  if(me.overT){me.vx*=.85;me.vz*=.85;if(T>=me.overT){me.overT=0;me.x=-54.8;me.z=me.z>0?4:-4;me.y=MER.SEA+.6;me.vx=me.vz=me.vy=0;me.yaw=-Math.PI/2}}}}
+/* ---- overboard: in the sea you have 5 seconds to get back aboard (the swim platform at the stern is the way up), then you drown ----
+   Each game checks its own player; the host (or the offline game) checks the bots. */
+const MER_DROWN=5;
+function merWet(p){const onPlat=p.x<-50&&p.x>-55.7&&p.z>-7.6&&p.z<7.6;return p.y<MER.SEA+.65&&!merInHull(p.x,p.z)&&!onPlat}
+{const _up=update;update=function(dt){_up(dt);if(MAPID!=='meridian'||state!=='play')return;const auth=!NET.on||NET.host;
+  for(const p of players){if(p.dead||!(p===me||auth&&p.bot)){p.wetT=0;continue}
+    if(!merWet(p)){if(p.wetT&&p===me)msg('BACK ABOARD','',.8);p.wetT=0;continue}
+    const was=p.wetT||0;p.wetT=was+dt;p.vx*=.9;p.vz*=.9;/* swimming is slow */
+    if(p===me&&Math.ceil(MER_DROWN-p.wetT)!==Math.ceil(MER_DROWN-was))msg('IN THE WATER',`Get back aboard at the stern · ${Math.max(0,Math.ceil(MER_DROWN-p.wetT))}`,1.1,true);
+    if(p.wetT>=MER_DROWN){p.wetT=0;damage(p,300,p);if(p.dead)p.killedBy="the sea"}}}}
 /* ================= SALTWORKS: the first Gunfight map (original layout) =================
    An abandoned salt works at dusk, 52 x 52 m. Mirror-symmetric across z = 0 so both teams get the same map:
    north spawn bay (z -26..-17.4) and south spawn bay (17.4..26), each closed off by a fence with three covered exits
@@ -4880,7 +4885,7 @@ function sndRound(){snd.round++;if(snd.round===HALF+1){snd.att=1;msg('SWITCHING 
   for(const p of players){p.ai.path=null;p.ai.tgt=null;p.ai.look=null;p.plantP=0;p.site=p.bot?(players.indexOf(p)%2):0}
   const atk=players.filter(p=>p.team===snd.att),hum=atk.filter(p=>!p.isBot&&(p===me||p.remote));const pool=NET.on?(hum.length?hum:atk):null;const carrier=NET.on?pool[Math.floor(Math.random()*pool.length)]:(me.team===snd.att?me:atk[Math.floor(Math.random()*atk.length)]);
   snd.bomb={carrier,x:carrier.x,y:0,z:carrier.z,planted:false,site:null,timer:BOMB_T,defP:0,beep:0};
-  if(NET.on&&NET.host)netSend({t:'round',r:snd.round,a:snd.att,tg:snd.target,sp:players.map(p=>[p.nid,r2(p.x),r2(p.z),r2(p.yaw)])});
+  if(NET.on&&NET.host)netSend({t:'round',r:snd.round,a:snd.att,tg:snd.target,sp:players.map(p=>[p.nid,r2(p.x),r2(p.z),r2(p.yaw),r2(p.y||0)])});
   msg(`ROUND ${snd.round}`,me.team===snd.att?'ATTACK · plant the bomb at A or B':'DEFEND · protect sites A and B',FREEZE_T,true);magKey=''}
 function sndEnd(win,why){if(snd.phase==='post')return;snd.phase='post';snd.post=4.5;tScore[win]++;if(NET.on&&NET.host)netSend({t:'rend',w:win,why,ts:tScore,boom:why.includes('destroyed')?1:0});const mine=win===me.team;
   msg(mine?'ROUND WON':'ROUND LOST',why,4,false);sfx(mine?'kill':'hurt');for(const p of players)p.plantP=0}
@@ -4996,14 +5001,14 @@ function makePlayers(R){players=[];for(const r of R){const isMe=r.n===NET.id,p=m
     if(isMe){me=p;p.prim=S.prim;p.w=[mkWep(S.prim),mkWep('pis'),mkWep('kn')]}if(MODE.team)p.col=TEAMS[p.team].c;players.push(p)}
   if(!MODE.team)players.forEach((p,i)=>{p.team=i})}/* every player is their own team in FFA */
 function hostStart(){if(!NET.host)return;const L=NET.lobby;S.diff=L.diff;S.mode=L.mode;const R=buildRoster();NET.roster=R;startOnline(L.mode,R,null,L.map);
-  const sp=players.map(p=>[p.nid,r2(p.x),r2(p.z),r2(p.yaw)]);netSend({t:'start',mode:L.mode,map:L.map,diff:L.diff,roster:R,sp,mt:matchT,g:gameState()})}
+  const sp=players.map(p=>[p.nid,r2(p.x),r2(p.z),r2(p.yaw),r2(p.y||0)]);/* y too: on maps with decks (Meridian's bow) a spawn at y 0 sits inside the hull */netSend({t:'start',mode:L.mode,map:L.map,diff:L.diff,roster:R,sp,mt:matchT,g:gameState()})}
 function startOnline(mode,R,sp,map){genMapOnce(map||'ashfall');navReady();streakReset();MODE=MODES[mode];SCORE_LIM=MODE.lim;MATCH_LEN=MODE.len;tScore=[0,0];hill={i:0,t:HILL_T,own:-1,state:'neutral',contest:false,pt:0};
   makePlayers(R);matchT=MATCH_LEN;T=0;parts=[];tracers=[];feed=[];nades=[];picks=[];renderFeed();NET.inMatch=true;
   if(NET.host){if(MODE.snd)sndStart();else for(const p of players)spawn(p,true)}
   else if(sp)applySpawns(sp);
   state='play';$('lobby').hidden=true;$('menu').hidden=true;$('over').hidden=true;$('onM').hidden=true;$('setM').hidden=true;$('hud').hidden=false;setupHud();
   if(!MODE.snd)msg(MODE.n,MODE===MODES.hp?'Hardpoint: '+HILLS[0].n:MODE.sub,2.6);audio();preStart()}
-function applySpawns(sp){for(const[n,x,z,yaw]of sp){const p=byNid(n);if(!p)continue;p.x=x;p.z=z;p.y=0;p.yaw=yaw;p.vx=p.vz=p.vy=0;p.snaps=[];if(p===me){me.dead=false;me.hp=100;me.L++;me.pitch=0;applyLoadout(me);me.slideT=0;me.crouch=false}else{p.dead=false;p.hp=100}}}
+function applySpawns(sp){for(const[n,x,z,yaw,y]of sp){const p=byNid(n);if(!p)continue;p.x=x;p.z=z;p.y=y!=null?y:floorAt(x,z,.3,.5);p.visY=p.y;p.yaw=yaw;p.vx=p.vz=p.vy=0;p.snaps=[];if(p===me){me.dead=false;me.hp=100;me.L++;me.pitch=0;applyLoadout(me);me.slideT=0;me.crouch=false}else{p.dead=false;p.hp=100}}}
 function clientStart(m){if(m.mid&&m.to!==NET.id)return;if(NET.lobbySeen&&NET.lobby&&NET.lobby.b!==NET_BUILD){lobbyMsg('The host is on a different version of the game. Both of you refresh the page.');return}S.diff=m.diff;NET.roster=m.roster;startOnline(m.mode,m.roster,m.sp,m.map);if(m.mid)preT=0;if(m.mt!=null)matchT=m.mt;if(m.g)applyGame(m.g);
   if(MODE.snd&&!m.mid){snd.phase='freeze';snd.t=FREEZE_T;msg(`ROUND ${snd.round}`,me.team===snd.att?'ATTACK · plant the bomb at A or B':'DEFEND · protect sites A and B',FREEZE_T,true)}
   if(m.mid){for(const p of players)if(p!==me&&m.dead&&m.dead.includes(p.nid))p.dead=true;if(MODE.snd){me.dead=true;me.hp=0;me.killedBy='joined mid-round'}else{me.dead=true;me.respT=.5;me.killedBy='—'}}}
