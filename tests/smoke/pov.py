@@ -27,7 +27,7 @@ async def main():
         pg.on('pageerror', lambda e: errs.append(str(e)+' @ '+(e.stack or '')[:600]))
         await pg.goto(url); await pg.wait_for_timeout(1500)
         # ---- killcam: get killed by a bot, then scan the replay for the killer aiming ----
-        await pg.evaluate("__sz.S.killcam=1;__sz.S.mode='tdm';__sz.S.bots=5;__sz.S.map='ashfall'")
+        await pg.evaluate("__sz.S.killcam=1;__sz.S.mode='tdm';__sz.S.bots=5;__sz.S.map='ashfall';qpRoll=()=>({mode:'ffa',map:'ashfall'})")
         await pg.click('#quickPlay'); await pg.wait_for_timeout(200)
         r = await pg.evaluate("""(()=>{S.killcam=1;for(let i=0;i<60*90&&!KC.active;i++){update(1/60);kcRecord();if(me&&!me.dead){me.hp=Math.min(me.hp,40)}}
           if(!KC.active)return {ok:false};for(let i=0;i<60&&!KC.on;i++)kcTick(1/60);

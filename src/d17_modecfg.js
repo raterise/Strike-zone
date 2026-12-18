@@ -31,7 +31,7 @@ function applyCfg(m,c){const M=MODES[m];if(!M)return;c=Object.assign(cfgOf(m),c|
   if(m==='gun'){GG_KPW=c.kpw;GG_KNIFE=c.knife;const L=GG_BASE.slice(0,-1);if(c.order==='random'){const r=seeded(c.seed||1);for(let i=L.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[L[i],L[j]]=[L[j],L[i]]}}
     GG.length=0;GG.push(...L,'kn');M.lim=GG.length;M.sub=GG_KPW>1?`${GG_KPW} kills with every weapon. First through the ladder wins`:'A kill with every weapon. First through the ladder wins'}}
 function cfgForStart(m){const c=cfgOf(m);if(m==='gun'&&c.order==='random')c.seed=1+Math.floor(Math.random()*2e9);return c}
-{const _sm=startMatch;startMatch=function(quick=false){if(inRoom())return hostStart();const mode=quick?'ffa':S.mode;const cfg=cfgForStart(mode);if(quick){cfg.lim=15;cfg.len=5}applyCfg(mode,cfg);return _sm(quick)}}
+{const _sm=startMatch;startMatch=function(quick=false){if(inRoom())return hostStart();const mode=quick?(MODES[QP_MODE]?QP_MODE:'ffa'):S.mode;const cfg=cfgForStart(mode);if(quick&&mode==='ffa'){cfg.lim=15;cfg.len=5}applyCfg(mode,cfg);return _sm(quick)}}
 {const _so=startOnline;startOnline=function(mode,R,sp,map){applyCfg(mode,NET.lobby.cfg);return _so(mode,R,sp,map)}}
 {const _cs=clientStart;clientStart=function(m){if(m.cfg)NET.lobby.cfg=m.cfg;return _cs(m)}}
 {const _hs=hostStart;hostStart=function(){if(!NET.host)return;const L=NET.lobby;L.cfg=cfgForStart(L.mode);return _hs()}}

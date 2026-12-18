@@ -29,12 +29,18 @@ async def main():
         await pg.goto(url); await pg.wait_for_timeout(1500)
         vis = await pg.evaluate("(()=>{const b=document.getElementById('quickPlay');return !!b&&b.offsetParent!==null})()")
         if not vis: fails.append('Quick Play button not visible on the menu')
-        # a non-default mode/bot count on the menu must not leak into Quick Play
-        await pg.evaluate("__sz.S.mode='snd';__sz.S.bots=2")
+        # Quick Play rolls a random mode from the filter on a random map; it must never change the Custom match map
+        rolls = await pg.evaluate("(()=>{const m={},seen={};for(let i=0;i<200;i++){const r=qpRoll();m[r.mode]=1;if(r.mode==='ctf'&&!ctfOk(r.map))return 'ctf on '+r.map;seen[r.map]=1}return Object.keys(m).length+'/'+Object.keys(seen).length})()")
+        print('rolls (modes/maps):', rolls)
+        if rolls != '6/7': fails.append(f'Quick Play rolls look wrong: {rolls}')
+        # with the filter on FFA alone: the old Quick Play rules; a non-default mode/bot count on the menu must not leak in
+        await pg.evaluate("__sz.S.qp=['ffa'];__sz.S.mode='snd';__sz.S.bots=2;__sz.S.map='mall'")
         await pg.click('#quickPlay')
         await pg.wait_for_timeout(300)
         st = await pg.evaluate("({state,mode:MODE.n,ffa:MODE===MODES.ffa,bots:players.filter(p=>p.isBot||p!==me).length,preT:+preT.toFixed(2),quick:quickMatch,lim:SCORE_LIM,len:MATCH_LEN,loadout:typeof loadoutOpen!=='undefined'&&loadoutOpen})")
         print('after click:', st)
+        keep = await pg.evaluate("__sz.S.map")
+        if keep != 'mall': fails.append(f'Quick Play changed the Custom match map to {keep}')
         if st['state'] != 'play': fails.append(f"state {st['state']} != play")
         if not st['ffa']: fails.append('mode is not FFA')
         if st['bots'] != 7: fails.append(f"{st['bots']} bots, expected 7")
