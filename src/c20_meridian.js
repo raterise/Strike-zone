@@ -346,9 +346,11 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
       const px=.09,word='MERIDIAN',W=word.length*5*px+(word.length-1)*.18;let z=10-W/2;/* read from behind the stern, so the word runs toward +z */
       for(const ch of word){const gl5=F[ch];for(let r=0;r<5;r++)for(let c=0;c<5;c++)if(gl5[r][c]==='1'){const zc=z+c*px;merLed(()=>box(g,X(-.355),L2+2.02-r*px-px,Z(zc+px/2),.03,px,px,C.led))}z+=5*px+.18}}
     /* swim platform: chrome edge, a boarding ladder into the water, underwater lights glowing along the hull */
-    V0(-4.56,1.5,-4.5,18.5,SEA+.38,SEA+.5,P.chrome);V0(-4.5,1.44,0,1.5,SEA+.38,SEA+.5,P.chrome);V0(-4.5,18.5,0,18.56,SEA+.38,SEA+.5,P.chrome);
-    for(const z of[9.6,10.4])V0(-4.62,z-.03,-4.56,z+.03,SEA-.6,SEA+1.4,P.chrome);for(let k=0;k<4;k++)V0(-4.62,9.6,-4.56,10.4,SEA-.4+k*.35,SEA-.36+k*.35,P.chrome);
-    for(const z of[2.5,6,10,14,17.5])V0(-4.58,z-.6,-4.55,z+.6,SEA+.06,SEA+.16,[.5,1.7,2.4]);
+    /* chrome trim on the platform's outer faces (not on its deck); the ladder hangs off the aft edge: rails rise 0.9 m above the deck as grab handles, rungs go down into the water */
+    V0(-5.66,2.44,-5.6,17.56,SEA+.38,SEA+.5,P.chrome);V0(-5.6,2.44,0,2.5,SEA+.38,SEA+.5,P.chrome);V0(-5.6,17.5,0,17.56,SEA+.38,SEA+.5,P.chrome);
+    for(const z of[9.6,10.4]){V0(-5.75,z-.03,-5.69,z+.03,SEA-.6,SEA+1.4,P.chrome);V0(-5.75,z-.03,-5.6,z+.03,SEA+1.34,SEA+1.4,P.chrome);V0(-5.66,z-.03,-5.6,z+.03,SEA+.5,SEA+1.4,P.chrome)}
+    for(let k=0;k<3;k++)V0(-5.75,9.6,-5.69,10.4,SEA-.4+k*.3,SEA-.36+k*.3,P.chrome);
+    for(const z of[3,6,10,14,17])V0(-5.64,z-.6,-5.61,z+.6,SEA+.06,SEA+.16,[.5,1.7,2.4]);
     /* transom lights and two teak loungers tucked against the aft deck bulwark corners, stern lights each side */
     for(const z of[2.4,17.6])V0(-.36,z-.15,-.33,z+.15,L2+.5,L2+.62,[2.2,2,1.7]);
     /* engine room: cold work lights over the engines; the beach club: underwater-blue glow across the transom doors */
