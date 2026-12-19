@@ -6040,7 +6040,7 @@ let BAND=null;
 function bandM(Mw,s,sd){const A=v3(s.W,s.a.J[sd+'Arm']*16),E=v3(s.W,s.a.J[sd+'ForeArm']*16),y=nrm(sub(E,A)),p=add(A,scl(sub(E,A),.42));
   let x=nrm(crs(y,[0,0,1]));if(!isFinite(x[0]))x=[1,0,0];const z=crs(x,y);return mul(Mw,new Float32Array([...x,0,...y,0,...z,0,...p,1]))}
 /* draws operator p if it has a skinned model; returns false to fall back to the box-built one */
-function drawSkinned(p){if(!on)return false;const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
+function drawSkinned(p){if(!on)return false;if(p.bot&&p.op!=='vet')p.op='vet';/* while testing the new models every bot is the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
   const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,pn=p.prone&&!dead;
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);
