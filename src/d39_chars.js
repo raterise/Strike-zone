@@ -1,0 +1,134 @@
+/* ================= Skinned characters (opt-in while in development: ?chars=new, back with ?chars=old) =================
+   Operators made from a rigged model: chars/<file>.szc (mesh, Mixamo skeleton, clips) + chars/<file>_a.jpg (colour atlas),
+   both made by tools/chars/build_char.py. Each frame the skeleton is posed (walk clip for the legs, aim pitch up the spine,
+   two-bone IK putting both hands on the gun, leg IK when crouching) and the mesh is bent on the CPU, then drawn through the
+   normal shader: the vertex colour carries the atlas position and material 40 tells the shader to read the character atlas
+   (texture unit 5). Shadows, thermal, hit flashes, fog and lighting therefore all work as for every other model.
+   Operators without a skinned model, and everyone when this is off, keep the box-built ones from d8_ops.js. */
+const SKC=(()=>{
+let on=false;try{const q=new URLSearchParams(location.search).get('chars');if(q==='new')localStorage.setItem('szChars','new');if(q==='old')localStorage.removeItem('szChars');on=localStorage.getItem('szChars')==='new'}catch(e){}
+const FILES={vet:'vet'};/* operator id -> chars/<file> */
+const AS={};let SKF=0;
+/* ---- small column-major matrix helpers (same layout as modelM) ---- */
+function mulTo(o,oi,a,ai,b,bi){for(let c=0;c<4;c++){const b0=b[bi+c*4],b1=b[bi+c*4+1],b2=b[bi+c*4+2],b3=b[bi+c*4+3];
+  for(let r=0;r<4;r++)o[oi+c*4+r]=a[ai+r]*b0+a[ai+4+r]*b1+a[ai+8+r]*b2+a[ai+12+r]*b3}}
+function qt(o,x,y,z,w,tx,ty,tz){o[0]=1-2*(y*y+z*z);o[1]=2*(x*y+z*w);o[2]=2*(x*z-y*w);o[3]=0;o[4]=2*(x*y-z*w);o[5]=1-2*(x*x+z*z);o[6]=2*(y*z+x*w);o[7]=0;
+  o[8]=2*(x*z+y*w);o[9]=2*(y*z-x*w);o[10]=1-2*(x*x+y*y);o[11]=0;o[12]=tx;o[13]=ty;o[14]=tz;o[15]=1}
+const v3=(m,i)=>[m[i+12],m[i+13],m[i+14]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],scl=(a,s)=>[a[0]*s,a[1]*s,a[2]*s],
+  dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(a[0],a[1],a[2]),nrm=a=>{const l=len(a)||1;return scl(a,1/l)};
+/* rotate the 3x3 part of world matrix W[i] by the rotation taking direction a onto direction b (about the joint itself) */
+function rotTo(W,i,a,b){a=nrm(a);b=nrm(b);const c=dot(a,b);if(c>.99999)return;let ax=crs(a,b);const s=len(ax);if(s<1e-6)return;ax=scl(ax,1/s);rotAx(W,i,ax,Math.atan2(s,c))}
+function rotAx(W,i,ax,an){const[x,y,z]=ax,c=Math.cos(an),s=Math.sin(an),t=1-c,R=[t*x*x+c,t*x*y+s*z,t*x*z-s*y,t*x*y-s*z,t*y*y+c,t*y*z+s*x,t*x*z+s*y,t*y*z-s*x,t*z*z+c];
+  for(let col=0;col<3;col++){const a0=W[i+col*4],a1=W[i+col*4+1],a2=W[i+col*4+2];W[i+col*4]=R[0]*a0+R[3]*a1+R[6]*a2;W[i+col*4+1]=R[1]*a0+R[4]*a1+R[7]*a2;W[i+col*4+2]=R[2]*a0+R[5]*a1+R[8]*a2}}
+/* ---- loading ---- */
+function parse(buf){const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x31435a53)throw new Error('not a character file');const jl=dv.getUint32(4,true);
+  const h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,jl))),b0=8+jl,TY={'<f4':Float32Array,'|u1':Uint8Array,'<u2':Uint16Array,'<i2':Int16Array};
+  const arr=d=>new TY[d[1]](buf,b0+d[0],d[2].reduce((x,y)=>x*y,1));
+  const a={h,nJ:h.joints.length,J:{},par:h.parent,root:new Float32Array(h.root),pos:arr(h.pos),nrm:arr(h.nrm),uv:arr(h.uv),ji:arr(h.ji),jw:arr(h.jw),idx:arr(h.idx),
+    rt:arr(h.rest_t),rr:arr(h.rest_r),ibm:arr(h.ibm),clips:h.clips.map(c=>({name:c.name,n:c.frames,fps:c.fps,rot:arr(c.rot),hips:arr(c.hips)})),V:h.verts};
+  h.joints.forEach((n,i)=>a.J[n]=i);return a}
+function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
+  fetch('chars/'+f+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const a=parse(buf);
+    a.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,a.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,a.idx,gl.STATIC_DRAW);a.n=a.idx.length;
+    /* vertex template: position and normal are rewritten every frame; colour = atlas position, material 40 */
+    a.tpl=new Float32Array(a.V*10);for(let v=0;v<a.V;v++){a.tpl[v*10+6]=a.uv[v*2];a.tpl[v*10+7]=a.uv[v*2+1];a.tpl[v*10+9]=40}
+    /* graphics-card bending when the skeleton fits the shader's 24 bones: mesh uploaded once, bones sent per character */
+    a.gpu=a.nJ<=24&&AJ>=0&&AW>=0;if(a.gpu){for(let v=0;v<a.V;v++){a.tpl.set(a.pos.subarray(v*3,v*3+3),v*10);a.tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3)}
+      a.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,a.vb);gl.bufferData(gl.ARRAY_BUFFER,a.tpl,gl.STATIC_DRAW);const jb=new Uint8Array(a.V*8);for(let v=0;v<a.V;v++){jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
+      a.jb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,a.jb);gl.bufferData(gl.ARRAY_BUFFER,jb,gl.STATIC_DRAW)}
+    setup(a);const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);a.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,a.tex);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);
+      gl.activeTexture(gl.TEXTURE0);Object.assign(AS[id],a,{ready:true})};img.src='chars/'+f+'_a.jpg'}).catch(e=>{console.warn('character model',id,e);AS[id]={ready:false,failed:true}})}
+/* clips by role; a model only needs the ones it has (missing roles fall back to idle) */
+const ROLE={idle:'Rifle_Idle',run:'Rifle_Run',crouch:'Rifle_Crouch_Backward_Walk',die:'Rifle_Run_To_Dying'};
+const RUN_REF=3.1;/* metres a second the run clip is animated for */
+/* sample clip c at frame f (looped, or held on the last frame) into q (joint quaternions) and t (hips position) */
+function sample(a,c,f,q,t,loop){const nJ=a.nJ,R=c.rot,k=1/32767;f=loop?((f%c.n)+c.n)%c.n:Math.max(0,Math.min(c.n-1.001,f));
+  const f0=Math.floor(f),f1=loop?(f0+1)%c.n:Math.min(c.n-1,f0+1),ft=f-f0;
+  for(let j=0;j<nJ;j++){const o0=(f0*nJ+j)*4,o1=(f1*nJ+j)*4,s=R[o0]*R[o1]+R[o0+1]*R[o1+1]+R[o0+2]*R[o1+2]+R[o0+3]*R[o1+3]<0?-1:1;
+    for(let e=0;e<4;e++)q[j*4+e]=(R[o0+e]+(R[o1+e]*s-R[o0+e])*ft)*k}
+  const H=c.hips;for(let e=0;e<3;e++)t[e]=H[f0*3+e]+(H[f1*3+e]-H[f0*3+e])*ft}
+/* q,t += (q2,t2 - q,t) * w */
+function blendIn(a,q,t,q2,t2,w){if(w<=0)return;if(w>=1){q.set(q2);t.set(t2);return}for(let j=0;j<a.nJ;j++){const o=j*4,s=q[o]*q2[o]+q[o+1]*q2[o+1]+q[o+2]*q2[o+2]+q[o+3]*q2[o+3]<0?-1:1;
+  for(let e=0;e<4;e++)q[o+e]+=(q2[o+e]*s-q[o+e])*w}for(let e=0;e<3;e++)t[e]+=(t2[e]-t[e])*w}
+function inv4(m){const o=new Float32Array(16),[a00,a01,a02,a03,a10,a11,a12,a13,a20,a21,a22,a23,a30,a31,a32,a33]=m;
+  const b00=a00*a11-a01*a10,b01=a00*a12-a02*a10,b02=a00*a13-a03*a10,b03=a01*a12-a02*a11,b04=a01*a13-a03*a11,b05=a02*a13-a03*a12,b06=a20*a31-a21*a30,b07=a20*a32-a22*a30,b08=a20*a33-a23*a30,b09=a21*a32-a22*a31,b10=a21*a33-a23*a31,b11=a22*a33-a23*a32;
+  const d=1/(b00*b11-b01*b10+b02*b09+b03*b08-b04*b07+b05*b06);
+  o[0]=(a11*b11-a12*b10+a13*b09)*d;o[1]=(a02*b10-a01*b11-a03*b09)*d;o[2]=(a31*b05-a32*b04+a33*b03)*d;o[3]=(a22*b04-a21*b05-a23*b03)*d;o[4]=(a12*b08-a10*b11-a13*b07)*d;o[5]=(a00*b11-a02*b08+a03*b07)*d;o[6]=(a32*b02-a30*b05-a33*b01)*d;o[7]=(a20*b05-a22*b02+a23*b01)*d;
+  o[8]=(a10*b10-a11*b08+a13*b06)*d;o[9]=(a01*b08-a00*b10-a03*b06)*d;o[10]=(a30*b04-a31*b02+a33*b00)*d;o[11]=(a21*b02-a20*b04-a23*b00)*d;o[12]=(a11*b07-a10*b09-a12*b06)*d;o[13]=(a00*b09-a01*b07+a02*b06)*d;o[14]=(a31*b01-a30*b03-a32*b00)*d;o[15]=(a20*b03-a21*b01+a22*b00)*d;return o}
+/* one-off: clips by role, and where the gun sits in the right hand (calibrated on the idle clip: the rifle runs from the
+   right hand towards the left, which the animation already has on the fore-grip) */
+const GRIP={fwd:.07,up:.075,side:-.02};
+function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','Neck','RightHand','LeftHand','RightArm','LeftArm','RightForeArm','LeftForeArm'])if(J[n]==null)throw new Error('skeleton is missing '+n);
+  a.C={};for(const r in ROLE)a.C[r]=a.clips.find(c=>c.name===ROLE[r])||null;if(!a.C.idle)a.C.idle=a.clips[0];
+  const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);sample(a,a.C.idle,0,q,t,true);fk(a,W,q,t);
+  const H=W.slice(J.RightHand*16,J.RightHand*16+16),hp=v3(W,J.RightHand*16),lp=v3(W,J.LeftHand*16);
+  const f=nrm(sub(lp,hp)),r=nrm(crs(f,[0,1,0])),u=crs(r,f),o=add(hp,add(scl(f,GRIP.fwd),add(scl(u,GRIP.up),scl(r,GRIP.side))));
+  /* gun frame: -Z along the rifle, +Y up, +X right */
+  const D=new Float32Array([...r,0,...u,0,...scl(f,-1),0,...o,1]);a.gunO=mul(inv4(H),D);a.shY=(v3(W,J.RightArm*16)[1]+v3(W,J.LeftArm*16)[1])/2}
+/* forward kinematics into W (model space) from joint quaternions q and hips position t; hook(j) may edit joint j's world matrix */
+const Lm=new Float32Array(16);
+function fk(a,W,q,t,hook){const hi=a.J.Hips;for(let j=0;j<a.nJ;j++){const o=j*4;let x=q[o],y=q[o+1],z=q[o+2],w=q[o+3];const l=Math.hypot(x,y,z,w)||1;
+    if(j===hi)qt(Lm,x/l,y/l,z/l,w/l,t[0],t[1],t[2]);else qt(Lm,x/l,y/l,z/l,w/l,a.rt[j*3],a.rt[j*3+1],a.rt[j*3+2]);
+    const p=a.par[j];mulTo(W,j*16,p<0?a.root:W,p<0?0:p*16,Lm,0);if(hook)hook(j)}}
+/* ---- per-character state ---- */
+const ST=new Map();let purgeAt=0;
+function stateOf(p0,a){/* the lobby preview makes a new stand-in player every frame: give it one fixed slot */const p=typeof players!=='undefined'&&players.includes(p0)?p0:'preview';let s=ST.get(p);
+  if(!s||s.a!==a){if(s&&s.vb)gl.deleteBuffer(s.vb);const n=a.nJ;s={a,vb:a.gpu?null:gl.createBuffer(),d:a.gpu?null:new Float32Array(a.tpl),B:new Float32Array(n*12),W:new Float32Array(n*16),S:new Float32Array(n*16),
+    q:new Float32Array(n*4),t:new Float32Array(3),q2:new Float32Array(n*4),t2:new Float32Array(3),ti:Math.random()*200,tr:Math.random()*20,tc:0,wr:0,wc:0,deadT:-1,f:-1,t0:performance.now(),seen:0};
+    if(s.vb){gl.bindBuffer(gl.ARRAY_BUFFER,s.vb);gl.bufferData(gl.ARRAY_BUFFER,s.d,gl.DYNAMIC_DRAW)}ST.set(p,s)}
+  s.seen=SKF;if(SKF>purgeAt){purgeAt=SKF+300;for(const[k,v]of ST)if(SKF-v.seen>120){if(v.vb)gl.deleteBuffer(v.vb);ST.delete(k)}}return s}
+function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-s.t0)/1000));s.t0=now;const C=a.C,J=a.J,W=s.W;
+  const dead=!!p.dead,sp=dead?0:Math.hypot(p.vx||0,p.vz||0),pn=p.prone&&!dead,cr=p.crouch&&!dead&&!pn,k=Math.min(1,dt*10);
+  /* locomotion: idle <-> run by speed, crouch walk when crouched (played backwards when moving forwards; still when stopped) */
+  s.ti+=dt*C.idle.fps;sample(a,C.idle,s.ti,s.q,s.t,true);
+  if(C.run){s.wr+=((Math.min(1,Math.max(0,(sp-.4)/2))*(cr?0:1))-s.wr)*k;s.tr+=dt*C.run.fps*Math.min(1.9,Math.max(.7,sp/RUN_REF));if(s.wr>.01){sample(a,C.run,s.tr,s.q2,s.t2,true);blendIn(a,s.q,s.t,s.q2,s.t2,s.wr)}}
+  if(C.crouch){s.wc+=((cr?1:0)-s.wc)*k;const fw=-((p.vx||0)*Math.sin(p.yaw)+(p.vz||0)*Math.cos(p.yaw));if(cr&&sp>.3)s.tc+=dt*C.crouch.fps*Math.min(1.6,sp/1.6)*(fw>0?-1:1);
+    if(s.wc>.01){sample(a,C.crouch,s.tc,s.q2,s.t2,true);blendIn(a,s.q,s.t,s.q2,s.t2,s.wc)}}
+  if(dead&&C.die){if(s.deadT<0)s.deadT=0;s.deadT+=dt;sample(a,C.die,s.deadT*C.die.fps,s.q2,s.t2,false);blendIn(a,s.q,s.t,s.q2,s.t2,Math.min(1,s.deadT*8))}else if(!dead)s.deadT=-1;
+  /* aim: pitch spread up the spine (the arms and gun follow the chest), a little more in the neck */
+  const pit=dead?0:(p.pitch||0)+(pn?1.2:0),sp3=[J.Spine,J.Spine1,J.Spine2];
+  fk(a,W,s.q,s.t,j=>{if(sp3.includes(j))rotAx(W,j*16,[1,0,0],pit*.26);else if(j===J.Neck)rotAx(W,j*16,[1,0,0],pit*.12+(pn?.3:0))});
+  return dead&&s.deadT>.9?null:mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO)}
+/* bend the mesh: 4 influences per vertex, positions and normals into the vertex buffer */
+function skin(a,s){const nJ=a.nJ,S=s.S,W=s.W,ib=a.ibm;for(let j=0;j<nJ;j++)mulTo(S,j*16,W,j*16,ib,j*16);
+  const P=a.pos,N=a.nrm,JI=a.ji,JW=a.jw,d=s.d,V=a.V;
+  for(let v=0;v<V;v++){const px=P[v*3],py=P[v*3+1],pz=P[v*3+2],nx=N[v*3],ny=N[v*3+1],nz=N[v*3+2];let ox=0,oy=0,oz=0,mx=0,my=0,mz=0;
+    for(let k=0;k<4;k++){const w=JW[v*4+k];if(!w)continue;const ww=w/255,m=JI[v*4+k]*16;
+      ox+=ww*(S[m]*px+S[m+4]*py+S[m+8]*pz+S[m+12]);oy+=ww*(S[m+1]*px+S[m+5]*py+S[m+9]*pz+S[m+13]);oz+=ww*(S[m+2]*px+S[m+6]*py+S[m+10]*pz+S[m+14]);
+      mx+=ww*(S[m]*nx+S[m+4]*ny+S[m+8]*nz);my+=ww*(S[m+1]*nx+S[m+5]*ny+S[m+9]*nz);mz+=ww*(S[m+2]*nx+S[m+6]*ny+S[m+10]*nz)}
+    const o=v*10;d[o]=ox;d[o+1]=oy;d[o+2]=oz;d[o+3]=mx;d[o+4]=my;d[o+5]=mz}
+  gl.bindBuffer(gl.ARRAY_BUFFER,s.vb);gl.bufferSubData(gl.ARRAY_BUFFER,0,d)}
+/* bone matrices for the shader: joint world x inverse bind, as three rows each */
+function bones(a,s){const S=s.S,B=s.B;for(let j=0;j<a.nJ;j++){mulTo(S,j*16,s.W,j*16,a.ibm,j*16);const o=j*16,b=j*12;
+  B[b]=S[o];B[b+1]=S[o+4];B[b+2]=S[o+8];B[b+3]=S[o+12];B[b+4]=S[o+1];B[b+5]=S[o+5];B[b+6]=S[o+9];B[b+7]=S[o+13];B[b+8]=S[o+2];B[b+9]=S[o+6];B[b+10]=S[o+10];B[b+11]=S[o+14]}}
+function drawGPU(a,s){if(!U.uB||!U.uSkin)return;gl.uniform4fv(U.uB,s.B);gl.uniform1f(U.uSkin,1);gl.bindBuffer(gl.ARRAY_BUFFER,a.jb);gl.enableVertexAttribArray(AJ);gl.enableVertexAttribArray(AW);
+  gl.vertexAttribPointer(AJ,4,gl.UNSIGNED_BYTE,false,8,0);gl.vertexAttribPointer(AW,4,gl.UNSIGNED_BYTE,true,8,4);drawIdx(a.vb,a);gl.disableVertexAttribArray(AJ);gl.disableVertexAttribArray(AW);gl.uniform1f(U.uSkin,0)}
+function drawIdx(vb,a){gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.vertexAttribPointer(A.P,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(A.N,3,gl.FLOAT,false,40,12);
+  gl.vertexAttribPointer(A.C,3,gl.FLOAT,false,40,24);gl.vertexAttribPointer(A.M,1,gl.FLOAT,false,40,36);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,a.ib);gl.drawElements(gl.TRIANGLES,a.n,gl.UNSIGNED_SHORT,0)}
+/* team-colour arm bands round each upper arm */
+let BAND=null;
+function bandM(Mw,s,sd){const A=v3(s.W,s.a.J[sd+'Arm']*16),E=v3(s.W,s.a.J[sd+'ForeArm']*16),y=nrm(sub(E,A)),p=add(A,scl(sub(E,A),.42));
+  let x=nrm(crs(y,[0,0,1]));if(!isFinite(x[0]))x=[1,0,0];const z=crs(x,y);return mul(Mw,new Float32Array([...x,0,...y,0,...z,0,...p,1]))}
+/* draws operator p if it has a skinned model; returns false to fall back to the box-built one */
+function drawSkinned(p){if(!on)return false;const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
+  const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
+  const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,pn=p.prone&&!dead;
+  const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);
+  const pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
+  let Mw;if(pn){const PR=mul(modelM(x-Math.sin(yaw)*-.85,y+.2,z-Math.cos(yaw)*-.85,yaw,-1.45,1),mul(modelM(0,0,0,-yaw,0,1),modelM(-x,-y,-z,0,0,1)));Mw=mul(PR,modelM(x,y,z,yaw,0))}
+  else Mw=modelM(x,y,z,yaw,0);
+  gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu)drawGPU(a,s);else drawIdx(s.vb,a);
+  if(!BAND){const b=[];box(b,0,-.035,0,.115,.07,.115,[1,1,1]);BAND=mkVBO(b)}
+  gl.uniform3fv(U.uTint,pr>1?p.col.map(v=>v*pr):p.col);for(const sd of['Right','Left']){gl.uniformMatrix4fv(U.uM,false,bandM(Mw,s,sd));draw(BAND)}gl.uniform3fv(U.uTint,W1);
+  if(G){const gw=mul(Mw,G),w=curW(p);gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(w));draw(magMeshFor(w));drawAtts(w,gw);
+    if(WS(w).akimbo){const gw2=mul(gw,modelM(-.27,0,.02,0,0));gl.uniformMatrix4fv(U.uM,false,gw2);draw(gunMeshFor(w));const mm2=magMeshFor(w);if(mm2)draw(mm2)}}
+  return true}
+{const r0=render;render=function(){SKF++;return r0.apply(this,arguments)}}
+{const dc=drawChar;drawChar=function(p){if(drawSkinned(p))return;return dc.apply(this,arguments)}}
+/* dev: ms per character to pose and bend (CPU side of the cost) */
+function bench(n=200,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const p={x:0,y:0,z:0,yaw:0,pitch:.1,vx:3,vz:0},s=stateOf(p,a);const t0=performance.now();
+  for(let i=0;i<n;i++){s.t0-=16;pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s)}return(performance.now()-t0)/n}
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench}})();

@@ -13,9 +13,9 @@ const FX={ok:false,on:false};
   const mk=(vs,fs,attrs)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));for(const[n,i]of attrs)gl.bindAttribLocation(p,i,n);gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw gl.getProgramInfoLog(p);return p};
   const HP='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
   /* depth-only pass, depth packed into RGBA so it works on every WebGL1 device */
-  FX.dp=mk('attribute vec3 aP;uniform mat4 uVP,uM;void main(){gl_Position=uVP*uM*vec4(aP,1.);}',
-    HP+'void main(){vec4 e=fract(gl_FragCoord.z*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;}',[['aP',A.P]]);
-  FX.dU={uVP:gl.getUniformLocation(FX.dp,'uVP'),uM:gl.getUniformLocation(FX.dp,'uM')};
+  FX.dp=mk('attribute vec3 aP;uniform mat4 uVP,uM;\n'+SKIN_GLSL+'void main(){vec4 p=vec4(aP,1.);vec3 n=vec3(0.,1.,0.);skin(p,n);gl_Position=uVP*uM*p;}',
+    HP+'void main(){vec4 e=fract(gl_FragCoord.z*vec4(1.,255.,65025.,16581375.));e-=e.yzww*vec4(1./255.,1./255.,1./255.,0.);gl_FragColor=e;}',[['aP',A.P],['aJ',AJ],['aW',AW]]);
+  FX.dU={uVP:gl.getUniformLocation(FX.dp,'uVP'),uM:gl.getUniformLocation(FX.dp,'uM'),uB:gl.getUniformLocation(FX.dp,'uB'),uSkin:gl.getUniformLocation(FX.dp,'uSkin')};
   /* full-screen passes */
   const QV='attribute vec2 aQ;varying vec2 vU;void main(){vU=aQ*.5+.5;gl_Position=vec4(aQ,0.,1.);}';
   /* the sky quad sits exactly on the far plane: drawn after the solid world with depth test LEQUAL, it only shades
@@ -65,7 +65,7 @@ function fxTarget(w,h,lin,depth,old){if(old&&old.w===w&&old.h===h)return old;if(
   const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(!ok)throw new Error('fbo');return{fb,tex,rb,w,h}}
 /* draw with the depth program: point the shared uniform names at it so drawChar etc. work unchanged */
 function fxDepthBegin(fb,w,h,vp){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,w,h);gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(FX.dp);
-  FX.saveU={uM:U.uM,uVP:U.uVP,uTint:U.uTint,uEm:U.uEm};U.uM=FX.dU.uM;U.uVP=FX.dU.uVP;U.uTint=null;U.uEm=null;gl.uniformMatrix4fv(FX.dU.uVP,false,vp)}
+  FX.saveU={uM:U.uM,uVP:U.uVP,uTint:U.uTint,uEm:U.uEm,uB:U.uB,uSkin:U.uSkin};U.uM=FX.dU.uM;U.uVP=FX.dU.uVP;U.uB=FX.dU.uB;U.uSkin=FX.dU.uSkin;U.uTint=null;U.uEm=null;gl.uniformMatrix4fv(FX.dU.uVP,false,vp)}
 function fxDepthEnd(){Object.assign(U,FX.saveU);gl.useProgram(prog);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 const LVIEW=lookAtM(SUN.map(v=>v*300),[0,0,0],[0,1,0]);
 /* whole-map sun shadow: rendered once per map */
