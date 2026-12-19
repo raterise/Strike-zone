@@ -69,11 +69,11 @@ function fxDepthBegin(fb,w,h,vp){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewpo
 function fxDepthEnd(){Object.assign(U,FX.saveU);gl.useProgram(prog);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 const LVIEW=lookAtM(SUN.map(v=>v*300),[0,0,0],[0,1,0]);
 /* whole-map sun shadow: rendered once per map */
-function fxBakeStatic(medium=false){const S2=Math.min(medium?2048:4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));FX.sS=fxTarget(S2,S2,false,1,FX.sS);
+function fxBakeStatic(medium=false){const S2=Math.min(medium?2048:gUltra()?8192:4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));FX.sS=fxTarget(S2,S2,false,1,FX.sS);
   const E=MAP+8;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const x of[-E,E])for(const y of[-1,30])for(const z of[-E,E]){const p=xf(LVIEW,[x,y,z]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2])}
   const n=-z1-5,f=-z0+5;FX.LS=mul(orthoM(x0,x1,y0,y1,n,f),LVIEW);FX.sTs=1/S2;FX.sBias=.08/(f-n);
   fxDepthBegin(FX.sS.fb,S2,S2,FX.LS);gl.cullFace(gl.FRONT);gl.uniformMatrix4fv(U.uM,false,I4);draw(staticMesh);if(typeof SWAY_MESH!=='undefined'&&SWAY_MESH)draw(SWAY_MESH);/* trees and laundry still cast their (still) shadows */gl.cullFace(gl.BACK);fxDepthEnd();
-  if(FX.bakedFor!==staticMesh||!FX.ao)fxBakeAO();FX.bakedFor=staticMesh;FX.bakedAtMedium=medium}
+  if(FX.bakedFor!==staticMesh||!FX.ao)fxBakeAO();FX.bakedFor=staticMesh;FX.bakedAtMedium=medium?0:gUltra()?2:1}
 /* contact shadows: a blurred top-down map of everything standing on the ground */
 function fxBakeAO(){const res=4,N=Math.min(1024,Math.ceil(2*MAP*res)),sc=N/(2*MAP),g=new Float32Array(N*N);
   for(const b of COLL){if(b.y0>.4||b.y1<.35)continue;const i0=Math.max(0,Math.floor((b.x0+MAP)*sc)),i1=Math.min(N-1,Math.ceil((b.x1+MAP)*sc)-1),j0=Math.max(0,Math.floor((b.z0+MAP)*sc)),j1=Math.min(N-1,Math.ceil((b.z1+MAP)*sc)-1);
@@ -84,7 +84,7 @@ function fxBakeAO(){const res=4,N=Math.min(1024,Math.ceil(2*MAP*res)),sc=N/(2*MA
   const px=new Uint8Array(N*N);for(let k=0;k<N*N;k++)px[k]=Math.round(255*(1-Math.min(.78,g[k]*1.05)));
   if(FX.ao)gl.deleteTexture(FX.ao);gl.activeTexture(gl.TEXTURE2);FX.ao=fxTex(N,N,true,px,gl.LUMINANCE);gl.activeTexture(gl.TEXTURE0);FX.aoM=[-MAP,-MAP,1/(2*MAP)]}
 /* sharp sun shadow for players, turrets and grenades around the camera */
-function fxDynShadow(eye){const S2=1024,Rr=24;FX.sD=fxTarget(S2,S2,false,1,FX.sD);const c=xf(LVIEW,eye),ts=2*Rr/S2,cx=Math.round(c[0]/ts)*ts,cy=Math.round(c[1]/ts)*ts,n=-c[2]-120,f=-c[2]+120;
+function fxDynShadow(eye){const S2=gUltra()?2048:1024,Rr=24;FX.sD=fxTarget(S2,S2,false,1,FX.sD);const c=xf(LVIEW,eye),ts=2*Rr/S2,cx=Math.round(c[0]/ts)*ts,cy=Math.round(c[1]/ts)*ts,n=-c[2]-120,f=-c[2]+120;
   FX.LD=mul(orthoM(cx-Rr,cx+Rr,cy-Rr,cy+Rr,n,f),LVIEW);FX.dTs=1/S2;FX.dBias=.03/(f-n);
   fxDepthBegin(FX.sD.fb,S2,S2,FX.LD);
   for(const p of players){if(p.dead||Math.hypot(p.x-eye[0],p.z-eye[2])>18)continue;/* nobody notices a far character's shadow; 18 m keeps every shadow you can see clearly */if(p===kcHide)continue;drawChar(p)}
@@ -95,7 +95,7 @@ function fxDynShadow(eye){const S2=1024,Rr=24;FX.sD=fxTarget(S2,S2,false,1,FX.sD
 /* per-frame: decide whether the post chain is on, make targets, render shadows; returns true when the scene should go to the off-screen buffer */
 function fxBegin(eye){FX.on=FX.ok&&S.gfx!=='low'&&!(PERF&&PERF.noFx);if(!FX.on){gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);return false}
   const medium=S.gfx==='medium';
-  try{if(FX.bakedFor!==staticMesh||FX.bakedAtMedium!==medium)fxBakeStatic(medium);
+  try{if(FX.bakedFor!==staticMesh||FX.bakedAtMedium!==(medium?0:gUltra()?2:1))fxBakeStatic(medium);
     if(!medium)fxDynShadow(eye);
     else if(FX.sD){fxFreeTarget(FX.sD);FX.sD=null}
     const W2=C.width,H2=C.height;FX.scn=fxTarget(W2,H2,true,2,FX.scn);const bw=Math.max(1,W2>>2),bh=Math.max(1,H2>>2);FX.b0=fxTarget(bw,bh,true,0,FX.b0);FX.b1=fxTarget(bw,bh,true,0,FX.b1)}

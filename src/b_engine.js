@@ -7,6 +7,8 @@ const $=id=>document.getElementById(id),C=$('c'),OV=$('ov'),ox=OV.getContext('2d
    MSAA there would cost memory bandwidth for nothing (about 17% of post-processing in the sandbox). The browser fixes
    this when the context is made, so switching to Low mid-session keeps hard edges until the next reload. */
 const MSAA_AT_START=(()=>{try{const g=JSON.parse(localStorage.getItem('strikeZone1')||'null')||{};return g.gfx==='low'&&!!(g.gfxUser||g.lowReset)}catch(e){return false}})();
+/* Ultra: everything High has, plus the heavier extras (filmic tone, softer and finer shadows, more AO samples, detailed map geometry). gHi() = High or Ultra */
+const gUltra=()=>typeof S!=='undefined'&&S.gfx==='ultra',gHi=()=>typeof S!=='undefined'&&(S.gfx==='high'||S.gfx==='ultra');
 const gl=C.getContext('webgl',{antialias:MSAA_AT_START,alpha:false});
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,R=(a,b)=>a+Math.random()*(b-a),wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
@@ -28,11 +30,17 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec3 vN,vC,vW;varying float vM;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform vec4 uFC[6];uniform float uWet,uNFd;uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
-uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ;uniform vec4 uShT,uAOM;
+uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ,uUl;uniform sampler2D uDec;uniform vec4 uShT,uAOM;
 float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float shM(sampler2D s,mat4 M,vec3 p,float ts,float bias){vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.x<=ts||c.x>=1.-ts||c.y<=ts||c.y>=1.-ts||c.z>=1.)return 1.;float z=c.z-bias;
  vec2 g=c.xy/ts-.5,f=fract(g),b=(floor(g)+.5)*ts;float a0=step(z,unp(texture2D(s,b))),a1=step(z,unp(texture2D(s,b+vec2(ts,0.)))),a2=step(z,unp(texture2D(s,b+vec2(0.,ts)))),a3=step(z,unp(texture2D(s,b+vec2(ts))));
  return mix(mix(a0,a1,f.x),mix(a2,a3,f.x),f.y);}
+/* Ultra: eight filtered taps on a rotated disc: a soft penumbra that widens a little with distance from the caster's edge */
+float shSoft(sampler2D s,mat4 M,vec3 p,float ts,float bias,float r){float a=fract(sin(dot(p.xz,vec2(12.9898,78.233)))*43758.5453)*6.2832,cs=cos(a),sn=sin(a);vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.z>=1.)return 1.;
+ float o=0.;for(int i=0;i<8;i++){float fi=float(i),rr=sqrt((fi+.5)/8.),an=fi*2.39996;vec2 d=vec2(cos(an),sin(an))*rr;d=vec2(d.x*cs-d.y*sn,d.x*sn+d.y*cs)*r*ts;
+  vec2 cc=c.xy+d;if(cc.x<=ts||cc.x>=1.-ts||cc.y<=ts||cc.y>=1.-ts){o+=1.;continue;}float z=c.z-bias;vec2 g=cc/ts-.5,f=fract(g),b=(floor(g)+.5)*ts;
+  o+=mix(mix(step(z,unp(texture2D(s,b))),step(z,unp(texture2D(s,b+vec2(ts,0.)))),f.x),mix(step(z,unp(texture2D(s,b+vec2(0.,ts)))),step(z,unp(texture2D(s,b+vec2(ts)))),f.x),f.y);}
+ return o/8.;}
 
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
@@ -44,7 +52,10 @@ if(uMode>2.5){/* cracked glass round a bullet strike */vec2 q=vC.xy*2.-1.;float 
   float hole=1.-smoothstep(.07,.1,r);float a=max(max(ln,rg)*.8*(1.-smoothstep(.85,1.,r)),hole)*vC.z;if(a<.01)discard;vec3 cl=mix(vec3(.86,.9,.95)*(uAmb+uSunC*.35+.25),vec3(.03),hole);gl_FragColor=vec4(fogit(cl),a);return;}
 if(uMode>1.5){float a=(1.-smoothstep(.0,1.,abs(vC.y*2.-1.)))*vC.z;if(a<.004)discard;gl_FragColor=vec4(uPC,a);return;}
 if(uMode>.5){vec2 q=vC.xy*2.-1.;float a=(1.-smoothstep(.15,1.,length(q)))*vC.z;if(a<.004)discard;vec3 c=uPC*(uAmb*.8+uSunC*.35);gl_FragColor=vec4(fogit(c),a);return;}
-vec3 c=vC;float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}vec3 n=normalize(vN);vec3 an=abs(n);
+vec3 c=vC;if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas position, blue = which paint. Worn: cut away in patches */
+ float dm=texture2D(uDec,vC.xy).r-.22*smoothstep(.45,.9,n2(vW.xz*3.1+vW.y*2.3+vC.xy*40.));if(dm<.5)discard;float ti=floor(vC.z*4.+.5);
+ c=ti<.5?vec3(.82,.82,.78):ti<1.5?vec3(.07,.07,.07):ti<2.5?vec3(.86,.66,.12):vec3(.6,.13,.1);}
+float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}vec3 n=normalize(vN);vec3 an=abs(n);
 float m=floor(vM+.5);vec3 enc=vC;if(m>12.5&&m<13.5){float on=step(.55,enc.z);c=mix(vec3(.05,.06,.08),vec3(1.,.75,.45),on);if(uDetail<.5)em=on;}
 float bh=0.,fq=1.,fq2=1.;
 #ifdef BUMP
@@ -72,6 +83,20 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float mac=.9+.2*fb(vW.xz*.045+vW.y*.03);c*=ta.rgb*2.*mac;rough=tn.b;
   vec2 tnv=tn.rg*2.-1.;vec3 T=an.y>.7?vec3(1.,0.,0.):(an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.)),B=an.y>.7?vec3(0.,0.,1.):vec3(0.,1.,0.);
   n=normalize(n*sqrt(max(1.-dot(tnv,tnv),0.))+T*tnv.x+B*tnv.y);bh=0.;k=1.;}
+ else if(m>29.5&&m<30.5){/* Ultra container paint: semi-gloss steel, sun-faded on top, dirt and rust creeping up from each tier's foot,
+   rust streaks running down from the top rail, chipped paint showing primer and rust, shallow dents */
+  vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;/* one projection for the whole wall: the 45-degree folds of the corrugation would otherwise flip axes strip by strip */
+  float ty=fract(max(vW.y,0.)/2.6+.002),big=fb(uv*.35+vW.y*.05);
+  float chip=smoothstep(.7,.8,fb(uv*4.+11.))*(.5+.5*fq2),spot=smoothstep(.7,.84,fb(uv*1.6+3.))*(1.-smoothstep(.1,.45,ty))+smoothstep(.82,.9,fb(uv*2.4+7.))*.7;
+  float drip=n2(vec2(uv.x*7.+uv.y*.0,4.))*n2(vec2(uv.x*23.,1.));drip=smoothstep(.35,.7,drip)*smoothstep(.25,1.,ty)*(.4+.6*n2(vec2(uv.x*7.,vW.y*1.3)));
+  float dirt=(1.-smoothstep(0.,.35,ty))*(.5+.5*fb(uv*1.7));
+  c=mix(c,c*1.12+vec3(.05,.05,.045),smoothstep(.45,.85,big)*.35+(vert?0.:.25));
+  c=mix(c,vec3(.34,.17,.08),clamp(spot*.75+drip*.55,0.,1.));c=mix(c,mix(vec3(.55,.5,.42),vec3(.3,.15,.07),step(.5,fb(uv*5.))),chip*.7);c=mix(c,vec3(.2,.17,.13),dirt*.45);
+  k=.94+.08*fine;rough=clamp(.42+.3*big+.5*(spot+chip+dirt*.5),0.,.97);bh=(fb(uv*.6)-.5)*.02*fq2+chip*.004*fq+fq*fine*.001;}
+ else if(m>32.5&&m<33.5){/* Ultra bare steel (bars, fittings): dull, a little rust */float r=fb(uv*6.);c=mix(c,vec3(.36,.2,.1),smoothstep(.55,.8,r)*.6);k=.9+.15*fine;rough=.45+.4*r;bh=fq*fine*.001;}
+ else if(m>33.5&&m<34.5){/* Ultra stretch wrap over cartons: the boxes' joints show through the milky film, which wrinkles round and catches the light */
+  vec2 bq=fract(vec2(uv.x*1.9,vW.y*2.4));float seam=1.-min(min(smoothstep(0.,.04,bq.x),smoothstep(1.,.96,bq.x)),min(smoothstep(0.,.05,bq.y),smoothstep(1.,.95,bq.y)));
+  float wr=n2(vec2(uv.x*3.,vW.y*38.))*.6+n2(vec2(uv.x*9.,vW.y*90.))*.4;c=mix(c*(1.-.4*seam),vec3(.8,.82,.84),.12+.12*wr);k=.92;rough=.22+.25*wr;bh=wr*.004*fq2+seam*.003;}
  else if(m>27.5&&m<28.5){k=1.;bh=0.;}/* flowing water (fountain jets and sheets): streaks added after lighting */
  else if(m>17.5){/* yacht finishes: 18 carpet, 19 marble, 20 painted panels, 21 brushed steel, 22 upholstery, 23 teak decking, 24 lacquered wood, 25 gloss paint */
   if(m<18.5){float wv=n2(uv*95.);k=.9+.1*fb(uv*.7)+.06*(wv-.5)*fq2;float bd=step(.94,max(abs(fract(uv.x*.25)-.5),abs(fract(uv.y*.25)-.5))*2.);k*=1.-.06*bd;bh=wv*.0015*fq2;}
@@ -141,10 +166,16 @@ if(bh!=0.){float fd=1.-smoothstep(10.,30.,distance(vW,uCam));if(fd>0.){vec3 dpx=
  if(abs(det)>1e-9){vec3 gd=sign(det)*(hx*r1+hy*r2);n=normalize(abs(det)*n-gd);}}}
 #endif
 float d=max(dot(n,uSun),0.);float hemi=.5+.5*n.y;float sh=1.,occ=1.;
-if(uShOn>.5&&d>0.){vec3 sp=vW+n*.05;sh=shM(uShS,uLS,sp+n*.05,uShT.x,uShT.y);
-  if(uShOn>1.5&&sh>0.)sh=min(sh,shM(uShD,uLD,sp,uShT.z,uShT.w));}/* already fully shadowed: the moving-shadow map cannot darken it further */
+if(uShOn>.5&&d>0.){vec3 sp=vW+n*.05;sh=uUl>.5?shSoft(uShS,uLS,sp+n*.05,uShT.x,uShT.y,2.2):shM(uShS,uLS,sp+n*.05,uShT.x,uShT.y);
+  if(uShOn>1.5&&sh>0.)sh=min(sh,uUl>.5?shSoft(uShD,uLD,sp,uShT.z,uShT.w,2.5):shM(uShD,uLD,sp,uShT.z,uShT.w));}/* already fully shadowed: the moving-shadow map cannot darken it further */
 if(uAOOn>.5){float w=n.y>.7?step(vW.y,.15):exp(-max(vW.y,0.)*1.25);if(w>.01){vec2 q=(vW.xz+n.xz*.3-uAOM.xy)*uAOM.z;occ=mix(1.,texture2D(uAO,q).r,w);}}
 vec3 lit=c*(uAmb*(.55+.45*hemi)*occ+uSunC*d*sh*mix(1.,occ,.4));if(win)lit=wc;
+if(uUl>.5&&em<.5&&!win){/* Ultra: shadowed faces get a cooler sky fill and sunlit ones a little more punch, so light and shade separate the shapes;
+  low walls and the ground at their foot lose sky light (the sky is half hidden there) */
+ float sk=(.5+.5*hemi)*mix(.62,1.,smoothstep(0.,2.2,vW.y)*(1.-.5*step(.7,n.y))+.5*step(.7,n.y));vec3 cool=mix(uAmb,dot(uAmb,vec3(.33))*vec3(.82,.92,1.12),.55);
+ float sd=max(dot(n,normalize(vec3(uSun.x,1.3,uSun.z))),0.);/* the sky is brighter on the sun's side: folds and edges in shade still read */
+ lit=c*(cool*(.3+.5*sk+.32*sd)*occ*.95+uSunC*d*sh*mix(1.,occ,.4)*1.08);}
+
 if(uHF>0.&&em<.5){vec3 v=normalize(uCam-vW);float sp2=pow(max(dot(n,normalize(uSun+v)),0.),m>4.5&&m<5.5?18.:m>7.5&&m<13.5?120.:m>6.5&&m<13.5?40.:28.);lit+=uSunC*sh*sp2*d*step(rough,-.5)*(m>4.5&&m<5.5?.16:m>7.5&&m<13.5?1.2:m>6.5&&m<13.5?.35:.07);if(m>7.5&&m<13.5&&!win){vec3 v2=normalize(uCam-vW);lit+=uFog*.35*pow(1.-max(v2.y,0.),3.);}}
 if(uHF>0.&&em<.5&&m>17.5){float gx=m>18.5&&m<19.5?1.:m>20.5&&m<21.5?.9:m>23.5&&m<24.5?.75:m>24.5?.6:m>19.5&&m<20.5?.3:0.;if(gx>0.){vec3 v=normalize(uCam-vW);float sp3=pow(max(dot(n,normalize(uSun+v)),0.),90.);
   float fr2=pow(1.-max(dot(n,v),0.),5.);lit+=uSunC*sh*sp3*d*gx*.9+mix(uFog,uHalo,.4)*fr2*gx*.45*occ+c*gx*.06*(1.-hemi*.5);}}
@@ -173,15 +204,18 @@ if(uFireOn>.5&&uNF>.5){/* point lights: fires light what's around them (the firs
   if(wet){vec3 h=normalize(l+vv);float hx=dot(h,Tw),hy=dot(h,Bw),hz=max(dot(h,n),.05);float se=min((hx*hx*833.+hy*hy*16.7)/(hz*hz),30.);/* clamped: mediump overflows otherwise */rf+=uFC[i].rgb*uFL[i].w*exp(-se)/(1.+L*L*.01);}}
  lit+=c*fl;if(wet){lit*=1.-.25*wm;lit+=rf*(.3+.7*wm)*2.6+uFog*.5*wm*pow(1.-max(dot(n,vv),0.),4.);}}
 if(uLTOn>.5){vec2 q=clamp((vW.xz+n.xz*.6-uLTB.xy)*uLTB.zw,.002,.998);float lw=1./max(uLTN,2.);vec3 la=texture2D(uLT,vec2(q.x*lw,q.y)).rgb,lb=texture2D(uLT,vec2(lw+q.x*lw,q.y)).rgb,lc=mix(la,lb,smoothstep(2.6,3.9,vW.y));if(uLTN>3.5){lc=mix(lc,texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,smoothstep(6.,7.3,vW.y));lc=mix(lc,texture2D(uLT,vec2(3.*lw+q.x*lw,q.y)).rgb,smoothstep(9.4,10.7,vW.y));}else if(uLTN>2.5)lc=mix(texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,lc,smoothstep(-.7,-.25,vW.y));lit+=c*lc*4.*(.8+.2*max(n.y,0.))*mix(1.,occ,.5);}
-lit=mix(lit,c,max(em,uEm));vec3 oc=fogit(lit);/* a tunnel running off into the dark (Ashfall's metro beyond the portals): fades to black, lamps and lit windows still show */if(uDK.y>uDK.x&&vW.y<-.5&&vW.z>uDK.z&&vW.z<uDK.w&&em<.5)oc*=1.-smoothstep(uDK.x,uDK.y,abs(vW.x));
+lit=mix(lit,c,max(em,uEm));
+if(uUl>.5&&em<.5){/* Ultra: filmic shoulder (bright concrete no longer clips flat white) and aerial perspective: colour drains into the haze with distance */
+ lit=lit/(1.+max(lit-.62,0.)*1.15);float ds=distance(vW,uCam);lit=mix(lit,vec3(dot(lit,vec3(.3,.59,.11))),smoothstep(15.,90.,ds)*.28);lit=mix(lit,uFog*.92,smoothstep(12.,120.,ds)*.18);}
+vec3 oc=fogit(lit);/* a tunnel running off into the dark (Ashfall's metro beyond the portals): fades to black, lamps and lit windows still show */if(uDK.y>uDK.x&&vW.y<-.5&&vW.z>uDK.z&&vW.z<uDK.w&&em<.5)oc*=1.-smoothstep(uDK.x,uDK.y,abs(vW.x));
 if(uTherm>.5){if(uHot>.5){oc=vec3(1.,.15,.1)*(.8+.3*max(dot(n,normalize(uCam-vW)),0.));}
  else{float l=clamp(pow(dot(oc,vec3(.3,.59,.11)),1.25)*1.35,0.,1.);vec3 p=mix(vec3(.02,.03,.22),vec3(.08,.28,.92),smoothstep(0.,.3,l));p=mix(p,vec3(.18,.82,.95),smoothstep(.3,.62,l));p=mix(p,vec3(.42,.96,.62),smoothstep(.65,.95,l));oc=p;}}
 gl_FragColor=vec4(oc,1.);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
 const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
-const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
-gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1f(U.uTex,0);
+const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uDec','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
+gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uDec,5);gl.uniform1f(U.uTex,0);
 /* Map texture atlases (assets/tex/<map>_a.jpg colour detail, <map>_n.jpg normal + roughness). Loaded when a map that has them starts;
    until they arrive (or if they can't load) the map draws with its procedural surfaces as before. Units 6 and 7 are kept for them. */
 /* Per map: f = atlas file (tex/<f>_a.jpg, _n.jpg); r = rules [material, face, tile, metres per tile], first match wins (face: 0 any,
@@ -199,6 +233,8 @@ const TEXMAPS={
      Painted panels (20) and gloss paint (25) stay procedural: they are smooth by nature */
   meridian:{f:'yacht',r:[[23,2,0,1.2],[23,1,6,1.2],[18,0,1,.8],[19,0,2,2],[21,0,3,.6],[24,0,4,1.5],[22,0,5,.5]]}},
   TEXA={map:null,ready:false,want:null,file:null,t:{}};
+/* Ultra can swap in its own atlas and rules for a map (TEXMAPS[id+'_u']) */
+function texKey(id){return gUltra()&&TEXMAPS[id+'_u']?id+'_u':id}
 function texRules(id){const r=new Float32Array(48).fill(-1),L=(TEXMAPS[id]||{}).r||[];L.slice(0,12).forEach((q,i)=>r.set(q,i*4));gl.uniform4fv(U.uTR,r)}
 function texLoad(id){if(!TEXMAPS[id]){TEXA.want=null;return}if(TEXA.map===id||TEXA.want===id)return;texRules(id);const f=TEXMAPS[id].f;if(TEXA.ready&&TEXA.file===f){TEXA.map=id;return}TEXA.want=id;TEXA.ready=false;let n=0;
   const up=(unit,img)=>{if(TEXA.t[unit])gl.deleteTexture(TEXA.t[unit]);const t=TEXA.t[unit]=gl.createTexture();gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
@@ -214,7 +250,7 @@ gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.cullFace(gl.BACK);
    and inputs, 'invariant' guarantees identical depth on every GPU. A different-looking shader can compile to slightly
    different maths on some drivers, and then pixels fail the LEQUAL test and flicker. */
 const ZP=(()=>{try{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,VS));
-  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;void main(){gl_FragColor=vec4(0.);}'));gl.bindAttribLocation(p,A.P,'aP');gl.bindAttribLocation(p,A.N,'aN');gl.bindAttribLocation(p,A.C,'aC');gl.bindAttribLocation(p,A.M,'aM');gl.linkProgram(p);
+  gl.attachShader(p,sh(gl.FRAGMENT_SHADER,'precision mediump float;varying float vM;void main(){if(vM>30.5&&vM<31.5)discard;/* Ultra decals are cut out in the main pass: no depth here */gl_FragColor=vec4(0.);}'));gl.bindAttribLocation(p,A.P,'aP');gl.bindAttribLocation(p,A.N,'aN');gl.bindAttribLocation(p,A.C,'aC');gl.bindAttribLocation(p,A.M,'aM');gl.linkProgram(p);
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))return null;const r={p,vp:gl.getUniformLocation(p,'uVP'),m:gl.getUniformLocation(p,'uM'),tint:gl.getUniformLocation(p,'uTint'),wt:gl.getUniformLocation(p,'uWT')};if(r.tint){gl.useProgram(p);gl.uniform3f(r.tint,1,1,1)}gl.useProgram(prog);return r}catch(e){return null}})();
 function mkVBO(a){const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return{b,n:a.length/10}}
 /* The map mesh, split into CHUNK-metre squares (by triangle centre) so the parts outside the view can be skipped.

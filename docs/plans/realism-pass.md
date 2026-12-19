@@ -148,3 +148,13 @@ Measured per feature on software GL (1280x720 window, fixed views), then moved w
 - **Heavier rain:** 3,600 streaks on High (1,800 Medium), faster and more wind-driven; 180 splash slots (90 Medium).
 - **No thunder:** the game's sound is off-limits for now; a thunder clap would hook on `STORM.age` crossing 0 (delay it by distance for realism).
 - Test hook: `window.__STORMT` overrides the storm clock.
+
+## Ultra preset, Stackyard first (Dec 2026)
+
+A new **Ultra** graphics setting above High. High, Medium and Low are unchanged (High renders pixel-identical to before). Colliders, spawns and nav are identical on every preset (checked: same collider hash on Stackyard for all four; collision parity passes), so Ultra is visual only.
+- **Plumbing:** `gUltra()` / `gHi()` (High or Ultra) in `b_engine.js`. Everything gated on High now uses `gHi()`. The map rebuilds when switching High ↔ Ultra. `texKey(id)` lets Ultra use its own atlas (`TEXMAPS[id+'_u']`, none yet). Resolution goes up to 2x on Ultra (High 1.5x).
+- **Lighting (`uUl`):** soft 8-tap Poisson shadows, an 8192 static shadow map and a 2048 dynamic one; 16-sample SSAO with a wider reach and stronger mix; a cooler sky fill in shade with a sun-side sky term, so folds and edges in shadow still read; a filmic shoulder (bright concrete no longer clips); aerial perspective (colour drains into the haze with distance).
+- **Stackyard geometry (`c22_ultra.js`):** real containers (trapezoid corrugation, posts, rails, castings, door ends with locking bars, cams, handles and hinges, corrugated front walls, ribbed roofs, dark slots between boxes), per-box shade and the odd box from another line; markings from a decal atlas (`tools/tex/gen_decals.py` → `tex/decals_u.png`: invented liveries, box codes, data plates, stencils); container paint material 30 (sun fade, rust streaks, chips, dirt); crates become wooden crates, stretch-wrapped loads or drums on pallets (same colliders); rack goods on pallets; loose clutter becomes low debris (lashing bars, twistlocks, chocks, rope coils); ground paint (quay hazard stripes, lane lines, bay codes, KEEP CLEAR, arrows); crane bracing, machinery house, trolley, cab, hoist ropes, spreader and leg stripes; four floodlight masts out of bounds.
+- **Decals** are alpha-tested (material 31, texture unit 5) and skipped by the depth prepass. `deploy.sh` now copies `tex/*.png` too.
+- **Cost:** Stackyard static mesh 35.7k → 126.6k triangles on Ultra.
+- **Next:** imported prop models (user-supplied CC0 glTF) for drums, pallets, cones, bollards and similar, through a textured-model path; then the other maps.

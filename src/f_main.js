@@ -302,7 +302,7 @@ function mapPreviewsBuild(){const cur=MAPID;for(const id of Object.keys(MAPS)){g
     g.strokeStyle='rgba(79,214,232,.7)';g.lineWidth=2;if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.stroke()}else g.strokeRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);mapImgs[id]=c.toDataURL()}
   genMap(cur||MAP_ALIAS[S.map||'ashfall']||S.map)}
 function nextBtn(fn){const b=document.createElement('button');b.className='nextb';b.textContent=menuStep===1?'DEPLOY ›':'NEXT ›';b.onclick=e=>{e.stopPropagation();fn()};return b}
-function graphicsChips(){chips('gfx',[['high','High detail'],['medium','Medium'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()})}
+function graphicsChips(){chips('gfx',[['ultra','Ultra'],['high','High detail'],['medium','Medium'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()})}
 /* the PLAY tab: 0 = home (three ways to play), 1 = custom match (maps beside mode and bots) */
 const STEP_EL=['stepH','stepC'];function goStep(n){n=Math.max(0,Math.min(n,1));menuStep=n;const play=typeof lobTab==='undefined'||lobTab==='play';if($('ltabs'))$('menu').classList.toggle('cmp',!play);
   for(const id of ['stepH','stepC','step2'])$(id).hidden=!play||id!==STEP_EL[n];$('mBack').hidden=n===0;
@@ -361,7 +361,7 @@ if(!netEnabled())$('online').classList.add('off');
 $('toMenu').onclick=$('quit').onclick=()=>{if(NET.on)netLeave();state='menu';goStep(0);$('lobby').hidden=true;paused=false;$('pause').hidden=true;$('over').hidden=true;$('hud').hidden=true;$('menu').hidden=false;try{document.exitPointerLock()}catch(e){}};
 $('resume').onclick=()=>{paused=false;$('pause').hidden=true;lockMouse();updLockUI()};
 /* ================= Loop ================= */
-function resize(){drsPreset();const dpr=devicePixelRatio||1,base=S.gfx==='low'?Math.min(dpr,1)*.8:S.gfx==='medium'?Math.min(dpr*.9,1):Math.min(dpr,1.5);DRS.min=Math.min(.6,.6/base);const d=base*DRS.scale*(PERF?PERF.scale:1);
+function resize(){drsPreset();const dpr=devicePixelRatio||1,base=S.gfx==='low'?Math.min(dpr,1)*.8:S.gfx==='medium'?Math.min(dpr*.9,1):S.gfx==='ultra'?Math.min(dpr,2):Math.min(dpr,1.5);DRS.min=Math.min(.6,.6/base);const d=base*DRS.scale*(PERF?PERF.scale:1);
   C.width=Math.round(innerWidth*d);C.height=Math.round(innerHeight*d);OV.width=Math.round(innerWidth*dpr);OV.height=Math.round(innerHeight*dpr)}
 addEventListener('resize',resize);
 let last=performance.now();

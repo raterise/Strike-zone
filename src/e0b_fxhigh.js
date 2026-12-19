@@ -10,7 +10,8 @@ const FXH={ok:false,ext:gl.getExtension('WEBGL_depth_texture')};
 (()=>{if(!FXH.ext||!FX.ok)return;try{
   const mk=(vs,fs)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(p,A.P,'aQ');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw gl.getProgramInfoLog(p);return p};
   const HP='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;precision highp sampler2D;\n#else\nprecision mediump float;\n#endif\n',QV='attribute vec2 aQ;varying vec2 vU;void main(){vU=aQ*.5+.5;gl_Position=vec4(aQ,0.,1.);}';
-  const aoSrc=N=>HP+`#define AON ${N}
+  const aoSrc=(N,R=1)=>HP+`#define AON ${N}
+#define AOR ${R.toFixed(2)}
 varying vec2 vU;uniform sampler2D uD;uniform vec2 uPx;uniform vec4 uP;uniform vec3 uSunS;
     float lz(vec2 uv){float z=texture2D(uD,uv).r*2.-1.;return 2.*uP.z*uP.w/(uP.w+uP.z-z*(uP.w-uP.z));}
     vec3 vp(vec2 uv){float z=lz(uv);return vec3((uv*2.-1.)*uP.xy*z,z);}
@@ -19,14 +20,14 @@ varying vec2 vU;uniform sampler2D uD;uniform vec2 uPx;uniform vec4 uP;uniform ve
         snap to a texel centre first, or the neighbour reads round unpredictably and flat walls get striped normals */
       vec2 u0=(floor(vU/uPx)+.5)*uPx;float d0=texture2D(uD,u0).r;float ao=1.;
       if(d0<.99999){vec3 p=vp(u0);vec3 px1=vp(u0+vec2(uPx.x,0.))-p,px2=p-vp(u0-vec2(uPx.x,0.)),py1=vp(u0+vec2(0.,uPx.y))-p,py2=p-vp(u0-vec2(0.,uPx.y));vec3 n=normalize(cross(abs(px1.z)<abs(px2.z)?px1:px2,abs(py1.z)<abs(py2.z)?py1:py2));if(dot(n,p)>0.)n=-n;
-        vec3 rv=normalize(vec3(h(gl_FragCoord.xy),h(gl_FragCoord.yx+3.1),h(gl_FragCoord.xy*.7+9.2))*2.-1.);float R=1.,occ=0.;
+        vec3 rv=normalize(vec3(h(gl_FragCoord.xy),h(gl_FragCoord.yx+3.1),h(gl_FragCoord.xy*.7+9.2))*2.-1.);float R=AOR,occ=0.;
         for(int i=0;i<AON;i++){float fi=float(i);vec3 k=normalize(vec3(sin(fi*2.39996)*.9,cos(fi*2.39996)*.9,.35+.65*fract(fi*.618)));k=reflect(k,rv);if(dot(k,n)<0.)k=-k;k=normalize(k+n*.35);
           vec3 s=p+n*(.03+.004*p.z)+k*R*(.25+.75*fract(fi*.371+.13));if(s.z<.13)continue;vec2 uv=s.xy/(s.z*uP.xy)*.5+.5;float sz=lz(uv);
           occ+=step(sz,s.z-.04-.008*s.z)*(1.-smoothstep(R*.6,R*1.4,p.z-sz));}
         ao=pow(clamp(1.-occ/float(AON)*1.5,0.,1.),1.6);ao=mix(1.,ao,smoothstep(.06,.25,abs(dot(n,normalize(p)))));ao=mix(ao,1.,smoothstep(28.,70.,p.z));ao=mix(1.,ao,smoothstep(.6,1.6,p.z));}
       float shaft=0.;if(uSunS.z>0.){vec2 dl=(uSunS.xy-vU)/22.;vec2 uv=vU;float w=1.;for(int i=0;i<22;i++){uv+=dl;float sky=step(.99999,texture2D(uD,clamp(uv,0.,1.)).r);shaft+=sky*w;w*=.94;}
         shaft*=uSunS.z/10.*(1.-smoothstep(.0,.9,length((vU-uSunS.xy)*vec2(uPx.y/uPx.x,1.))));}
-      shaft*=d0>=.99999?.2:1.;gl_FragColor=vec4(ao,shaft,0.,1.);}`;FXH.ao12=mk(QV,aoSrc(12));FXH.ao8=mk(QV,aoSrc(8));FXH.ao=FXH.ao12;
+      shaft*=d0>=.99999?.2:1.;gl_FragColor=vec4(ao,shaft,0.,1.);}`;FXH.ao12=mk(QV,aoSrc(12));FXH.ao8=mk(QV,aoSrc(8));FXH.ao16=mk(QV,aoSrc(16,1.7));FXH.ao=FXH.ao12;
   /* blur that keeps edges: neighbours count less where depth jumps */
   FXH.blur=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT,uD;uniform vec2 uDir;uniform vec4 uP;
     float lz(vec2 uv){float z=texture2D(uD,uv).r*2.-1.;return 2.*uP.z*uP.w/(uP.w+uP.z-z*(uP.w-uP.z));}
@@ -34,7 +35,7 @@ varying vec2 vU;uniform sampler2D uD;uniform vec2 uPx;uniform vec4 uP;uniform ve
       gl_FragColor=vec4(acc/wt,0.,1.);}`);
   FXH.mul=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT;uniform float uK;void main(){float ao=texture2D(uT,vU).r;gl_FragColor=vec4(vec3(mix(1.,ao,uK)),1.);}`);
   FXH.add=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT;uniform vec3 uC;void main(){gl_FragColor=vec4(uC*texture2D(uT,vU).g,1.);}`);
-  FXH.u={};for(const[pn,p]of[['ao',FXH.ao12],['ao8',FXH.ao8],['blur',FXH.blur],['mul',FXH.mul],['add',FXH.add]])for(const n of['uD','uPx','uP','uSunS','uT','uDir','uK','uC']){const l=gl.getUniformLocation(p,n);if(l)FXH.u[pn+'.'+n]=l}
+  FXH.u={};for(const[pn,p]of[['ao',FXH.ao12],['ao8',FXH.ao8],['ao16',FXH.ao16],['blur',FXH.blur],['mul',FXH.mul],['add',FXH.add]])for(const n of['uD','uPx','uP','uSunS','uT','uDir','uK','uC']){const l=gl.getUniformLocation(p,n);if(l)FXH.u[pn+'.'+n]=l}
   FXH.ok=true}catch(e){console.warn('high FX off',e);FXH.ok=false}})();
 {const ff=fxFreeTarget;fxFreeTarget=function(t){if(t&&t.dtex)gl.deleteTexture(t.dtex);return ff.apply(this,arguments)}}
 /* the scene target gets a readable depth texture on High */
@@ -45,7 +46,7 @@ function fxhSceneTarget(w,h,old){if(old&&old.w===w&&old.h===h&&old.dt)return old
   gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_STENCIL,w,h,0,gl.DEPTH_STENCIL,FXH.ext.UNSIGNED_INT_24_8_WEBGL,null);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_STENCIL_ATTACHMENT,gl.TEXTURE_2D,dt,0);
   const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;gl.bindFramebuffer(gl.FRAMEBUFFER,null);if(!ok){gl.deleteTexture(dt);throw new Error('depth texture fbo')}
   return{fb,tex,rb:null,dtex:dt,dt:true,w,h}}
-{const fb0=fxBegin;fxBegin=function(eye){FXH.on=false;gl.useProgram(prog);gl.uniform1f(U.uHQ,S.gfx!=='low'&&!window.__noFXH?1:0)/* High and Medium: bounce light, sky sheen, sea swell and glitter, flowing water (about free); the AO and sun shafts below stay High only */;const r=fb0.apply(this,arguments);if(!r||!FXH.ok||S.gfx!=='high'||(PERF&&PERF.noFx)||window.__noFXH)return r;
+{const fb0=fxBegin;fxBegin=function(eye){FXH.on=false;gl.useProgram(prog);gl.uniform1f(U.uHQ,S.gfx!=='low'&&!window.__noFXH?1:0);gl.uniform1f(U.uUl,gUltra()&&!window.__noFXH?1:0)/* High and Medium: bounce light, sky sheen, sea swell and glitter, flowing water (about free); the AO and sun shafts below stay High only */;const r=fb0.apply(this,arguments);if(!r||!FXH.ok||!gHi()||(PERF&&PERF.noFx)||window.__noFXH)return r;
   try{const W2=C.width,H2=C.height;if(!FX.scn.dt){const s=fxhSceneTarget(W2,H2,null);fxFreeTarget(FX.scn);FX.scn=s}else FX.scn=fxhSceneTarget(W2,H2,FX.scn);
     const hw=Math.max(1,W2>>1),hh=Math.max(1,H2>>1);FXH.t0=fxTarget(hw,hh,true,0,FXH.t0);FXH.t1=fxTarget(hw,hh,true,0,FXH.t1);FXH.on=true;gl.bindFramebuffer(gl.FRAMEBUFFER,FX.scn.fb);gl.viewport(0,0,FX.scn.w,FX.scn.h)}
   catch(e){console.warn('high FX off',e);FXH.ok=false}return r}}
@@ -59,13 +60,13 @@ function fxHigh(vp,fov,asp,eye){if(!FXH.on||!FX.scn||!FX.scn.dt||FXH.lite)return
   gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);gl.depthMask(false);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,s.dtex);
   gl.bindFramebuffer(gl.FRAMEBUFFER,t0.fb);gl.viewport(0,0,t0.w,t0.h);/* 12 samples when the view is steady, 8 while it moves fast (the blur hides the difference in motion) */
   const fw=[vp[2],vp[6],vp[10]],pm=FXH.prev;let mv=0;if(pm)mv=Math.hypot(eye[0]-pm[0],eye[1]-pm[1],eye[2]-pm[2])*8+Math.hypot(fw[0]-pm[3],fw[1]-pm[4],fw[2]-pm[5])*12;FXH.prev=[eye[0],eye[1],eye[2],...fw];FXH.mv=(FXH.mv||0)*.8+Math.min(mv,2)*.2;
-  const ak=FXH.mv>.35?'ao8':'ao',pg=ak==='ao8'?FXH.ao8:FXH.ao12;gl.useProgram(pg);gl.uniform1i(U2[ak+'.uD'],4);gl.uniform2f(U2[ak+'.uPx'],1/s.w,1/s.h);gl.uniform4fv(U2[ak+'.uP'],P4);gl.uniform3fv(U2[ak+'.uSunS'],sun);fxQuad(pg);
+  const ak=FXH.mv>.35?'ao8':gUltra()?'ao16':'ao',pg=ak==='ao8'?FXH.ao8:ak==='ao16'?FXH.ao16:FXH.ao12;gl.useProgram(pg);gl.uniform1i(U2[ak+'.uD'],4);gl.uniform2f(U2[ak+'.uPx'],1/s.w,1/s.h);gl.uniform4fv(U2[ak+'.uP'],P4);gl.uniform3fv(U2[ak+'.uSunS'],sun);fxQuad(pg);
   gl.useProgram(FXH.blur);gl.uniform1i(U2['blur.uD'],4);gl.uniform4fv(U2['blur.uP'],P4);gl.uniform1i(U2['blur.uT'],0);gl.activeTexture(gl.TEXTURE0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,t1.fb);gl.bindTexture(gl.TEXTURE_2D,t0.tex);gl.uniform2f(U2['blur.uDir'],1.5/t0.w,0);fxQuad(FXH.blur);
   gl.bindFramebuffer(gl.FRAMEBUFFER,t0.fb);gl.bindTexture(gl.TEXTURE_2D,t1.tex);gl.uniform2f(U2['blur.uDir'],0,1.5/t0.h);fxQuad(FXH.blur);
   /* lay it over the world: multiply the occlusion in, add the shafts */
   gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);gl.viewport(0,0,s.w,s.h);gl.enable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,t0.tex);
-  if(window.__aoDbg)gl.blendFunc(gl.ONE,gl.ZERO);else gl.blendFunc(gl.DST_COLOR,gl.ZERO);gl.useProgram(FXH.mul);gl.uniform1i(U2['mul.uT'],0);gl.uniform1f(U2['mul.uK'],FXH.aoOk===false||!FXH.q.ao?0:LIGHT.ssao!=null?LIGHT.ssao:.9);fxQuad(FXH.mul);
+  if(window.__aoDbg)gl.blendFunc(gl.ONE,gl.ZERO);else gl.blendFunc(gl.DST_COLOR,gl.ZERO);gl.useProgram(FXH.mul);gl.uniform1i(U2['mul.uT'],0);gl.uniform1f(U2['mul.uK'],FXH.aoOk===false||!FXH.q.ao?0:Math.min(1,(LIGHT.ssao!=null?LIGHT.ssao:.9)*(gUltra()?1.25:1)));fxQuad(FXH.mul);
   if(sun[2]>0&&FXH.q.shafts){gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(FXH.add);gl.uniform1i(U2['add.uT'],0);gl.uniform3fv(U2['add.uC'],(LIGHT.sun||[1.2,1,.8]).map(v=>v*.32));fxQuad(FXH.add)}
   gl.disable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tb0);/* unit 0 holds the sun shadow map for the rest of the frame */
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true)}
