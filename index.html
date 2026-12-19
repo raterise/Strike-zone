@@ -5968,6 +5968,13 @@ function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','N
   const by=n=>a.clips.find(c=>c.name===n)||null;a.C={};for(const r in ROLE)a.C[r]=by(ROLE[r]);if(!a.C.idle)a.C.idle=by('Rifle_Idle')||a.clips[0];
   a.M={};for(const set in SETS){const D=DIRS.map(d=>by(SETS[set].pre+d));if(D.every(Boolean))a.M[set]=D}
   a.D=DEATHS.map(by).filter(Boolean);a.DC=by(DEATH_C);
+  /* ground guard: for each bone, the mesh points that stick out furthest in 26 directions (in the bone's own space, so they move
+     with it). Checking these each frame finds the body's lowest point almost exactly, for a few hundred points per character */
+  {const D=[];for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++)if(x||y||z){const l=Math.hypot(x,y,z);D.push([x/l,y/l,z/l])}
+   const best=new Map();for(let v=0;v<a.V;v++){let jd=0,wd=-1;for(let k=0;k<4;k++)if(a.jw[v*4+k]>wd){wd=a.jw[v*4+k];jd=a.ji[v*4+k]}
+     const m=jd*16,I=a.ibm,px=a.pos[v*3],py=a.pos[v*3+1],pz=a.pos[v*3+2],lx=I[m]*px+I[m+4]*py+I[m+8]*pz+I[m+12],ly=I[m+1]*px+I[m+5]*py+I[m+9]*pz+I[m+13],lz=I[m+2]*px+I[m+6]*py+I[m+10]*pz+I[m+14];
+     let b=best.get(jd);if(!b){b=D.map(()=>[-1e9,0,0,0]);best.set(jd,b)}for(let d=0;d<26;d++){const e=D[d][0]*lx+D[d][1]*ly+D[d][2]*lz;if(e>b[d][0])b[d]=[e,lx,ly,lz]}}
+   const pts=[];for(const[jd,b]of best){const seen=new Set();for(const[,x,y,z]of b){const k=x+','+y+','+z;if(seen.has(k))continue;seen.add(k);pts.push(jd,x,y,z)}}a.gnd=new Float32Array(pts)}
   for(const c of[...a.D,a.DC].filter(Boolean)){const H=c.hips;let lo=1e9;for(let f=0;f<c.n;f++)lo=Math.min(lo,H[f*3+1]);const top=H[1];let f=0;while(f<c.n-1&&H[f*3+1]>lo+(top-lo)*.1)f++;c.rate=Math.max(1,Math.min(3.2,f/c.fps/DIE_DOWN))}
   a.up=new Uint8Array(a.nJ);for(let j=0;j<a.nJ;j++){let k=j;while(k>=0&&k!==J.Spine1)k=a.par[k];a.up[j]=k===J.Spine1?1:0}
   {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);for(const r of['thrStand','thrRun','thrCrouch','thrProne']){const c=a.C[r];if(!c)continue;let best=0,bv=-1e9,prev=null;
@@ -5986,7 +5993,7 @@ function fk(a,W,q,t,hook){const hi=a.J.Hips;for(let j=0;j<a.nJ;j++){const o=j*4;
 const ST=new Map();let purgeAt=0;
 function stateOf(p0,a){/* the lobby preview makes a new stand-in player every frame: give it one fixed slot */const p=typeof players!=='undefined'&&players.includes(p0)?p0:'preview';let s=ST.get(p);
   if(!s||s.a!==a){if(s&&s.vb)gl.deleteBuffer(s.vb);const n=a.nJ;s={a,vb:a.gpu?null:gl.createBuffer(),d:a.gpu?null:new Float32Array(a.tpl),B:new Float32Array(n*12),W:new Float32Array(n*16),S:new Float32Array(n*16),
-    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,tcr:0,ttn:0,yaw0:null,dv:-1,dvA:0,crT:-1,crFast:false,wcr:0,wtn:0,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
+    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,tcr:0,ttn:0,yaw0:null,lift:0,dip:0,dv:-1,dvA:0,crT:-1,crFast:false,wcr:0,wtn:0,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
     if(s.vb){gl.bindBuffer(gl.ARRAY_BUFFER,s.vb);gl.bufferData(gl.ARRAY_BUFFER,s.d,gl.DYNAMIC_DRAW)}ST.set(p,s)}
   s.seen=SKF;if(SKF>purgeAt){purgeAt=SKF+300;for(const[k,v]of ST)if(SKF-v.seen>120){if(v.vb)gl.deleteBuffer(v.vb);ST.delete(k)}}return s}
 /* one movement set at stride phase ph (0..1) for travel direction ang (radians, 0 forward, +pi/2 right): the two nearest directions blended */
@@ -6056,8 +6063,11 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   const pit=dead?0:(p.pitch||0)*(pn?.45:1),sp3=[J.Spine,J.Spine1,J.Spine2];
   const lean=s.dash>=0?Math.sin(Math.min(1,s.dash/.35)*Math.PI)*.42:0;
   fk(a,W,s.q,s.t,j=>{if(j===J.Hips&&s.dvA>.005)rotAx(W,j*16,[1,0,0],s.dvA);if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j))rotAx(W,j*16,[1,0,0],pit*.26);else if(j===J.Neck)rotAx(W,j*16,[1,0,0],pit*.12)});
-  if(s.thr>=0&&s.thr>.03&&s.thr<(THR_PRE+THR_POST)/THR_RATE-.08)return null;
-  return dead&&s.deadT>.5?null:mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO)}
+  let G=mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO);if(s.thr>=0&&s.thr>.03&&s.thr<(THR_PRE+THR_POST)/THR_RATE-.08)G=null;if(dead&&s.deadT>.5)G=null;
+  /* ground guard: lift the whole body if any part (or the gun's muzzle) would go under the floor */
+  let lo=0;const E=a.gnd,S=s.S,ib=a.ibm;for(let i=0;i<E.length;i+=4){const m=E[i]*16;/* point is in bind-joint space: world = W x (point) since W x IBM x bind = W x local */
+    const y=W[m+1]*E[i+1]+W[m+5]*E[i+2]+W[m+9]*E[i+3]+W[m+13]-.025;if(y<lo)lo=y}if(G)lo=Math.min(lo,G[13]-.03,G[13]-G[9]*.55-.02);s.dip=-lo;s.lift=-lo;
+  return G}
 /* bend the mesh: 4 influences per vertex, positions and normals into the vertex buffer */
 function skin(a,s){const nJ=a.nJ,S=s.S,W=s.W,ib=a.ibm;for(let j=0;j<nJ;j++)mulTo(S,j*16,W,j*16,ib,j*16);
   const P=a.pos,N=a.nrm,JI=a.ji,JW=a.jw,d=s.d,V=a.V;
@@ -6085,7 +6095,7 @@ function drawSkinned(p){if(!on)return false;if((p.bot||p===me)&&p.op!=='vet')p.o
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);
   const pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
   let Mw;if(pn&&!a.C.prone){const PR=mul(modelM(x-Math.sin(yaw)*-.85,y+.2,z-Math.cos(yaw)*-.85,yaw,-1.45,1),mul(modelM(0,0,0,-yaw,0,1),modelM(-x,-y,-z,0,0,1)));Mw=mul(PR,modelM(x,y,z,yaw,0))}
-  else Mw=modelM(x,y,z,yaw,0);
+  else Mw=modelM(x,y+(s.lift||0),z,yaw,0);
   gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu)drawGPU(a,s);else drawIdx(s.vb,a);
   if(!BAND){const b=[];box(b,0,-.035,0,.115,.07,.115,[1,1,1]);BAND=mkVBO(b)}
   gl.uniform3fv(U.uTint,pr>1?p.col.map(v=>v*pr):p.col);for(const sd of['Right','Left']){gl.uniformMatrix4fv(U.uM,false,bandM(Mw,s,sd));draw(BAND)}gl.uniform3fv(U.uTint,W1);
@@ -6104,9 +6114,33 @@ let TP=false;addEventListener('keydown',e=>{if(on&&e.code==='KeyP'&&!e.repeat&&!
 /* dev: ms per character to pose and bend (CPU side of the cost) */
 function bench(n=200,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const p={x:0,y:0,z:0,yaw:0,pitch:.1,vx:3,vz:0},s=stateOf(p,a);const t0=performance.now();
   for(let i=0;i<n;i++){s.t0-=16;pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s)}return(performance.now()-t0)/n}
+/* dev: play every state frame by frame; per state the deepest the mesh (every vertex) goes under the floor before and after the
+   ground guard, in cm. SKC.sweep() in the console. */
+function sweep(id='vet'){const a=AS[id];if(!a||!a.ready)return null;const out={};const V=a.V,P=a.pos,JI=a.ji,JW=a.jw;
+  const meshLo=s=>{const S=s.S;for(let j=0;j<a.nJ;j++)mulTo(S,j*16,s.W,j*16,a.ibm,j*16);let lo=1e9;
+    for(let v=0;v<V;v++){let y=0;for(let k=0;k<4;k++){const w=JW[v*4+k];if(!w)continue;const m=JI[v*4+k]*16;y+=w/255*(S[m+1]*P[v*3]+S[m+5]*P[v*3+1]+S[m+9]*P[v*3+2]+S[m+13])}if(y<lo)lo=y}return lo};
+  const run=(name,secs,setup,each)=>{const p={x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0,vy:0,ground:true,crouch:false,prone:false,dead:false,op:id};setup&&setup(p);
+    const s={a,...stateOf({},a)};ST.delete('preview');let before=0,after=0;const n=Math.round(secs*60);
+    for(let i=0;i<n;i++){each&&each(p,i/60);s.t0=performance.now()-1000/60;pose(p,a,s);if(i%2)continue;const lo=meshLo(s);before=Math.max(before,-lo);after=Math.max(after,-(lo+s.lift))}
+    out[name]=[+(before*100).toFixed(1),+(after*100).toFixed(1)]};
+  const mv=(sp,ang)=>p=>{p.vx=Math.sin(ang)*sp;p.vz=-Math.cos(ang)*sp};/* ang 0 = forward (-Z) */
+  run('idle',2.5);run('aim up',1,p=>p.pitch=1.2);run('aim down',1,p=>p.pitch=-1.2);
+  for(const[nm,sp]of[['walk',1.9],['run',4.8],['sprint',7.2]])for(let d=0;d<8;d++)run(nm+' '+d*45,1.2,mv(sp,d*Math.PI/4));
+  run('crouch idle',1.5,p=>{p.crouch=true});for(let d=0;d<8;d++)run('crouch walk '+d*45,1.2,p=>{p.crouch=true;mv(1.8,d*Math.PI/4)(p)});
+  run('crouch aim down',1,p=>{p.crouch=true;p.pitch=-1.2});
+  run('jump',1.2,null,(p,t)=>{p.ground=t>1;p.vy=3-t*6});run('double jump',1.2,null,(p,t)=>{p.ground=false;p.vy=t<.3?3-t*6:t<.32?5:5-(t-.32)*9});
+  run('dash',.8,null,(p,t)=>{const sp=t<.1?2:t<.4?7.5:3;p.vx=sp;p.vz=0});
+  run('slide',1.6,null,(p,t)=>{p.crouch=t<1.1;p.slideT=t<1?1-t:0;p.vx=0;p.vz=-Math.max(2,7-t*4)});
+  run('go prone',2.5,p=>{p.prone=true;p.crouch=true});run('prone aim up',1,p=>{p.prone=true;p.pitch=.8});run('prone aim down',1,p=>{p.prone=true;p.pitch=-.8});
+  run('crawl forward',2,p=>{p.prone=true;mv(.8,0)(p)});run('crawl back',2,p=>{p.prone=true;mv(.8,Math.PI)(p)});run('prone turn',2,p=>p.prone=true,(p,t)=>{p.yaw=t*2});
+  run('dive',1.4,null,(p,t)=>{if(t<.3){mv(6,0)(p);p.crouch=t>.2}else{p.prone=true;p.crouch=true;p.ground=t>.85;p.vy=3.2-(t-.3)*9;p.diveT=p.diveT??T;if(t>.85){p.vx*=.9;p.vz*=.9}}});
+  for(const[nm,f]of[['throw standing',null],['throw running',mv(5,0)],['throw crouched',p=>{p.crouch=true}],['throw prone',p=>{p.prone=true}]])
+    run(nm,2.8,f,(p,t)=>{if(Math.abs(t-2)<.009&&typeof nades!=='undefined')nades.push({kind:'frag',from:p,x:0,y:0,z:0,vx:0,vy:0,vz:0,t:.01})});
+  for(let k=0;k<14;k++)run('death '+k,2.5,null,(p,t)=>{p.dead=t>.1});run('prone death',3,p=>p.prone=true,(p,t)=>{p.dead=t>2});
+  return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,HB}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,HB}})();
 /* The Kestrel viewmodel defaults on for the production aliases and is opt-in on previews. */
 let threeViewmodel = null;
 async function initThreeViewmodel() {
