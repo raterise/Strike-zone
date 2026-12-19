@@ -29,6 +29,14 @@ function prepareGun(THREE, root, weapon, rootName) {
     // Optional attachment meshes ('slot:id' -> node name), shown only while that attachment is equipped.
     attachmentNodes: Object.entries(root.userData.attachmentNodes || {})
       .map(([key, name]) => [key, root.getObjectByName(name)]).filter(([, node]) => node),
+    // Parts an attachment replaces ('slot:id' -> node names hidden while it is equipped, e.g. irons hide the scope).
+    attachmentHides: Object.entries(root.userData.attachmentHides || {})
+      .map(([key, names]) => [key, names.map(name => root.getObjectByName(name)).filter(Boolean)]),
+    // Sight markers an attachment brings ('slot:id' -> [rear, front] node names) and their height for the ADS blend.
+    attachmentSights: Object.entries(root.userData.attachmentSights || {})
+      .map(([key, [rear, front]]) => [key, root.getObjectByName(rear), root.getObjectByName(front)])
+      .filter(([, rear, front]) => rear && front)
+      .map(([key, rear, front]) => [key, [rear, front], rear.getWorldPosition(new THREE.Vector3()).y]),
     magazineBody: nodes.Magazine?.getObjectByName('MagazineBody'),
     magazinePlate: nodes.Magazine?.getObjectByName('MagazinePlate'),
     magazineRest: nodes.Magazine?.position.clone(),
@@ -633,6 +641,10 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       other.root.visible = other === gun;
       if (other.flash) other.flash.visible = false;
       for (const [key, node] of other.attachmentNodes || []) node.visible = (pose.attachments || []).includes(key);
+      for (const [, nodes] of other.attachmentHides || []) for (const node of nodes) node.visible = true;
+      for (const [key, nodes] of other.attachmentHides || []) {
+        if ((pose.attachments || []).includes(key)) for (const node of nodes) node.visible = false;
+      }
     }
     flash.visible = false;
     if (rightHandOccluder) rightHandOccluder.visible = pose.weapon === 'pis';
@@ -644,7 +656,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
         model.matrix.elements[14] += .143*(1-pose.ads)+.025*pose.ads;
       }
       // Keep each existing optic aligned to the game's aim point.
-      if (gun.mode !== 'melee') model.matrix.elements[13] += 0.75 * (pose.legacySightY - gun.sightY) * pose.ads;
+      const fitted = (gun.attachmentSights || []).find(([key]) => (pose.attachments || []).includes(key));
+      if (gun.mode !== 'melee') model.matrix.elements[13] += 0.75 * (pose.legacySightY - (fitted ? fitted[2] : gun.sightY)) * pose.ads;
       if (gun.weapon === 'snp2') {
         // Hold the long rifle closer at hip and sprint so the support forearm runs out of frame; ADS is unchanged.
         model.matrix.elements[13] -= .015 * (1 - pose.ads);
@@ -731,7 +744,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       }
       flash.visible = pose.flash;
     }
-    const sights = sightPairs.get(gun);
+    const fittedSights = gun && (gun.attachmentSights || []).find(([key]) => (pose.attachments || []).includes(key));
+    const sights = fittedSights ? fittedSights[1] : sightPairs.get(gun);
     if (sights) alignSights(model, ...sights, pose.ads, pose.reloadProgress);
     if (gun && authoredRig) {
       scene.updateMatrixWorld(true);

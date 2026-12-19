@@ -21,7 +21,7 @@ sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True
 sc.world.light_settings.distance = .05   # AO reach in metres: crevices, not the whole gun
 sc.render.bake.margin = 8
 
-SIZE = {'Halberd_body': 2048, 'Halberd_scope': 1024, 'Bipod_mesh': 1024, 'MagazineBody': 512, 'MagazinePlate': 256}
+SIZE = {'Irons_mesh': 512, 'Halberd_body': 2048, 'Halberd_scope': 1024, 'Bipod_mesh': 1024, 'MagazineBody': 512, 'MagazinePlate': 256}
 # base look per material: (base colour override (linear) or None, metallic, normal strength, kind)
 LOOK = {'Halberd receiver': ((.085, .115, .075), .35, 1.8, 'paint'),
         'Halberd black metal': ((.03, .03, .032), .7, 1.8, 'dark'),
@@ -30,7 +30,8 @@ LOOK = {'Halberd receiver': ((.085, .115, .075), .35, 1.8, 'paint'),
         'Halberd rubber': (None, 0.0, 1.4, 'rubber'),
         'Halberd dark steel': (None, 1.0, 1.0, 'steel'),
         'Halberd spring steel': (None, 1.0, 1.0, 'steel'),
-        'Halberd white markings': (None, 1.0, 1.0, 'steel')}
+        'Halberd white markings': (None, 1.0, 1.0, 'steel'),
+        'Halberd sight dot': (None, 0.0, 1.0, 'rubber')}
 KIND_ID = {'paint': .2, 'dark': .4, 'rubber': .6, 'steel': .8}
 rng = np.random.default_rng(7)
 

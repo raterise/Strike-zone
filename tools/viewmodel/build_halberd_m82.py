@@ -10,7 +10,7 @@ z .11 / y -.05, muzzle at z -1.22) so the current glove fit and magazine exchang
 Nodes: Viewmodel > Halberd > Halberd_body, Halberd_scope, Halberd_glass, Bipod (shown only with the bipod
 attachment), Sight, SightFront, Muzzle, MagazineRig > Magazine > MagazineBody (+ rounds), MagazinePlate.
 """
-import sys, bpy, bmesh, mathutils
+import sys, math, bpy, bmesh, mathutils
 
 SRC, TEX, DST = sys.argv[1], sys.argv[2].rstrip('/'), sys.argv[3]
 S = 0.33
@@ -165,11 +165,135 @@ mag.parent = mnode; plate.parent = mnode; rounds.parent = mag  # rounds ride in 
 for part in (body, scope, glass):
     part.parent = hal
 
+# ---- folding backup iron sights (the 'iron' optic): rear ghost-ring aperture and front post, on the top rail ----
+RAIL_Y = .0728                 # rail top, game metres
+SIGHT_H = .034                 # aperture centre / post tip above the rail
+REAR_Z, FRONT_Z = .062, -.628  # rail ends: rear sight over the receiver, front sight at the handguard tip
+C_Y = RAIL_Y + SIGHT_H
+
+
+def g2b(x, y, z): return (x, -z, y)   # game (x, y up, -z forward) -> Blender (x, y forward, z up)
+
+
+iron_bm = bmesh.new()
+mat_slots = {'metal': 0, 'dot': 1}
+
+
+def gbox(x0, x1, y0, y1, z0, z1, slot='metal'):
+    r = bmesh.ops.create_cube(iron_bm, size=1)
+    vs = r['verts']
+    for v in vs:
+        gx = x0 + (v.co.x + .5) * (x1 - x0); gy = y0 + (v.co.z + .5) * (y1 - y0); gz = z0 + (-v.co.y + .5) * (z1 - z0)
+        v.co = g2b(gx, gy, gz)
+    for f in {f for v in vs for f in v.link_faces}: f.material_index = mat_slots[slot]; f.smooth = False
+
+
+def gcyl(axis, cx, cy, cz, r, length, seg=20, r2=None, slot='metal', smooth=True):
+    """Cylinder (or cone with r2) along game axis 'x', 'y' or 'z', centred at (cx, cy, cz)."""
+    res = bmesh.ops.create_cone(iron_bm, cap_ends=True, segments=seg, radius1=r, radius2=r if r2 is None else r2, depth=length)
+    m = {'x': mathutils.Matrix.Rotation(math.pi / 2, 4, 'Y'), 'y': mathutils.Matrix.Identity(4),
+         'z': mathutils.Matrix.Rotation(math.pi / 2, 4, 'X')}[axis]
+    for v in res['verts']:
+        p = m @ v.co   # local: cone along Blender z (= game y)
+        v.co = mathutils.Vector(g2b(cx + p.x, cy + p.z, cz - p.y)) if axis != 'y' else mathutils.Vector(g2b(cx + v.co.x, cy + v.co.z, cz - v.co.y))
+    for f in {f for v in res['verts'] for f in v.link_faces}: f.material_index = mat_slots[slot]; f.smooth = smooth
+
+
+def gring(cx, cy, cz, r_out, r_in, depth, seg=32):
+    """Flat ring facing the shooter (axis along game z): a ghost-ring aperture."""
+    verts = []
+    for zz in (cz - depth / 2, cz + depth / 2):
+        for rr in (r_out, r_in):
+            verts.append([iron_bm.verts.new(g2b(cx + math.cos(t) * rr, cy + math.sin(t) * rr, zz))
+                          for t in [i / seg * 2 * math.pi for i in range(seg)]])
+    (fo, fi, bo, bi) = verts
+    for i in range(seg):
+        j = (i + 1) % seg
+        for quad in ((fo[i], fo[j], fi[j], fi[i]), (bo[j], bo[i], bi[i], bi[j]),   # faces
+                     (fo[j], fo[i], bo[i], bo[j]), (fi[i], fi[j], bi[j], bi[i])):  # outer and inner walls
+            f = iron_bm.faces.new(quad); f.smooth = True; f.material_index = 0
+
+
+def gaperture(cx, cy, cz, half_w, half_h, r_in, depth, seg=48, n=5.0):
+    """Machined aperture leaf: a flat plate with a rounded-square (superellipse) outline and a bored hole.
+    Flat faces and crisp rims; only the bore is smooth-shaded."""
+    def outer(t):
+        c, s_ = math.cos(t), math.sin(t)
+        return (cx + half_w * math.copysign(abs(c) ** (2 / n), c), cy + half_h * math.copysign(abs(s_) ** (2 / n), s_))
+    ts = [i / seg * 2 * math.pi + math.pi / seg for i in range(seg)]
+    loops = []
+    for zz in (cz + depth / 2, cz - depth / 2):          # shooter side first
+        loops.append([iron_bm.verts.new(g2b(*outer(t), zz)) for t in ts])
+        loops.append([iron_bm.verts.new(g2b(cx + math.cos(t) * r_in, cy + math.sin(t) * r_in, zz)) for t in ts])
+    fo, fi, bo, bi = loops
+    for i in range(seg):
+        j = (i + 1) % seg
+        for quad, smooth in (((fo[i], fo[j], fi[j], fi[i]), False), ((bo[j], bo[i], bi[i], bi[j]), False),
+                             ((fo[j], fo[i], bo[i], bo[j]), False), ((fi[i], fi[j], bi[j], bi[i]), True)):
+            f = iron_bm.faces.new(quad); f.smooth = smooth; f.material_index = 0
+
+
+def gear(xs, z0, z1, y0, y1, top_len, t=.0034):
+    """Protective ear: a side plate tapering from a long foot to a short rounded top (x = xs side)."""
+    zc = (z0 + z1) / 2
+    prof = [(z0, y0), (z1, y0), (zc + top_len / 2, y1 - .002), (zc + top_len / 2 - .002, y1), (zc - top_len / 2 + .002, y1), (zc - top_len / 2, y1 - .002)]
+    x0, x1 = xs - t / 2, xs + t / 2
+    a = [iron_bm.verts.new(g2b(x0, y, z)) for z, y in prof]; b = [iron_bm.verts.new(g2b(x1, y, z)) for z, y in prof]
+    n = len(prof)
+    iron_bm.faces.new(a[::-1]); iron_bm.faces.new(b)
+    for i in range(n):
+        j = (i + 1) % n; iron_bm.faces.new((a[i], a[j], b[j], b[i]))
+
+
+def clamp(zc, length):
+    """Rail clamp: base block, jaws hooking under both rail edges, cross bolt with a knurled nut."""
+    gbox(-.0165, .0165, RAIL_Y, RAIL_Y + .009, zc - length / 2, zc + length / 2)
+    for sx in (-1, 1):
+        gbox(sx * .0165 - .002, sx * .0165 + .002, RAIL_Y - .010, RAIL_Y + .009, zc - length / 2, zc + length / 2)
+        gbox(sx * .0145 - .002, sx * .0145 + .002, RAIL_Y - .010, RAIL_Y - .006, zc - length / 2, zc + length / 2)
+    gcyl('x', 0, RAIL_Y - .004, zc, .0026, .042, 12)
+    gcyl('x', .0225, RAIL_Y - .004, zc, .0058, .006, 16)          # knurled thumb nut
+    gcyl('x', -.0205, RAIL_Y - .004, zc, .0034, .003, 6, smooth=False)  # hex bolt head
+
+
+# rear: clamp, hinge, leaf with ghost ring between two ears, windage knob
+clamp(REAR_Z, .040)
+gcyl('x', 0, RAIL_Y + .0115, REAR_Z + .012, .0035, .03, 14)                  # hinge barrel
+gbox(-.0055, .0055, RAIL_Y + .009, C_Y - .0092, REAR_Z - .00175, REAR_Z + .00175)  # slim stem under the leaf  # leaf below the ring
+gaperture(0, C_Y, REAR_Z, .0105, .0098, .0056, .0035)                         # machined aperture leaf, 5.6 mm bore
+for sx in (-1, 1):
+    gear(sx * .0148, REAR_Z - .016, REAR_Z + .016, RAIL_Y + .009, C_Y + .013, .012)
+gcyl('x', .0205, RAIL_Y + .019, REAR_Z - .004, .0062, .007, 18)              # windage drum
+gcyl('x', .0245, RAIL_Y + .019, REAR_Z - .004, .0046, .002, 18)
+
+# front: clamp, tower, elevation drum, square post with a tritium dot, two guard ears
+clamp(FRONT_Z, .034)
+gbox(-.0085, .0085, RAIL_Y + .009, RAIL_Y + .015, FRONT_Z - .008, FRONT_Z + .008)
+gcyl('y', 0, RAIL_Y + .0185, FRONT_Z, .0062, .007, 20)                     # elevation drum
+gbox(-.0019, .0019, RAIL_Y + .022, C_Y, FRONT_Z - .002, FRONT_Z + .002)    # post: tip exactly on the aiming line
+gcyl('z', 0, C_Y - .0019, FRONT_Z + .0022, .0015, .0006, 12, slot='dot')   # tritium dot facing the shooter
+for sx in (-1, 1):
+    gear(sx * .0105, FRONT_Z - .012, FRONT_Z + .012, RAIL_Y + .009, C_Y + .011, .010, t=.003)
+
+iron_me = bpy.data.meshes.new('Irons_mesh'); iron_bm.to_mesh(iron_me); iron_bm.free()
+iron_me.materials.append(NEW['Blackmetal'])
+iron_me.materials.append(mat('Halberd sight dot', (.55, 1.0, .6), 0, .3))
+iron_me.uv_layers.new(name='UVMap')   # the tiling metal maps expect a first UV set
+iron_obj = bpy.data.objects.new('Irons_mesh', iron_me); sc.collection.objects.link(iron_obj)
+for ob in bpy.context.selected_objects: ob.select_set(False)
+bpy.context.view_layer.objects.active = iron_obj; iron_obj.select_set(True)
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.uv.cube_project(cube_size=.05); bpy.ops.object.mode_set(mode='OBJECT')
+inode = empty('Irons', parent=hal); iron_obj.parent = inode
+empty('IronSight', g2b(0, C_Y, REAR_Z), hal); empty('IronSightFront', g2b(0, C_Y, FRONT_Z), hal)
+
 mag_len = top - bot
 sc['weapon'] = 'snp2'; sc['legacyModel'] = 'GUNB.dmr (snp2)'
 sc['flash'] = [.062, .062, .12]; sc['flashLead'] = .5
 sc['magazine'] = [round(mag_len, 4), round(mag_len * 1.5, 4)]
-sc['attachmentNodes'] = {'under:bipod': 'Bipod'}
+sc['attachmentNodes'] = {'under:bipod': 'Bipod', 'optic:iron': 'Irons'}
+sc['attachmentHides'] = {'optic:iron': ['Halberd_scope', 'Halberd_glass']}
+sc['attachmentSights'] = {'optic:iron': ['IronSight', 'IronSightFront']}
 sc['provenance'] = ('Adapted from "Barrett M82 .50 Cal Sniper Rifle" by Farsit (@dohvakiin555), CC BY 4.0, '
                     'https://sketchfab.com/3d-models/barrett-m82-50-cal-sniper-rifle-6711cefd307f4148abe47f50ab643a12 ; '
                     'textures: ambientCG (CC0); placed for Strike Zone Delta by tools/viewmodel/build_halberd_m82.py')

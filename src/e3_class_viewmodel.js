@@ -72,7 +72,7 @@ async function initClassViewmodel() {
 }
 
 /* Loadout previews (spinning gun and card pictures): the same art, drawn by a small Three.js renderer and
-   composited over the menu background in pvEnd. Bipod shows only when equipped; other attachments come later. */
+   composited over the menu background in pvEnd. Attachment parts the model carries (bipod, irons) follow the loadout. */
 function createClassPreview(THREE, models) {
   const canvas = document.createElement('canvas');
   const renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power'});
@@ -90,8 +90,13 @@ function createClassPreview(THREE, models) {
     draw(id, att, w, h, ry, pitch, zoom) {
       const root = models[id]; if (!root) return null;
       for (const other of Object.values(models)) other.visible = other === root;
-      const bipod = root.getObjectByName('Bipod');
-      if (bipod) bipod.visible = (att && att.under) === 'bipod';
+      const equipped = Object.entries(att || {}).map(([slot, v]) => slot + ':' + v);
+      for (const [key, name] of Object.entries(root.userData.attachmentNodes || {})) {
+        const node = root.getObjectByName(name); if (node) node.visible = equipped.includes(key);
+      }
+      for (const [key, names] of Object.entries(root.userData.attachmentHides || {})) {
+        for (const name of names) { const node = root.getObjectByName(name); if (node) node.visible = !equipped.includes(key); }
+      }
       holder.rotation.set(0, 0, 0); root.rotation.set(0, 0, 0); root.position.set(0, 0, 0);
       holder.updateMatrixWorld(true);
       box.setFromObject(root, true); box.getSize(size); box.getCenter(center);
