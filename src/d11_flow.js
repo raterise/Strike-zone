@@ -8,7 +8,7 @@ function preTick(dt){preT-=dt;msgT-=dt;if(me){me.vx=me.vz=0;adsK=0}
   if(preT>PRE_COUNT){const n=Math.ceil(preT-PRE_COUNT);if(loadoutOpen&&$('loSec'))$('loSec').textContent=n;return}
   if(!preApplied){preApplied=true;if(loadoutOpen)closeLoadout();if(me&&!me.dead){applyLoadout(me);me.wi=0}}
   const s=Math.ceil(preT);if(s!==preSec&&s>0){preSec=s;sfx('ksuse')}
-  if(preT<=0){preT=0;goT=performance.now();sfx('ksready');if(!MODE.snd)setTimeout(()=>msg(MODE.n,MODE===MODES.hp?'Hardpoint: '+HILLS[0].n:MODE.sub,2.6),700);if(!isLocked()&&!NET.on)lockMouse()}}
+  if(preT<=0){preT=0;goT=performance.now();sfx('ksready');if(MODE.snd&&snd.phase==='freeze'){snd.phase='live';snd.t=0}/* S&D round 1: the big countdown is the freeze, so the round starts on GO */if(!MODE.snd)setTimeout(()=>msg(MODE.n,MODE===MODES.hp?'Hardpoint: '+HILLS[0].n:MODE.sub,2.6),700);if(!isLocked()&&!NET.on)lockMouse()}}
 /* picking early skips the wait when playing offline */
 function preConfirmed(){if(preT>PRE_COUNT&&!NET.on)preT=PRE_COUNT+.01;if(me&&!me.dead){applyLoadout(me);me.wi=0}}
 
@@ -27,4 +27,5 @@ function nukeOverlay(g,W2,H2){if(!nuke)return;if(nuke.t>0){const s=Math.ceil(nuk
 function preOverlay(g,W2,H2){const big=(t,sz,c,a)=>{g.save();g.globalAlpha=a;g.textAlign='center';g.textBaseline='middle';g.font=`400 ${Math.round(H2*sz)}px 'Black Ops One',sans-serif`;g.fillStyle=c;g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=18;g.fillText(t,W2/2,H2*.42);g.restore()};
   if(preT>PRE_COUNT){if(!loadoutOpen){g.save();g.textAlign='center';g.font=`700 ${Math.round(H2*.03)}px Rajdhani,sans-serif`;g.fillStyle='#efe6da';g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=8;g.fillText(`MATCH STARTS IN ${Math.ceil(preT-PRE_COUNT)} · press L to change class`,W2/2,H2*.3);g.restore()}return}
   if(preT>0){const s=Math.ceil(preT),f=preT-Math.floor(preT);big(String(s),.2+.06*f,'#4fd6e8',Math.min(1,.4+f));return}
+  if(MODE.snd&&snd.phase==='freeze'&&snd.t>0&&snd.t<=PRE_COUNT){const s=Math.ceil(snd.t),f=snd.t-Math.floor(snd.t);big(String(s),.2+.06*f,'#4fd6e8',Math.min(1,.4+f));return}/* later S&D rounds count down the end of the freeze the same way */
   const k=(performance.now()-goT)/900;if(goT&&k<1)big('GO',.18+.05*k,'#7be07b',1-k)}

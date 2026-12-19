@@ -16,7 +16,7 @@ function sndEnd(win,why){if(snd.phase==='post')return;snd.phase='post';snd.post=
   msg(mine?'ROUND WON':'ROUND LOST',why,4,false);sfx(mine?'kill':'hurt');for(const p of players)p.plantP=0}
 function alive(t){return players.filter(p=>p.team===t&&!p.dead)}
 function sndTick(dt){const B=snd.bomb;
-  if(snd.phase==='freeze'){snd.t-=dt;matchT=ROUND_T;if(snd.t<=0){snd.phase='live';msg('GO','',1,true)}return}
+  if(snd.phase==='freeze'){snd.t-=dt;matchT=ROUND_T;if(snd.t<=0){snd.phase='live';goT=performance.now()}return}
   if(snd.phase==='post'){snd.post-=dt;if(snd.post<=0){if(Math.max(...tScore)>=SCORE_LIM)endMatch();else sndRound()}return}
   /* bomb follows its carrier; dropped when the carrier dies; any attacker can pick it up */
   if(!B.planted){if(B.carrier){if(B.carrier.dead){B.x=B.carrier.x;B.y=B.carrier.y;B.z=B.carrier.z;B.carrier=null;if(me.team===snd.att)pop('BOMB DROPPED','#ffb02e')}else{B.x=B.carrier.x;B.y=B.carrier.y;B.z=B.carrier.z}}
