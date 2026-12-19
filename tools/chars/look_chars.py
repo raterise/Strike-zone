@@ -12,8 +12,8 @@ OUT = sys.argv[1]; MAP = sys.argv[2] if len(sys.argv) > 2 else 'yard'; OP = sys.
 os.makedirs(OUT, exist_ok=True)
 INIT = "window.requestAnimationFrame=()=>0;performance.now=(()=>{let t=0;return()=>t+=16.7})();Math.random=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();localStorage.setItem('szChars','new');"
 # (name, lateral offset, distance, facing (0 = towards camera, 1.57 = side on), state)
-LINE = [('idle', -2.4, 4.2, 0, {}), ('walk', -1.2, 4.6, .5, {'vx': 1}), ('run', 0, 4.2, 1.57, {'vx': 5}), ('crouch', 1.2, 4.6, .4, {'crouch': True}),
-        ('aimup', 2.4, 4.2, -.4, {'pitch': .5}), ('prone', -1.2, 7.5, .9, {'prone': True}), ('dead', 1.6, 7.5, 0, {'dead': True})]
+LINE = [('idle', -2.4, 4.2, 0, {}), ('back', -1.2, 4.6, .5, {'vx': -1}), ('strafe', 0, 4.2, 0, {'vx': 0, 'side': 2}), ('crouch', 1.2, 4.6, .4, {'crouch': True}),
+        ('aimup', 2.4, 4.2, -.4, {'pitch': .5}), ('prone', -3.2, 6.5, 1.57, {'prone': True}), ('dead', 1.6, 7.5, 0, {'dead': True})]
 async def main():
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(Q, directory=ROOT)) as s:
         Thread(target=s.serve_forever, daemon=True).start()
@@ -31,8 +31,8 @@ async def main():
                   const others=players.filter(q=>q!==me);while(others.length<L.length){{const q=mkPlayer('b'+others.length,true,[1,.3,.25]);players.push(q);others.push(q)}}
                   players.length=0;players.push(me);
                   L.forEach(([nm,lat,dist,face,st],i)=>{{const q=others[i];Object.assign(q,{{x:me.x+fw[0]*dist+rt[0]*lat,z:me.z+fw[1]*dist+rt[1]*lat,y:me.y,vx:0,vz:0,vy:0,pitch:0,crouch:false,prone:false,dead:false,prot:0,respT:9,op:{'(i%2?"soldier":"'+OP+'")' if MIX else repr(OP)},col:i%2?[.3,.6,1]:[1,.35,.25]}},st);
-                    q.yaw=me.yaw+Math.PI+face;if(st.vx){{q.vx=-Math.sin(q.yaw)*st.vx;q.vz=-Math.cos(q.yaw)*st.vx}}players.push(q)}});window.__L=L}}""")
-                for k in range(40): await pg.evaluate("render()")
+                    q.yaw=me.yaw+Math.PI+face;if(st.vx){{q.vx=-Math.sin(q.yaw)*st.vx;q.vz=-Math.cos(q.yaw)*st.vx}}if(st.side){{q.vx=Math.cos(q.yaw)*st.side;q.vz=-Math.sin(q.yaw)*st.side}}players.push(q)}});window.__L=L}}""")
+                for k in range(130): await pg.evaluate("render()")
                 await pg.screenshot(path=f"{OUT}/{OP}_{MAP}_{gfx}.png")
                 # close-up of the idle one and the runner
                 for nm, idx in [('close_idle', 1), ('close_run', 3)]:
