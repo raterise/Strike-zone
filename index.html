@@ -5995,6 +5995,7 @@ async function initClassViewmodel() {
         fade: sight.scope ? Math.max(0, Math.min(1, 1 - (adsK - .7) / .12)) : 1,
         reloadRounds: reloadProgress > 0 ? Math.min(stats.mag - weapon.mag, weapon.res) : 0,
         loaded: weapon.mag > 0, now: performance.now(), shotAge: T - (me.shotT ?? -9),
+        shotId: me.shotT ?? null, silent: !!(stats.quiet || stats.noflash),
         motion: {bobX: Math.sin(bob) * bobAmount, bobY: Math.abs(Math.cos(bob)) * bobAmount, sprint: me.sprintK || 0,
           recoil, roll: 0, stridePhase: bob, strideAmount: me.ground ? Math.min(1, speed / 4) : 0},
         ads: adsK, legacySightY: sight.y, legacyAimZ: sight.ez || -.6,

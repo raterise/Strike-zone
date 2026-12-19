@@ -291,6 +291,7 @@ mag_len = top - bot
 sc['weapon'] = 'snp2'; sc['legacyModel'] = 'GUNB.dmr (snp2)'
 sc['flash'] = [.062, .062, .12]; sc['flashLead'] = .5
 sc['magazine'] = [round(mag_len, 4), round(mag_len * 1.5, 4)]
+sc['muzzleBlast'] = {"muzzle": [0, .0258, -1.2226], "ports": [[.031, .0258, -1.146], [-.031, .0258, -1.146], [.031, .0258, -1.188], [-.031, .0258, -1.188]], "forward": .30, "side": .17}  # brake: two port chambers per side
 sc['attachmentNodes'] = {'under:bipod': 'Bipod', 'optic:iron': 'Irons'}
 sc['attachmentHides'] = {'optic:iron': ['Halberd_scope', 'Halberd_glass']}
 sc['attachmentSights'] = {'optic:iron': ['IronSight', 'IronSightFront']}

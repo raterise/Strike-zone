@@ -1,4 +1,5 @@
 import {createSightAlignment} from './sight-alignment.js';
+import {createMuzzleBlast} from './muzzle-blast.js';
 import {createWardenViewmodel} from './warden-viewmodel.js';
 /* The preview build serves this module alongside the pinned Three.js modules. */
 import {createAuthoredBreacher} from './breacher-authored.js';
@@ -328,6 +329,12 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
 
     for (const gun of guns) {
       if (!gun.muzzle) continue;
+      // Guns that describe their brake get the full blast (flame, side jets, light, smoke) instead of the flash box.
+      const blastSpec = gun.root.userData.muzzleBlast;
+      if (blastSpec) {
+        try { gun.blast = createMuzzleBlast(THREE, {root: gun.root, spec: blastSpec, scene, geometries, materials}); continue; }
+        catch (error) { console.warn(`Muzzle blast unavailable for ${gun.weapon}`, error); }
+      }
       const [fw, fh, fd] = gun.flashSize;
       gun.flash = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, fd), new THREE.MeshBasicMaterial({color: 0xffc058}));
       geometries.add(gun.flash.geometry);
@@ -640,6 +647,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     for (const other of guns) {
       other.root.visible = other === gun;
       if (other.flash) other.flash.visible = false;
+      if (other.blast && other !== gun) other.blast.hide();
       for (const [key, node] of other.attachmentNodes || []) node.visible = (pose.attachments || []).includes(key);
       for (const [, nodes] of other.attachmentHides || []) for (const node of nodes) node.visible = true;
       for (const [key, nodes] of other.attachmentHides || []) {
@@ -694,6 +702,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
         }
       } else poseBreacher(gun, pose);
       if (gun.flash) gun.flash.visible = pose.flash;
+      if (gun.blast) gun.blast.update(pose, camera);
       if (SCOPED.has(pose.weapon)) poseLongshot(gun, pose, drop);
       if (pose.weapon === 'smg') {
         const reach = THREE.MathUtils.smoothstep(t, .05, .3)
