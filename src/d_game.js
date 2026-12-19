@@ -94,9 +94,10 @@ function dirOf(yaw,pitch){const cp=Math.cos(pitch);return[-Math.sin(yaw)*cp,Math
 /* CoD-style damage: flat steps by distance rather than a smooth fade */
 function dmgAt(W,dist){for(const[r,d]of W.dr)if(dist<=r)return d;return W.dr[W.dr.length-1][1]}
 function hitPlayer(o,d,q,maxT){const rh=.38;let best=null;/* body box and head box */
-  const ch=q.crouch?.32:0,fx=-Math.sin(q.yaw||0),fz=-Math.cos(q.yaw||0),parts2=q.prone?/* lying down: a low, long body and the head out in front */
+  /* hitboxes grow with the larger skinned characters while they're being tested (?chars=new, d39_chars.js) */const K=typeof SKC!=='undefined'&&SKC.on?SKC.HB:1;
+  const ch=q.crouch?.32*K:0,fx=-Math.sin(q.yaw||0),fz=-Math.cos(q.yaw||0),parts2=q.prone?/* lying down: a low, long body and the head out in front */
     [{x0:q.x-.5,x1:q.x+.5,y0:q.y,y1:q.y+.45,z0:q.z-.5,z1:q.z+.5,h:false},{x0:q.x+fx*.85-.17,x1:q.x+fx*.85+.17,y0:q.y+.12,y1:q.y+.5,z0:q.z+fz*.85-.17,z1:q.z+fz*.85+.17,h:true}]:
-    [{x0:q.x-rh,x1:q.x+rh,y0:q.y,y1:q.y+1.42-ch,z0:q.z-rh,z1:q.z+rh,h:false},{x0:q.x-.2,x1:q.x+.2,y0:q.y+1.42-ch,y1:q.y+1.8-ch,z0:q.z-.2,z1:q.z+.2,h:true}];
+    [{x0:q.x-rh*K,x1:q.x+rh*K,y0:q.y,y1:q.y+1.42*K-ch,z0:q.z-rh*K,z1:q.z+rh*K,h:false},{x0:q.x-.2*K,x1:q.x+.2*K,y0:q.y+1.42*K-ch,y1:q.y+1.8*K-ch,z0:q.z-.2*K,z1:q.z+.2*K,h:true}];
   for(const b of parts2){const t=rayBox(o,d,b,maxT);if(t>=0&&(!best||t<best.t)){const hl=Math.hypot(d[0],d[2])||1,lat=Math.abs((d[0]*(q.z-o[2])-d[2]*(q.x-o[0]))/hl),hy=o[1]+d[1]*t;best={t,h:b.h,leg:!b.h&&(hy<q.y+(q.crouch?.42:.78)||lat>.24)}}}return best}
 /* Pistols (not the Stubby), the Wasp-9 and the sniper rifles kick the viewmodel and settle back instead of moving the aim. */
 const usesVisualOnlyRecoil=id=>(BASE(id)==='pis'&&id!=='shorty')||id==='smg2'||BASE(id)==='dmr';

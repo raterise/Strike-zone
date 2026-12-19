@@ -168,4 +168,6 @@ function drawSkinned(p){if(!on)return false;if(p.bot&&p.op!=='vet')p.op='vet';/*
 /* dev: ms per character to pose and bend (CPU side of the cost) */
 function bench(n=200,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const p={x:0,y:0,z:0,yaw:0,pitch:.1,vx:3,vz:0},s=stateOf(p,a);const t0=performance.now();
   for(let i=0;i<n;i++){s.t0-=16;pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s)}return(performance.now()-t0)/n}
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench}})();
+/* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
+const HB=1.12;
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,HB}})();

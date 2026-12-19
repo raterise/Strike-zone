@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 CT = {5126: np.float32, 5125: np.uint32, 5123: np.uint16, 5121: np.uint8}
 NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
-HEAD_Y = 1.56  # head joint height; the old box operators' head sits at 1.42-1.75 and eyes at 1.6
+HEAD_Y = 1.75  # head joint height: 12% over the box operators' scale (head 1.42-1.75); the game scales hitboxes to match (SKC.HB)
 FPS = 30
 
 # triangles kept per part (by material name); parts not listed keep everything
