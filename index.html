@@ -5976,6 +5976,9 @@ function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','N
      (the idle clip's hips in this model's metres vs the test body's 0.98 m) */
   {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);sample(a,a.C.idle,0,q,t,true);fk(a,W,q,t);a.strideK=W[J.Hips*16+13]/.98}
   a.stride={};for(const set in SETS)a.stride[set]=SETS[set].stride*a.strideK;
+  /* prone outline: where the head, hands, elbows, knees and feet sit when lying (x right, z back), for the turning limit */
+  if(a.C.prone){const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);sample(a,a.C.prone,0,q,t,false);fk(a,W,q,t);a.pr=[];
+   for(const n of['Head','LeftHand','RightHand','LeftForeArm','RightForeArm','LeftLeg','RightLeg','LeftToeBase','RightToeBase'])if(J[n]!=null){const v=v3(W,J[n]*16);a.pr.push([v[0],n==='Head'?v[2]-.14:v[2]])}}
   /* foot locking: leg bone lengths and the ankle's height when standing */
   {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);sample(a,a.C.idle,0,q,t,true);fk(a,W,q,t);a.leg={};
    for(const sd of['Left','Right']){const U=v3(W,J[sd+'UpLeg']*16),K=v3(W,J[sd+'Leg']*16),F=v3(W,J[sd+'Foot']*16);a.leg[sd]={l1:len(sub(K,U)),l2:len(sub(F,K)),ank:F[1]}}}
@@ -6157,7 +6160,15 @@ function drawSkinned(p){if(!on)return false;if((p.bot||p===me)&&p.op!=='vet')p.o
   if(G){const gw=mul(Mw,G),w=curW(p);gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(w));draw(magMeshFor(w));drawAtts(w,gw);
     if(WS(w).akimbo){const gw2=mul(gw,modelM(-.27,0,.02,0,0));gl.uniformMatrix4fv(U.uM,false,gw2);draw(gunMeshFor(w));const mm2=magMeshFor(w);if(mm2)draw(mm2)}}
   return true}
-{const r0=render;render=function(){SKF++;return r0.apply(this,arguments)}}
+/* prone against a wall: you can't turn so far that your lying body would go into it. Turning comes from the mouse, pad, aim
+   assist and recoil, so this checks once a frame: if the new facing puts more of the body in a wall than the last good one,
+   the facing goes back to the last good one */
+function proneHits(p,yaw,a){if(typeof COLL==='undefined'||typeof cgRect!=='function'||!a.pr)return 0;const cy=Math.cos(yaw),sy=Math.sin(yaw),R=1.6,bx=cgRect(p.x-R,p.x+R,p.z-R,p.z+R,[]).map(k=>COLL[k]).filter(b=>!b.stair);
+  let n=0;const y=p.y+.22;for(const[mx,mz]of a.pr){const x=p.x+cy*mx+sy*mz,z=p.z-sy*mx+cy*mz;for(const b of bx)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>b.y0&&y<b.y1){n++;break}}return n}
+let proneYaw=null;
+function proneTurnLimit(){if(!on||!me||!me.prone||me.dead||state!=='play'){proneYaw=null;return}const a=AS.vet;if(!a||!a.ready||!a.pr)return;
+  if(proneYaw==null){proneYaw=me.yaw;return}if(me.yaw===proneYaw)return;const nb=proneHits(me,me.yaw,a);if(nb>0&&nb>=proneHits(me,proneYaw,a))me.yaw=proneYaw;else proneYaw=me.yaw}
+{const r0=render;render=function(){SKF++;try{proneTurnLimit()}catch(e){}return r0.apply(this,arguments)}}
 /* testing aid: P toggles a third-person camera over your shoulder (only while ?chars=new is on), so you can watch your own
    soldier run, slide, dive, throw and crawl. Uses the killstreak camera hook, which also draws your body and hides the gun in hand. */
 let TP=false;addEventListener('keydown',e=>{if(on&&e.code==='KeyP'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))&&state==='play')TP=!TP});
