@@ -5991,7 +5991,7 @@ function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','N
      let b=best.get(jd);if(!b){b=D.map(()=>[-1e9,0,0,0]);best.set(jd,b)}for(let d=0;d<26;d++){const e=D[d][0]*lx+D[d][1]*ly+D[d][2]*lz;if(e>b[d][0])b[d]=[e,lx,ly,lz]}}
    /* margin per point: boot soles are found exactly (0.5 cm); armour and limbs share vertices between bones, so 2.5 cm */
    const feet=new Set(['LeftFoot','RightFoot','LeftToeBase','RightToeBase'].map(n=>J[n]));
-   const pts=[];for(const[jd,b]of best){const seen=new Set();for(const[,x,y,z]of b){const k=x+','+y+','+z;if(seen.has(k))continue;seen.add(k);pts.push(jd,x,y,z,feet.has(jd)?.012:.025)}}a.gnd=new Float32Array(pts)}
+   const pts=[];for(const[jd,b]of best){const seen=new Set();for(const[,x,y,z]of b){const k=x+','+y+','+z;if(seen.has(k))continue;seen.add(k);pts.push(jd,x,y,z,feet.has(jd)?.022:.038)}}a.gnd=new Float32Array(pts)}
   for(const c of[...a.D,a.DC].filter(Boolean)){const H=c.hips;let lo=1e9;for(let f=0;f<c.n;f++)lo=Math.min(lo,H[f*3+1]);const top=H[1];let f=0;while(f<c.n-1&&H[f*3+1]>lo+(top-lo)*.1)f++;c.rate=Math.max(1,Math.min(3.2,f/c.fps/DIE_DOWN))}
   a.up=new Uint8Array(a.nJ);for(let j=0;j<a.nJ;j++){let k=j;while(k>=0&&k!==J.Spine1)k=a.par[k];a.up[j]=k===J.Spine1?1:0}
   {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);for(const r of['thrStand','thrRun','thrCrouch','thrProne']){const c=a.C[r];if(!c)continue;let best=0,bv=-1e9,prev=null;
@@ -6033,7 +6033,7 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   /* speed tier: walk -> run -> sprint by speed (sprinting players lean to the sprint set sooner) */
   const tR=Math.min(1,Math.max(0,(sp-2.2)/1.8)),tS=Math.min(1,Math.max(0,(sp-(p.sprint?3.8:5.2))/1.6));
   s.tw+=((1-tR)-s.tw)*k;s.trn+=((tR*(1-tS))-s.trn)*k;s.tsp+=((tS)-s.tsp)*k;
-  s.mv+=((turnStep?.55:Math.min(1,Math.max(0,(sp-.25)/.9)))-s.mv)*k;s.wc+=((cr?1:0)-s.wc)*Math.min(1,dt*12);
+  s.mv+=((turnStep?.32:Math.min(1,Math.max(0,(sp-.25)/.9)))-s.mv)*k;s.wc+=((cr?1:0)-s.wc)*Math.min(1,dt*12);
   const SD=a.stride||{},sd_=k=>SD[k]||SETS[k].stride,stride=cr?sd_('crouch'):sd_('walk')*s.tw+sd_('run')*s.trn+sd_('sprint')*s.tsp;s.ph=(s.ph+dt*(turnStep?1.4:sp)/Math.max(.5,stride))%1;
   /* standing: idle, then the speed tiers on top */
   s.ti+=dt*C.idle.fps;sample(a,C.idle,s.ti,s.q,s.t,true);
@@ -6096,13 +6096,13 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
       const down=F[1]<L.ank+.05&&(bs<.3||dot(fv,bv)/bs<.25*bs);let lk=s.lk[sd];
       /* pinned on the ground plane only: the animation still decides the foot's height (heel-toe roll) */
       const pin=w=>{const T=toM(w);T[1]=F[1];return T};
-      if(down){if(!lk)lk=s.lk[sd]={w:toW(F),k:0};lk.k=Math.min(1,lk.k+dt*40);const T=pin(lk.w);if(len(sub(T,F))>.35){s.lk[sd]=null;continue}ik[sd]={T,F,K:v3(W1,J[sd+'Leg']*16),w:lk.k}}
-      else if(lk){lk.k-=dt*(F[1]>L.ank+.09?30:15);if(lk.k<=0)s.lk[sd]=null;else ik[sd]={T:pin(lk.w),F,K:v3(W1,J[sd+'Leg']*16),w:lk.k}}}}
+      if(down){if(!lk)lk=s.lk[sd]={w:toW(F),k:0};lk.k=Math.min(1,lk.k+dt*40);const T=pin(lk.w);if(len(sub(T,F))>.45){lk.drop=true}if(lk.drop){lk.k-=dt*7;if(lk.k<=0){s.lk[sd]=null;continue}}ik[sd]={T,F,K:v3(W1,J[sd+'Leg']*16),w:lk.k}}
+      else if(lk){lk.k-=dt*(F[1]>L.ank+.09?10:7);if(lk.k<=0)s.lk[sd]=null;else ik[sd]={T:pin(lk.w),F,K:v3(W1,J[sd+'Leg']*16),w:lk.k}}}}
   else s.lk={Left:null,Right:null};
   fkAim(W,ik);
   function fkAim(W,ik){fk(a,W,s.q,s.t,j=>{if(j===J.Hips&&s.dvA>.005)rotAx(W,j*16,[1,0,0],s.dvA);if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j)){if(tw)rotAx(W,j*16,[0,1,0],tw*.3);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.26)}else if(j===J.Neck){if(tw)rotAx(W,j*16,[0,1,0],tw*.1);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.12)}
-    else if(ik&&(j===J.LeftUpLeg||j===J.RightUpLeg)){const sd=j===J.LeftUpLeg?'Left':'Right',c=ik[sd];if(!c)return;const L=a.leg[sd],A=v3(W,j*16),T=add(c.F,scl(sub(c.T,c.F),c.w)),fw=[-W[j*16+8],0,-W[j*16+10]];
-      const E=ik2(A,T,L.l1,L.l2,add(c.K,scl(nrm(fw),.3))),kn=J[sd+'Leg'],o=[a.rt[kn*3],a.rt[kn*3+1],a.rt[kn*3+2]],i=j*16;c.Tb=T;
+    else if(ik&&(j===J.LeftUpLeg||j===J.RightUpLeg)){const sd=j===J.LeftUpLeg?'Left':'Right',c=ik[sd];if(!c)return;const L=a.leg[sd],A=v3(W,j*16),T=add(c.F,scl(sub(c.T,c.F),c.w));/* knees always bend towards the body's front (model -Z) */
+      const E=ik2(A,T,L.l1,L.l2,add(c.K,[0,0,-.4])),kn=J[sd+'Leg'],o=[a.rt[kn*3],a.rt[kn*3+1],a.rt[kn*3+2]],i=j*16;c.Tb=T;
       rotTo(W,i,[W[i]*o[0]+W[i+4]*o[1]+W[i+8]*o[2],W[i+1]*o[0]+W[i+5]*o[1]+W[i+9]*o[2],W[i+2]*o[0]+W[i+6]*o[1]+W[i+10]*o[2]],sub(E,A))}
     else if(ik&&(j===J.LeftLeg||j===J.RightLeg)){const sd=j===J.LeftLeg?'Left':'Right',c=ik[sd];if(!c||!c.Tb)return;const ft=J[sd+'Foot'],o=[a.rt[ft*3],a.rt[ft*3+1],a.rt[ft*3+2]],i=j*16;
       rotTo(W,i,[W[i]*o[0]+W[i+4]*o[1]+W[i+8]*o[2],W[i+1]*o[0]+W[i+5]*o[1]+W[i+9]*o[2],W[i+2]*o[0]+W[i+6]*o[1]+W[i+10]*o[2]],sub(c.Tb,v3(W,i)))}
@@ -6212,6 +6212,11 @@ function trace(sp,dir,st,id='vet'){const a=AS[id],J=a.J,p=Object.assign({x:0,y:0
     const j=J.LeftFoot,W=s.W,w=[W[j*16+12]+p.x,W[j*16+13]+(s.lift||0),W[j*16+14]+p.z],an=s.W1?[s.W1[j*16+12],s.W1[j*16+13],s.W1[j*16+14]]:null;
     if(i>=70)rows.push([i,'lift='+(s.lift||0).toFixed(3)+' by '+(s.lift>0?s.dipBy:''),'y='+w[1].toFixed(3),'animY='+(an?an[1].toFixed(3):'-'),'lock='+(s.lk.Left?s.lk.Left.k.toFixed(2):'-'),'move='+(prev?(Math.hypot(w[0]-prev[0],w[2]-prev[2])/dt).toFixed(2):'-'),'ank='+a.leg.Left.ank.toFixed(3)].join(' '));prev=w}
   return rows}
+/* dev: worst backwards knee (cm behind the hip-ankle line; 0 = never bent backwards) per case, same cases as slip() */
+function knees(cases,id='vet'){const a=AS[id],J=a.J,out={};for(const[name,st,sp,dir]of cases){const p=Object.assign({x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0,vy:0,ground:true,crouch:false,prone:false,dead:false,op:id},st);
+  const s={a,...stateOf({},a)};ST.delete('preview');let worst=0;for(let i=0;i<180;i++){p.vx=-Math.sin(dir)*sp;p.vz=-Math.cos(dir)*sp;p.x+=p.vx/60;p.z+=p.vz/60;s.t0=performance.now()-1000/60;pose(p,a,s);
+    for(const sd of['Left','Right']){const A=v3(s.W,J[sd+'UpLeg']*16),K=v3(s.W,J[sd+'Leg']*16),F=v3(s.W,J[sd+'Foot']*16),m=add(A,scl(sub(F,A),dot(sub(K,A),sub(F,A))/Math.max(1e-6,dot(sub(F,A),sub(F,A)))));
+      const back=K[2]-m[2];if(i>30)worst=Math.max(worst,back)}}out[name]=+(worst*100).toFixed(1)}return out}
 function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J=a.J,out={};
   for(const[name,st,sp,dir]of cases){const p=Object.assign({x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0,vy:0,ground:true,crouch:false,prone:false,dead:false,op:id},st);
     const s={a,...stateOf({},a)};ST.delete('preview');const dt=1/60,tr=[[],[]];
@@ -6222,7 +6227,7 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,HB,set wallOff(v){WALL_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,HB,set wallOff(v){WALL_OFF=!!v}}})();
 /* The Kestrel viewmodel defaults on for the production aliases and is opt-in on previews. */
 let threeViewmodel = null;
 async function initThreeViewmodel() {
