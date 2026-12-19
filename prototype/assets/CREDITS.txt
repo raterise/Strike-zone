@@ -11,3 +11,8 @@ Gloves, arms and authored arm motion: adapted from "M4 FPS Weapon Animations Pac
   Licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
 
 Three.js: MIT licence (three-LICENSE.txt).
+
+P90 model: adapted from "P90" by Rotuma
+  https://sketchfab.com/3d-models/82d8b9f1e02b48f9b012698dcfa3352b
+  Licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: rail red dot removed, magazine split
+  for the reload, original iron sights added, re-placed for the game's viewmodel.

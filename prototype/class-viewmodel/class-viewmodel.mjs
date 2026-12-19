@@ -573,7 +573,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     const rear = gun.root.getObjectByName('Sight');
     const front = gun.root.getObjectByName('SightFront');
     if (!rear || !front) continue;
-    if (gun.weapon === 'smg4') {
+    if (gun.weapon === 'smg4' && gun.root.getObjectByName('SightGlow')) {
       const glow = gun.root.getObjectByName('SightGlow');
       glow.geometry.computeBoundingBox();
       const frontPost = new THREE.Object3D();

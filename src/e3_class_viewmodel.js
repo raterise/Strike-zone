@@ -1,10 +1,11 @@
 /* Class viewmodel overlay (Three.js) for weapons migrated from the six-weapon art preview.
-   So far: the Halberd .50 (snp2), on live, preview links and local.
+   So far: the Halberd .50 (snp2) on live, preview links and local; the P90 (smg4) on preview links and local only.
    ?viewmodel=legacy turns it off. Other weapons go through e1_viewmodel.js unchanged.
    Art: Halberd adapted from "Barrett M82 .50 Cal Sniper Rifle" by Farsit, CC BY 4.0; gloves and arm rig from the
    BarcodeGames M4 FPS Weapon Animations Pack, CC BY 4.0 (see viewmodel/CREDITS.txt). */
 let classViewmodel = null, classPreview = null;
 const CLASS_VIEWMODEL_WEAPONS = ['snp2'];
+const PREVIEW_ONLY_WEAPONS = ['smg4'];   // not on the live hosts until approved
 async function initClassViewmodel() {
   const host = location.hostname;
   const local = host === 'localhost' || host === '127.0.0.1';
@@ -19,13 +20,19 @@ async function initClassViewmodel() {
       import('./viewmodel/loaders/GLTFLoader.js')
     ]);
     const loader = new GLTFLoader();
-    const [rig, hands, halberd] = await Promise.all([
+    const withP90 = !live;
+    const [rig, hands, halberd, p90] = await Promise.all([
       loader.loadAsync('./viewmodel/szd-kestrel-v7.glb'),
       loader.loadAsync('./viewmodel/M4_Viewmodel.glb'),
-      loader.loadAsync('./viewmodel/szd-halberd-50.glb')
+      loader.loadAsync('./viewmodel/szd-halberd-50.glb'),
+      withP90 ? loader.loadAsync('./viewmodel/szd-p90.glb').catch(error => { console.warn('P90 viewmodel unavailable', error); return null; }) : null
     ]);
-    const previewModels = {snp2: halberd.scene.clone(true)};   // the overlay takes ownership of the original
-    const overlay = createViewmodelProbe({THREE, worldCanvas: C, asset: rig.scene, scoped: {snp2: halberd.scene}, authoredHands: hands});
+    // the overlay takes ownership of the originals; the loadout previews get clones
+    const previewModels = {snp2: halberd.scene.clone(true), ...(p90 ? {smg4: p90.scene.clone(true)} : {})};
+    const overlay = createViewmodelProbe({THREE, worldCanvas: C, asset: rig.scene, scoped: {snp2: halberd.scene},
+      roster: p90 ? {smg4: p90.scene} : {}, authoredHands: hands});
+    if (p90 && overlay.hasRoster('smg4')) CLASS_VIEWMODEL_WEAPONS.push(...PREVIEW_ONLY_WEAPONS);
+    else delete previewModels.smg4;
     if (!overlay.hasScoped('snp2')) throw new Error('Halberd viewmodel did not load');
     classViewmodel = overlay;
     try { classPreview = createClassPreview(THREE, previewModels); }
@@ -142,9 +149,10 @@ const HEAVY_SHOTS = new WeakSet();
 {
   const legacyMuzzle = muzzleWorld;
   muzzleWorld = function (left) {
-    const w = me && curW(me), heavy = !!(classViewmodel && w && CLASS_VIEWMODEL_WEAPONS.includes(w.id) && !left);
+    const w = me && curW(me), fromOverlay = !!(classViewmodel && w && CLASS_VIEWMODEL_WEAPONS.includes(w.id) && !left);
+    const heavy = fromOverlay && w.id === 'snp2';   // the .50 gets the heavy round and vapour trail
     let out = null;
-    if (heavy && classMuzzle && performance.now() - classMuzzleAt < 250 && projV) {
+    if (fromOverlay && classMuzzle && performance.now() - classMuzzleAt < 250 && projV) {
       // Overlay camera space -> world: match the overlay's 60 degree projection to the world camera's.
       const fit = (1 / projV[5]) / Math.tan(Math.PI / 6), V = viewM(camE, camY, camP), [x, y, z] = classMuzzle;
       const cx = x * fit, cy = y * fit;
