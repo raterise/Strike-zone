@@ -48,7 +48,8 @@ function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
 const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle',jumpUp:'jump up',jumpLoop:'jump loop',jumpDown:'jump down',jump2:'Rifle_Jump',thrStand:'Grenade_Throw',thrRun:'Run_And_Throw_Grenade',thrCrouch:'Throw_Grenade_1',thrProne:'Throw_Grenade',slide:'Running_Slide',crawlF:'Prone_Forward',crawlB:'Crawl_Backwards_In_Prone',pTurnL:'Prone_Left_Turn',pTurnR:'Prone_Right_Turn',pDie:'Prone_Death'};
 const CRAWL={f:.245,b:.44};
 /* dive: the lying pose starts tipped head-up by tilt (radians, ~60 degrees: launching out of the run) and is flat after flat seconds */
-const DIVE={tilt:1.05,flat:.55};
+const DIVE={tilt:1.05,flat:.55,cam:.5};
+const UP={dur:.42};/* seconds to get up from prone *//* cam: seconds for the first-person camera to come down from standing height in a dive */
 /* turning on the spot: how far (radians) the aim can turn before the feet step round, and how quickly they catch up */
 const TURN={start:.8,rate:9};
 const CROUCH_WAIT=.25;/* seconds: the game's double-tap-crouch window for a dive is 0.3 s *//* metres a second the crawl clips cover */
@@ -121,7 +122,7 @@ function fk(a,W,q,t,hook){const hi=a.J.Hips;for(let j=0;j<a.nJ;j++){const o=j*4;
 const ST=new Map();let purgeAt=0;
 function stateOf(p0,a){/* the lobby preview makes a new stand-in player every frame: give it one fixed slot */const p=typeof players!=='undefined'&&players.includes(p0)?p0:'preview';let s=ST.get(p);
   if(!s||s.a!==a){if(s&&s.vb)gl.deleteBuffer(s.vb);const n=a.nJ;s={a,vb:a.gpu?null:gl.createBuffer(),d:a.gpu?null:new Float32Array(a.tpl),B:new Float32Array(n*12),W:new Float32Array(n*16),S:new Float32Array(n*16),
-    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,tcr:0,ttn:0,yaw0:null,by:null,turn:false,lift:0,dip:0,W1:null,lk:{Left:null,Right:null},dv:-1,dvA:0,crT:-1,crFast:false,wcr:0,wtn:0,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
+    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,tcr:0,ttn:0,yaw0:null,up:-1,wasPn:false,by:null,turn:false,lift:0,dip:0,W1:null,lk:{Left:null,Right:null},dv:-1,dvA:0,crT:-1,crFast:false,wcr:0,wtn:0,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
     if(s.vb){gl.bindBuffer(gl.ARRAY_BUFFER,s.vb);gl.bufferData(gl.ARRAY_BUFFER,s.d,gl.DYNAMIC_DRAW)}ST.set(p,s)}
   s.seen=SKF;if(SKF>purgeAt){purgeAt=SKF+300;for(const[k,v]of ST)if(SKF-v.seen>120){if(v.vb)gl.deleteBuffer(v.vb);ST.delete(k)}}return s}
 /* one movement set at stride phase ph (0..1) for travel direction ang (radians, 0 forward, +pi/2 right): the two nearest directions blended */
@@ -177,6 +178,10 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   const diving=pn&&(p.ground===false&&(sp>3||(p.diveT!=null&&T-p.diveT<1.2)));
   if(diving){if(s.dv<0){s.dv=0;/* launch: no fade from the crouch the first tap made */s.wp=1;s.wc=0;s.wa=0;s.dvA=DIVE.tilt}s.dv+=dt;s.pt=99}else s.dv=-1;
   s.dvA+=((diving?DIVE.tilt*Math.max(0,1-s.dv/DIVE.flat):0)-s.dvA)*Math.min(1,dt*(diving?25:10));
+  /* getting up from prone (no clip for it): the go-prone clip played backwards (push up to a kneel), quickly, fading into
+     whatever the legs are doing (running, sprinting, standing) */
+  if(s.wasPn&&!pn&&!dead&&C.toProne){s.up=0;s.wp=0}s.wasPn=pn;
+  if(s.up>=0){s.up+=dt;const u=s.up/UP.dur;if(u>=1||pn||dead)s.up=-1;else{sample(a,C.toProne,(C.toProne.n-1)*(1-Math.min(1,u*1.2)),Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],u<.5?1:1-(u-.5)/.5)}}
   s.pt=pn?s.pt+dt:0;
   if(C.prone){s.wp+=((pn?1:0)-s.wp)*Math.min(1,dt*14);if(s.wp>.01){const f=s.pt*DOWN_RATE*C.prone.fps,nA=C.kneel?C.kneel.n-1:0,nB=C.toProne?C.toProne.n-1:0;
     const down=!(pn&&C.kneel&&f<nA)&&!(pn&&C.toProne&&f<nA+nB);
@@ -196,7 +201,7 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   const lean=s.dash>=0?Math.sin(Math.min(1,s.dash/.35)*Math.PI)*.42:0;
   /* foot locking: a foot that touches down is pinned to that spot on the ground and the leg bends to keep it there, until the
      animation lifts it (or it would have to stretch too far). First a plain pass to see where the animation puts the feet. */
-  const lockable=!dead&&!pn&&!air&&!turnStep&&s.sl<0&&s.slo<0&&s.dv<0&&p.x!=null,lift0=s.lift||0;let ik=null;
+  const lockable=!dead&&!pn&&!air&&!turnStep&&s.up<0&&s.sl<0&&s.slo<0&&s.dv<0&&p.x!=null,lift0=s.lift||0;let ik=null;
   if(lockable&&a.leg){if(!s.W1)s.W1=new Float32Array(a.nJ*16);fkAim(s.W1);const W1=s.W1,cy=Math.cos(by),sy=Math.sin(by);
     const toW=v=>[p.x+cy*v[0]+sy*v[2],p.y+lift0+v[1],p.z-sy*v[0]+cy*v[2]],toM=w=>{const dx=w[0]-p.x,dz=w[2]-p.z;return[cy*dx-sy*dz,w[1]-p.y-lift0,sy*dx+cy*dz]};
     /* body travel in model space; a planted foot moves backwards against it, a swinging one forwards */
@@ -274,6 +279,14 @@ function drawSkinned(p){if(!on)return false;if((p.bot||p===me)&&p.op!=='vet')p.o
    the facing goes back to the last good one */
 function proneHits(p,yaw,a){if(typeof COLL==='undefined'||typeof cgRect!=='function'||!a.pr)return 0;const cy=Math.cos(yaw),sy=Math.sin(yaw),R=1.6,bx=cgRect(p.x-R,p.x+R,p.z-R,p.z+R,[]).map(k=>COLL[k]).filter(b=>!b.stair);
   let n=0;const y=p.y+.22;for(const[mx,mz]of a.pr){const x=p.x+cy*mx+sy*mz,z=p.z-sy*mx+cy*mz;for(const b of bx)if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>b.y0&&y<b.y1){n++;break}}return n}
+/* first-person camera height to match the body: while running, a crouch press keeps the camera up through the double-tap
+   window (so a dive doesn't dip to crouch first); a dive follows an arc from standing height down to prone as you land.
+   Returns [height, follow rate] or null for the game's normal camera */
+let eyeC=null;
+function eyeFor(p,normal){const sp=Math.hypot(p.vx||0,p.vz||0);
+  if(p.crouch&&!p.prone){if(eyeC==null)eyeC={t:T,fast:sp>3};if(eyeC.fast&&T-eyeC.t<CROUCH_WAIT)return[1.6,16]}else if(!p.prone)eyeC=null;
+  if(p.prone&&p.diveT!=null&&T-p.diveT<.9&&!(p.ground&&T-p.diveT>.15)){const t=(T-p.diveT)/DIVE.cam,k=t<=0?0:t>=1?1:t*t*(3-2*t);eyeC=null;return[1.55-(1.55-normal)*k,30]}
+  return null}
 let proneYaw=null;
 function proneTurnLimit(){if(!on||!me||!me.prone||me.dead||state!=='play'){proneYaw=null;return}const a=AS.vet;if(!a||!a.ready||!a.pr)return;
   if(proneYaw==null){proneYaw=me.yaw;return}if(me.yaw===proneYaw)return;const nb=proneHits(me,me.yaw,a);if(nb>0&&nb>=proneHits(me,proneYaw,a))me.yaw=proneYaw;else proneYaw=me.yaw}
@@ -311,6 +324,7 @@ function sweep(id='vet'){const a=AS[id];if(!a||!a.ready)return null;const out={}
   run('dive',1.4,null,(p,t)=>{if(t<.3){mv(6,0)(p);p.crouch=t>.2}else{p.prone=true;p.crouch=true;p.ground=t>.85;p.vy=3.2-(t-.3)*9;p.diveT=p.diveT??T;if(t>.85){p.vx*=.9;p.vz*=.9}}});
   for(const[nm,f]of[['throw standing',null],['throw running',mv(5,0)],['throw crouched',p=>{p.crouch=true}],['throw prone',p=>{p.prone=true}]])
     run(nm,2.8,f,(p,t)=>{if(Math.abs(t-2)<.009&&typeof nades!=='undefined')nades.push({kind:'frag',from:p,x:0,y:0,z:0,vx:0,vy:0,vz:0,t:.01})});
+  run('get up into a sprint',1.6,p=>{p.prone=true;p.crouch=true},(p,t)=>{if(t>.8){p.prone=false;p.crouch=false;p.sprint=true;p.vx=0;p.vz=-6.9}});
   for(let k=0;k<14;k++)run('death '+k,2.5,null,(p,t)=>{p.dead=t>.1});run('prone death',3,p=>p.prone=true,(p,t)=>{p.dead=t>2});
   return out}
 /* dev: foot slip. Moves a soldier at a given speed and direction; for each frame the lower foot (if near the ground) is the
@@ -336,4 +350,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,HB,set wallOff(v){WALL_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,eyeFor,HB,set wallOff(v){WALL_OFF=!!v}}})();
