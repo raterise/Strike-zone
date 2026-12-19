@@ -239,3 +239,43 @@ function uBrazier(a,g,x,z){uCyl(a,[x,0,z],[x,.42,z],.3,[.22,.16,.12],30,14);uCyl
 function uBollard(a,x,z){const K=[.12,.12,.12],Y=[.78,.6,.12];uBox(a,x-.3,0,z-.3,x+.3,.05,z+.3,[.25,.25,.25],33,'b');uCyl(a,[x,.05,z],[x,.5,z],.2,K,30,16,false,.17);uCyl(a,[x,.5,z],[x,.58,z],.17,Y,30,16,false,.17);uCyl(a,[x,.58,z],[x,.7,z],.28,K,30,16,true)}
 /* the quay railing: posts, two tube rails and a kick plate on the line of the (unchanged) solid railing collider */
 function uRailing(a,x0,x1,z){const G=[.52,.54,.55],M=33;uBox(a,x0,0,z-.03,x1,.15,z+.03,G,M,'b');for(let x=x0+.05;x<=x1;x+=1.8)uCyl(a,[x,0,z],[x,1.08,z],.03,G,M,8,true);for(const y of[.55,1.08])uCyl(a,[x0,y,z],[x1,y,z],.026,G,M,8)}
+/* ---------- open containers (Stackyard): you can walk into these on every preset ----------
+   One 2.6 m box running along x, x0..x1 / z0..z1 (world), base y0. o.w / o.e: 'open' or closed end; o.holes: [[side 'n'|'s', x0, x1]] =
+   openings cut in the long walls. hollowColl gives the colliders (the same on every preset): a 12 cm floor, a roof slab 2.45-2.6 m,
+   10 cm walls, and lintels over the cut openings (2.15 m clear). */
+function hollowColl(x0,z0,x1,z1,y0,o){const B=[],t=.1,R=2.45,H=2.6,LT=2.15;B.push([x0,x1,y0,y0+.12,z0,z1],[x0,x1,y0+R,y0+H,z0,z1]);
+  for(const[side,za,zb]of[['n',z0,z0+t],['s',z1-t,z1]]){const hs=(o.holes||[]).filter(h=>h[0]===side).map(h=>[h[1],h[2]]).sort((p,q)=>p[0]-q[0]);let x=x0;
+    for(const[ha,hb]of hs){if(ha-x>.01)B.push([x,ha,y0+.12,y0+R,za,zb]);B.push([ha,hb,y0+LT,y0+R,za,zb]);x=hb}if(x1-x>.01)B.push([x,x1,y0+.12,y0+R,za,zb])}
+  if(o.w!=='open')B.push([x0,x0+t,y0+.12,y0+R,z0+t,z1-t]);if(o.e!=='open')B.push([x1-t,x1,y0+.12,y0+R,z0+t,z1-t]);return B}
+/* Ultra look: the frame, corrugated outside, plain painted steel inside (shaded darker the deeper in), a plywood floor, ribbed ceiling,
+   framed cut-outs, and on an open end the two doors swung right round against the long walls with their bars */
+function uHollow(a,x0,z0,x1,z1,y0,c0,o){const gry=(c0[0]+c0[1]+c0[2])/3,c=c0.map(v=>v*.78+gry*.22),cd=c.map(v=>v*.62),cs=[.12,.11,.1],M=30,L=x1-x0,W=z1-z0,yt=y0+2.6,pw=.15,cw=.18;
+  const B=(xa,ya,za,xb,yb,zb,col,m,sk)=>uBox(a,Math.min(xa,xb),Math.min(ya,yb),Math.min(za,zb),Math.max(xa,xb),Math.max(ya,yb),Math.max(za,zb),col,m||M,sk);
+  const F=(p,q,r,s,out,col,m)=>uFace(a,p,q,r,s,out,col,m||M),holes=o.holes||[];
+  const openAt=(side,x,y)=>holes.some(h=>h[0]===side&&x>h[1]-1e-4&&x<h[2]+1e-4)&&y>y0+.16&&y<y0+2.15;
+  const dim=x=>{/* interior light: darker away from the open ends and the cut-outs */let d=1e9;if(o.w==='open')d=Math.min(d,x-x0);if(o.e==='open')d=Math.min(d,x1-x);for(const h of holes)d=Math.min(d,Math.max(0,h[1]-x,x-h[2])*.8);return .62-.3*Math.min(1,d/6)};
+  /* frame */
+  for(const xx of[[x0,x0+pw],[x1-pw,x1]])for(const zz of[[z0,z0+pw],[z1-pw,z1]])B(xx[0],y0+.12,zz[0],xx[1],yt-.12,zz[1],cd,M,'tb');
+  for(const xx of[[x0,x0+cw],[x1-cw,x1]])for(const zz of[[z0,z0+cw],[z1-cw,z1]])for(const yy of[[y0,y0+.12],[yt-.12,yt]])B(xx[0],yy[0],zz[0],xx[1],yy[1],zz[1],cs);
+  for(const zz of[[z0,z0+.06],[z1-.06,z1]]){B(x0+cw,yt-.1,zz[0],x1-cw,yt,zz[1],cd);B(x0+cw,y0,zz[0],x1-cw,y0+.16,zz[1],cd)}
+  for(const xx of[[x0,x0+.07],[x1-.07,x1]]){B(xx[0],yt-.13,z0+cw,xx[1],yt,z1-cw,cd);B(xx[0],y0,z0+cw,xx[1],y0+.12,z1-cw,cd)}
+  /* long walls: outside corrugation strips (skipping the cut-outs), inside flat painted panel */
+  const ya=y0+.16,yz=yt-.1,PROF=[[0,0],[.072,0],[.14,.036],[.21,.036],[.278,0]];
+  for(const side of['n','s']){const zf=side==='n'?z0+.006:z1-.006,dir=side==='n'?1:-1,out=[0,0,-dir];const pts=[];for(let x=x0+pw;x<x1-pw-1e-4;x+=.278)for(let q=0;q<4;q++)if(x+PROF[q][0]<x1-pw)pts.push([x+PROF[q][0],PROF[q][1]]);pts.push([x1-pw,0]);
+    const cuts=holes.filter(h=>h[0]===side);const spans=[];let s0=x0+pw;for(const h of cuts.sort((p,q)=>p[1]-q[1])){spans.push([s0,h[1],ya,yz]);spans.push([h[1],h[2],y0+2.15,yz]);s0=h[2]}spans.push([s0,x1-pw,ya,yz]);
+    for(const[sa,sb,yA,yB]of spans){for(let i=0;i<pts.length-1;i++){let[ua,da]=pts[i],[ub,db]=pts[i+1];if(ub<=sa||ua>=sb)continue;const ca=Math.max(ua,sa),cb=Math.min(ub,sb),dA=da+(db-da)*(ca-ua)/(ub-ua||1),dB=da+(db-da)*(cb-ua)/(ub-ua||1),sh=dd=>.84+.16*(1-dd/.036);
+        F([ca,yA,zf+dir*dA],[cb,yA,zf+dir*dB],[cb,yB,zf+dir*dB],[ca,yB,zf+dir*dA],out,c.map(v=>v*sh((dA+dB)/2)))}
+      /* inside face, shaded by depth */const n=Math.max(1,Math.ceil((sb-sa)/.8));for(let k=0;k<n;k++){const xa=sa+(sb-sa)*k/n,xb=sa+(sb-sa)*(k+1)/n,f=dim((xa+xb)/2);F([xa,yA,zf+dir*.094],[xb,yA,zf+dir*.094],[xb,yB,zf+dir*.094],[xa,yB,zf+dir*.094],[0,0,dir],[.62*f,.6*f,.55*f])}}
+    /* the cut-outs: a welded steel frame round each, top and sides, inside and out */
+    for(const h of cuts){const za=Math.min(zf,zf+dir*.07),zb=Math.max(zf,zf+dir*.07);B(h[1]-.05,ya,za-.01,h[1],y0+2.2,zb+.01,cd);B(h[2],ya,za-.01,h[2]+.05,y0+2.2,zb+.01,cd);B(h[1]-.05,y0+2.15,za-.01,h[2]+.05,y0+2.22,zb+.01,cd)}}
+  /* roof (walkable, ribbed) and the ceiling under it; the plywood floor */
+  for(let x=x0+cw;x<x1-cw-.05;x+=.25){const xe=Math.min(x+.25,x1-cw);F([x,yt-.004,z0+.06],[xe,yt-.004,z0+.06],[xe,yt-.004,z1-.06],[x,yt-.004,z1-.06],[0,1,0],c.map(v=>v*(1.02+.04*Math.sin(x*25))))}
+  for(let x=x0+.07;x<x1-.07-1e-4;x+=.8){const xe=Math.min(x+.8,x1-.07),f=dim((x+xe)/2);F([x,y0+2.45,z0+.06],[xe,y0+2.45,z0+.06],[xe,y0+2.45,z1-.06],[x,y0+2.45,z1-.06],[0,-1,0],[.5*f,.49*f,.46*f]);
+    F([x,y0+.12,z0+.07],[xe,y0+.12,z0+.07],[xe,y0+.12,z1-.07],[x,y0+.12,z1-.07],[0,1,0],[.5*f,.38*f,.26*f],6)}
+  /* ends */
+  for(const end of['w','e']){const xe=end==='w'?x0+.006:x1-.006,dir=end==='w'?1:-1,out=[-dir,0,0];
+    if(o[end]==='open'){/* the doors, swung round flat against the outside of the long walls */
+      for(const side of['n','s']){const zz=side==='n'?z0-.012:z1+.012,zo=side==='n'?-1:1,hx=end==='w'?x0:x1,ex=hx+dir*(W/2-.02);
+        F([hx,ya-.04,zz+zo*.03],[ex,ya-.04,zz+zo*.03],[ex,yz,zz+zo*.03],[hx,yz,zz+zo*.03],[0,0,zo],c.map(v=>v*.92));B(hx,ya-.04,zz,ex,yz,zz+zo*.03,cd,M);
+        for(const f2 of[.3,.7]){const bx=hx+dir*(W/2)*f2;uCyl(a,[bx,y0+.1,zz+zo*.055],[bx,yt-.06,zz+zo*.055],.016,[.5,.48,.44],33,6)}}}
+    else{const n=Math.ceil((W-2*pw)/.8);for(let k=0;k<n;k++){const za=z0+pw+(W-2*pw)*k/n,zb=z0+pw+(W-2*pw)*(k+1)/n;F([xe,ya-.04,za],[xe,ya-.04,zb],[xe,yz,zb],[xe,yz,za],out,c);const f=dim(xe+dir*.1);F([xe+dir*.094,ya-.04,za],[xe+dir*.094,ya-.04,zb],[xe+dir*.094,yz,zb],[xe+dir*.094,yz,za],[dir,0,0],[.62*f,.6*f,.55*f])}}}}

@@ -37,13 +37,17 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   const CARC=[[.45,.2,.16],[.32,.33,.35],[.5,.42,.25],[.25,.28,.3],[.4,.36,.32]];
   const CC=[[.62,.2,.14],[.16,.32,.55],[.2,.42,.3],[.75,.45,.12],[.45,.45,.48],[.55,.52,.45]];let ci=0;for(const c of CC)MATMAP.set(c,5);/* container sides read as corrugated steel (and take the corrugated texture on High) */
   /* a container stack: solid, with ribs along the long sides, door bars on the ends and a seam between tiers */
-  const CONT=(x0,z0,x1,z1,y0,h)=>{const c=CC[ci++%CC.length];
+  const CONT=(x0,z0,x1,z1,y0,h,cc)=>{const c=cc||CC[ci++%CC.length];
     if(UL){/* Ultra: the same collider, drawn as real containers */solid([],X((x0+x1)/2),y0,Z((z0+z1)/2),x1-x0,h,z1-z0,c,c);uContainers(a,X(x0),Z(z0),X(x1),Z(z1),y0,h,c);return}
     S(x0,z0,x1,z1,y0,y0+h,c,c.map(v=>v*.85));const alongX=x1-x0>=z1-z0;
     const so=.025+(ci%4)*.009;for(let y=y0+C1;y<y0+h-.1;y+=C1)V(x0-so,z0-so,x1+so,z1+so,y-.06,y+.06,c.map(v=>v*.6));
     if(alongX){for(let x=x0+.4;x<x1-.3;x+=.6)for(const z of[z0-.04,z1])V(x,z,x+.18,z+.04,y0+.15,y0+h-.15,c.map(v=>v*.78))}
     else{for(let z=z0+.4;z<z1-.3;z+=.6)for(const x of[x0-.04,x1])V(x,z,x+.04,z+.18,y0+.15,y0+h-.15,c.map(v=>v*.78))}};
   const CONT2=(x0,z0,x1,z1,y0,h)=>{CONT(x0,z0,x1,z1,y0,h);CONT(mx(x1),z0,mx(x0),z1,y0,h)};
+  /* an open container you can walk into (every preset): plan coords, o = {w,e:'open', holes:[[side,x0,x1]]} */
+  const HOL=(x0,z0,x1,z1,y0,c,o)=>{const ow={w:o.w,e:o.e,holes:(o.holes||[]).map(([s,a0,a1])=>[s,X(a0),X(a1)])};
+    for(const[bx0,bx1,by0,by1,bz0,bz1]of hollowColl(X(x0),Z(z0),X(x1),Z(z1),y0,ow))solid(UL?[]:a,(bx0+bx1)/2,by0,(bz0+bz1)/2,bx1-bx0,by1-by0,bz1-bz0,by1-by0<.2&&by0<y0+.05?[.22,.2,.17]:c,c);
+    if(UL)uHollow(a,X(x0),Z(z0),X(x1),Z(z1),y0,c,ow)};
 
   /* ---- ground ---- */
   flat(a,-260,-260,260,260,-.02,[.3,.38,.44]);flat(a,X(0),Z(0),X(W),Z(D),.004,P.asph);
@@ -66,12 +70,14 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     else{T(4,4,6.4,7.6,0,1.6,[.85,.6,.1],[.8,.55,.1]);V(Math.min(m(4.2),m(6.2)),4.2,Math.max(m(4.2),m(6.2)),5.4,1.6,3,[.2,.2,.2]);}/* forklift */
     for(const[x,z]of[[30,5.5],[33,11]]){const xa=Math.min(m(x),m(x+1.3)),xb=Math.max(m(x),m(x+1.3));CRATE(xa,z,xb,z+1.3,0,1.1)}});
   /* ======== separators: two-high stacks between the lanes ======== */
-  CONT2(10,15,20,17.4,0,C2);CONT2(24,15,31,17.4,0,C2);
+  {const cA=CC[ci++%CC.length],cB=CC[ci++%CC.length];/* the north separators: the west box of the bottom tier is open, cut through both long walls (a way between the quay and the stacks) */
+    HOL(10,15,15,17.4,0,cA,{holes:[['n',11,12.6],['s',12.4,14]]});CONT(15,15,20,17.4,0,C1,cA);CONT(10,15,20,17.4,C1,C1,cA);
+    HOL(57,15,62,17.4,0,cB,{holes:[['n',mx(12.6),mx(11)],['s',mx(14),mx(12.4)]]});CONT(52,15,57,17.4,0,C1,cB);CONT(52,15,62,17.4,C1,C1,cB)}CONT2(24,15,31,17.4,0,C2);
   CONT2(7,41,14,43.4,0,C2);CONT2(18,41,28,43.4,0,C2);
 
   /* ======== MIDDLE LANE: the stacks, the tower, the site offices ======== */
   /* the tower: one container high, four ways up, a second-tier container in the middle to fight around */
-  CONT(30,23,42,25.4,0,C1);CONT(30,25.4,42,27.8,0,C1);CONT(30,30.2,42,32.6,0,C1);CONT(30,32.6,42,35,0,C1);S(30,27.8,42,30.2,0,C1,P.metal,[.4,.4,.42]);
+  CONT(30,23,42,25.4,0,C1);HOL(30,25.4,42,27.8,0,CC[ci++%CC.length],{w:'open',e:'open'});HOL(30,30.2,42,32.6,0,CC[ci++%CC.length],{w:'open',e:'open'});CONT(30,32.6,42,35,0,C1);S(30,27.8,42,30.2,0,C1,P.metal,[.4,.4,.42]);
   CONT(34.2,27.8,37.8,30.2,C1,C1);
   ST2(26.4,27.8,30,30.2,0,C1,'e',P.metal,P.metal);ST(34.8,19.4,37.2,23,0,C1,'s',P.metal,P.metal);ST(34.8,35,37.2,38.6,0,C1,'n',P.metal,P.metal);
   RAIL(30,22.85,34.8,23,C1,1,P.metal);RAIL(37.2,22.85,42,23,C1,1,P.metal);RAIL(30,35,34.8,35.15,C1,1,P.metal);RAIL(37.2,35,42,35.15,C1,1,P.metal);
@@ -81,7 +87,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     S(o0,25,o1,29.4,2.6,2.8,P.metal,[.6,.58,.52]);S(o0,25,o1,29.4,5.6,5.8,P.metal,P.metal);
     const[s0,s1]=R(11,16.2);ST(s0,22.4,s1,24.8,0,2.8,de,P.metal,P.metal);const[l0,l1]=R(16.2,19);S(l0,22.4,l1,25,2.55,2.8,P.metal,P.metal);RAIL(l0,22.25,l1,22.4,2.8,1,P.metal);
     const[c0,c1]=R(10.6,12.4);S(c0,28,c1,29.1,0,.9,P.wood,P.wood);const[d0,d1]=R(10.6,13.2);S(d0,28.2,d1,29.2,2.8,3.55,P.wood,P.wood);
-    const[k0,k1]=R(21,26);S(k0,36.5,k1,38.9,0,C1,CC[4],CC[4]);for(const[x,z]of[[22,20.2],[25.5,31.5],[13,34]]){const[q0,q1]=R(x,x+1.3);CRATE(q0,z,q1,z+1.3,0,1.1)}});
+    const[k0,k1]=R(21,26);HOL(k0,36.5,k1,38.9,0,CC[4],{w:f?undefined:'open',e:f?'open':undefined});for(const[x,z]of[[22,20.2],[25.5,31.5],[13,34]]){const[q0,q1]=R(x,x+1.3);CRATE(q0,z,q1,z+1.3,0,1.1)}});
 
   /* ======== the spawns: the yard gates ======== */
   both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];const[b0,b1]=R(1,3.4);S(b0,18,b1,21,0,2.6,PCAB,P.metal);
