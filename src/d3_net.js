@@ -5,12 +5,12 @@ const cleanName=n=>String(n==null?'':n).replace(/[^\w \-]/g,'').slice(0,16)||'Pl
    every player sends their own movement and reports their own hits (favour the shooter). */
 const SERVER_URL='https://strike-zone-server.lachiejrobertson3.workers.dev';
 const NET={ping:0,on:false,ws:null,id:null,host:false,hostId:null,code:'',peers:{},lobby:{mode:'tdm',diff:'normal',fill:8,map:'ashfall'},sendT:0,botT:0,gT:0,shots:[],last:null,inMatch:false};
-const netEnabled=()=>!!(window.SZ_SERVER||SERVER_URL);
+const netEnabled=()=>!wardenBench&&!!(window.SZ_SERVER||SERVER_URL);
 function netSend(o){if(NET.ws&&NET.ws.readyState===1)try{NET.ws.send(JSON.stringify(o))}catch(e){}}
 const byNid=id=>players.find(p=>p.nid===id);
 const r2=v=>Math.round(v*100)/100,r1=v=>Math.round(v*10)/10;
 function roomCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
-function netConnect(code){netLeave(true);NET.lobbySeen=false;const base=(window.SZ_SERVER||SERVER_URL).replace(/^http/,'ws').replace(/\/$/,'');NET.code=code.toUpperCase();
+function netConnect(code){if(!netEnabled())return;netLeave(true);NET.lobbySeen=false;const base=(window.SZ_SERVER||SERVER_URL).replace(/^http/,'ws').replace(/\/$/,'');NET.code=code.toUpperCase();
   const ws=new WebSocket(`${base}/room/${NET.code}?name=${encodeURIComponent(S.name||'Player')}${typeof gfTok==='function'?'&tok='+gfTok():''}`);NET.ws=ws;NET.on=true;NET.peers={};NET.inMatch=false;
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(er){return}netRecv(m)};
   ws.onclose=()=>{if(NET.ws!==ws)return;const was=NET.on;NET.on=false;NET.ws=null;if(was){if(state==='play')msg('DISCONNECTED','Lost connection to the room',3);lobbyMsg('Disconnected from the room.');renderLobby()}};

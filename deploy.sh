@@ -24,3 +24,9 @@ preview|production)
   cp node_modules/three/LICENSE dist/viewmodel/three-LICENSE.txt
   ;;
 esac
+
+if [ "${VERCEL_ENV:-}" = "preview" ]; then
+  cp -R prototype/warden dist/viewmodel/
+  sed 's/<html lang="en">/<html lang="en" data-warden-benchmark>/' index.html > dist/index.html
+  grep -q 'data-warden-benchmark>' dist/index.html
+fi

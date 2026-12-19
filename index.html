@@ -4657,12 +4657,12 @@ const cleanName=n=>String(n==null?'':n).replace(/[^\w \-]/g,'').slice(0,16)||'Pl
    every player sends their own movement and reports their own hits (favour the shooter). */
 const SERVER_URL='https://strike-zone-server.lachiejrobertson3.workers.dev';
 const NET={ping:0,on:false,ws:null,id:null,host:false,hostId:null,code:'',peers:{},lobby:{mode:'tdm',diff:'normal',fill:8,map:'ashfall'},sendT:0,botT:0,gT:0,shots:[],last:null,inMatch:false};
-const netEnabled=()=>!!(window.SZ_SERVER||SERVER_URL);
+const netEnabled=()=>!wardenBench&&!!(window.SZ_SERVER||SERVER_URL);
 function netSend(o){if(NET.ws&&NET.ws.readyState===1)try{NET.ws.send(JSON.stringify(o))}catch(e){}}
 const byNid=id=>players.find(p=>p.nid===id);
 const r2=v=>Math.round(v*100)/100,r1=v=>Math.round(v*10)/10;
 function roomCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
-function netConnect(code){netLeave(true);NET.lobbySeen=false;const base=(window.SZ_SERVER||SERVER_URL).replace(/^http/,'ws').replace(/\/$/,'');NET.code=code.toUpperCase();
+function netConnect(code){if(!netEnabled())return;netLeave(true);NET.lobbySeen=false;const base=(window.SZ_SERVER||SERVER_URL).replace(/^http/,'ws').replace(/\/$/,'');NET.code=code.toUpperCase();
   const ws=new WebSocket(`${base}/room/${NET.code}?name=${encodeURIComponent(S.name||'Player')}${typeof gfTok==='function'?'&tok='+gfTok():''}`);NET.ws=ws;NET.on=true;NET.peers={};NET.inMatch=false;
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(er){return}netRecv(m)};
   ws.onclose=()=>{if(NET.ws!==ws)return;const was=NET.on;NET.on=false;NET.ws=null;if(was){if(state==='play')msg('DISCONNECTED','Lost connection to the room',3);lobbyMsg('Disconnected from the room.');renderLobby()}};
@@ -5563,7 +5563,7 @@ function worldPass(vpX,eye,yaw,pitch,sv){
 function clearWorldTarget(r,g,b){gl.clearColor(r,g,b,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
 function clearDefaultWorldTarget(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,C.width,C.height);clearWorldTarget(...SKY)}
 function render(){specP=null;const W2=C.width,H2=C.height;
-  if(!staticMesh){clearDefaultWorldTarget();threeViewmodel?.hide();return}let eye,yaw,pitch;
+  if(!staticMesh){clearDefaultWorldTarget();threeViewmodel?.hide();hideBenchmarkWarden();return}let eye,yaw,pitch;
   if(state==='play'&&me){const rdt=Math.min(.05,(performance.now()-(window._rT||0))/1000);window._rT=performance.now();const cr=me.prone?.42:me.slideT>0?.92:me.crouch?1.05:1.6;me.eyeH=lerp(me.eyeH||1.6,cr,1-Math.exp(-rdt*16));const sp=Math.hypot(me.vx,me.vz);me.visY=!(me.visY>-1e6)||Math.abs(me.y-me.visY)>1.4||me.dead?me.y:lerp(me.visY,me.y,1-Math.exp(-rdt*20));eye=[me.x+R(-shake,shake)*.15,me.visY+me.eyeH-landK*.13+R(-shake,shake)*.1+(me.ground?Math.sin(bob*2)*.035*Math.min(1,sp/5)*(1-adsK*.8):0),me.z];{const sw=scopeSway(me);yaw=me.yaw+sw[0];pitch=me.pitch+sw[1]+scopeKick()*adsK}if(me.dead){eye=[me.x,me.y+.6,me.z];pitch=-.3;if(MODE.snd){const sp=specTarget();if(sp){specP=sp;const e2=eyeOf(sp);eye=[e2[0],e2[1]+.05,e2[2]];yaw=sp.yaw;pitch=sp.pitch}}}}
   else{const t=performance.now()/9000,rr=Math.min(40,MAP*.9);eye=[Math.cos(t)*rr,MAP<40?9:14,Math.sin(t)*rr];yaw=Math.atan2(eye[0],eye[2]);pitch=-.22}
   const sv=streakView();if(sv){eye=sv.eye;yaw=sv.yaw;pitch=sv.pitch}const W0=me&&!me.dead?WS(curW(me)):WEP.ar,fov=sv?sv.fov:((S.fov+(state==='play'?fovK*5*(1-adsK):0))*Math.PI/180)/(1+((pipMode()?Math.min(W0.zoom,1.2):W0.zoom)-1)*adsK);projV=persp(fov,W2/H2,.12,420);VP=mul(projV,viewM(eye,yaw,pitch));camE=eye;camY=yaw;camP=pitch;
@@ -5591,7 +5591,8 @@ function render(){specP=null;const W2=C.width,H2=C.height;
     const rp=c.rl>0?1-c.rl/WS(c).rl:0,mo=rp<=0||BASE(c.id)==='sg'&&c.id!=='sg2'?0:rp<.3?-((rp/.3)**2)*.5:rp<.55?-.5:rp<.8?-.5*(1-(rp-.55)/.25):0,hasMag=magMeshFor(c)&&!(rp>.3&&rp<.55);
     const lh=rp>.05&&rp<.85&&(BASE(c.id)!=='sg'||c.id==='sg2')?Math.sin((rp-.05)/.8*Math.PI):0;
     const flashing=flashT>0&&!kn&&!(WS(c).akimbo&&akimboSide);
-    const useThree=renderThreeViewmodel(c,scoped,gm,W2/H2,mo,!!hasMag,lh,flashing);
+    const useThree=renderBenchmarkWarden(c,W2/H2,rp,flashing,{sprint,bobX:bx,bobY:by})||
+      renderThreeViewmodel(c,scoped,gm,W2/H2,mo,!!hasMag,lh,flashing);
     if(!useThree){
       gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,gm);
       if(!scoped){draw(gunMeshFor(c));drawAtts(c,gm);gl.uniformMatrix4fv(U.uM,false,gm)}
@@ -5603,7 +5604,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;
       const flashAngle=R(0,6);
       if(!useThree){gl.uniform1f(U.uEm,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(0,GUNM[c.id]&&GUNM[c.id].muzzle?GUNM[c.id].muzzle[1]:0,muzzleZ(c),flashAngle,0,.12)));draw(M.flash);gl.uniform1f(U.uEm,0)}
     }
-  }else threeViewmodel?.hide();
+  }else{threeViewmodel?.hide();hideBenchmarkWarden()}
   if(PERF)PERF.mark('post');fxEnd()}
 function muzzleWorld(left){const f=dirOf(me.yaw,me.pitch),r=[Math.cos(me.yaw),0,-Math.sin(me.yaw)],e=camE,s=(1-adsK)*(left?-1.1:1);return[e[0]+f[0]*.9+r[0]*.22*s,e[1]+f[1]*.9-.16*Math.abs(s)-.05,e[2]+f[2]*.9+r[2]*.22*s]}
 function project(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<=.05)return null;return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*OV.width,(1-((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5+.5))*OV.height]}
@@ -7142,6 +7143,264 @@ function benchFinish(){BENCH.on=false;S.drs=BENCH.savedDrs;window.__noPause=fals
 addEventListener('keydown',e=>{if(BENCH&&BENCH.report&&e.altKey&&e.code==='KeyC'){e.preventDefault();navigator.clipboard&&navigator.clipboard.writeText(JSON.stringify(BENCH.report))}},true);
 if(BENCH)addEventListener('load',()=>setTimeout(()=>{const b=document.createElement('button');b.textContent='START BENCHMARK';b.style.cssText='position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:100;font:700 28px monospace;padding:18px 34px;background:#ffb02e;border:0;cursor:pointer';
   b.onclick=()=>{b.remove();benchStart()};document.body.appendChild(b)},300));
+/* Offline A/B test, enabled by the preview build or a local development URL. */
+const wardenBench = document.documentElement.hasAttribute('data-warden-benchmark')
+  || (['localhost','127.0.0.1'].includes(location.hostname)
+    && new URLSearchParams(location.search).get('wardenBench') === '1')
+  ? {active:false, reports:[], rig:null} : null;
+
+function hideBenchmarkWarden() {
+  wardenBench?.rig?.hide();
+}
+
+function renderBenchmarkWarden(weapon, aspect, reloadProgress, flash, motion) {
+  const run = wardenBench;
+  if (!run?.active || !run.authored || weapon.id !== 'rev') {
+    hideBenchmarkWarden();
+    return false;
+  }
+  try {
+    const stats = run.rig.render({aspect, reloadProgress, flash, motion, ads:adsK,
+      loaded:weapon.mag>0, shotAge:T-(weapon.visualKickAt??-Infinity), now:T*1000});
+    if (!stats) throw new Error('The Warden renderer lost its graphics context.');
+    run.actions.add(stats.action);
+    run.maxTriangles = Math.max(run.maxTriangles, stats.triangles);
+    return true;
+  } catch (error) {
+    queueMicrotask(() => finishWardenBench(error.message));
+    return false;
+  }
+}
+
+function initWardenBench() {
+  if (!wardenBench) return;
+  if (!$('onM').hidden) $('onM').hidden = true;
+  // The benchmark route is offline, even if the URL contains a room invite.
+  netLeave();
+  const panel = document.createElement('section');
+  panel.id = 'warden-bench';
+  panel.setAttribute('aria-label','Warden performance benchmark');
+  const style = document.createElement('style');
+  style.textContent = `
+    #warden-bench {box-sizing:border-box;position:fixed;inset:50% auto auto 50%;
+      transform:translate(-50%,-50%);z-index:2000;width:min(680px,calc(100% - 24px));
+      max-height:calc(100% - 24px);overflow:auto;padding:24px;color:#eef4f7;
+      background:#111b23;border:1px solid #425260;border-radius:12px;
+      font:16px/1.45 system-ui,sans-serif;box-shadow:0 18px 55px #000a}
+    #warden-bench.running {top:auto;bottom:16px;transform:translateX(-50%);padding:12px 20px}
+    #warden-bench h2 {margin:0 0 6px;font-size:25px}
+    #warden-bench p {margin:8px 0 16px}
+    #warden-bench button,#warden-bench select {font:inherit;padding:7px 12px;margin-inline:4px;
+      border:1px solid #6b879a;border-radius:5px;background:#213748;color:#fff}
+    #warden-bench button {cursor:pointer}
+    #warden-bench table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+    #warden-bench td,#warden-bench th {padding:6px 9px;text-align:right;border-bottom:1px solid #384854}
+    #warden-bench td:first-child,#warden-bench th:first-child {text-align:left}
+    #warden-bench .meta {font-size:14px;color:#b6c8d4}
+    #warden-bench a {color:#9dd8ff}
+  `;
+  document.head.append(style);
+  document.body.append(panel);
+  wardenBench.panel = panel;
+  showWardenBenchStart();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && wardenBench.active) finishWardenBench('Run interrupted when the tab was hidden. Keep it in front and try again.');
+  });
+  addEventListener('resize', () => {
+    if (wardenBench.active) finishWardenBench('The window changed size. Start a new run at this size.');
+  });
+  for (const type of ['keydown','keyup','mousedown','mouseup','wheel']) {
+    addEventListener(type,event => {
+      if (wardenBench.active && !event.composedPath().includes(panel)) event.stopImmediatePropagation();
+    },true);
+  }
+}
+
+function showWardenBenchStart() {
+  const run = wardenBench;
+  run.panel.classList.remove('running');
+  run.panel.innerHTML = `<h2>Warden performance benchmark</h2>
+    <p>Compare the original Warden and the new model, gloves, and reloads in the same offline Stackyard match. The test plays automatically.</p>
+    <label>Graphics <select id="warden-bench-quality"><option value="low">Low</option>
+      <option value="medium" selected>Medium</option><option value="high">High</option></select></label>
+    <button id="warden-bench-start">Run comparison</button>
+    <p class="meta">Keep this tab visible and the window the same size until the results appear.</p>
+    <details class="meta"><summary>Asset credits</summary>
+    Adapted from <a href="https://sketchfab.com/3d-models/desert-eagle-cabde59f5cf24effaf80536e35d04e95">ELIZION’s model</a>,
+    <a href="https://sketchfab.com/3d-models/desert-eagle-first-person-animations-09a213d8510a42d1b747135e85712eff">1Matzh’s animations</a>
+    and <a href="https://sketchfab.com/3d-models/m4-fps-weapon-animations-pack-v1-662fc74dda2646cfb48fc610705768ef">BarcodeGames’ gloves</a>,
+    licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</details>`;
+  $('warden-bench-start').onclick = () => {
+    run.saved = {...S};
+    run.savedDrsScale = DRS.scale;
+    run.noPause = window.__noPause;
+    run.reports = [];
+    run.active = true;
+    run.loadMs = null;
+    run.firstFrameMs = null;
+    run.firstFramePending = false;
+    Object.assign(S,{map:'yard', mode:'ffa', bots:0, gfx:$('warden-bench-quality').value,
+      gfxUser:true, drs:false, autoRl:false, sprintMode:'hold'});
+    run.quality = S.gfx;
+    DRS.scale = 1;
+    window.__noPause = true;
+    run.panel.classList.add('running');
+    run.panel.innerHTML = `<h2 id="warden-bench-status" aria-live="polite"></h2>
+      <button id="warden-bench-stop">Cancel</button>`;
+    $('warden-bench-stop').onclick = () => finishWardenBench('Run cancelled.');
+    beginWardenBenchPass(false);
+  };
+}
+
+function beginWardenBenchPass(authored) {
+  const run = wardenBench;
+  run.authored = authored;
+  run.phase = -1;
+  run.frames = {movement:[], fire:[], partial:[], empty:[]};
+  run.actions = new Set();
+  run.maxTriangles = 0;
+  paused = false;
+  clearPlayInput();
+  startMatch();
+  resize();
+  me.w[me.wi] = mkWepL('rev',{},[]);
+  const [x,z,y=0] = SPAWNS[0];
+  Object.assign(me,{x,z,y,visY:y,vx:0,vy:0,vz:0, yaw:Math.atan2(x,z),pitch:0});
+  adsK = recoil = bob = shake = flashT = landK = fovK = 0;
+  preT = msgT = 0;
+  run.phaseAt = T;
+  run.shots = 0;
+  run.canvas = [C.width,C.height];
+  run.firstFramePending = authored;
+  $('warden-bench-status').textContent = authored ? 'New Warden · warming up' : 'Original Warden · warming up';
+}
+
+const wardenBenchPhases = [
+  {name:'movement', title:'walking and aiming', duration:6},
+  {name:'fire', title:'firing', duration:3.2},
+  {name:'partial', title:'partial reload', duration:3.1},
+  {name:'empty', title:'empty reload', duration:3.1}
+];
+
+function tickWardenBench(rawMs) {
+  const run = wardenBench;
+  if (run.loading || state !== 'play' || !me) return;
+  if (run.firstFramePending && run.actions.size) {
+    run.firstFrameMs = rawMs;
+    run.firstFramePending = false;
+  }
+  if (run.phase >= 0 && rawMs > 0) run.frames[wardenBenchPhases[run.phase].name].push(rawMs);
+  let elapsed = T-run.phaseAt;
+  if (elapsed >= (wardenBenchPhases[run.phase]?.duration ?? 1.5)) {
+    run.phase++;
+    if (run.phase === wardenBenchPhases.length) {
+      recordWardenBenchPass();
+      return;
+    }
+    run.phaseAt = T;
+    elapsed = 0;
+    clearPlayInput();
+    const phase = wardenBenchPhases[run.phase];
+    $('warden-bench-status').textContent = (run.authored?'New Warden':'Original Warden')+' · '+phase.title;
+    if (phase.name === 'partial' || phase.name === 'empty') {
+      if (phase.name === 'empty') curW(me).mag = 0;
+      reload(me);
+    }
+  }
+  const name = wardenBenchPhases[run.phase]?.name;
+  if (name === 'movement') {
+    keys[B('fwd')] = elapsed < 2;
+    keys[B('back')] = elapsed >= 2 && elapsed < 4;
+    mouse.r = elapsed >= 4;
+  }
+  if (name === 'fire' && run.shots < 4 && elapsed >= .35 + run.shots*.6 && fire(me)) {
+    run.shots++;
+  }
+}
+
+function summarizeWardenBench(frames) {
+  const sorted = [...frames].sort((a,b) => a-b);
+  const n = sorted.length;
+  const slow = sorted.slice(-Math.max(1,Math.ceil(n*.01)));
+  const average = values => values.reduce((sum,value) => sum+value,0)/values.length;
+  return {fps:1000/average(sorted), low:1000/average(slow),
+    p95:sorted[Math.ceil(n*.95)-1], worst:sorted[n-1]};
+}
+
+async function recordWardenBenchPass() {
+  const run = wardenBench;
+  if (run.authored && !['Fire','Reload','Reload_Empty'].every(action => run.actions.has(action))) {
+    finishWardenBench('The new model did not render every action. This comparison is invalid.');
+    return;
+  }
+  run.reports.push({total:summarizeWardenBench(Object.values(run.frames).flat()),
+    partial:summarizeWardenBench(run.frames.partial), empty:summarizeWardenBench(run.frames.empty)});
+  if (run.authored) {
+    finishWardenBench();
+    return;
+  }
+  run.loading = true;
+  paused = true;
+  $('warden-bench-status').textContent = 'Loading the new model, gloves, and reloads';
+  const start = performance.now();
+  const session = run.saved;
+  try {
+    if (!run.rig) {
+      const {loadBenchmarkWarden} = await import('./viewmodel/warden/benchmark-viewmodel.js');
+      run.rig = await loadBenchmarkWarden(C);
+      if (run.active && run.saved === session) run.loadMs = performance.now()-start;
+    }
+    if (!run.active || run.saved !== session) return;
+    run.loading = false;
+    beginWardenBenchPass(true);
+  } catch (error) {
+    if (run.active && run.saved === session) finishWardenBench('The new model could not load. '+error.message);
+  }
+}
+
+function finishWardenBench(message) {
+  const run = wardenBench;
+  run.active = run.loading = false;
+  hideBenchmarkWarden();
+  Object.assign(S,run.saved);
+  DRS.scale = run.savedDrsScale;
+  window.__noPause = run.noPause;
+  clearPlayInput();
+  state = 'menu';
+  paused = false;
+  players = [];
+  me = null;
+  $('hud').hidden = true;
+  $('pause').hidden = true;
+  $('menu').hidden = false;
+  resize();
+  showWardenBenchStart();
+  const detail = document.createElement('div');
+  if (message) {
+    detail.setAttribute('role','status');
+    detail.textContent = message;
+    run.panel.prepend(detail);
+    return;
+  }
+  const [old,fresh] = run.reports;
+  const row = (label,a,b,unit) => `<tr><td>${label}</td><td>${a.toFixed(1)} ${unit}</td><td>${b.toFixed(1)} ${unit}</td></tr>`;
+  detail.innerHTML = `<table><thead><tr><th>Frame performance</th><th>Original</th><th>New</th></tr></thead><tbody>
+    ${row('Average',old.total.fps,fresh.total.fps,'FPS')}
+    ${row('1% low',old.total.low,fresh.total.low,'FPS')}
+    ${row('95th percentile frame',old.total.p95,fresh.total.p95,'ms')}
+    ${row('Worst frame',old.total.worst,fresh.total.worst,'ms')}
+    ${row('Worst partial reload frame',old.partial.worst,fresh.partial.worst,'ms')}
+    ${row('Worst empty reload frame',old.empty.worst,fresh.empty.worst,'ms')}
+    </tbody></table><p class="meta">Stackyard · ${run.quality} · ${run.canvas.join(' × ')} render · fixed resolution · offline / 0 bots<br>
+    New weapon load ${run.loadMs===null?'already loaded in this tab':Math.round(run.loadMs)+' ms including decode'} ·
+    First rendered frame ${run.firstFrameMs?.toFixed(1)??'—'} ms ·
+    Peak viewmodel triangles ${run.maxTriangles.toLocaleString()}</p>`;
+  run.panel.insertBefore(detail,run.panel.querySelector('label'));
+  $('warden-bench-start').textContent = 'Run again';
+  const instruction = run.panel.querySelector('p');
+  instruction.textContent = 'Comparison complete. Screenshot this panel.';
+  $('warden-bench-quality').value = run.quality;
+}
 
 /* ===== Night Grid main menu: home cards, sidebar player card, room host opens on the custom match ===== */
 $('ngCustom').onclick=()=>{sfx('swap');goStep(1)};
@@ -8881,7 +9140,7 @@ function bgTick(){if(!document.hidden||!(NET.on&&NET.inMatch)||state!=='play')re
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){last=performance.now();return}if(state==='play')clearPlayInput();bgLast=performance.now();
   if(!bgW){try{bgW=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(0),50)'],{type:'text/javascript'})));bgW.onmessage=bgTick}catch(e){bgW={};setInterval(bgTick,50)}}});
 let perfN=0,perfS=0;function loop(now){const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;const pf0=PERF&&performance.now();if(PERF){PERF.frame(raw*1000);PERF.begin()}
-  drsTick(raw*1000);if(BENCH)benchTick(raw*1000);if(state==='play'&&!paused&&T>6&&T<12&&S.gfx!=='low'&&!S.gfxUser&&!(BENCH&&BENCH.on)&&(S.drs===false||DRS.scale<=DRS.min+.001)){perfN++;perfS+=raw;if(perfN>=60){if(perfS/perfN>.03){S.gfx='low';save();resize();renderMenu();msg('GRAPHICS SET TO LOW','Your computer was struggling - change it on the main menu',3,true)}perfN=-1e9}}if(!paused||(NET.on&&NET.inMatch)){update(dt/2);update(dt/2)}/* the muzzle flash timer only runs down inside a live update: in the end replay, the pre-match countdown or a pause it stayed lit and flickered every frame */if(paused&&!(NET.on&&NET.inMatch)||state!=='play'||preT>0||(typeof ES!=='undefined'&&ES.on))flashT=Math.max(0,flashT-Math.min(.1,raw));kcRecord();kcTick(Math.min(.1,raw));{const kc=kcBegin();lobbyPreview();try{musicTick()}catch(e){}render();if(PERF)PERF.end(performance.now()-pf0);if(kc)kcEndFrame()}hud();overlay();scopeOv();if(PERF&&(PERF.n=(PERF.n||0)+1)%15===0)PERF.show();requestAnimationFrame(loop)}
+  drsTick(raw*1000);if(BENCH)benchTick(raw*1000);if(wardenBench?.active)tickWardenBench(raw*1000);if(state==='play'&&!paused&&T>6&&T<12&&S.gfx!=='low'&&!S.gfxUser&&!(BENCH&&BENCH.on)&&!wardenBench?.active&&(S.drs===false||DRS.scale<=DRS.min+.001)){perfN++;perfS+=raw;if(perfN>=60){if(perfS/perfN>.03){S.gfx='low';save();resize();renderMenu();msg('GRAPHICS SET TO LOW','Your computer was struggling - change it on the main menu',3,true)}perfN=-1e9}}if(!paused||(NET.on&&NET.inMatch)){update(dt/2);update(dt/2)}/* the muzzle flash timer only runs down inside a live update: in the end replay, the pre-match countdown or a pause it stayed lit and flickered every frame */if(paused&&!(NET.on&&NET.inMatch)||state!=='play'||preT>0||(typeof ES!=='undefined'&&ES.on))flashT=Math.max(0,flashT-Math.min(.1,raw));kcRecord();kcTick(Math.min(.1,raw));{const kc=kcBegin();lobbyPreview();try{musicTick()}catch(e){}render();if(PERF)PERF.end(performance.now()-pf0);if(kc)kcEndFrame()}hud();overlay();scopeOv();if(PERF&&(PERF.n=(PERF.n||0)+1)%15===0)PERF.show();requestAnimationFrame(loop)}
 /* ---- full map (M): the whole map north-up, at your level (the tunnels when you're underground), objectives, your team, and
    enemies only where the minimap would show them ---- */
 let FULLMAP=false;
@@ -8905,7 +9164,7 @@ function drawFullMap(W2,H2,dp){const S2=Math.min(W2,H2)*.82,ox0=(W2-S2)/2,oy0=(H
   if(!me.dead){ox.save();ox.translate(X(me.x),Z(me.z));ox.rotate(-me.yaw);ox.fillStyle='#ffb02e';ox.strokeStyle='rgba(0,0,0,.6)';ox.lineWidth=1.5*dp;ox.beginPath();ox.moveTo(0,-9*dp);ox.lineTo(6*dp,7*dp);ox.lineTo(0,3*dp);ox.lineTo(-6*dp,7*dp);ox.closePath();ox.fill();ox.stroke();ox.restore()}
   ox.fillStyle='#ffb02e';ox.font=`700 ${13*dp}px Rajdhani,Arial,sans-serif`;ox.fillText('N',ox0+S2/2,oy0-4*dp);
   ox.fillStyle='rgba(255,255,255,.6)';ox.font=`600 ${12*dp}px Rajdhani,Arial,sans-serif`;ox.fillText((MAPS[S.map]?MAPS[S.map].n:'')+(ug?' · UNDERGROUND':'')+'   ·   M to close',ox0+S2/2,oy0+S2+4*dp);ox.restore()}
-resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();initThreeViewmodel();requestAnimationFrame(loop);
+resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();initThreeViewmodel();initWardenBench();requestAnimationFrame(loop);
 window.__sz={get st(){return state},get me(){return me},get P(){return players},step(n){for(let i=0;i<n;i++)update(1/60)},key(k,v){keys[k]=v},mouse,get COLL(){return COLL},start:startMatch,set pz(v){paused=v},fire:()=>fire(me),melee:()=>melee(me),nade:()=>throwNade(me),get nades(){return nades},get spawns(){return SPAWNS},S};
 </script>
 </body>
