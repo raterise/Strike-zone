@@ -102,8 +102,13 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float drip=n2(vec2(uv.x*7.+uv.y*.0,4.))*n2(vec2(uv.x*23.,1.));drip=smoothstep(.35,.7,drip)*smoothstep(.25,1.,ty)*(.4+.6*n2(vec2(uv.x*7.,vW.y*1.3)))*(crn?.35:1.);
   float dirt=(1.-smoothstep(0.,.35,ty))*(.5+.5*fb(uv*1.7));
   c=mix(c,c*1.12+vec3(.05,.05,.045),smoothstep(.45,.85,big)*.35+(vert?0.:.25));
+  /* Ultra grime: dust settled on the roofs and ledges, dark streaks washed down from the top rail, road dust splashed up from the
+     ground, oily smudges round the door gear, and a film of dust over everything that dulls the paint */
+  float dustTop=vert?0.:.55+.3*fb(uv*.8);float wash=vert?smoothstep(.5,.85,n2(vec2(uv.x*2.3,3.)))*smoothstep(.3,1.,ty)*(.5+.5*n2(vec2(uv.x*11.,vW.y*.8))):0.;
+  float road=vert?(1.-smoothstep(0.,1.4,vW.y))*(.6+.4*fb(uv*1.3)):0.;float film=.18+.12*fb(uv*.25+3.);
+  c=mix(c,vec3(.42,.38,.32),film*(crn?.6:1.));c=mix(c,c*vec3(.55,.52,.48),wash*.6);c=mix(c,vec3(.48,.42,.34),clamp(road*.55+dustTop,0.,.85));
   c=mix(c,vec3(.34,.17,.08),clamp(spot*.75+drip*.55,0.,1.));c=mix(c,mix(vec3(.55,.5,.42),vec3(.3,.15,.07),step(.5,fb(uv*5.))),chip*.7);c=mix(c,vec3(.2,.17,.13),dirt*.45);
-  k=.94+.08*fine;rough=clamp(.42+.3*big+.5*(spot+chip+dirt*.5),0.,.97);bh=(fb(uv*.6)-.5)*.02*fq2+chip*.004*fq+fq*fine*.001;}
+  k=.94+.08*fine;rough=clamp(.5+.3*big+.5*(spot+chip+dirt*.5+dustTop+road*.5),0.,.97);bh=(fb(uv*.6)-.5)*.02*fq2+chip*.004*fq+fq*fine*.001;}
  else if(m>34.5&&m<35.5){/* Ultra portacabin: painted steel cladding in 1.2 m panels with pressed ribs, seams, grime running down from the top and
    splashed up from the ground, a little rust at the foot; the roofs are galvanised sheet */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;

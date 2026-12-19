@@ -52,8 +52,8 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
 
   /* ======== NORTH LANE: the quay ======== */
   flat(a,X(-40),Z(-60),X(W+40),Z(-.1),-.6,[.18,.3,.36]);V(-1,-.4,W+1,0,-.6,0,P.conc2);
-  S(-1,-.5,W+1,0,0,1.1,P.metal,P.metal);for(let x=0;x<W;x+=2)V(x,-.45,x+.08,-.05,0,1.1,P.metal);/* railing along the water */
-  for(const x of[6,14,22,30])for(const xx of[x,mx(x)]){ncyl(a,[X(xx),0,Z(1.6)],[X(xx),.7,Z(1.6)],.3,.25,[.15,.15,.16],8);COLL.push({x0:X(xx)-.3,x1:X(xx)+.3,y0:0,y1:.7,z0:Z(1.6)-.3,z1:Z(1.6)+.3})}
+  if(UL){solid([],X((-1+W+1)/2),0,Z((-.5+0)/2),(W+1)-(-1),1.1-0,0-(-.5),P.metal,P.metal);uRailing(a,X(-1),X(W+1),Z(-.25))}else{S(-1,-.5,W+1,0,0,1.1,P.metal,P.metal);for(let x=0;x<W;x+=2)V(x,-.45,x+.08,-.05,0,1.1,P.metal);}/* railing along the water */
+  for(const x of[6,14,22,30])for(const xx of[x,mx(x)]){if(UL)uBollard(a,X(xx),Z(1.6));else ncyl(a,[X(xx),0,Z(1.6)],[X(xx),.7,Z(1.6)],.3,.25,[.15,.15,.16],8);COLL.push({x0:X(xx)-.3,x1:X(xx)+.3,y0:0,y1:.7,z0:Z(1.6)-.3,z1:Z(1.6)+.3})}
   /* container terrace on each side: stand on it to watch the middle of the quay */
   CONT2(14,8.6,26,11,0,C1);CONT2(14,11,26,13.4,0,C1);ST2(10.4,9.2,14,12.8,0,C1,'e',P.metal,P.metal);RAIL2(14,8.45,26,8.6,C1,1,P.metal);
   /* the ship-to-shore crane straddling the middle: legs and a beam far overhead */
@@ -102,10 +102,10 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   if(UL){solid([],X((32+40)/2),0,Z((57+57.7)/2),40-32,1.3,57.7-57,[.5,.5,.5],[.5,.5,.5]);uBox(a,X(32.4),0,Z(57.02),X(39.6),1.1,Z(57.68),[.3,.3,.31],33,'b');for(let x=32.6;x<39.5;x+=1.2)uWrapped(a,X(x),0,Z(57.05),X(x+1.05),1.28,Z(57.65))}else S(32,57,40,57.7,0,1.3,[.85,.6,.1],[.8,.55,.1]);/* a forklift parked under it, back to the wall */
 
   /* ======== graphics: stencils, lights, clutter ======== */
-  const LAMPS=[];for(const[x,z]of[[18,12.5],[54,12.5],[36,29],[15,27],[57,27],[16,52],[56,52],[36,53]]){const y=z<20?3.4:z>45?6.6:3.2;glow(x,y,z,.35,[2.3,2.1,1.6]);LAMPS.push([X(x),y,Z(z),.35])}
-  for(const x of[8,24,36,48,64]){glow(x,8,1,.5,[2.4,2,1.4]);LAMPS.push([X(x),8,Z(1),.5])}
+  const LAMPS=[];for(const[x,z]of[[18,12.5],[54,12.5],[36,29],[15,27],[57,27],[16,52],[56,52],[36,53]]){const y=z<20?3.4:z>45?6.6:3.2;if(UL)uLamp(a,g,X(x),y,Z(z));else glow(x,y,z,.35,[2.3,2.1,1.6]);LAMPS.push([X(x),y,Z(z),.35])}
+  for(const x of[8,24,36,48,64]){if(UL)uLamp(a,g,X(x),8,Z(1),1);else glow(x,8,1,.5,[2.4,2,1.4]);LAMPS.push([X(x),8,Z(1),.5])}
   for(let k=0;k<90;k++){const x=PR(1,71),z=PR(1,57),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5)||!(y<.05||Math.abs(y-C1)<.05))continue;{const s1=PR(.12,.35),s2=PR(.04,.12),s3=PR(.12,.35),c=[P.wood,P.metal,P.rust,[.75,.45,.12]][k%4],ry=PR(0,3);if(UL)uDebris(a,X(x),y,Z(z),k%5,ry);else box(a,X(x),y,Z(z),s1,s2,s3,c,null,ry)}}
-  for(const[x,z]of[[20,20],[52,20],[36,44.5]])FIRES.push([X(x),.9,Z(z)]);for(const f of FIRES)SMOKE.push({x:f[0],y:f[1]+.2,z:f[2],h:7,s:1.2,n:5,r:.11});
+  for(const[x,z]of[[20,20],[52,20],[36,44.5]]){FIRES.push([X(x),UL?.55:.9,Z(z)]);if(UL)uBrazier(a,g,X(x),Z(z))}for(const f of FIRES)SMOKE.push({x:f[0],y:f[1]+.2,z:f[2],h:7,s:1.2,n:5,r:.11});
   /* the rest of the port: rows of stacks beyond the fence, a ship out on the water */
   /* out of reach: plain boxes, no rounded edges (a bevelled box is several times the triangles and nobody gets close enough to see it) */
   BEVEL_ON=false;try{
