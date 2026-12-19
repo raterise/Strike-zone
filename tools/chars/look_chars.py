@@ -13,7 +13,7 @@ os.makedirs(OUT, exist_ok=True)
 INIT = "window.requestAnimationFrame=()=>0;performance.now=(()=>{let t=0;return()=>t+=16.7})();Math.random=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();localStorage.setItem('szChars','new');"
 # (name, lateral offset, distance, facing (0 = towards camera, 1.57 = side on), state)
 LINE = [('throw', -2.6, 5.0, .5, {'throws': True}), ('walk', -1.3, 5.4, .6, {'vx': 1.9}), ('run', 0, 5.0, 1.57, {'vx': 4.8}), ('sprint', 1.3, 5.4, -1.57, {'vx': 7, 'sprint': True}),
-        ('crouchwalk', 2.6, 5.0, .4, {'crouch': True, 'side': 1.5}), ('slide', -2.0, 8.0, .9, {'vx': 6, 'crouch': True, 'slideT': .5}), ('prone', 0, 8.5, 1.57, {'prone': True}), ('dead', 2.2, 8.0, 0, {'dead': True})]
+        ('crouchwalk', 2.6, 5.0, .4, {'crouch': True, 'side': 1.5}), ('slide', -2.0, 8.0, .9, {'vx': 6, 'crouch': True, 'slideT': .5}), ('prone', 0, 8.5, 1.57, {'prone': True, 'vx': .5}), ('dead', 2.2, 8.0, 0, {'dead': True})]
 async def main():
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(Q, directory=ROOT)) as s:
         Thread(target=s.serve_forever, daemon=True).start()
@@ -37,7 +37,7 @@ async def main():
                     await pg.evaluate("render()")
                 await pg.screenshot(path=f"{OUT}/{OP}_{MAP}_{gfx}.png")
                 # close-up of the idle one and the runner
-                for nm, idx in [('close_idle', 1), ('close_run', 3)]:
+                for nm, idx in [('close_idle', 1), ('close_run', 3), ('close_prone', 7)]:
                     await pg.evaluate(f"()=>{{const q=players[{idx}];const fw=[-Math.sin(me.yaw),-Math.cos(me.yaw)];window.__s=[me.x,me.z];me.x=q.x-fw[0]*2.1;me.z=q.z-fw[1]*2.1;for(let k=0;k<6;k++)render();}}")
                     await pg.screenshot(path=f"{OUT}/{OP}_{MAP}_{gfx}_{nm}.png")
                     await pg.evaluate("()=>{me.x=__s[0];me.z=__s[1]}")

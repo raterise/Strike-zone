@@ -42,7 +42,8 @@ function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
       const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);
       gl.activeTexture(gl.TEXTURE0);Object.assign(AS[id],a,{ready:true})};img.src='chars/'+f+'_a.jpg'}).catch(e=>{console.warn('character model',id,e);AS[id]={ready:false,failed:true}})}
 /* clips by role (missing ones fall back sensibly); movement sets are 8 directions each, all one loop length per set */
-const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle',jumpUp:'jump up',jumpLoop:'jump loop',jumpDown:'jump down',jump2:'Rifle_Jump',thrStand:'Grenade_Throw',thrRun:'Run_And_Throw_Grenade',thrCrouch:'Throw_Grenade_1',thrProne:'Throw_Grenade',slide:'Running_Slide'};
+const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle',jumpUp:'jump up',jumpLoop:'jump loop',jumpDown:'jump down',jump2:'Rifle_Jump',thrStand:'Grenade_Throw',thrRun:'Run_And_Throw_Grenade',thrCrouch:'Throw_Grenade_1',thrProne:'Throw_Grenade',slide:'Running_Slide',crawlF:'Prone_Forward',crawlB:'Crawl_Backwards_In_Prone',pTurnL:'Prone_Left_Turn',pTurnR:'Prone_Right_Turn',pDie:'Prone_Death'};
+const CRAWL={f:.245,b:.44};/* metres a second the crawl clips cover */
 /* slide clip timing (seconds): drop in from, hold the low pose at, get up until */
 const SLIDE={from:.05,low:.47,up:1.3};
 /* throws: played on the upper body from just before the release, timed so the hand comes through as the grenade appears */
@@ -90,7 +91,7 @@ function fk(a,W,q,t,hook){const hi=a.J.Hips;for(let j=0;j<a.nJ;j++){const o=j*4;
 const ST=new Map();let purgeAt=0;
 function stateOf(p0,a){/* the lobby preview makes a new stand-in player every frame: give it one fixed slot */const p=typeof players!=='undefined'&&players.includes(p0)?p0:'preview';let s=ST.get(p);
   if(!s||s.a!==a){if(s&&s.vb)gl.deleteBuffer(s.vb);const n=a.nJ;s={a,vb:a.gpu?null:gl.createBuffer(),d:a.gpu?null:new Float32Array(a.tpl),B:new Float32Array(n*12),W:new Float32Array(n*16),S:new Float32Array(n*16),
-    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
+    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,tcr:0,ttn:0,yaw0:null,wcr:0,wtn:0,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
     if(s.vb){gl.bindBuffer(gl.ARRAY_BUFFER,s.vb);gl.bufferData(gl.ARRAY_BUFFER,s.d,gl.DYNAMIC_DRAW)}ST.set(p,s)}
   s.seen=SKF;if(SKF>purgeAt){purgeAt=SKF+300;for(const[k,v]of ST)if(SKF-v.seen>120){if(v.vb)gl.deleteBuffer(v.vb);ST.delete(k)}}return s}
 /* one movement set at stride phase ph (0..1) for travel direction ang (radians, 0 forward, +pi/2 right): the two nearest directions blended */
@@ -135,10 +136,17 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   /* prone: stand -> kneel -> prone, then hold */
   s.pt=pn?s.pt+dt:0;
   if(C.prone){s.wp+=((pn?1:0)-s.wp)*Math.min(1,dt*14);if(s.wp>.01){const f=s.pt*DOWN_RATE*C.prone.fps,nA=C.kneel?C.kneel.n-1:0,nB=C.toProne?C.toProne.n-1:0;
-    if(pn&&C.kneel&&f<nA)sample(a,C.kneel,f,Q[0],Q[1],false);else if(pn&&C.toProne&&f<nA+nB)sample(a,C.toProne,f-nA,Q[0],Q[1],false);else sample(a,C.prone,0,Q[0],Q[1],false);
+    const down=!(pn&&C.kneel&&f<nA)&&!(pn&&C.toProne&&f<nA+nB);
+    if(!down&&pn&&C.kneel&&f<nA)sample(a,C.kneel,f,Q[0],Q[1],false);else if(!down)sample(a,C.toProne,f-nA,Q[0],Q[1],false);else sample(a,C.prone,0,Q[0],Q[1],false);
+    /* lying down: crawl forwards/backwards, shuffle round when turning on the spot */
+    if(down&&pn){const yr=s.yaw0==null?0:wrapA(p.yaw-s.yaw0)/Math.max(dt,1e-3),crawl=sp>.15,back=fw<-.3;
+      s.wcr+=((crawl?1:0)-s.wcr)*k;s.wtn+=((!crawl&&Math.abs(yr)>.4?1:0)-s.wtn)*k;
+      const cc=back?C.crawlB:C.crawlF;if(cc&&s.wcr>.01){s.tcr+=dt*cc.fps*Math.min(3,Math.max(.6,sp/(back?CRAWL.b:CRAWL.f)));sample(a,cc,s.tcr,Q[2],Q[3],true);blendIn(a,Q[0],Q[1],Q[2],Q[3],s.wcr)}
+      const tc=yr>0?C.pTurnL:C.pTurnR;if(tc&&s.wtn>.01){s.ttn+=dt*tc.fps*Math.min(2,Math.max(.6,Math.abs(yr)/1.2));sample(a,tc,s.ttn,Q[2],Q[3],true);blendIn(a,Q[0],Q[1],Q[2],Q[3],s.wtn)}}
     blendIn(a,s.q,s.t,Q[0],Q[1],s.wp)}}
+  s.yaw0=p.yaw;
   /* death: a random fall (a crouching one if they were crouched), held on the ground */
-  if(dead&&a.D.length){if(s.deadT<0){s.deadT=0;s.dc=(s.wc>.5&&a.DC)?a.DC:a.D[Math.floor(Math.random()*a.D.length)]}s.deadT+=dt;
+  if(dead&&a.D.length){if(s.deadT<0){s.deadT=0;s.dc=(s.wp>.5&&C.pDie)?C.pDie:(s.wc>.5&&a.DC)?a.DC:a.D[Math.floor(Math.random()*a.D.length)]}s.deadT+=dt;
     sample(a,s.dc,s.deadT*s.dc.fps,Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],Math.min(1,s.deadT*8))}else if(!dead)s.deadT=-1;
   /* aim: pitch spread up the spine (the arms and gun follow the chest), a little more in the neck */
   const pit=dead?0:(p.pitch||0)*(pn?.45:1),sp3=[J.Spine,J.Spine1,J.Spine2];
