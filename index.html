@@ -6071,7 +6071,7 @@ let BAND=null;
 function bandM(Mw,s,sd){const A=v3(s.W,s.a.J[sd+'Arm']*16),E=v3(s.W,s.a.J[sd+'ForeArm']*16),y=nrm(sub(E,A)),p=add(A,scl(sub(E,A),.42));
   let x=nrm(crs(y,[0,0,1]));if(!isFinite(x[0]))x=[1,0,0];const z=crs(x,y);return mul(Mw,new Float32Array([...x,0,...y,0,...z,0,...p,1]))}
 /* draws operator p if it has a skinned model; returns false to fall back to the box-built one */
-function drawSkinned(p){if(!on)return false;if(p.bot&&p.op!=='vet')p.op='vet';/* while testing the new models every bot is the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
+function drawSkinned(p){if(!on)return false;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
   const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,pn=p.prone&&!dead;
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);
@@ -6085,6 +6085,13 @@ function drawSkinned(p){if(!on)return false;if(p.bot&&p.op!=='vet')p.op='vet';/*
     if(WS(w).akimbo){const gw2=mul(gw,modelM(-.27,0,.02,0,0));gl.uniformMatrix4fv(U.uM,false,gw2);draw(gunMeshFor(w));const mm2=magMeshFor(w);if(mm2)draw(mm2)}}
   return true}
 {const r0=render;render=function(){SKF++;return r0.apply(this,arguments)}}
+/* testing aid: P toggles a third-person camera over your shoulder (only while ?chars=new is on), so you can watch your own
+   soldier run, slide, dive, throw and crawl. Uses the killstreak camera hook, which also draws your body and hides the gun in hand. */
+let TP=false;addEventListener('keydown',e=>{if(on&&e.code==='KeyP'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))&&state==='play')TP=!TP});
+{const sv0=streakView;streakView=function(){const r=sv0.apply(this,arguments);if(r||!on||!TP||!me||me.dead||state!=='play')return r;
+  const h=me.prone?.75:me.crouch?1.35:1.95,tg=[me.x,(me.visY??me.y)+h,me.z],cy=Math.cos(me.pitch),fw=[-Math.sin(me.yaw)*cy,Math.sin(me.pitch),-Math.cos(me.yaw)*cy],rt=[Math.cos(me.yaw),0,-Math.sin(me.yaw)];
+  let d=3.2;const cam=k=>[tg[0]-fw[0]*k+rt[0]*.75,tg[1]-fw[1]*k+.25,tg[2]-fw[2]*k+rt[2]*.75];while(d>.8&&typeof los==='function'&&!los(tg,cam(d)))d-=.3;
+  return{eye:cam(d),yaw:me.yaw,pitch:me.pitch,fov:S.fov*Math.PI/180}}}
 {const dc=drawChar;drawChar=function(p){if(drawSkinned(p))return;return dc.apply(this,arguments)}}
 /* dev: ms per character to pose and bend (CPU side of the cost) */
 function bench(n=200,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const p={x:0,y:0,z:0,yaw:0,pitch:.1,vx:3,vz:0},s=stateOf(p,a);const t0=performance.now();
