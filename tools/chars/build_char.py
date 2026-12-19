@@ -154,6 +154,7 @@ def tile_paste(atlas, img, tile):
 def main():
     src, name = sys.argv[1], sys.argv[2]
     extra = [a for a in sys.argv[sys.argv.index('--clips') + 1:] if not a.startswith('--')][:999] if '--clips' in sys.argv else []
+    target = int(sys.argv[sys.argv.index('--target') + 1]) if '--target' in sys.argv else None  # total triangles to aim for
     skip = set(sys.argv[sys.argv.index('--skip') + 1].split(',')) if '--skip' in sys.argv else set()  # material names to leave out
     g = GLB(src); j = g.j; W, par = worlds(j)
     skin = j['skins'][0]; sj = skin['joints']; ibm_all = g.acc(skin['inverseBindMatrices']).reshape(-1, 4, 4).transpose(0, 2, 1)
@@ -182,6 +183,8 @@ def main():
     ibm = ibm_all[keep]
 
     # gather parts
+    if '--target' in sys.argv: TILES.clear()
+    total_tris = sum(g.j['accessors'][p['indices']]['count'] // 3 for n in j['nodes'] if 'mesh' in n for p in j['meshes'][n['mesh']]['primitives'])
     atlas = Image.new('RGB', (ATLAS, ATLAS), (128, 128, 128)); mapper = {}
     P, N, UV, JI, JW, IDX = [], [], [], [], [], []; base = 0; report = []
     for ni, node in enumerate(j['nodes']):
@@ -194,13 +197,16 @@ def main():
                     img = g.image(j['textures'][pbr['baseColorTexture']['index']]['source'])
                     f = pbr.get('baseColorFactor', [1, 1, 1, 1])
                     if f[:3] != [1, 1, 1]: img = Image.fromarray((np.asarray(img) * np.array(f[:3])).clip(0, 255).astype(np.uint8))
+                    if mn not in TILES:  # unknown material names: 1024 slots in order
+                        used_t = {v[:2] for v in TILES.values()}; slot = next(x for x in [(0, 0), (1024, 0), (0, 1024), (1024, 1024)] if x not in used_t); TILES[mn] = slot + (1024,)
                     mapper[mn] = tile_paste(atlas, img, TILES[mn])
                 else:
                     c = tuple(int(255 * min(1, v ** (1 / 2.2))) for v in pbr.get('baseColorFactor', [.5, .5, .5, 1])[:3])
                     mapper[mn] = tile_paste(atlas, Image.new('RGB', (64, 64), c), SOLID_TILE)
             a = p['attributes']; pos = g.acc(a['POSITION']); idx = g.acc(p['indices'])[:, 0].astype(np.uint32)
             n0 = len(idx) // 3
-            if mn in SIMPLIFY: idx = simplify(pos, idx, SIMPLIFY[mn])
+            if target: idx = simplify(pos, idx, min(1, target / total_tris)) if target < total_tris else idx
+            elif mn in SIMPLIFY: idx = simplify(pos, idx, SIMPLIFY[mn])
             used = np.unique(idx); rm = -np.ones(len(pos), np.int64); rm[used] = np.arange(len(used))
             jo = g.acc(a['JOINTS_0']).astype(np.int64); wo = g.acc(a['WEIGHTS_0']).astype(np.float64)
             if Wg is not None:  # move finger-weighted vertices into the grip pose, relative to their hand
