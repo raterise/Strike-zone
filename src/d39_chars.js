@@ -20,6 +20,9 @@ const v3=(m,i)=>[m[i+12],m[i+13],m[i+14]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b
 function rotTo(W,i,a,b){a=nrm(a);b=nrm(b);const c=dot(a,b);if(c>.99999)return;let ax=crs(a,b);const s=len(ax);if(s<1e-6)return;ax=scl(ax,1/s);rotAx(W,i,ax,Math.atan2(s,c))}
 function rotAx(W,i,ax,an){const[x,y,z]=ax,c=Math.cos(an),s=Math.sin(an),t=1-c,R=[t*x*x+c,t*x*y+s*z,t*x*z-s*y,t*x*y-s*z,t*y*y+c,t*y*z+s*x,t*x*z+s*y,t*y*z-s*x,t*z*z+c];
   for(let col=0;col<3;col++){const a0=W[i+col*4],a1=W[i+col*4+1],a2=W[i+col*4+2];W[i+col*4]=R[0]*a0+R[3]*a1+R[6]*a2;W[i+col*4+1]=R[1]*a0+R[4]*a1+R[7]*a2;W[i+col*4+2]=R[2]*a0+R[5]*a1+R[8]*a2}}
+/* knee/elbow position for a two-bone chain from A reaching T, bending towards pole P */
+function ik2(A,T,l1,l2,P){let d=sub(T,A),dl=len(d);dl=Math.max(Math.abs(l1-l2)+1e-3,Math.min(l1+l2-1e-3,dl));const dn=nrm(d);
+  const a=(l1*l1-l2*l2+dl*dl)/(2*dl),h=Math.sqrt(Math.max(0,l1*l1-a*a));let pv=sub(P,A);pv=nrm(sub(pv,scl(dn,dot(pv,dn))));return add(A,add(scl(dn,a),scl(pv,h)))}
 /* ---- loading ---- */
 function parse(buf){const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x31435a53)throw new Error('not a character file');const jl=dv.getUint32(4,true);
   const h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,jl))),b0=8+jl,TY={'<f4':Float32Array,'|u1':Uint8Array,'<u2':Uint16Array,'<i2':Int16Array};
@@ -46,6 +49,8 @@ const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_
 const CRAWL={f:.245,b:.44};
 /* dive: the lying pose starts tipped head-up by tilt (radians, ~60 degrees: launching out of the run) and is flat after flat seconds */
 const DIVE={tilt:1.05,flat:.55};
+/* turning on the spot: how far (radians) the aim can turn before the feet step round, and how quickly they catch up */
+const TURN={start:.8,rate:9};
 const CROUCH_WAIT=.25;/* seconds: the game's double-tap-crouch window for a dive is 0.3 s *//* metres a second the crawl clips cover */
 /* slide clip timing (seconds): drop in from, hold the low pose at, get up until */
 const SLIDE={from:.05,low:.47,up:1.3};
@@ -76,6 +81,13 @@ const GRIP={fwd:.07,up:.075,side:-.02};
 function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','Neck','RightHand','LeftHand','RightArm','LeftArm','RightForeArm','LeftForeArm'])if(J[n]==null)throw new Error('skeleton is missing '+n);
   const by=n=>a.clips.find(c=>c.name===n)||null;a.C={};for(const r in ROLE)a.C[r]=by(ROLE[r]);if(!a.C.idle)a.C.idle=by('Rifle_Idle')||a.clips[0];
   a.M={};for(const set in SETS){const D=DIRS.map(d=>by(SETS[set].pre+d));if(D.every(Boolean))a.M[set]=D}
+  /* the clips' travel is for Mixamo's test body; this model is bigger, so each loop covers more ground: scale by hip height
+     (the idle clip's hips in this model's metres vs the test body's 0.98 m) */
+  {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);sample(a,a.C.idle,0,q,t,true);fk(a,W,q,t);a.strideK=W[J.Hips*16+13]/.98}
+  a.stride={};for(const set in SETS)a.stride[set]=SETS[set].stride*a.strideK;
+  /* foot locking: leg bone lengths and the ankle's height when standing */
+  {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);sample(a,a.C.idle,0,q,t,true);fk(a,W,q,t);a.leg={};
+   for(const sd of['Left','Right']){const U=v3(W,J[sd+'UpLeg']*16),K=v3(W,J[sd+'Leg']*16),F=v3(W,J[sd+'Foot']*16);a.leg[sd]={l1:len(sub(K,U)),l2:len(sub(F,K)),ank:F[1]}}}
   a.D=DEATHS.map(by).filter(Boolean);a.DC=by(DEATH_C);
   /* ground guard: for each bone, the mesh points that stick out furthest in 26 directions (in the bone's own space, so they move
      with it). Checking these each frame finds the body's lowest point almost exactly, for a few hundred points per character */
@@ -83,14 +95,18 @@ function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','N
    const best=new Map();for(let v=0;v<a.V;v++){let jd=0,wd=-1;for(let k=0;k<4;k++)if(a.jw[v*4+k]>wd){wd=a.jw[v*4+k];jd=a.ji[v*4+k]}
      const m=jd*16,I=a.ibm,px=a.pos[v*3],py=a.pos[v*3+1],pz=a.pos[v*3+2],lx=I[m]*px+I[m+4]*py+I[m+8]*pz+I[m+12],ly=I[m+1]*px+I[m+5]*py+I[m+9]*pz+I[m+13],lz=I[m+2]*px+I[m+6]*py+I[m+10]*pz+I[m+14];
      let b=best.get(jd);if(!b){b=D.map(()=>[-1e9,0,0,0]);best.set(jd,b)}for(let d=0;d<26;d++){const e=D[d][0]*lx+D[d][1]*ly+D[d][2]*lz;if(e>b[d][0])b[d]=[e,lx,ly,lz]}}
-   const pts=[];for(const[jd,b]of best){const seen=new Set();for(const[,x,y,z]of b){const k=x+','+y+','+z;if(seen.has(k))continue;seen.add(k);pts.push(jd,x,y,z)}}a.gnd=new Float32Array(pts)}
+   /* margin per point: boot soles are found exactly (0.5 cm); armour and limbs share vertices between bones, so 2.5 cm */
+   const feet=new Set(['LeftFoot','RightFoot','LeftToeBase','RightToeBase'].map(n=>J[n]));
+   const pts=[];for(const[jd,b]of best){const seen=new Set();for(const[,x,y,z]of b){const k=x+','+y+','+z;if(seen.has(k))continue;seen.add(k);pts.push(jd,x,y,z,feet.has(jd)?.012:.025)}}a.gnd=new Float32Array(pts)}
   for(const c of[...a.D,a.DC].filter(Boolean)){const H=c.hips;let lo=1e9;for(let f=0;f<c.n;f++)lo=Math.min(lo,H[f*3+1]);const top=H[1];let f=0;while(f<c.n-1&&H[f*3+1]>lo+(top-lo)*.1)f++;c.rate=Math.max(1,Math.min(3.2,f/c.fps/DIE_DOWN))}
   a.up=new Uint8Array(a.nJ);for(let j=0;j<a.nJ;j++){let k=j;while(k>=0&&k!==J.Spine1)k=a.par[k];a.up[j]=k===J.Spine1?1:0}
   {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);for(const r of['thrStand','thrRun','thrCrouch','thrProne']){const c=a.C[r];if(!c)continue;let best=0,bv=-1e9,prev=null;
     for(let f=0;f<c.n;f++){sample(a,c,f,q,t,false);fk(a,W,q,t);const h=v3(W,J.RightHand*16),b=v3(W,J.Spine2*16),z=h[2]-b[2];if(prev!=null&&prev-z>bv){bv=prev-z;best=f}prev=z}c.rel=best}}
   const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);sample(a,a.C.idle,0,q,t,true);fk(a,W,q,t);
   const H=W.slice(J.RightHand*16,J.RightHand*16+16),hp=v3(W,J.RightHand*16),lp=v3(W,J.LeftHand*16);
-  const f=nrm(sub(lp,hp)),r=nrm(crs(f,[0,1,0])),u=crs(r,f),o=add(hp,add(scl(f,GRIP.fwd),add(scl(u,GRIP.up),scl(r,GRIP.side))));
+  /* barrel straight along the aim (the idle pose faces -Z with no aim pitch): the line between the hands angles across the body
+     on a shouldered rifle, so it can't be used for direction */
+  const f=[0,0,-1],r=[1,0,0],u=[0,1,0],o=add(hp,add(scl(f,GRIP.fwd),add(scl(u,GRIP.up),scl(r,GRIP.side))));void lp;
   /* gun frame: -Z along the rifle, +Y up, +X right */
   const D=new Float32Array([...r,0,...u,0,...scl(f,-1),0,...o,1]);a.gunO=mul(inv4(H),D);a.shY=(v3(W,J.RightArm*16)[1]+v3(W,J.LeftArm*16)[1])/2}
 /* forward kinematics into W (model space) from joint quaternions q and hips position t; hook(j) may edit joint j's world matrix */
@@ -102,7 +118,7 @@ function fk(a,W,q,t,hook){const hi=a.J.Hips;for(let j=0;j<a.nJ;j++){const o=j*4;
 const ST=new Map();let purgeAt=0;
 function stateOf(p0,a){/* the lobby preview makes a new stand-in player every frame: give it one fixed slot */const p=typeof players!=='undefined'&&players.includes(p0)?p0:'preview';let s=ST.get(p);
   if(!s||s.a!==a){if(s&&s.vb)gl.deleteBuffer(s.vb);const n=a.nJ;s={a,vb:a.gpu?null:gl.createBuffer(),d:a.gpu?null:new Float32Array(a.tpl),B:new Float32Array(n*12),W:new Float32Array(n*16),S:new Float32Array(n*16),
-    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,tcr:0,ttn:0,yaw0:null,lift:0,dip:0,dv:-1,dvA:0,crT:-1,crFast:false,wcr:0,wtn:0,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
+    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,tcr:0,ttn:0,yaw0:null,by:null,turn:false,lift:0,dip:0,W1:null,lk:{Left:null,Right:null},dv:-1,dvA:0,crT:-1,crFast:false,wcr:0,wtn:0,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
     if(s.vb){gl.bindBuffer(gl.ARRAY_BUFFER,s.vb);gl.bufferData(gl.ARRAY_BUFFER,s.d,gl.DYNAMIC_DRAW)}ST.set(p,s)}
   s.seen=SKF;if(SKF>purgeAt){purgeAt=SKF+300;for(const[k,v]of ST)if(SKF-v.seen>120){if(v.vb)gl.deleteBuffer(v.vb);ST.delete(k)}}return s}
 /* one movement set at stride phase ph (0..1) for travel direction ang (radians, 0 forward, +pi/2 right): the two nearest directions blended */
@@ -115,12 +131,16 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   if(p.crouch&&!dead&&!pn){if(s.crT<0)s.crFast=sp>3;s.crT=Math.max(0,s.crT)+dt}else s.crT=-1;
   const crHold=s.crT>=0&&s.crFast&&s.crT<CROUCH_WAIT,cr=p.crouch&&!dead&&!pn&&!crHold;
   /* direction of travel relative to facing */
-  const fw=-((p.vx||0)*Math.sin(p.yaw)+(p.vz||0)*Math.cos(p.yaw)),sd=(p.vx||0)*Math.cos(p.yaw)-(p.vz||0)*Math.sin(p.yaw);if(sp>.3)s.ang=Math.atan2(sd,fw);
+  /* body facing: standing still, the legs stay put while the upper body twists to follow the aim, until the twist passes
+     TURN.start; then the feet step round to catch up. Moving, lying down or in the air, the body follows the aim straight away */
+  if(s.by==null)s.by=p.yaw;{const d=wrapA(p.yaw-s.by);if(dead){}else if(sp<.4&&!pn&&!air&&s.dv<0){if(Math.abs(d)>TURN.start)s.turn=true;if(s.turn){s.by+=d*Math.min(1,dt*TURN.rate);if(Math.abs(d)<.06)s.turn=false}}
+    else{s.turn=false;s.by+=d*Math.min(1,dt*14)}s.by=wrapA(s.by)}const by=s.by,tw=dead?0:wrapA(p.yaw-by),turnStep=s.turn&&sp<.4;
+  const fw=-((p.vx||0)*Math.sin(by)+(p.vz||0)*Math.cos(by)),sd=(p.vx||0)*Math.cos(by)-(p.vz||0)*Math.sin(by);if(sp>.3)s.ang=Math.atan2(sd,fw);if(turnStep)s.ang=tw>0?-Math.PI/2:Math.PI/2;
   /* speed tier: walk -> run -> sprint by speed (sprinting players lean to the sprint set sooner) */
   const tR=Math.min(1,Math.max(0,(sp-2.2)/1.8)),tS=Math.min(1,Math.max(0,(sp-(p.sprint?3.8:5.2))/1.6));
   s.tw+=((1-tR)-s.tw)*k;s.trn+=((tR*(1-tS))-s.trn)*k;s.tsp+=((tS)-s.tsp)*k;
-  s.mv+=((Math.min(1,Math.max(0,(sp-.25)/.9)))-s.mv)*k;s.wc+=((cr?1:0)-s.wc)*Math.min(1,dt*12);
-  const stride=cr?SETS.crouch.stride:SETS.walk.stride*s.tw+SETS.run.stride*s.trn+SETS.sprint.stride*s.tsp;s.ph=(s.ph+dt*sp/Math.max(.5,stride))%1;
+  s.mv+=((turnStep?.55:Math.min(1,Math.max(0,(sp-.25)/.9)))-s.mv)*k;s.wc+=((cr?1:0)-s.wc)*Math.min(1,dt*12);
+  const SD=a.stride||{},sd_=k=>SD[k]||SETS[k].stride,stride=cr?sd_('crouch'):sd_('walk')*s.tw+sd_('run')*s.trn+sd_('sprint')*s.tsp;s.ph=(s.ph+dt*(turnStep?1.4:sp)/Math.max(.5,stride))%1;
   /* standing: idle, then the speed tiers on top */
   s.ti+=dt*C.idle.fps;sample(a,C.idle,s.ti,s.q,s.t,true);
   if(s.mv>.01&&s.wc<.99){let tot=0;const mq=Q[0],mt=Q[1];let any=false;
@@ -171,11 +191,32 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   /* aim: pitch spread up the spine (the arms and gun follow the chest), a little more in the neck */
   const pit=dead?0:(p.pitch||0)*(pn?.45:1),sp3=[J.Spine,J.Spine1,J.Spine2];
   const lean=s.dash>=0?Math.sin(Math.min(1,s.dash/.35)*Math.PI)*.42:0;
-  fk(a,W,s.q,s.t,j=>{if(j===J.Hips&&s.dvA>.005)rotAx(W,j*16,[1,0,0],s.dvA);if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j))rotAx(W,j*16,[1,0,0],pit*.26);else if(j===J.Neck)rotAx(W,j*16,[1,0,0],pit*.12)});
+  /* foot locking: a foot that touches down is pinned to that spot on the ground and the leg bends to keep it there, until the
+     animation lifts it (or it would have to stretch too far). First a plain pass to see where the animation puts the feet. */
+  const lockable=!dead&&!pn&&!air&&!turnStep&&s.sl<0&&s.slo<0&&s.dv<0&&p.x!=null,lift0=s.lift||0;let ik=null;
+  if(lockable&&a.leg){if(!s.W1)s.W1=new Float32Array(a.nJ*16);fkAim(s.W1);const W1=s.W1,cy=Math.cos(by),sy=Math.sin(by);
+    const toW=v=>[p.x+cy*v[0]+sy*v[2],p.y+lift0+v[1],p.z-sy*v[0]+cy*v[2]],toM=w=>{const dx=w[0]-p.x,dz=w[2]-p.z;return[cy*dx-sy*dz,w[1]-p.y-lift0,sy*dx+cy*dz]};
+    /* body travel in model space; a planted foot moves backwards against it, a swinging one forwards */
+    const bv=[cy*(p.vx||0)-sy*(p.vz||0),0,sy*(p.vx||0)+cy*(p.vz||0)],bs=len(bv);if(!s.pF)s.pF={};
+    ik={};for(const sd of['Left','Right']){const L=a.leg[sd],F=v3(W1,J[sd+'Foot']*16),pf=s.pF[sd]||F;s.pF[sd]=F;const fv=scl(sub(F,pf),1/Math.max(dt,1e-3));
+      const down=F[1]<L.ank+.05&&(bs<.3||dot(fv,bv)/bs<.25*bs);let lk=s.lk[sd];
+      /* pinned on the ground plane only: the animation still decides the foot's height (heel-toe roll) */
+      const pin=w=>{const T=toM(w);T[1]=F[1];return T};
+      if(down){if(!lk)lk=s.lk[sd]={w:toW(F),k:0};lk.k=Math.min(1,lk.k+dt*40);const T=pin(lk.w);if(len(sub(T,F))>.35){s.lk[sd]=null;continue}ik[sd]={T,F,K:v3(W1,J[sd+'Leg']*16),w:lk.k}}
+      else if(lk){lk.k-=dt*(F[1]>L.ank+.09?30:15);if(lk.k<=0)s.lk[sd]=null;else ik[sd]={T:pin(lk.w),F,K:v3(W1,J[sd+'Leg']*16),w:lk.k}}}}
+  else s.lk={Left:null,Right:null};
+  fkAim(W,ik);
+  function fkAim(W,ik){fk(a,W,s.q,s.t,j=>{if(j===J.Hips&&s.dvA>.005)rotAx(W,j*16,[1,0,0],s.dvA);if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j)){if(tw)rotAx(W,j*16,[0,1,0],tw*.3);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.26)}else if(j===J.Neck){if(tw)rotAx(W,j*16,[0,1,0],tw*.1);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.12)}
+    else if(ik&&(j===J.LeftUpLeg||j===J.RightUpLeg)){const sd=j===J.LeftUpLeg?'Left':'Right',c=ik[sd];if(!c)return;const L=a.leg[sd],A=v3(W,j*16),T=add(c.F,scl(sub(c.T,c.F),c.w)),fw=[-W[j*16+8],0,-W[j*16+10]];
+      const E=ik2(A,T,L.l1,L.l2,add(c.K,scl(nrm(fw),.3))),kn=J[sd+'Leg'],o=[a.rt[kn*3],a.rt[kn*3+1],a.rt[kn*3+2]],i=j*16;c.Tb=T;
+      rotTo(W,i,[W[i]*o[0]+W[i+4]*o[1]+W[i+8]*o[2],W[i+1]*o[0]+W[i+5]*o[1]+W[i+9]*o[2],W[i+2]*o[0]+W[i+6]*o[1]+W[i+10]*o[2]],sub(E,A))}
+    else if(ik&&(j===J.LeftLeg||j===J.RightLeg)){const sd=j===J.LeftLeg?'Left':'Right',c=ik[sd];if(!c||!c.Tb)return;const ft=J[sd+'Foot'],o=[a.rt[ft*3],a.rt[ft*3+1],a.rt[ft*3+2]],i=j*16;
+      rotTo(W,i,[W[i]*o[0]+W[i+4]*o[1]+W[i+8]*o[2],W[i+1]*o[0]+W[i+5]*o[1]+W[i+9]*o[2],W[i+2]*o[0]+W[i+6]*o[1]+W[i+10]*o[2]],sub(c.Tb,v3(W,i)))}
+    else if(ik&&(j===J.LeftFoot||j===J.RightFoot)){const sd=j===J.LeftFoot?'Left':'Right';if(!ik[sd]||!s.W1)return;/* keep the foot's own angle from the animation */for(let e=0;e<12;e++)if(e%4!==3)W[j*16+e]=s.W1[j*16+e]}})}
   let G=mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO);if(s.thr>=0&&s.thr>.03&&s.thr<(THR_PRE+THR_POST)/THR_RATE-.08)G=null;if(dead&&s.deadT>.5)G=null;
   /* ground guard: lift the whole body if any part (or the gun's muzzle) would go under the floor */
-  let lo=0;const E=a.gnd,S=s.S,ib=a.ibm;for(let i=0;i<E.length;i+=4){const m=E[i]*16;/* point is in bind-joint space: world = W x (point) since W x IBM x bind = W x local */
-    const y=W[m+1]*E[i+1]+W[m+5]*E[i+2]+W[m+9]*E[i+3]+W[m+13]-.025;if(y<lo)lo=y}if(G)lo=Math.min(lo,G[13]-.03,G[13]-G[9]*.55-.02);s.dip=-lo;s.lift=-lo;
+  let lo=0;const E=a.gnd;for(let i=0;i<E.length;i+=5){const m=E[i]*16;/* point is in bind-joint space: world = W x (point) since W x IBM x bind = W x local */
+    const y=W[m+1]*E[i+1]+W[m+5]*E[i+2]+W[m+9]*E[i+3]+W[m+13]-E[i+4];if(y<lo){lo=y;s.dipBy=a.h.joints[E[i]]}}if(G){const g=Math.min(G[13]-.03,G[13]-G[9]*.55-.02);if(g<lo){lo=g;s.dipBy='gun'}}s.dip=-lo;s.lift=-lo;
   return G}
 /* bend the mesh: 4 influences per vertex, positions and normals into the vertex buffer */
 function skin(a,s){const nJ=a.nJ,S=s.S,W=s.W,ib=a.ibm;for(let j=0;j<nJ;j++)mulTo(S,j*16,W,j*16,ib,j*16);
@@ -197,14 +238,28 @@ function drawIdx(vb,a){gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.vertexAttribPointer(
 let BAND=null;
 function bandM(Mw,s,sd){const A=v3(s.W,s.a.J[sd+'Arm']*16),E=v3(s.W,s.a.J[sd+'ForeArm']*16),y=nrm(sub(E,A)),p=add(A,scl(sub(E,A),.42));
   let x=nrm(crs(y,[0,0,1]));if(!isFinite(x[0]))x=[1,0,0];const z=crs(x,y);return mul(Mw,new Float32Array([...x,0,...y,0,...z,0,...p,1]))}
+/* walls: a body lying down (prone, diving, dead) is long, but the player is a thin upright cylinder to the movement code, so
+   the head or feet can end up inside a wall. The drawn body is slid along its own length (up to 0.9 m) until its head,
+   hands, feet and gun muzzle are clear. Returns the shift along the facing direction (metres, + forwards). */
+const WALL_PTS=['Head','LeftHand','RightHand','LeftToeBase','RightToeBase','LeftLeg','RightLeg','Hips'];
+let WALL_OFF=false;/* dev switch for before/after checks */
+function wallShift(p,a,s,G,yaw,lift){if(WALL_OFF||typeof COLL==='undefined'||typeof cgRect!=='function')return 0;const J=a.J,W=s.W,cy=Math.cos(yaw),sy=Math.sin(yaw),fx=-sy,fz=-cy;
+  const pts=[];for(const n of WALL_PTS)if(J[n]!=null)pts.push(v3(W,J[n]*16));if(J.Head!=null){const h=v3(W,J.Head*16);pts.push([h[0],h[1],h[2]-.14])}
+  if(G)pts.push([G[12]-G[8]*.6,G[13]-G[9]*.6,G[14]-G[10]*.6]);
+  const wp=pts.map(v=>[p.x+cy*v[0]+sy*v[2],p.y+lift+v[1],p.z-sy*v[0]+cy*v[2]]);
+  const R=1.9,ids=cgRect(p.x-R,p.x+R,p.z-R,p.z+R,[]),bx=ids.map(k=>COLL[k]).filter(b=>!b.stair);
+  const hits=d=>{let n=0;for(const q of wp){const x=q[0]+fx*d,z=q[2]+fz*d,y=q[1];for(const b of bx)if(x>b.x0+.02&&x<b.x1-.02&&z>b.z0+.02&&z<b.z1-.02&&y>b.y0+.02&&y<b.y1-.02){n++;break}}return n};
+  if(!hits(0))return 0;let best=0,bn=1e9;for(let k=1;k<=9;k++)for(const d of[-k*.1,k*.1]){const n=hits(d);if(n<bn){bn=n;best=d}if(!n)return d}return bn<hits(0)?best:0}
 /* draws operator p if it has a skinned model; returns false to fall back to the box-built one */
 function drawSkinned(p){if(!on)return false;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
-  const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,pn=p.prone&&!dead;
+  const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);
   const pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
   let Mw;if(pn&&!a.C.prone){const PR=mul(modelM(x-Math.sin(yaw)*-.85,y+.2,z-Math.cos(yaw)*-.85,yaw,-1.45,1),mul(modelM(0,0,0,-yaw,0,1),modelM(-x,-y,-z,0,0,1)));Mw=mul(PR,modelM(x,y,z,yaw,0))}
-  else Mw=modelM(x,y+(s.lift||0),z,yaw,0);
+  else{/* lying down near a wall: slide the drawn body clear (eased, so it doesn't jump) */
+    const lying=s.wp>.5||(dead&&s.deadT>.4)||s.dv>=0;const want=lying?wallShift(p,a,s,G,yaw,s.lift||0):0;s.ws=(s.ws||0)+(want-(s.ws||0))*Math.min(1,(1/60)*12);
+    Mw=modelM(x-Math.sin(yaw)*s.ws,y+(s.lift||0),z-Math.cos(yaw)*s.ws,yaw,0)}
   gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu)drawGPU(a,s);else drawIdx(s.vb,a);
   if(!BAND){const b=[];box(b,0,-.035,0,.115,.07,.115,[1,1,1]);BAND=mkVBO(b)}
   gl.uniform3fv(U.uTint,pr>1?p.col.map(v=>v*pr):p.col);for(const sd of['Right','Left']){gl.uniformMatrix4fv(U.uM,false,bandM(Mw,s,sd));draw(BAND)}gl.uniform3fv(U.uTint,W1);
@@ -247,6 +302,22 @@ function sweep(id='vet'){const a=AS[id];if(!a||!a.ready)return null;const out={}
     run(nm,2.8,f,(p,t)=>{if(Math.abs(t-2)<.009&&typeof nades!=='undefined')nades.push({kind:'frag',from:p,x:0,y:0,z:0,vx:0,vy:0,vz:0,t:.01})});
   for(let k=0;k<14;k++)run('death '+k,2.5,null,(p,t)=>{p.dead=t>.1});run('prone death',3,p=>p.prone=true,(p,t)=>{p.dead=t>2});
   return out}
+/* dev: foot slip. Moves a soldier at a given speed and direction; for each frame the lower foot (if near the ground) is the
+   planted one, and its speed over the ground is slip. Returns average slip in m/s per case. SKC.slip([[name,{state},speed,dirRad],...]) */
+function trace(sp,dir,st,id='vet'){const a=AS[id],J=a.J,p=Object.assign({x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0,vy:0,ground:true,crouch:false,prone:false,dead:false,op:id},st||{});
+  const s={a,...stateOf({},a)};ST.delete('preview');const dt=1/60,rows=[];let prev=null;
+  for(let i=0;i<110;i++){p.vx=-Math.sin(dir)*sp;p.vz=-Math.cos(dir)*sp;p.x+=p.vx*dt;p.z+=p.vz*dt;s.t0=performance.now()-1000*dt;pose(p,a,s);
+    const j=J.LeftFoot,W=s.W,w=[W[j*16+12]+p.x,W[j*16+13]+(s.lift||0),W[j*16+14]+p.z],an=s.W1?[s.W1[j*16+12],s.W1[j*16+13],s.W1[j*16+14]]:null;
+    if(i>=70)rows.push([i,'lift='+(s.lift||0).toFixed(3)+' by '+(s.lift>0?s.dipBy:''),'y='+w[1].toFixed(3),'animY='+(an?an[1].toFixed(3):'-'),'lock='+(s.lk.Left?s.lk.Left.k.toFixed(2):'-'),'move='+(prev?(Math.hypot(w[0]-prev[0],w[2]-prev[2])/dt).toFixed(2):'-'),'ank='+a.leg.Left.ank.toFixed(3)].join(' '));prev=w}
+  return rows}
+function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J=a.J,out={};
+  for(const[name,st,sp,dir]of cases){const p=Object.assign({x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0,vy:0,ground:true,crouch:false,prone:false,dead:false,op:id},st);
+    const s={a,...stateOf({},a)};ST.delete('preview');const dt=1/60,tr=[[],[]];
+    for(let i=0;i<240;i++){p.vx=-Math.sin(dir)*sp;p.vz=-Math.cos(dir)*sp;p.x+=p.vx*dt;p.z+=p.vz*dt;s.t0=performance.now()-1000*dt;pose(p,a,s);
+      if(i<60)continue;['LeftFoot','RightFoot'].forEach((n,k)=>{const j=J[n],W=s.W;tr[k].push([W[j*16+12]+p.x,W[j*16+13]+(s.lift||0),W[j*16+14]+p.z])})}
+    let tot=0,n=0;for(const T_ of tr){const lo=Math.min(...T_.map(v=>v[1]));for(let i=1;i<T_.length;i++)if(T_[i][1]<lo+.03&&T_[i-1][1]<lo+.03){tot+=Math.hypot(T_[i][0]-T_[i-1][0],T_[i][2]-T_[i-1][2])/dt;n++}}
+    out[name]=n?+(tot/n).toFixed(2):null}
+  return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,HB}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,HB,set wallOff(v){WALL_OFF=!!v}}})();
