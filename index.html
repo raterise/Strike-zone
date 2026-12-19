@@ -5939,7 +5939,7 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
   }
 }
 /* Class viewmodel overlay (Three.js) for weapons migrated from the six-weapon art preview.
-   So far: the Halberd .50 (snp2), on preview links and local only; live hosts keep their current path.
+   So far: the Halberd .50 (snp2), on live, preview links and local.
    ?viewmodel=legacy turns it off. Other weapons go through e1_viewmodel.js unchanged.
    Art: Halberd adapted from "Barrett M82 .50 Cal Sniper Rifle" by Farsit, CC BY 4.0; gloves and arm rig from the
    BarcodeGames M4 FPS Weapon Animations Pack, CC BY 4.0 (see viewmodel/CREDITS.txt). */
@@ -5950,7 +5950,7 @@ async function initClassViewmodel() {
   const local = host === 'localhost' || host === '127.0.0.1';
   const live = host === 'strike-zone-delta.vercel.app' || host === 'strike-zone-git-main-corvea-os.vercel.app';
   const preview = host.startsWith('strike-zone-') && host.endsWith('.vercel.app') && !live;
-  if (new URLSearchParams(location.search).get('viewmodel') === 'legacy' || !(preview || local)) return;
+  if (new URLSearchParams(location.search).get('viewmodel') === 'legacy' || !(live || preview || local)) return;
   if (location.protocol !== 'https:' && !(local && location.protocol === 'http:')) return;
   try {
     const [THREE, {createViewmodelProbe}, {GLTFLoader}] = await Promise.all([
