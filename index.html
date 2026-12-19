@@ -5936,7 +5936,8 @@ function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
 const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle',jumpUp:'jump up',jumpLoop:'jump loop',jumpDown:'jump down',jump2:'Rifle_Jump',thrStand:'Grenade_Throw',thrRun:'Run_And_Throw_Grenade',thrCrouch:'Throw_Grenade_1',thrProne:'Throw_Grenade',slide:'Running_Slide',crawlF:'Prone_Forward',crawlB:'Crawl_Backwards_In_Prone',pTurnL:'Prone_Left_Turn',pTurnR:'Prone_Right_Turn',pDie:'Prone_Death'};
 const CRAWL={f:.245,b:.44};
 /* dive: the lying pose starts tipped head-up by tilt (radians, ~60 degrees: launching out of the run) and is flat after flat seconds */
-const DIVE={tilt:1.05,flat:.55};/* metres a second the crawl clips cover */
+const DIVE={tilt:1.05,flat:.55};
+const CROUCH_WAIT=.25;/* seconds: the game's double-tap-crouch window for a dive is 0.3 s *//* metres a second the crawl clips cover */
 /* slide clip timing (seconds): drop in from, hold the low pose at, get up until */
 const SLIDE={from:.05,low:.47,up:1.3};
 /* throws: played on the upper body from just before the release, timed so the hand comes through as the grenade appears */
@@ -5985,14 +5986,18 @@ function fk(a,W,q,t,hook){const hi=a.J.Hips;for(let j=0;j<a.nJ;j++){const o=j*4;
 const ST=new Map();let purgeAt=0;
 function stateOf(p0,a){/* the lobby preview makes a new stand-in player every frame: give it one fixed slot */const p=typeof players!=='undefined'&&players.includes(p0)?p0:'preview';let s=ST.get(p);
   if(!s||s.a!==a){if(s&&s.vb)gl.deleteBuffer(s.vb);const n=a.nJ;s={a,vb:a.gpu?null:gl.createBuffer(),d:a.gpu?null:new Float32Array(a.tpl),B:new Float32Array(n*12),W:new Float32Array(n*16),S:new Float32Array(n*16),
-    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,tcr:0,ttn:0,yaw0:null,dv:-1,dvA:0,wcr:0,wtn:0,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
+    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,tcr:0,ttn:0,yaw0:null,dv:-1,dvA:0,crT:-1,crFast:false,wcr:0,wtn:0,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
     if(s.vb){gl.bindBuffer(gl.ARRAY_BUFFER,s.vb);gl.bufferData(gl.ARRAY_BUFFER,s.d,gl.DYNAMIC_DRAW)}ST.set(p,s)}
   s.seen=SKF;if(SKF>purgeAt){purgeAt=SKF+300;for(const[k,v]of ST)if(SKF-v.seen>120){if(v.vb)gl.deleteBuffer(v.vb);ST.delete(k)}}return s}
 /* one movement set at stride phase ph (0..1) for travel direction ang (radians, 0 forward, +pi/2 right): the two nearest directions blended */
 function sampleSet(a,set,ang,ph,q,t,qb,tb){const D=a.M[set];if(!D)return false;let x=((ang/(Math.PI/4))%8+8)%8;const i0=Math.floor(x)%8,i1=(i0+1)%8,f=x-Math.floor(x);
   const c0=D[i0],c1=D[i1];sample(a,c0,ph*c0.n,q,t,true);if(f>.01){sample(a,c1,ph*c1.n,qb,tb,true);blendIn(a,q,t,qb,tb,f)}return true}
 function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-s.t0)/1000));s.t0=now;const C=a.C,J=a.J,W=s.W,Q=s.Q,k=Math.min(1,dt*10);
-  const dead=!!p.dead,sp=dead?0:Math.hypot(p.vx||0,p.vz||0),pn=p.prone&&!dead,cr=p.crouch&&!dead&&!pn,air=!dead&&!pn&&p.ground===false;
+  const dead=!!p.dead,sp=dead?0:Math.hypot(p.vx||0,p.vz||0),pn=p.prone&&!dead,air=!dead&&!pn&&p.ground===false;
+  /* crouching while running: keep the running pose through the double-tap window, so a double tap goes run -> dive -> prone
+     without ever showing a crouch (a single tap's slide or crouch starts once the window has passed) */
+  if(p.crouch&&!dead&&!pn){if(s.crT<0)s.crFast=sp>3;s.crT=Math.max(0,s.crT)+dt}else s.crT=-1;
+  const crHold=s.crT>=0&&s.crFast&&s.crT<CROUCH_WAIT,cr=p.crouch&&!dead&&!pn&&!crHold;
   /* direction of travel relative to facing */
   const fw=-((p.vx||0)*Math.sin(p.yaw)+(p.vz||0)*Math.cos(p.yaw)),sd=(p.vx||0)*Math.cos(p.yaw)-(p.vz||0)*Math.sin(p.yaw);if(sp>.3)s.ang=Math.atan2(sd,fw);
   /* speed tier: walk -> run -> sprint by speed (sprinting players lean to the sprint set sooner) */
@@ -6009,7 +6014,7 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   /* crouched: crouch idle, crouch walk on top */
   if(s.wc>.01&&C.idleC){sample(a,C.idleC,s.ti,Q[0],Q[1],true);if(s.mv>.01&&sampleSet(a,'crouch',s.ang,s.ph,Q[2],Q[3],Q[4],Q[5]))blendIn(a,Q[0],Q[1],Q[2],Q[3],s.mv);blendIn(a,s.q,s.t,Q[0],Q[1],s.wc)}
   /* slide: drop in, hold low while the slide lasts, get up as it ends (online players: crouched and moving fast) */
-  const sliding=!dead&&!pn&&(p.slideT>0||(p.crouch&&sp>4.5&&p.ground!==false));
+  const sliding=!dead&&!pn&&!crHold&&(p.slideT>0||(p.crouch&&sp>4.5&&p.ground!==false));
   if(sliding){if(s.sl<0)s.sl=0;s.sl+=dt;s.slo=-1}else if(s.sl>=0){s.sl=-1;s.slo=0}
   if(C.slide&&(s.sl>=0||s.slo>=0)){let f,w=1;if(s.sl>=0){f=Math.min(SLIDE.low,SLIDE.from+s.sl*1.3);w=Math.min(1,s.sl*12)}else{s.slo+=dt;f=SLIDE.low+s.slo*1.8;w=1-(f-SLIDE.low)/(SLIDE.up-SLIDE.low);if(w<=0){s.slo=-1;w=0}}
     if(w>0){sample(a,C.slide,f*C.slide.fps,Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],w)}}
