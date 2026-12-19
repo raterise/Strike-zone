@@ -407,7 +407,7 @@ function drawFullMap(W2,H2,dp){const S2=Math.min(W2,H2)*.82,ox0=(W2-S2)/2,oy0=(H
   if(!me.dead){ox.save();ox.translate(X(me.x),Z(me.z));ox.rotate(-me.yaw);ox.fillStyle='#4fd6e8';ox.strokeStyle='rgba(0,0,0,.6)';ox.lineWidth=1.5*dp;ox.beginPath();ox.moveTo(0,-9*dp);ox.lineTo(6*dp,7*dp);ox.lineTo(0,3*dp);ox.lineTo(-6*dp,7*dp);ox.closePath();ox.fill();ox.stroke();ox.restore()}
   ox.fillStyle='#ffb02e';ox.font=`700 ${13*dp}px Rajdhani,Arial,sans-serif`;ox.fillText('N',ox0+S2/2,oy0-4*dp);
   ox.fillStyle='rgba(255,255,255,.6)';ox.font=`600 ${12*dp}px Rajdhani,Arial,sans-serif`;ox.fillText((MAPS[S.map]?MAPS[S.map].n:'')+(ug?' · UNDERGROUND':'')+'   ·   M to close',ox0+S2/2,oy0+S2+4*dp);ox.restore()}
-resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();initThreeViewmodel();requestAnimationFrame(loop);
+resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();initThreeViewmodel();initClassViewmodel();requestAnimationFrame(loop);
 window.__sz={get st(){return state},get me(){return me},get P(){return players},step(n){for(let i=0;i<n;i++)update(1/60)},key(k,v){keys[k]=v},mouse,get COLL(){return COLL},start:startMatch,set pz(v){paused=v},fire:()=>fire(me),melee:()=>melee(me),nade:()=>throwNade(me),get nades(){return nades},get spawns(){return SPAWNS},S};
 </script>
 </body>

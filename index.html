@@ -5882,7 +5882,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;
       const flashAngle=R(0,6);
       if(!useThree){gl.uniform1f(U.uEm,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(0,GUNM[c.id]&&GUNM[c.id].muzzle?GUNM[c.id].muzzle[1]:0,muzzleZ(c),flashAngle,0,.12)));draw(M.flash);gl.uniform1f(U.uEm,0)}
     }
-  }else threeViewmodel?.hide();
+  }else{threeViewmodel?.hide();classViewmodel?.hide()}
   if(PERF)PERF.mark('post');fxEnd()}
 function muzzleWorld(left){const f=dirOf(me.yaw,me.pitch),r=[Math.cos(me.yaw),0,-Math.sin(me.yaw)],e=camE,s=(1-adsK)*(left?-1.1:1);return[e[0]+f[0]*.9+r[0]*.22*s,e[1]+f[1]*.9-.16*Math.abs(s)-.05,e[2]+f[2]*.9+r[2]*.22*s]}
 function project(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<=.05)return null;return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*OV.width,(1-((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5+.5))*OV.height]}
@@ -5936,6 +5936,75 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
     console.warn('Three.js viewmodel stopped', error);
     return false;
   }
+}
+/* Class viewmodel overlay (Three.js) for weapons migrated from the six-weapon art preview.
+   So far: the Halberd .50 (snp2), on preview links and local only; live hosts keep their current path.
+   ?viewmodel=legacy turns it off. Other weapons go through e1_viewmodel.js unchanged.
+   Art: Halberd adapted from "Barrett M82 .50 Cal Sniper Rifle" by Farsit, CC BY 4.0; gloves and arm rig from the
+   BarcodeGames M4 FPS Weapon Animations Pack, CC BY 4.0 (see viewmodel/CREDITS.txt). */
+let classViewmodel = null;
+const CLASS_VIEWMODEL_WEAPONS = ['snp2'];
+async function initClassViewmodel() {
+  const host = location.hostname;
+  const local = host === 'localhost' || host === '127.0.0.1';
+  const live = host === 'strike-zone-delta.vercel.app' || host === 'strike-zone-git-main-corvea-os.vercel.app';
+  const preview = host.startsWith('strike-zone-') && host.endsWith('.vercel.app') && !live;
+  if (new URLSearchParams(location.search).get('viewmodel') === 'legacy' || !(preview || local)) return;
+  if (location.protocol !== 'https:' && !(local && location.protocol === 'http:')) return;
+  try {
+    const [THREE, {createViewmodelProbe}, {GLTFLoader}] = await Promise.all([
+      import('./viewmodel/three.module.min.js'),
+      import('./viewmodel/class/class-viewmodel.mjs'),
+      import('./viewmodel/loaders/GLTFLoader.js')
+    ]);
+    const loader = new GLTFLoader();
+    const [rig, hands, halberd] = await Promise.all([
+      loader.loadAsync('./viewmodel/szd-kestrel-v7.glb'),
+      loader.loadAsync('./viewmodel/M4_Viewmodel.glb'),
+      loader.loadAsync('./viewmodel/szd-halberd-50.glb')
+    ]);
+    const overlay = createViewmodelProbe({THREE, worldCanvas: C, asset: rig.scene, scoped: {snp2: halberd.scene}, authoredHands: hands});
+    if (!overlay.hasScoped('snp2')) throw new Error('Halberd viewmodel did not load');
+    classViewmodel = overlay;
+  } catch (error) {
+    console.warn('Class viewmodel unavailable', error);
+  }
+}
+
+{
+  const legacyRender = renderThreeViewmodel;
+  // e_render.js calls renderThreeViewmodel(c, scoped, gm, aspect, mo, hasMag, lh, flashing).
+  renderThreeViewmodel = function (weapon, scoped, matrix, aspect, ...rest) {
+    if (!classViewmodel || !CLASS_VIEWMODEL_WEAPONS.includes(weapon.id) || KC.on) {
+      classViewmodel?.hide();
+      return legacyRender(weapon, scoped, matrix, aspect, ...rest);
+    }
+    threeViewmodel?.hide();
+    const sight = sightW(weapon), stats = WS(weapon);
+    if (scoped) { classViewmodel.hide(); return true; }   // the scope overlay covers the screen; the legacy gun is hidden too
+    const flash = rest[rest.length - 1];
+    const reloadProgress = weapon.rl > 0 ? 1 - weapon.rl / stats.rl : 0;
+    const speed = Math.hypot(me.vx, me.vz);
+    const bobAmount = .012 * Math.min(1, speed / 4) * (1 - adsK);
+    try {
+      return classViewmodel.render({
+        weapon: weapon.id, matrix, aspect, reloadProgress, flash: !!flash, viewmodelRoll: 0,
+        fade: sight.scope ? Math.max(0, Math.min(1, 1 - (adsK - .7) / .12)) : 1,
+        reloadRounds: reloadProgress > 0 ? Math.min(stats.mag - weapon.mag, weapon.res) : 0,
+        loaded: weapon.mag > 0, now: performance.now(), shotAge: T - (me.shotT ?? -9),
+        motion: {bobX: Math.sin(bob) * bobAmount, bobY: Math.abs(Math.cos(bob)) * bobAmount, sprint: me.sprintK || 0,
+          recoil, roll: 0, stridePhase: bob, strideAmount: me.ground ? Math.min(1, speed / 4) : 0},
+        ads: adsK, legacySightY: sight.y, legacyAimZ: sight.ez || -.6,
+        attachments: Object.keys(weapon.att || {}).filter(slot => attOn(weapon, slot)).map(slot => slot + ':' + attOn(weapon, slot))
+      });
+    } catch (error) {
+      const failed = classViewmodel;
+      classViewmodel = null;
+      try { failed.dispose(); } catch (disposeError) { console.warn('Class viewmodel cleanup failed', disposeError); }
+      console.warn('Class viewmodel stopped', error);
+      return legacyRender(weapon, scoped, matrix, aspect, ...rest);
+    }
+  };
 }
 /* ===== e2: living maps, the parts that move =====
    Birds, cats, boats, a working crane, flying cars, props that react to shots, paper that blows about,
@@ -9868,7 +9937,7 @@ function drawFullMap(W2,H2,dp){const S2=Math.min(W2,H2)*.82,ox0=(W2-S2)/2,oy0=(H
   if(!me.dead){ox.save();ox.translate(X(me.x),Z(me.z));ox.rotate(-me.yaw);ox.fillStyle='#4fd6e8';ox.strokeStyle='rgba(0,0,0,.6)';ox.lineWidth=1.5*dp;ox.beginPath();ox.moveTo(0,-9*dp);ox.lineTo(6*dp,7*dp);ox.lineTo(0,3*dp);ox.lineTo(-6*dp,7*dp);ox.closePath();ox.fill();ox.stroke();ox.restore()}
   ox.fillStyle='#ffb02e';ox.font=`700 ${13*dp}px Rajdhani,Arial,sans-serif`;ox.fillText('N',ox0+S2/2,oy0-4*dp);
   ox.fillStyle='rgba(255,255,255,.6)';ox.font=`600 ${12*dp}px Rajdhani,Arial,sans-serif`;ox.fillText((MAPS[S.map]?MAPS[S.map].n:'')+(ug?' · UNDERGROUND':'')+'   ·   M to close',ox0+S2/2,oy0+S2+4*dp);ox.restore()}
-resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();initThreeViewmodel();requestAnimationFrame(loop);
+resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();initThreeViewmodel();initClassViewmodel();requestAnimationFrame(loop);
 window.__sz={get st(){return state},get me(){return me},get P(){return players},step(n){for(let i=0;i<n;i++)update(1/60)},key(k,v){keys[k]=v},mouse,get COLL(){return COLL},start:startMatch,set pz(v){paused=v},fire:()=>fire(me),melee:()=>melee(me),nade:()=>throwNade(me),get nades(){return nades},get spawns(){return SPAWNS},S};
 </script>
 </body>
