@@ -5943,7 +5943,7 @@ const DIRS=['forward','forward right','right','backward right','backward','backw
 /* stride: metres per loop of each set, from the clips' own travel (walk 1.94 m/s x 1 s, run 4.84 x .5, sprint 7.26 x .5, crouch 2.05 x 1) */
 const SETS={walk:{pre:'walk ',v:1.94,stride:1.94},run:{pre:'run ',v:4.84,stride:2.42},sprint:{pre:'sprint ',v:7.26,stride:3.63},crouch:{pre:'walk crouching ',v:2.05,stride:2.05}};
 const DEATHS=['death from the front','death from the back','death from right','death from front headshot','death from back headshot'],DEATH_C='death crouching headshot front';
-const DOWN_RATE=2.2;/* going prone is near-instant in the game: play that transition faster */
+const DOWN_RATE=2.2;const DIE_DOWN=.75;/* standing deaths are sped up to reach the ground in this many seconds *//* going prone is near-instant in the game: play that transition faster */
 /* sample clip c at frame f (looped, or held on the last frame) into q (joint quaternions) and t (hips position) */
 function sample(a,c,f,q,t,loop){const nJ=a.nJ,R=c.rot,k=1/32767;f=loop?((f%c.n)+c.n)%c.n:Math.max(0,Math.min(c.n-1.001,f));
   const f0=Math.floor(f),f1=loop?(f0+1)%c.n:Math.min(c.n-1,f0+1),ft=f-f0;
@@ -5965,6 +5965,7 @@ function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','N
   const by=n=>a.clips.find(c=>c.name===n)||null;a.C={};for(const r in ROLE)a.C[r]=by(ROLE[r]);if(!a.C.idle)a.C.idle=by('Rifle_Idle')||a.clips[0];
   a.M={};for(const set in SETS){const D=DIRS.map(d=>by(SETS[set].pre+d));if(D.every(Boolean))a.M[set]=D}
   a.D=DEATHS.map(by).filter(Boolean);a.DC=by(DEATH_C);
+  for(const c of[...a.D,a.DC].filter(Boolean)){const H=c.hips;let lo=1e9;for(let f=0;f<c.n;f++)lo=Math.min(lo,H[f*3+1]);const top=H[1];let f=0;while(f<c.n-1&&H[f*3+1]>lo+(top-lo)*.1)f++;c.rate=Math.max(1,Math.min(3.2,f/c.fps/DIE_DOWN))}
   a.up=new Uint8Array(a.nJ);for(let j=0;j<a.nJ;j++){let k=j;while(k>=0&&k!==J.Spine1)k=a.par[k];a.up[j]=k===J.Spine1?1:0}
   {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);for(const r of['thrStand','thrRun','thrCrouch','thrProne']){const c=a.C[r];if(!c)continue;let best=0,bv=-1e9,prev=null;
     for(let f=0;f<c.n;f++){sample(a,c,f,q,t,false);fk(a,W,q,t);const h=v3(W,J.RightHand*16),b=v3(W,J.Spine2*16),z=h[2]-b[2];if(prev!=null&&prev-z>bv){bv=prev-z;best=f}prev=z}c.rel=best}}
@@ -6038,13 +6039,13 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   s.yaw0=p.yaw;
   /* death: a random fall (a crouching one if they were crouched), held on the ground */
   if(dead&&a.D.length){if(s.deadT<0){s.deadT=0;s.dc=(s.wp>.5&&C.pDie)?C.pDie:(s.wc>.5&&a.DC)?a.DC:a.D[Math.floor(Math.random()*a.D.length)]}s.deadT+=dt;
-    sample(a,s.dc,s.deadT*s.dc.fps,Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],Math.min(1,s.deadT*8))}else if(!dead)s.deadT=-1;
+    sample(a,s.dc,s.deadT*s.dc.fps*(s.dc.rate||1),Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],Math.min(1,s.deadT*8))}else if(!dead)s.deadT=-1;
   /* aim: pitch spread up the spine (the arms and gun follow the chest), a little more in the neck */
   const pit=dead?0:(p.pitch||0)*(pn?.45:1),sp3=[J.Spine,J.Spine1,J.Spine2];
   const lean=s.dash>=0?Math.sin(Math.min(1,s.dash/.35)*Math.PI)*.42:0;
   fk(a,W,s.q,s.t,j=>{if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j))rotAx(W,j*16,[1,0,0],pit*.26);else if(j===J.Neck)rotAx(W,j*16,[1,0,0],pit*.12)});
   if(s.thr>=0&&s.thr>.03&&s.thr<(THR_PRE+THR_POST)/THR_RATE-.08)return null;
-  return dead&&s.deadT>.9?null:mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO)}
+  return dead&&s.deadT>.5?null:mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO)}
 /* bend the mesh: 4 influences per vertex, positions and normals into the vertex buffer */
 function skin(a,s){const nJ=a.nJ,S=s.S,W=s.W,ib=a.ibm;for(let j=0;j<nJ;j++)mulTo(S,j*16,W,j*16,ib,j*16);
   const P=a.pos,N=a.nrm,JI=a.ji,JW=a.jw,d=s.d,V=a.V;
