@@ -12,8 +12,8 @@ OUT = sys.argv[1]; MAP = sys.argv[2] if len(sys.argv) > 2 else 'yard'; OP = sys.
 os.makedirs(OUT, exist_ok=True)
 INIT = "window.requestAnimationFrame=()=>0;performance.now=(()=>{let t=0;return()=>t+=16.7})();Math.random=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();localStorage.setItem('szChars','new');"
 # (name, lateral offset, distance, facing (0 = towards camera, 1.57 = side on), state)
-LINE = [('idle', -2.4, 4.2, 0, {}), ('back', -1.2, 4.6, .5, {'vx': -1}), ('strafe', 0, 4.2, 0, {'vx': 0, 'side': 2}), ('crouch', 1.2, 4.6, .4, {'crouch': True}),
-        ('aimup', 2.4, 4.2, -.4, {'pitch': .5}), ('prone', -3.2, 6.5, 1.57, {'prone': True}), ('dead', 1.6, 7.5, 0, {'dead': True})]
+LINE = [('idle', -2.6, 5.0, 0, {}), ('walk', -1.3, 5.4, .6, {'vx': 1.9}), ('run', 0, 5.0, 1.57, {'vx': 4.8}), ('sprint', 1.3, 5.4, -1.57, {'vx': 7, 'sprint': True}),
+        ('crouchwalk', 2.6, 5.0, .4, {'crouch': True, 'side': 1.5}), ('jump', -2.0, 8.0, .8, {'ground': False, 'vy': -2}), ('prone', 0, 8.5, 1.57, {'prone': True}), ('dead', 2.2, 8.0, 0, {'dead': True})]
 async def main():
     with ThreadingHTTPServer(("127.0.0.1", 0), partial(Q, directory=ROOT)) as s:
         Thread(target=s.serve_forever, daemon=True).start()
@@ -24,11 +24,11 @@ async def main():
             await pg.route("https://**/*", lambda r: r.abort())
             await pg.goto(f"http://127.0.0.1:{s.server_port}/"); await pg.wait_for_selector("#quickPlay")
             for gfx in ['high', 'low']:
-                await pg.evaluate(f"window.SUNLIT={'true' if SUNLIT else 'false'}");await pg.evaluate(f"S.map='{MAP}';S.gfx='{gfx}';S.drs=false;DRS.scale=1;startMatch(true);preT=0;me.prot=0;$('hud').hidden=true;resize()")
-                await pg.evaluate("()=>{const sp=SPAWNS[0];for(let j=0;j<30;j++){me.x=sp[0];me.z=sp[1];me.vx=me.vz=0;const dx=SUNLIT?-SUN[0]:-sp[0],dz=SUNLIT?-SUN[2]:-sp[1],L=Math.hypot(dx,dz)||1;me.yaw=Math.atan2(-dx/L,-dz/L);me.pitch=-.08;try{update(1/60)}catch(e){};render()}}")
+                await pg.evaluate(f"window.SPI={os.environ.get('SPI','0')}");await pg.evaluate(f"window.SUNLIT={'true' if SUNLIT else 'false'}");await pg.evaluate(f"S.map='{MAP}';S.gfx='{gfx}';S.drs=false;DRS.scale=1;startMatch(true);preT=0;me.prot=0;$('hud').hidden=true;resize()")
+                await pg.evaluate("()=>{const sp=SPAWNS[+(window.SPI||0)%SPAWNS.length];for(let j=0;j<30;j++){me.x=sp[0];me.z=sp[1];me.vx=me.vz=0;const dx=SUNLIT?-SUN[0]:-sp[0],dz=SUNLIT?-SUN[2]:-sp[1],L=Math.hypot(dx,dz)||1;me.yaw=Math.atan2(-dx/L,-dz/L);me.pitch=-.08;try{update(1/60)}catch(e){};render()}}")
                 line = json.dumps(LINE)
                 await pg.evaluate(f"""()=>{{const L={line};const fw=[-Math.sin(me.yaw),-Math.cos(me.yaw)],rt=[-fw[1],fw[0]];
-                  const others=players.filter(q=>q!==me);while(others.length<L.length){{const q=mkPlayer('b'+others.length,true,[1,.3,.25]);players.push(q);others.push(q)}}
+                  const others=players.filter(q=>q!==me);while(others.length<L.length){{const q=mkPlayer('b'+others.length,true,[1,.3,.25],PRIMS[0]);players.push(q);others.push(q)}}
                   players.length=0;players.push(me);
                   L.forEach(([nm,lat,dist,face,st],i)=>{{const q=others[i];Object.assign(q,{{x:me.x+fw[0]*dist+rt[0]*lat,z:me.z+fw[1]*dist+rt[1]*lat,y:me.y,vx:0,vz:0,vy:0,pitch:0,crouch:false,prone:false,dead:false,prot:0,respT:9,op:{'(i%2?"soldier":"'+OP+'")' if MIX else repr(OP)},col:i%2?[.3,.6,1]:[1,.35,.25]}},st);
                     q.yaw=me.yaw+Math.PI+face;if(st.vx){{q.vx=-Math.sin(q.yaw)*st.vx;q.vz=-Math.cos(q.yaw)*st.vx}}if(st.side){{q.vx=Math.cos(q.yaw)*st.side;q.vz=-Math.sin(q.yaw)*st.side}}players.push(q)}});window.__L=L}}""")

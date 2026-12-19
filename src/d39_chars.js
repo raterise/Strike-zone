@@ -41,11 +41,13 @@ function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);
       gl.activeTexture(gl.TEXTURE0);Object.assign(AS[id],a,{ready:true})};img.src='chars/'+f+'_a.jpg'}).catch(e=>{console.warn('character model',id,e);AS[id]={ready:false,failed:true}})}
-/* clips by role; a model only needs the ones it has (missing roles fall back to idle) */
-const ROLE={idle:'Rifle_Idle',run:'Rifle_Run',back:'Backwards_Rifle_Walk',left:'Walk_Left',right:'Walk_Right',crouch:'Rifle_Crouch_Backward_Walk',die:'Rifle_Run_To_Dying',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle'};
-const DOWN_RATE=2.2;/* going prone or kneeling is near-instant in the game: play those transitions faster */
-/* metres a second each movement clip is animated for (sets its playback speed) */
-const REF={run:3.1,back:1,left:1.94,right:1.94};
+/* clips by role (missing ones fall back sensibly); movement sets are 8 directions each, all one loop length per set */
+const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle',jumpUp:'jump up',jumpLoop:'jump loop',jumpDown:'jump down',jump2:'Rifle_Jump'};
+const DIRS=['forward','forward right','right','backward right','backward','backward left','left','forward left'];
+/* stride: metres per loop of each set, from the clips' own travel (walk 1.94 m/s x 1 s, run 4.84 x .5, sprint 7.26 x .5, crouch 2.05 x 1) */
+const SETS={walk:{pre:'walk ',v:1.94,stride:1.94},run:{pre:'run ',v:4.84,stride:2.42},sprint:{pre:'sprint ',v:7.26,stride:3.63},crouch:{pre:'walk crouching ',v:2.05,stride:2.05}};
+const DEATHS=['death from the front','death from the back','death from right','death from front headshot','death from back headshot'],DEATH_C='death crouching headshot front';
+const DOWN_RATE=2.2;/* going prone is near-instant in the game: play that transition faster */
 /* sample clip c at frame f (looped, or held on the last frame) into q (joint quaternions) and t (hips position) */
 function sample(a,c,f,q,t,loop){const nJ=a.nJ,R=c.rot,k=1/32767;f=loop?((f%c.n)+c.n)%c.n:Math.max(0,Math.min(c.n-1.001,f));
   const f0=Math.floor(f),f1=loop?(f0+1)%c.n:Math.min(c.n-1,f0+1),ft=f-f0;
@@ -64,7 +66,9 @@ function inv4(m){const o=new Float32Array(16),[a00,a01,a02,a03,a10,a11,a12,a13,a
    right hand towards the left, which the animation already has on the fore-grip) */
 const GRIP={fwd:.07,up:.075,side:-.02};
 function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','Neck','RightHand','LeftHand','RightArm','LeftArm','RightForeArm','LeftForeArm'])if(J[n]==null)throw new Error('skeleton is missing '+n);
-  a.C={};for(const r in ROLE)a.C[r]=a.clips.find(c=>c.name===ROLE[r])||null;if(!a.C.idle)a.C.idle=a.clips[0];
+  const by=n=>a.clips.find(c=>c.name===n)||null;a.C={};for(const r in ROLE)a.C[r]=by(ROLE[r]);if(!a.C.idle)a.C.idle=by('Rifle_Idle')||a.clips[0];
+  a.M={};for(const set in SETS){const D=DIRS.map(d=>by(SETS[set].pre+d));if(D.every(Boolean))a.M[set]=D}
+  a.D=DEATHS.map(by).filter(Boolean);a.DC=by(DEATH_C);
   const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);sample(a,a.C.idle,0,q,t,true);fk(a,W,q,t);
   const H=W.slice(J.RightHand*16,J.RightHand*16+16),hp=v3(W,J.RightHand*16),lp=v3(W,J.LeftHand*16);
   const f=nrm(sub(lp,hp)),r=nrm(crs(f,[0,1,0])),u=crs(r,f),o=add(hp,add(scl(f,GRIP.fwd),add(scl(u,GRIP.up),scl(r,GRIP.side))));
@@ -79,34 +83,51 @@ function fk(a,W,q,t,hook){const hi=a.J.Hips;for(let j=0;j<a.nJ;j++){const o=j*4;
 const ST=new Map();let purgeAt=0;
 function stateOf(p0,a){/* the lobby preview makes a new stand-in player every frame: give it one fixed slot */const p=typeof players!=='undefined'&&players.includes(p0)?p0:'preview';let s=ST.get(p);
   if(!s||s.a!==a){if(s&&s.vb)gl.deleteBuffer(s.vb);const n=a.nJ;s={a,vb:a.gpu?null:gl.createBuffer(),d:a.gpu?null:new Float32Array(a.tpl),B:new Float32Array(n*12),W:new Float32Array(n*16),S:new Float32Array(n*16),
-    q:new Float32Array(n*4),t:new Float32Array(3),q2:new Float32Array(n*4),t2:new Float32Array(3),ti:Math.random()*200,tr:Math.random()*20,tc:0,tm:{},wm:{},wc:0,wk:0,wp:0,kt:0,pt:0,deadT:-1,f:-1,t0:performance.now(),seen:0};
+    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
     if(s.vb){gl.bindBuffer(gl.ARRAY_BUFFER,s.vb);gl.bufferData(gl.ARRAY_BUFFER,s.d,gl.DYNAMIC_DRAW)}ST.set(p,s)}
   s.seen=SKF;if(SKF>purgeAt){purgeAt=SKF+300;for(const[k,v]of ST)if(SKF-v.seen>120){if(v.vb)gl.deleteBuffer(v.vb);ST.delete(k)}}return s}
-function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-s.t0)/1000));s.t0=now;const C=a.C,J=a.J,W=s.W;
-  const dead=!!p.dead,sp=dead?0:Math.hypot(p.vx||0,p.vz||0),pn=p.prone&&!dead,cr=p.crouch&&!dead&&!pn,k=Math.min(1,dt*10);
-  /* locomotion: idle <-> run by speed (backwards walk when backing up); crouched: kneel when still, crouch walk when moving
-     (played backwards when moving forwards); prone: stand -> kneel -> prone, then hold the prone pose */
-  /* direction of travel relative to facing: forward (run), backward, left, right; blended by how much of each */
-  const fw=sp>.05?-((p.vx||0)*Math.sin(p.yaw)+(p.vz||0)*Math.cos(p.yaw))/sp:1,sd=sp>.05?((p.vx||0)*Math.cos(p.yaw)-(p.vz||0)*Math.sin(p.yaw))/sp:0;
+/* one movement set at stride phase ph (0..1) for travel direction ang (radians, 0 forward, +pi/2 right): the two nearest directions blended */
+function sampleSet(a,set,ang,ph,q,t,qb,tb){const D=a.M[set];if(!D)return false;let x=((ang/(Math.PI/4))%8+8)%8;const i0=Math.floor(x)%8,i1=(i0+1)%8,f=x-Math.floor(x);
+  const c0=D[i0],c1=D[i1];sample(a,c0,ph*c0.n,q,t,true);if(f>.01){sample(a,c1,ph*c1.n,qb,tb,true);blendIn(a,q,t,qb,tb,f)}return true}
+function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-s.t0)/1000));s.t0=now;const C=a.C,J=a.J,W=s.W,Q=s.Q,k=Math.min(1,dt*10);
+  const dead=!!p.dead,sp=dead?0:Math.hypot(p.vx||0,p.vz||0),pn=p.prone&&!dead,cr=p.crouch&&!dead&&!pn,air=!dead&&!pn&&p.ground===false;
+  /* direction of travel relative to facing */
+  const fw=-((p.vx||0)*Math.sin(p.yaw)+(p.vz||0)*Math.cos(p.yaw)),sd=(p.vx||0)*Math.cos(p.yaw)-(p.vz||0)*Math.sin(p.yaw);if(sp>.3)s.ang=Math.atan2(sd,fw);
+  /* speed tier: walk -> run -> sprint by speed (sprinting players lean to the sprint set sooner) */
+  const tR=Math.min(1,Math.max(0,(sp-2.2)/1.8)),tS=Math.min(1,Math.max(0,(sp-(p.sprint?3.8:5.2))/1.6));
+  s.tw+=((1-tR)-s.tw)*k;s.trn+=((tR*(1-tS))-s.trn)*k;s.tsp+=((tS)-s.tsp)*k;
+  s.mv+=((Math.min(1,Math.max(0,(sp-.25)/.9)))-s.mv)*k;s.wc+=((cr?1:0)-s.wc)*Math.min(1,dt*12);
+  const stride=cr?SETS.crouch.stride:SETS.walk.stride*s.tw+SETS.run.stride*s.trn+SETS.sprint.stride*s.tsp;s.ph=(s.ph+dt*sp/Math.max(.5,stride))%1;
+  /* standing: idle, then the speed tiers on top */
   s.ti+=dt*C.idle.fps;sample(a,C.idle,s.ti,s.q,s.t,true);
-  const mv=Math.min(1,Math.max(0,(sp-.3)/1.6))*(cr||pn?0:1),dir={run:Math.max(0,fw),back:Math.max(0,-fw),left:Math.max(0,-sd),right:Math.max(0,sd)};
-  for(const r in dir)if(!C[r]){if(r!=='run')dir.run+=dir[r];dir[r]=0}/* missing clip: use the run */
-  let tot=1-mv;const dsum=dir.run+dir.back+dir.left+dir.right||1;
-  for(const r of['run','back','left','right']){const c=C[r];if(!c)continue;const tw=mv*dir[r]/dsum;s.wm[r]=(s.wm[r]||0)+(tw-(s.wm[r]||0))*k;
-    s.tm[r]=(s.tm[r]??Math.random()*c.n)+dt*c.fps*Math.min(2,Math.max(.6,sp/REF[r]));const w=s.wm[r];if(w<.01)continue;
-    tot+=w;sample(a,c,s.tm[r],s.q2,s.t2,true);blendIn(a,s.q,s.t,s.q2,s.t2,w/Math.max(w,tot))}
-  s.kt=cr?s.kt+dt:0;
-  if(C.kneel){s.wk+=((cr?1:0)-s.wk)*k;if(s.wk>.01){sample(a,C.kneel,s.kt*C.kneel.fps*DOWN_RATE,s.q2,s.t2,false);blendIn(a,s.q,s.t,s.q2,s.t2,s.wk)}}
-  if(C.crouch){s.wc+=((cr?Math.min(1,Math.max(0,(sp-.2)/.8)):0)-s.wc)*k;if(cr&&sp>.2)s.tc+=dt*C.crouch.fps*Math.min(1.6,sp/1.6)*(fw>0?-1:1);
-    if(s.wc>.01){sample(a,C.crouch,s.tc,s.q2,s.t2,true);blendIn(a,s.q,s.t,s.q2,s.t2,s.wc)}}
+  if(s.mv>.01&&s.wc<.99){let tot=0;const mq=Q[0],mt=Q[1];let any=false;
+    for(const[set,w]of[['walk',s.tw],['run',s.trn],['sprint',s.tsp]]){if(w<.02)continue;if(!sampleSet(a,set,s.ang,s.ph,Q[2],Q[3],Q[4],Q[5]))continue;tot+=w;
+      if(!any){mq.set(Q[2]);mt.set(Q[3]);any=true}else blendIn(a,mq,mt,Q[2],Q[3],w/tot)}
+    if(any)blendIn(a,s.q,s.t,mq,mt,s.mv)}
+  /* crouched: crouch idle, crouch walk on top */
+  if(s.wc>.01&&C.idleC){sample(a,C.idleC,s.ti,Q[0],Q[1],true);if(s.mv>.01&&sampleSet(a,'crouch',s.ang,s.ph,Q[2],Q[3],Q[4],Q[5]))blendIn(a,Q[0],Q[1],Q[2],Q[3],s.mv);blendIn(a,s.q,s.t,Q[0],Q[1],s.wc)}
+  /* jumping: up while rising, loop while falling, a short landing */
+  if(air){s.at+=dt;s.lt=0}else if(s.at>0){s.lt=s.at>.25?.01:0;s.at=0}else if(s.lt>0)s.lt+=dt;
+  s.wa+=((air?1:0)-s.wa)*Math.min(1,dt*12);
+  /* double jump: a second upward kick while already in the air (works for online players too) */
+  const vy=p.vy||0;if(air&&s.at>.12&&vy-s.vy0>2.5)s.dj=0;s.vy0=vy;if(s.dj>=0){s.dj+=dt;if(!air||s.dj>.55)s.dj=-1}
+  /* dash: a sudden burst of speed (or the game's own dash marker on this player) */
+  if((sp-s.sp0>3.5&&sp>6)||(p.dashT!=null&&p.dashT!==s.dashT0&&T-p.dashT<.1)){s.dash=0;s.dside=Math.max(-1,Math.min(1,sd/Math.max(sp,.1)))}s.dashT0=p.dashT;s.sp0=sp;if(s.dash>=0){s.dash+=dt;if(s.dash>.35)s.dash=-1}
+  if(s.wa>.01&&C.jumpLoop){if((p.vy||0)>0&&C.jumpUp)sample(a,C.jumpUp,s.at*C.jumpUp.fps,Q[0],Q[1],false);else sample(a,C.jumpLoop,s.at*C.jumpLoop.fps,Q[0],Q[1],true);blendIn(a,s.q,s.t,Q[0],Q[1],s.wa)}
+  if(s.dj>=0&&C.jump2){sample(a,C.jump2,(.12+s.dj*1.6)*C.jump2.fps,Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],Math.min(1,s.dj*14,(.55-s.dj)*8))}
+  if(s.lt>0&&C.jumpDown){const f=s.lt*C.jumpDown.fps*1.5;if(f<C.jumpDown.n-1){sample(a,C.jumpDown,f,Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],(1-f/(C.jumpDown.n-1))*(1-s.mv*.7))}else s.lt=0}
+  /* prone: stand -> kneel -> prone, then hold */
   s.pt=pn?s.pt+dt:0;
   if(C.prone){s.wp+=((pn?1:0)-s.wp)*Math.min(1,dt*14);if(s.wp>.01){const f=s.pt*DOWN_RATE*C.prone.fps,nA=C.kneel?C.kneel.n-1:0,nB=C.toProne?C.toProne.n-1:0;
-    if(pn&&C.kneel&&f<nA)sample(a,C.kneel,f,s.q2,s.t2,false);else if(pn&&C.toProne&&f<nA+nB)sample(a,C.toProne,f-nA,s.q2,s.t2,false);else sample(a,C.prone,0,s.q2,s.t2,false);
-    blendIn(a,s.q,s.t,s.q2,s.t2,s.wp)}}
-  if(dead&&C.die){if(s.deadT<0)s.deadT=0;s.deadT+=dt;sample(a,C.die,s.deadT*C.die.fps,s.q2,s.t2,false);blendIn(a,s.q,s.t,s.q2,s.t2,Math.min(1,s.deadT*8))}else if(!dead)s.deadT=-1;
+    if(pn&&C.kneel&&f<nA)sample(a,C.kneel,f,Q[0],Q[1],false);else if(pn&&C.toProne&&f<nA+nB)sample(a,C.toProne,f-nA,Q[0],Q[1],false);else sample(a,C.prone,0,Q[0],Q[1],false);
+    blendIn(a,s.q,s.t,Q[0],Q[1],s.wp)}}
+  /* death: a random fall (a crouching one if they were crouched), held on the ground */
+  if(dead&&a.D.length){if(s.deadT<0){s.deadT=0;s.dc=(s.wc>.5&&a.DC)?a.DC:a.D[Math.floor(Math.random()*a.D.length)]}s.deadT+=dt;
+    sample(a,s.dc,s.deadT*s.dc.fps,Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],Math.min(1,s.deadT*8))}else if(!dead)s.deadT=-1;
   /* aim: pitch spread up the spine (the arms and gun follow the chest), a little more in the neck */
   const pit=dead?0:(p.pitch||0)*(pn?.45:1),sp3=[J.Spine,J.Spine1,J.Spine2];
-  fk(a,W,s.q,s.t,j=>{if(sp3.includes(j))rotAx(W,j*16,[1,0,0],pit*.26);else if(j===J.Neck)rotAx(W,j*16,[1,0,0],pit*.12)});
+  const lean=s.dash>=0?Math.sin(Math.min(1,s.dash/.35)*Math.PI)*.42:0;
+  fk(a,W,s.q,s.t,j=>{if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j))rotAx(W,j*16,[1,0,0],pit*.26);else if(j===J.Neck)rotAx(W,j*16,[1,0,0],pit*.12)});
   return dead&&s.deadT>.9?null:mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO)}
 /* bend the mesh: 4 influences per vertex, positions and normals into the vertex buffer */
 function skin(a,s){const nJ=a.nJ,S=s.S,W=s.W,ib=a.ibm;for(let j=0;j<nJ;j++)mulTo(S,j*16,W,j*16,ib,j*16);
