@@ -5983,7 +5983,7 @@ function fk(a,W,q,t,hook){const hi=a.J.Hips;for(let j=0;j<a.nJ;j++){const o=j*4;
 const ST=new Map();let purgeAt=0;
 function stateOf(p0,a){/* the lobby preview makes a new stand-in player every frame: give it one fixed slot */const p=typeof players!=='undefined'&&players.includes(p0)?p0:'preview';let s=ST.get(p);
   if(!s||s.a!==a){if(s&&s.vb)gl.deleteBuffer(s.vb);const n=a.nJ;s={a,vb:a.gpu?null:gl.createBuffer(),d:a.gpu?null:new Float32Array(a.tpl),B:new Float32Array(n*12),W:new Float32Array(n*16),S:new Float32Array(n*16),
-    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,tcr:0,ttn:0,yaw0:null,wcr:0,wtn:0,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
+    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,tcr:0,ttn:0,yaw0:null,dv:-1,dvA:0,wcr:0,wtn:0,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
     if(s.vb){gl.bindBuffer(gl.ARRAY_BUFFER,s.vb);gl.bufferData(gl.ARRAY_BUFFER,s.d,gl.DYNAMIC_DRAW)}ST.set(p,s)}
   s.seen=SKF;if(SKF>purgeAt){purgeAt=SKF+300;for(const[k,v]of ST)if(SKF-v.seen>120){if(v.vb)gl.deleteBuffer(v.vb);ST.delete(k)}}return s}
 /* one movement set at stride phase ph (0..1) for travel direction ang (radians, 0 forward, +pi/2 right): the two nearest directions blended */
@@ -6026,12 +6026,16 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   if(s.thr>=0){s.thr+=dt;const L=THR_PRE+THR_POST;if(dead||!s.thrC||s.thr>L/THR_RATE)s.thr=-1;else{const c=s.thrC;sample(a,c,(c.rel/c.fps-THR_PRE+s.thr*THR_RATE)*c.fps,Q[0],Q[1],false);
     const w=Math.min(1,s.thr*14,(L/THR_RATE-s.thr)*7);for(let j=0;j<a.nJ;j++)if(a.up[j]){const o=j*4,sg=s.q[o]*Q[0][o]+s.q[o+1]*Q[0][o+1]+s.q[o+2]*Q[0][o+2]+s.q[o+3]*Q[0][o+3]<0?-1:1;for(let e=0;e<4;e++)s.q[o+e]+=(Q[0][o+e]*sg-s.q[o+e])*w}}}
   /* prone: stand -> kneel -> prone, then hold */
+  /* dive to prone (no clip for it): straight into the lying pose, tipped head-up, flattening out by the landing.
+     The game marks dives with diveT; online players: went prone while in the air and moving fast */
+  const diving=pn&&(p.ground===false&&(sp>3||(p.diveT!=null&&T-p.diveT<1.2)));if(diving){if(s.dv<0)s.dv=0;s.dv+=dt;s.pt=99}else s.dv=-1;
+  s.dvA+=((diving?.85*Math.max(.15,1-s.dv/.75):0)-s.dvA)*Math.min(1,dt*(diving?20:9));
   s.pt=pn?s.pt+dt:0;
   if(C.prone){s.wp+=((pn?1:0)-s.wp)*Math.min(1,dt*14);if(s.wp>.01){const f=s.pt*DOWN_RATE*C.prone.fps,nA=C.kneel?C.kneel.n-1:0,nB=C.toProne?C.toProne.n-1:0;
     const down=!(pn&&C.kneel&&f<nA)&&!(pn&&C.toProne&&f<nA+nB);
     if(!down&&pn&&C.kneel&&f<nA)sample(a,C.kneel,f,Q[0],Q[1],false);else if(!down)sample(a,C.toProne,f-nA,Q[0],Q[1],false);else sample(a,C.prone,0,Q[0],Q[1],false);
     /* lying down: crawl forwards/backwards, shuffle round when turning on the spot */
-    if(down&&pn){const yr=s.yaw0==null?0:wrapA(p.yaw-s.yaw0)/Math.max(dt,1e-3),crawl=sp>.15,back=fw<-.3;
+    if(down&&pn&&!diving){const yr=s.yaw0==null?0:wrapA(p.yaw-s.yaw0)/Math.max(dt,1e-3),crawl=sp>.15,back=fw<-.3;
       s.wcr+=((crawl?1:0)-s.wcr)*k;s.wtn+=((!crawl&&Math.abs(yr)>.4?1:0)-s.wtn)*k;
       const cc=back?C.crawlB:C.crawlF;if(cc&&s.wcr>.01){s.tcr+=dt*cc.fps*Math.min(3,Math.max(.6,sp/(back?CRAWL.b:CRAWL.f)));sample(a,cc,s.tcr,Q[2],Q[3],true);blendIn(a,Q[0],Q[1],Q[2],Q[3],s.wcr)}
       const tc=yr>0?C.pTurnL:C.pTurnR;if(tc&&s.wtn>.01){s.ttn+=dt*tc.fps*Math.min(2,Math.max(.6,Math.abs(yr)/1.2));sample(a,tc,s.ttn,Q[2],Q[3],true);blendIn(a,Q[0],Q[1],Q[2],Q[3],s.wtn)}}
@@ -6043,7 +6047,7 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   /* aim: pitch spread up the spine (the arms and gun follow the chest), a little more in the neck */
   const pit=dead?0:(p.pitch||0)*(pn?.45:1),sp3=[J.Spine,J.Spine1,J.Spine2];
   const lean=s.dash>=0?Math.sin(Math.min(1,s.dash/.35)*Math.PI)*.42:0;
-  fk(a,W,s.q,s.t,j=>{if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j))rotAx(W,j*16,[1,0,0],pit*.26);else if(j===J.Neck)rotAx(W,j*16,[1,0,0],pit*.12)});
+  fk(a,W,s.q,s.t,j=>{if(j===J.Hips&&s.dvA>.005)rotAx(W,j*16,[1,0,0],s.dvA);if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j))rotAx(W,j*16,[1,0,0],pit*.26);else if(j===J.Neck)rotAx(W,j*16,[1,0,0],pit*.12)});
   if(s.thr>=0&&s.thr>.03&&s.thr<(THR_PRE+THR_POST)/THR_RATE-.08)return null;
   return dead&&s.deadT>.5?null:mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO)}
 /* bend the mesh: 4 influences per vertex, positions and normals into the vertex buffer */
