@@ -5797,10 +5797,11 @@ function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw
     if(bo.n){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[3.4,3.4,4.4]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,bo.f.subarray(0,bo.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:bo.n/10});gl.uniform1f(U.uMode,1)}}
   if(splash.n){gl.uniform3fv(U.uPC,[.7,.74,.95]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,splash.f.subarray(0,splash.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:splash.n/10})}
   /* bullet tracers: drawn in the world with depth testing so walls hide them */
-  const tr=pbGet('tr');for(const t of tracers){const A=t.a,B=t.b,d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],m=[(A[0]+B[0])/2-eye[0],(A[1]+B[1])/2-eye[1],(A[2]+B[2])/2-eye[2]];
+  const tr=pbGet('tr'),hv=typeof heavyTracersBegin==='function'?heavyTracersBegin(pbGet):null;for(const t of tracers){if(hv&&hv.take(t,eye))continue;const A=t.a,B=t.b,d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],m=[(A[0]+B[0])/2-eye[0],(A[1]+B[1])/2-eye[1],(A[2]+B[2])/2-eye[2]];
     let sd=[d[1]*m[2]-d[2]*m[1],d[2]*m[0]-d[0]*m[2],d[0]*m[1]-d[1]*m[0]];const sl=Math.hypot(...sd);if(sl<1e-6)continue;const w=.035;sd=sd.map(v=>v/sl*w);const al=Math.min(1,t.t*14);
     const v=(P,k,side)=>pbPush(tr,P[0]+sd[0]*side,P[1]+sd[1]*side,P[2]+sd[2]*side,0,1,0,k,(side+1)/2,al);v(A,0,-1);v(B,1,-1);v(B,1,1);v(A,0,-1);v(B,1,1);v(A,0,1)}
   if(tr.n){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[1,.86,.55]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,tr.f.subarray(0,tr.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:tr.n/10})}
+  if(hv)hv.draw();
   gl.uniform1f(U.uMode,0);gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND)}
 function drawChar(p){const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,cr=p.crouch&&!dead&&!p.prone?.32:0,sp=Math.hypot(p.vx,p.vz),ph=(p.walk=(p.walk||0)+sp*.016*1.6),sw=dead?0:Math.sin(ph)*Math.min(1,sp/4)*.6;
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);const rx=dead?-1.45:0,by=y-cr,pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
@@ -5990,7 +5991,7 @@ async function initClassViewmodel() {
     const speed = Math.hypot(me.vx, me.vz);
     const bobAmount = .012 * Math.min(1, speed / 4) * (1 - adsK);
     try {
-      return classViewmodel.render({
+      const drawn = classViewmodel.render({
         weapon: weapon.id, matrix, aspect, reloadProgress, flash: !!flash, viewmodelRoll: 0,
         fade: sight.scope ? Math.max(0, Math.min(1, 1 - (adsK - .7) / .12)) : 1,
         reloadRounds: reloadProgress > 0 ? Math.min(stats.mag - weapon.mag, weapon.res) : 0,
@@ -6001,6 +6002,9 @@ async function initClassViewmodel() {
         ads: adsK, legacySightY: sight.y, legacyAimZ: sight.ez || -.6,
         attachments: Object.keys(weapon.att || {}).filter(slot => attOn(weapon, slot)).map(slot => slot + ':' + attOn(weapon, slot))
       });
+      const mp = drawn && classViewmodel.muzzlePosition(weapon.id);
+      if (mp) { classMuzzle = [mp.x, mp.y, mp.z]; classMuzzleAt = performance.now(); }
+      return drawn;
     } catch (error) {
       const failed = classViewmodel;
       classViewmodel = null;
@@ -6068,6 +6072,69 @@ function createClassPreview(THREE, models) {
   pvEnd = function (cv) {
     legacyEnd(cv);
     if (pending) { cv.getContext('2d').drawImage(pending, 0, 0, cv.width, cv.height); pending = null; }
+  };
+}
+
+/* Heavy rounds (Halberd): the shot leaves the overlay's real muzzle; a hot streak flies down the path and stops at
+   the impact, leaving a faint vapour trail that widens and fades. Other weapons and other players keep the plain tracer. */
+let classMuzzle = null, classMuzzleAt = -1e9;
+const HEAVY_SHOTS = new WeakSet();
+{
+  const legacyMuzzle = muzzleWorld;
+  muzzleWorld = function (left) {
+    const w = me && curW(me), heavy = !!(classViewmodel && w && CLASS_VIEWMODEL_WEAPONS.includes(w.id) && !left);
+    let out = null;
+    if (heavy && classMuzzle && performance.now() - classMuzzleAt < 250 && projV) {
+      // Overlay camera space -> world: match the overlay's 60 degree projection to the world camera's.
+      const fit = (1 / projV[5]) / Math.tan(Math.PI / 6), V = viewM(camE, camY, camP), [x, y, z] = classMuzzle;
+      const cx = x * fit, cy = y * fit;
+      out = [0, 1, 2].map(i => camE[i] + V[i * 4] * cx + V[i * 4 + 1] * cy + V[i * 4 + 2] * z);
+    }
+    if (!out) out = legacyMuzzle(left);
+    if (heavy) HEAVY_SHOTS.add(out);
+    return out;
+  };
+}
+function heavyTracersBegin(pbGet) {
+  const trail = pbGet('trH'), glow = pbGet('trG'), core = pbGet('trC');
+  const SPEED = 480, HEAD = 9, TRAIL_LIFE = .9;
+  function strip(b, P, Q, width, aP, aQ, eye) {
+    const d = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], m = [(P[0] + Q[0]) / 2 - eye[0], (P[1] + Q[1]) / 2 - eye[1], (P[2] + Q[2]) / 2 - eye[2]];
+    let sd = [d[1] * m[2] - d[2] * m[1], d[2] * m[0] - d[0] * m[2], d[0] * m[1] - d[1] * m[0]];
+    const sl = Math.hypot(...sd); if (sl < 1e-6) return; sd = sd.map(v => v / sl * width);
+    const v = (X, k, side, a) => pbPush(b, X[0] + sd[0] * side, X[1] + sd[1] * side, X[2] + sd[2] * side, 0, 1, 0, k, (side + 1) / 2, a);
+    v(P, 0, -1, aP); v(Q, 1, -1, aQ); v(Q, 1, 1, aQ); v(P, 0, -1, aP); v(Q, 1, 1, aQ); v(P, 0, 1, aP);
+  }
+  return {
+    take(t, eye) {
+      if (!HEAVY_SHOTS.has(t.a)) return false;
+      if (t.h0 == null) { t.h0 = T; t.t = Math.max(t.t, TRAIL_LIFE); }
+      const A = t.a, B = t.b, D = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...D) || 1, u = D.map(v => v / L);
+      const age = T - t.h0, flown = age * SPEED, at = s => [A[0] + u[0] * s, A[1] + u[1] * s, A[2] + u[2] * s];
+      const head = Math.min(L, flown), tail = Math.min(L, Math.max(0, flown - HEAD));
+      // vapour trail behind the round: widens and fades
+      const fade = Math.max(0, 1 - age / TRAIL_LIFE) ** 1.5;
+      if (fade > 0 && head > .05) strip(trail, A, at(head), .02 + age * .11, .16 * fade, .42 * fade, eye);
+      // the round: a glowing streak with a white-hot core, gone once it reaches the impact
+      if (tail < L - .01) {
+        const H = at(head), Tl = at(tail);
+        strip(glow, Tl, H, .13, 0, .7, eye);
+        strip(core, Tl, H, .035, .2, 1, eye);
+      }
+      return true;
+    },
+    draw() {
+      const send = (b, color, additive) => {
+        if (!b.n) return;
+        if (additive) gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.uniform1f(U.uMode, 2); gl.uniform3fv(U.uPC, color);
+        gl.bindBuffer(gl.ARRAY_BUFFER, pbuf); gl.bufferData(gl.ARRAY_BUFFER, b.f.subarray(0, b.n), gl.DYNAMIC_DRAW); draw({b: pbuf, n: b.n / 10});
+        if (additive) gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      };
+      send(trail, [.86, .86, .84], false);
+      send(glow, [1, .58, .22], true);
+      send(core, [1, .95, .82], true);
+    }
   };
 }
 /* ===== e2: living maps, the parts that move =====
