@@ -27,7 +27,7 @@ varying vec2 vU;uniform sampler2D uD;uniform vec2 uPx;uniform vec4 uP;uniform ve
         ao=pow(clamp(1.-occ/float(AON)*1.5,0.,1.),1.6);ao=mix(1.,ao,smoothstep(.06,.25,abs(dot(n,normalize(p)))));ao=mix(ao,1.,smoothstep(28.,70.,p.z));ao=mix(1.,ao,smoothstep(.6,1.6,p.z));}
       float shaft=0.;if(uSunS.z>0.){vec2 dl=(uSunS.xy-vU)/22.;vec2 uv=vU;float w=1.;for(int i=0;i<22;i++){uv+=dl;float sky=step(.99999,texture2D(uD,clamp(uv,0.,1.)).r);shaft+=sky*w;w*=.94;}
         shaft*=uSunS.z/10.*(1.-smoothstep(.0,.9,length((vU-uSunS.xy)*vec2(uPx.y/uPx.x,1.))));}
-      shaft*=d0>=.99999?.2:1.;gl_FragColor=vec4(ao,shaft,0.,1.);}`;FXH.ao12=mk(QV,aoSrc(12));FXH.ao8=mk(QV,aoSrc(8));FXH.ao16=mk(QV,aoSrc(16,1.7));FXH.ao=FXH.ao12;
+      shaft*=d0>=.99999?.2:1.;gl_FragColor=vec4(ao,shaft,0.,1.);}`;FXH.ao12=mk(QV,aoSrc(12));FXH.ao8=mk(QV,aoSrc(8));FXH.ao16=mk(QV,aoSrc(16,1.15));FXH.ao=FXH.ao12;
   /* blur that keeps edges: neighbours count less where depth jumps */
   FXH.blur=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT,uD;uniform vec2 uDir;uniform vec4 uP;
     float lz(vec2 uv){float z=texture2D(uD,uv).r*2.-1.;return 2.*uP.z*uP.w/(uP.w+uP.z-z*(uP.w-uP.z));}
@@ -66,7 +66,7 @@ function fxHigh(vp,fov,asp,eye){if(!FXH.on||!FX.scn||!FX.scn.dt||FXH.lite)return
   gl.bindFramebuffer(gl.FRAMEBUFFER,t0.fb);gl.bindTexture(gl.TEXTURE_2D,t1.tex);gl.uniform2f(U2['blur.uDir'],0,1.5/t0.h);fxQuad(FXH.blur);
   /* lay it over the world: multiply the occlusion in, add the shafts */
   gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);gl.viewport(0,0,s.w,s.h);gl.enable(gl.BLEND);gl.bindTexture(gl.TEXTURE_2D,t0.tex);
-  if(window.__aoDbg)gl.blendFunc(gl.ONE,gl.ZERO);else gl.blendFunc(gl.DST_COLOR,gl.ZERO);gl.useProgram(FXH.mul);gl.uniform1i(U2['mul.uT'],0);gl.uniform1f(U2['mul.uK'],FXH.aoOk===false||!FXH.q.ao?0:Math.min(1,(LIGHT.ssao!=null?LIGHT.ssao:.9)*(gUltra()?1.25:1)));fxQuad(FXH.mul);
+  if(window.__aoDbg)gl.blendFunc(gl.ONE,gl.ZERO);else gl.blendFunc(gl.DST_COLOR,gl.ZERO);gl.useProgram(FXH.mul);gl.uniform1i(U2['mul.uT'],0);gl.uniform1f(U2['mul.uK'],FXH.aoOk===false||!FXH.q.ao?0:Math.min(1,(LIGHT.ssao!=null?LIGHT.ssao:.9)*(gUltra()?1.1:1)));fxQuad(FXH.mul);
   if(sun[2]>0&&FXH.q.shafts){gl.blendFunc(gl.ONE,gl.ONE);gl.useProgram(FXH.add);gl.uniform1i(U2['add.uT'],0);gl.uniform3fv(U2['add.uC'],(LIGHT.sun||[1.2,1,.8]).map(v=>v*.32));fxQuad(FXH.add)}
   gl.disable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tb0);/* unit 0 holds the sun shadow map for the rest of the frame */
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true)}

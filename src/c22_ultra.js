@@ -32,7 +32,7 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
   const F=(p,q,r,s,out,c,m)=>uFace(a,p,q,r,s,out,c,m);
   for(let t=0;t<tiers;t++)for(let k=0;k<n;k++){
     /* each box its own shade of the stack colour (repaints, fading), now and then a different line's colour */
-    const alt=uR(0,1)<.18,tone=uR(.86,1.08),c=(alt?[[.62,.2,.14],[.16,.32,.55],[.2,.42,.3],[.75,.45,.12],[.45,.45,.48],[.55,.52,.45],[.12,.14,.16],[.7,.68,.62]][Math.floor(uR(0,7.99))]:c0).map(v=>v*tone),cd=c.map(v=>v*.62),cs=[.12,.11,.1];
+    const alt=uR(0,1)<.18,tone=uR(.86,1.06),c0m=(alt?[[.62,.2,.14],[.16,.32,.55],[.2,.42,.3],[.75,.45,.12],[.45,.45,.48],[.55,.52,.45],[.12,.14,.16],[.7,.68,.62]][Math.floor(uR(0,7.99))]:c0).map(v=>v*tone),gry=(c0m[0]+c0m[1]+c0m[2])/3,c=c0m.map(v=>v*.78+gry*.22),cd=c.map(v=>v*.62),cs=[.12,.11,.1];
     const u0=k*l+(k?gap/2:0),u1=(k+1)*l-(k<n-1?gap/2:0),yb=y0+t*TH,yt=yb+TH-(t<tiers-1?.01:0),M=30;
     /* the slot between two boxes in a row: dark, closed, so the sky doesn't show through it */
     if(k<n-1)B(u1-.02,yb+.04,.05,u1+gap/2+.003,yt-.04,W-.05,[.04,.04,.04],M);if(k>0)B(u0-gap/2-.003,yb+.04,.05,u0+.02,yt-.04,W-.05,[.04,.04,.04],M);
@@ -43,19 +43,52 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
       /* the oval hole in the side and end faces of each casting */const ou=(uu[0]+uu[1])/2,oy=(yy[0]+yy[1])/2,wo=ww[0]<.01?-.002:W+.002;F(P(ou-.05,oy-.03,wo),P(ou+.05,oy-.03,wo),P(ou+.05,oy+.03,wo),P(ou-.05,oy+.03,wo),D(0,0,ww[0]<.01?-1:1),[.02,.02,.02],M)}
     for(const ww of[[0,.06],[W-.06,W]]){B(u0+cw,yt-.1,ww[0],u1-cw,yt,ww[1],cd,M);B(u0+cw,yb,ww[0],u1-cw,yb+.16,ww[1],cd,M)}
     for(const uu of[[u0,u0+.07],[u1-.07,u1]]){B(uu[0],yt-.13,cw,uu[1],yt,W-cw,cd,M);B(uu[0],yb,cw,uu[1],yb+.2,W-cw,cd,M)}
-    /* long walls: trapezoid corrugation (outer flat, slope, inner flat, slope), 3.6 cm deep, set in behind the rails */
-    const ya=yb+.16,yz=yt-.1,pitch=.278;
-    for(const side of[0,1]){const w0=side?W-.006:.006,dir=side?-1:1,out=D(0,0,side?1:-1);let u=u0+pw;const ue=u1-pw;
-      const pts=[];while(u<ue-1e-4){for(const[du,dd]of[[0,0],[.07,0],[.105,.036],[.173,.036],[.208,0]]){const uu=Math.min(u+du,ue);pts.push([uu,dd]);}u+=pitch}pts.push([ue,0]);
-      for(let i=0;i<pts.length-1;i++){const[ua,da]=pts[i],[ub,db]=pts[i+1];if(ub-ua<1e-4)continue;F(P(ua,ya,w0+dir*da),P(ub,ya,w0+dir*db),P(ub,yz,w0+dir*db),P(ua,yz,w0+dir*da),out,c,M)}
-      /* the panel joins and a faint backing so nothing shows through at the folds */F(P(u0+pw,ya,w0+dir*.04),P(ue,ya,w0+dir*.04),P(ue,yz,w0+dir*.04),P(u0+pw,yz,w0+dir*.04),out,cd,M)}
+    /* long walls: ISO trapezoid corrugation (278 mm pitch: 72 mm face, 68 mm slope, 70 mm valley, 68 mm slope; 36 mm deep), set in behind
+       the rails. Each bend is a small rounded strip (smooth normals across it) so the folds catch the light like pressed steel;
+       the valleys are a touch darker (dirt and less sky) */
+    const WP=[];const ya=yb+.16,yz=yt-.1,pitch=.278,PROF=[[0,0],[.072,0],[.14,.036],[.21,.036],[.278,0]];
+    for(const side of[0,1]){const w0=side?W-.006:.006,dir=side?-1:1,out=D(0,0,side?1:-1);const ub0=u0+pw,ue=u1-pw;
+      const pts=[];for(let u=ub0;u<ue-1e-4;u+=pitch)for(let q=0;q<4;q++){const[du,dd]=PROF[q];if(u+du<ue)pts.push([u+du,dd])}pts.push([ue,0]);WP[side]={pts,w0,dir,out};
+      /* segment normals in world space */
+      const segN=(A,Bp)=>{const p=P(A[0],0,w0+dir*A[1]),q=P(Bp[0],0,w0+dir*Bp[1]);const t=[q[0]-p[0],0,q[2]-p[2]];let n=[-t[2],0,t[0]];const l=Math.hypot(n[0],n[2])||1;n=[n[0]/l,0,n[2]/l];if(n[0]*out[0]+n[2]*out[2]<0)n=[-n[0],0,-n[2]];return n};
+      const E=.007,V=(p,n,c2)=>a.push(p[0],p[1],p[2],n[0],n[1],n[2],c2[0],c2[1],c2[2],M);
+      const strip=(A,Bp,nA,nB)=>{if(Bp[0]-A[0]<1e-5)return;const sh=x=>.84+.16*(1-x/.036),cA=c.map(v=>v*sh(A[1])),cB=c.map(v=>v*sh(Bp[1]));
+        const p0=P(A[0],ya,w0+dir*A[1]),p1=P(Bp[0],ya,w0+dir*Bp[1]),p2=P(Bp[0],yz,w0+dir*Bp[1]),p3=P(A[0],yz,w0+dir*A[1]);
+        const g=[(p1[1]-p0[1])*(p3[2]-p0[2])-(p1[2]-p0[2])*(p3[1]-p0[1]),(p1[2]-p0[2])*(p3[0]-p0[0])-(p1[0]-p0[0])*(p3[2]-p0[2]),(p1[0]-p0[0])*(p3[1]-p0[1])-(p1[1]-p0[1])*(p3[0]-p0[0])];
+        if(g[0]*out[0]+g[2]*out[2]>=0){V(p0,nA,cA);V(p1,nB,cB);V(p2,nB,cB);V(p0,nA,cA);V(p2,nB,cB);V(p3,nA,cA)}else{V(p0,nA,cA);V(p2,nB,cB);V(p1,nB,cB);V(p0,nA,cA);V(p3,nA,cA);V(p2,nB,cB)}};
+      const lerp2=(A,Bp,t)=>[A[0]+(Bp[0]-A[0])*t,A[1]+(Bp[1]-A[1])*t];
+      for(let i=0;i<pts.length-1;i++){const A=pts[i],Bp=pts[i+1],L=Math.hypot(Bp[0]-A[0],Bp[1]-A[1]);if(L<1e-5)continue;const n=segN(A,Bp),t0=Math.min(.45,E/L);
+        const nPrev=i>0?segN(pts[i-1],A):n,nNext=i<pts.length-2?segN(Bp,pts[i+2]):n,avg=(x,y)=>{const m=[x[0]+y[0],0,x[2]+y[2]],l=Math.hypot(m[0],m[2])||1;return[m[0]/l,0,m[2]/l]};
+        const A1=lerp2(A,Bp,t0),B1=lerp2(A,Bp,1-t0);strip(A,A1,avg(nPrev,n),n);strip(A1,B1,n,n);strip(B1,Bp,n,avg(n,nNext))}
+      /* a dark backing so nothing shows through at the folds */F(P(ub0,ya,w0+dir*.042),P(ue,ya,w0+dir*.042),P(ue,yz,w0+dir*.042),P(ub0,yz,w0+dir*.042),out,cd.map(v=>v*.5),M)}
     /* markings: a line's livery mid-side, the box code up in the corner (both long sides), on darker boxes in white */
     {const lum=c[0]*.3+c[1]*.59+c[2]*.11,pt=lum>.42?1:0,li=Math.floor(uR(0,3.99)),ci2=Math.floor(uR(0,7.99)),um=(u0+u1)/2,yc=(ya+yz)/2,big=u1-u0>4;
       for(const side of[0,1]){const w0=side?W+.001:-.001,out=D(0,0,side?1:-1),r=D(side?-1:1,0,0);
-        if(big&&uR(0,1)<.8)uDecal(a,P(um,yc+.15,w0),r,[0,1,0],out,Math.min(3.6,(u1-u0)*.6),Math.min(3.6,(u1-u0)*.6)*.5,UDEC.R.logo(li),pt);
-        const uc=side?u0+pw+.75:u1-pw-.75;uDecal(a,P(uc,yz-.32,w0),r,[0,1,0],out,1.1,.275,UDEC.R.code(ci2),pt)}
-      for(const end of[0,1]){const out=D(end?1:-1,0,0),r=D(0,0,end?1:-1),ue=end?u1-.004:u0+.004;
-        uDecal(a,P(ue,yz-.32,W*.72),r,[0,1,0],out,.9,.225,UDEC.R.code(ci2),pt);if(uR(0,1)<.6)uDecal(a,P(ue,yb+1.55,W*.3),r,[0,1,0],out,.7,.175,UDEC.R.plate(ci2%4),pt)}}
+        const onWall=(uc,ycen,w,h,rect)=>{const{pts,w0:ww,dir}=WP[side],[rx,ry,rw,rh]=rect,us=uc-w/2,uE=uc+w/2,y0d=ycen-h/2,y1d=ycen+h/2,pz=pt*.25,e=.0025;
+          /* texture u runs with the viewer's right: on side 1 that's toward smaller u */
+          const ud=D(1,0,0),flip=out[2]*ud[0]-out[0]*ud[2]<0,tu=u=>{const f2=(u-us)/w;return(rx+rw*(flip?1-f2:f2))/2048};
+          for(let i=0;i<pts.length-1;i++){let[ua,da]=pts[i],[ub,db]=pts[i+1];if(ub<=us||ua>=uE||ub-ua<1e-5)continue;const ca=Math.max(ua,us),cb=Math.min(ub,uE),dA=da+(db-da)*(ca-ua)/(ub-ua),dB=da+(db-da)*(cb-ua)/(ub-ua);
+            const p0=P(ca,y0d,ww+dir*(dA-e)),p1=P(cb,y0d,ww+dir*(dB-e)),p2=P(cb,y1d,ww+dir*(dB-e)),p3=P(ca,y1d,ww+dir*(dA-e));
+            const t=[p1[0]-p0[0],0,p1[2]-p0[2]];let n=[-t[2],0,t[0]];const l=Math.hypot(n[0],n[2])||1;n=[n[0]/l,0,n[2]/l];if(n[0]*out[0]+n[2]*out[2]<0)n=[-n[0],0,-n[2]];
+            const VV=(p,u2,v2)=>a.push(p[0],p[1],p[2],n[0],n[1],n[2],u2,v2,pz,31),va=(ry+rh)/1024,vb=ry/1024;
+            const g=[(p1[1]-p0[1])*(p3[2]-p0[2])-(p1[2]-p0[2])*(p3[1]-p0[1]),0,(p1[0]-p0[0])*(p3[1]-p0[1])-(p1[1]-p0[1])*(p3[0]-p0[0])];g[0]=(p1[1]-p0[1])*(p3[2]-p0[2])-(p1[2]-p0[2])*(p3[1]-p0[1]);
+            const gg=[(p1[1]-p0[1])*(p3[2]-p0[2])-(p1[2]-p0[2])*(p3[1]-p0[1]),(p1[2]-p0[2])*(p3[0]-p0[0])-(p1[0]-p0[0])*(p3[2]-p0[2]),(p1[0]-p0[0])*(p3[1]-p0[1])-(p1[1]-p0[1])*(p3[0]-p0[0])];
+            if(gg[0]*n[0]+gg[2]*n[2]>=0){VV(p0,tu(ca),va);VV(p1,tu(cb),va);VV(p2,tu(cb),vb);VV(p0,tu(ca),va);VV(p2,tu(cb),vb);VV(p3,tu(ca),vb)}else{VV(p0,tu(ca),va);VV(p2,tu(cb),vb);VV(p1,tu(cb),va);VV(p0,tu(ca),va);VV(p3,tu(ca),vb);VV(p2,tu(cb),vb)}}};
+        if(big&&uR(0,1)<.8){const lw=Math.min(3.6,(u1-u0)*.6);onWall(um,yc+.15,lw,lw*.5,UDEC.R.logo(li))}
+        onWall(side?u0+pw+.75:u1-pw-.75,yz-.32,1.1,.275,UDEC.R.code(ci2))}
+      /* on the ends the paint follows the door's pressed ribs (or the front wall's corrugation): strips laid on each face */
+      const onEnd=(end,wc,ycen,w,h,rect)=>{const dir=end?-1:1,ue=end?u1-.006:u0+.006,out=D(end?1:-1,0,0),wd=D(0,0,1),flip=out[2]*wd[0]-out[0]*wd[2]<0,[rx,ry,rw,rh]=rect,ws=wc-w/2,we=wc+w/2,y0d=ycen-h/2,y1d=ycen+h/2,pz=pt*.25,e=.0025;
+        const doors=(k+t+end+(c0[0]>.5?1:0))%2===0,segs=[];
+        if(doors){for(let q=pw;q<W-pw-1e-4;q+=.2){const mid=Math.min(q+.1,W-pw),q2=Math.min(q+.2,W-pw);segs.push([q,mid,0,0],[mid,q2,.012,.012])}}
+        else{for(let q=pw;q<W-pw-1e-4;q+=.22)for(const[a0,d0,a1,d1]of[[0,0,.08,0],[.08,0,.11,.03],[.11,.03,.19,.03],[.19,.03,.22,0]])segs.push([q+a0,Math.min(q+a1,W-pw),d0,d1])}
+        const tu=v=>{const f2=(v-ws)/w;return(rx+rw*(flip?1-f2:f2))/2048},va=(ry+rh)/1024,vb=ry/1024;
+        for(const[sa,sb,da,db]of segs){if(sb<=ws||sa>=we||sb-sa<1e-5)continue;const ca=Math.max(sa,ws),cb=Math.min(sb,we),dA=da+(db-da)*(ca-sa)/(sb-sa),dB=da+(db-da)*(cb-sa)/(sb-sa);
+          const p0=P(ue+dir*(dA-e),y0d,ca),p1=P(ue+dir*(dB-e),y0d,cb),p2=P(ue+dir*(dB-e),y1d,cb),p3=P(ue+dir*(dA-e),y1d,ca);
+          const tt=[p1[0]-p0[0],0,p1[2]-p0[2]];let n=[-tt[2],0,tt[0]];const l=Math.hypot(n[0],n[2])||1;n=[n[0]/l,0,n[2]/l];if(n[0]*out[0]+n[2]*out[2]<0)n=[-n[0],0,-n[2]];
+          const VV=(p,u2,v2)=>a.push(p[0],p[1],p[2],n[0],n[1],n[2],u2,v2,pz,31);
+          const gg=[(p1[1]-p0[1])*(p3[2]-p0[2])-(p1[2]-p0[2])*(p3[1]-p0[1]),0,(p1[0]-p0[0])*(p3[1]-p0[1])-(p1[1]-p0[1])*(p3[0]-p0[0])];
+          if(gg[0]*n[0]+gg[2]*n[2]>=0){VV(p0,tu(ca),va);VV(p1,tu(cb),va);VV(p2,tu(cb),vb);VV(p0,tu(ca),va);VV(p2,tu(cb),vb);VV(p3,tu(ca),vb)}else{VV(p0,tu(ca),va);VV(p2,tu(cb),vb);VV(p1,tu(cb),va);VV(p0,tu(ca),va);VV(p3,tu(ca),vb);VV(p2,tu(cb),vb)}}};
+      for(const end of[0,1]){onEnd(end,W*.72,yz-.32,.9,.225,UDEC.R.code(ci2));if(uR(0,1)<.6)onEnd(end,W*.3,yb+1.55,.7,.175,UDEC.R.plate(ci2%4))}}
     /* roof: shallow transverse ribs, flush with the top (players stand here) */
     {const yr=yt-.004;let u=u0+cw;while(u<u1-cw-.05){const ue=Math.min(u+.25,u1-cw);F(P(u,yr,.06),P(ue,yr,.06),P(ue,yr,W-.06),P(u,yr,W-.06),[0,1,0],c.map(v=>v*(1.02+.04*Math.sin(u*25))),M);u=ue}}
     /* ends: door end (two doors, four locking bars with cam keepers and handles, hinges) or the corrugated front wall */
@@ -130,3 +163,61 @@ function uLine(a,x0,z0,x1,z1,w,paint,y){const dx=x1-x0,dz=z1-z0,L=Math.hypot(dx,
 function uMast(a,g,x,z,h,face){uCyl(a,[x,0,z],[x,h,z],.32,[.55,.56,.57],33,10,false,.16);uCyl(a,[x,0,z],[x,.5,z],.5,[.45,.45,.45],2,10,true);
   uBox(a,x-1.1,h,z-.6,x+1.1,h+.12,z+.6,[.4,.41,.42],33);for(const s of[-1,1])uBox(a,x-1.1,h+.12,z+s*.6-.02,x+1.1,h+1,z+s*.6+.02,[.35,.35,.36],33,'b');
   const fx=Math.cos(face),fz=Math.sin(face);for(let i=0;i<3;i++)for(let j=0;j<2;j++){const ox=x+(i-1)*.7,oy=h+.35+j*.55;uBox(a,ox-.28,oy,z-.25,ox+.28,oy+.42,z+.25,[.22,.22,.23],33);if(g)box(g,ox+fx*.26,oy+.05,z+fz*.26,.46,.3,.06,[2.6,2.45,2.1],null,face+Math.PI/2)}}
+/* an industrial steel stair over the same footprint as stairRun's blocks (which stay the collider): closed steel sides (you see no more
+   through it than the solid steps), chequer-plate treads with a yellow nosing, channel stringers and handrails on posts */
+function uStair(a,x0,x1,z0,z1,y0,y1,dir){const n=Math.max(1,Math.round((y1-y0)/.34)),rise=(y1-y0)/n,along=dir==='n'||dir==='s',L=along?z1-z0:x1-x0,Wd=along?x1-x0:z1-z0,dd=L/n;
+  /* local: s along the climb (0 at the bottom), t across, y up */
+  const P=(s,y,t)=>dir==='e'?[x0+s,y,z0+t]:dir==='w'?[x1-s,y,z0+t]:dir==='s'?[x0+t,y,z0+s]:[x0+t,y,z1-s];
+  const B=(s0,ya,t0,s1,yb,t1,c,m,skip)=>{const p=P(s0,ya,t0),q=P(s1,yb,t1);uBox(a,Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.min(p[2],q[2]),Math.max(p[0],q[0]),Math.max(p[1],q[1]),Math.max(p[2],q[2]),c,m,skip)};
+  const ST=[.3,.31,.32],DK=[.12,.12,.13],YL=[.8,.6,.1],sw=.07;
+  for(let k=0;k<n;k++){const top=y0+rise*(k+1),s0=dd*k,s1=dd*(k+1);
+    B(s0+.03,y0,sw,s1,top-.04,Wd-sw,DK,33,'b');/* the riser and the body under it, set back a little */
+    B(s0,top-.04,sw,s1,top,Wd-sw,ST,36,'b');/* chequer-plate tread */B(s0-.005,top-.045,sw,s0+.05,top+.002,Wd-sw,YL,30,'b');/* worn yellow nosing */
+    for(const[t0,t1]of[[0,sw],[Wd-sw,Wd]])B(s0,y0,t0,s1,top+.2,t1,ST,30,'b')}/* stepped side plates up to the stringer line */
+  /* handrails: posts every other step, a top rail and a knee rail following the climb */
+  for(const t of[.035,Wd-.035]){const pts=[];for(let k=0;k<=n;k+=2){const s=Math.min(dd*k+dd*.5,L-.05),y=y0+rise*(Math.min(k,n-1)+1);pts.push([s,y]);uCyl(a,P(s,y,t),P(s,y+1,t),.022,YL,30,6)}
+    for(let i=0;i<pts.length-1;i++)for(const h of[1,.5])uCyl(a,P(pts[i][0],pts[i][1]+h,t),P(pts[i+1][0],pts[i+1][1]+h,t),.022,YL,30,6)}}
+/* ---------- Stackyard's ship-to-shore crane (Ultra) ----------
+   The four 1.2 m legs are the collider (unchanged). Everything else is high overhead or out over the water: portal and sill
+   girders, K-bracing, the boom (two box girders running 48 m out over the water and back over the yard), the A-frame apex with
+   forestays and backstay, the machinery house on the backreach, the trolley with its hanging cab, hoist ropes, headblock and spreader. */
+function uSTS(a,g,X,Z){const YC=[.74,.54,.15],YD=YC.map(v=>v*.8),WH=[.8,.8,.76],DK=[.16,.16,.17],M=37;
+  const Bx=(x0,y0,z0,x1,y1,z1,c,m,sk)=>uBox(a,Math.min(X(x0),X(x1)),y0,Math.min(Z(z0),Z(z1)),Math.max(X(x0),X(x1)),y1,Math.max(Z(z0),Z(z1)),c,m||M,sk);
+  const Bm=(p,q,w,c,w2)=>{beam(a,[X(p[0]),p[1],Z(p[2])],[X(q[0]),q[1],Z(q[2])],w,c||YC,w2);};
+  /* legs: plated box with corner angles, diaphragm bands, a bogie at the foot on the crane rail */
+  for(const x of[27.5,44.5])for(const z of[2,13.5]){Bx(x-.6,0,z-.6,x+.6,30,z+.6,YC,M,'b');for(const sx of[-1,1])for(const sz of[-1,1])Bx(x+sx*.6-(sx>0?.06:0),1.2,z+sz*.6-(sz>0?.06:0),x+sx*.6+(sx<0?.06:0),30,z+sz*.6+(sz<0?.06:0),YD);
+    for(let y=3;y<28;y+=3.2)Bx(x-.63,y,z-.63,x+.63,y+.12,z+.63,YD);Bx(x-.6,0,z-.6,x+.6,1.1,z+.6,DK,33,'b');
+    for(const dx of[-.35,.35])uCyl(a,[X(x+dx),.32,Z(z)-.62],[X(x+dx),.32,Z(z)+.62],.3,[.2,.2,.2],33,12,true);
+    for(const[nx,nz]of[[1,0],[-1,0],[0,1],[0,-1]])for(const yy of[1.6,2.5])uDecal(a,[X(x)+nx*.661,yy,Z(z)+nz*.661],null,[0,1,0],[nx,0,nz],1.2,.3,UDEC.R.stripes(),1)}
+  /* crane rails in the quay: steel heads in a recessed strip, running the length of the quay */
+  for(const z of[2,13.5]){uBox(a,X(-40),0,Z(z)-.25,X(112),.004,Z(z)+.25,[.2,.2,.2],2,'b');uBox(a,X(-40),0,Z(z)-.04,X(112),.03,Z(z)+.04,[.42,.4,.38],33,'b')}
+  /* portal (along x) and sill (along z) girders at 12.5 m, the top girders at 27.5 m, K-bracing in every face */
+  for(const z of[2,13.5]){Bx(27.5,12.4,z-.55,44.5,14,z+.55,YC);Bx(27.5,27.6,z-.6,44.5,30,z+.6,YC);Bm([28.1,14,z],[36,27.6,z],.45);Bm([43.9,14,z],[36,27.6,z],.45)}
+  for(const x of[27.5,44.5]){Bx(x-.55,12.4,2,x+.55,14,13.5,YC);Bx(x-.6,28.6,2,x+.6,30,13.5,YC);Bm([x,14,2.6],[x,27.6,7.75],.4);Bm([x,14,12.9],[x,27.6,7.75],.4)}
+  /* the boom: two box girders, cross ties and a walkway rail, out over the water and back over the yard */
+  const bz0=-48,bz1=26;for(const x of[33.6,38.4]){Bx(x-.5,30.2,bz0,x+.5,32.6,bz1,YC);Bx(x-.52,32.6,bz0,x+.52,32.7,bz1,YD);for(let z=bz0;z<bz1;z+=3)Bx(x-.505,30.3,z,x+.505,32.5,z+.12,YD);
+    const ox=x<36?x-.62:x+.62;for(let z=bz0;z<=bz1;z+=3)uCyl(a,[X(ox),32.7,Z(z)],[X(ox),33.8,Z(z)],.025,YC,M,5);for(const hy of[33.2,33.8])uCyl(a,[X(ox),hy,Z(bz0)],[X(ox),hy,Z(bz1)],.025,YC,M,5)}
+  for(let z=bz0+2;z<bz1;z+=8){Bx(34.1,30.2,z,37.9,30.6,z+.5,YD);Bx(34.1,32.2,z,37.9,32.6,z+.5,YD)}Bx(33.1,30,bz0-.4,38.9,32.8,bz0,YD);
+  /* apex: an A-frame each side of the boom, a cross beam on top, forestays out to the tip and a backstay to the machinery house */
+  const AY=50,AZ=7.75;for(const x of[33.6,38.4]){Bm([x,32.6,2.2],[x,AY,AZ],.7,YC,.55);Bm([x,32.6,13.3],[x,AY,AZ],.7,YC,.55);Bm([x,40,4.8],[x,40,10.7],.4);
+    for(const tz of[-18,-34,-47])Bm([x,AY-.3,AZ],[x,32.7,tz],.16,YD);Bm([x,AY-.3,AZ],[x,32.7,24.5],.2,YD)}
+  Bx(33,AY-.4,AZ-.6,39,AY+.6,AZ+.6,YC);if(g)box(g,X(36),AY+.6,Z(AZ),.3,.3,.3,[3,.3,.2]);
+  /* machinery house on the backreach */
+  Bx(32.8,32.7,15,39.2,37,25.4,WH,35,'b');Bx(32.6,37,14.8,39.4,37.25,25.6,[.5,.5,.5],33);for(let z=16;z<25;z+=2.2)Bx(39.2,34.5,z,39.24,35.6,z+1.2,DK,33);
+  /* trolley over the hanging box, the operator's cab hanging under it (waterside), lights under the boom */
+  Bx(34.2,29.2,4.4,37.8,31.8,7.6,WH,35);Bx(34.4,28.7,3.3,36.4,31,5.2,WH,35);uBox(a,Math.min(X(34.45),X(36.35)),28.95,Z(3.25),Math.max(X(34.45),X(36.35)),30.6,Z(3.3),[.08,.11,.14],0);
+  for(let z=bz0+4;z<bz1;z+=10)if(g)for(const x of[33.6,38.4])box(g,X(x),29.95,Z(z),.5,.12,.3,[2.5,2.4,2.1]);
+  /* hoist ropes (eight falls) to the headblock and the spreader on the hanging box */
+  for(const dx of[-.9,.9])for(const dz of[-.6,-.3,.3,.6])beam(a,[X(36)+dx,29.2,Z(6)+dz],[X(36)+dx*.75,11.4,Z(6)+dz],.035,[.1,.1,.1]);
+  Bx(34.6,10.6,5.2,37.4,11.4,6.8,YC);Bx(34.8,9.8,-.15,37.2,10.1,12.15,YC);for(const z of[-.1,12.1])Bx(34.7,9.8,z-.25,37.3,10.4,z+.25,YD);Bx(35.6,10.1,1,36.4,10.6,11,YD)}
+/* a counterbalance forklift inside its box collider (world x0..x1, z0..z1, 1.6 high; forks toward z0): chassis, wheels, the
+   counterweight, seat and wheel, an overhead guard, the mast with its carriage, and the forks resting on the ground */
+function uForklift(a,x0,z0,x1,z1){const Y=[.72,.52,.14],K=[.1,.1,.1],G=[.22,.22,.23],cx=(x0+x1)/2,M=37;
+  uBox(a,x0+.12,.25,z0+.35,x1-.12,1.0,z1-.2,Y,M,'b');uBox(a,x0+.05,.25,z1-1.0,x1-.05,1.35,z1,Y.map(v=>v*.9),M,'b');/* body, counterweight */
+  for(const[zw,r]of[[z0+.75,.36],[z1-.65,.3]])for(const s of[-1,1])uCyl(a,[cx+s*(x1-x0)/2-s*.02,r,zw],[cx+s*(x1-x0)/2-s*.3,r,zw],r,K,0,14,true);
+  uBox(a,cx-.3,1.0,z1-1.55,cx+.3,1.15,z1-1.0,K,0);uBox(a,cx-.3,1.15,z1-1.15,cx+.3,1.65,z1-1.03,K,0);/* seat */
+  uCyl(a,[cx,1.0,z0+1.25],[cx,1.45,z0+1.05],.025,K,0,6);uCyl(a,[cx,1.45,z0+1.05],[cx,1.5,z0+1.03],.16,K,0,12,true);
+  for(const s of[-1,1])for(const zz of[z0+.9,z1-1.0])uCyl(a,[cx+s*(x1-x0)/2-s*.12,1.0,zz],[cx+s*(x1-x0)/2-s*.12,2.15,zz],.035,G,33,6);
+  uBox(a,x0+.08,2.15,z0+.85,x1-.08,2.2,z1-.95,G,33);for(let z=z0+.95;z<z1-1;z+=.16)uBox(a,x0+.1,2.2,z,x1-.1,2.24,z+.04,G,33);/* guard */
+  for(const s of[-1,1])uBox(a,cx+s*.45-.06,.05,z0+.08,cx+s*.45+.06,3,z0+.28,G,33,'b');uBox(a,cx-.55,.35,z0+.02,cx+.55,1.0,z0+.08,G,33);/* mast, carriage */
+  for(const s of[-1,1]){uBox(a,cx+s*.3-.06,.05,z0-1.1,cx+s*.3+.06,.1,z0+.05,G,33,'b');uBox(a,cx+s*.3-.06,.05,z0+.02,cx+s*.3+.06,.8,z0+.08,G,33,'b')}}

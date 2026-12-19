@@ -9,7 +9,9 @@
                    sides.
    Stacks two containers high (5.2 m) are walls; single containers (2.6 m) are places to stand, reached by stairs. */
 function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[],UL=gUltra();U_SEED=4711;if(UL)uDecLoad();
-  const K=protoKit(a,g,36,29),{X,Z,S,V,ST,SL,ROOM,RAIL,glow}=K,W=72,D=58,P=PAL,C1=2.6,C2=5.2;
+  /* the site offices and gate booths are portacabins: on Ultra they get painted steel cladding (material 35) instead of the concrete texture */
+  const PCAB=[.85,.82,.72];if(UL)MATMAP.set(PCAB,35);
+  const K=protoKit(a,g,36,29),{X,Z,S,V,SL,ROOM,RAIL,glow}=K,ST=UL?(x0,z0,x1,z1,y0,y1,dir)=>{stairRun([],K.X(x0),K.X(x1),K.Z(z0),K.Z(z1),y0,y1,dir,P.metal,P.metal);uStair(a,K.X(x0),K.X(x1),K.Z(z0),K.Z(z1),y0,y1,dir)}:K.ST,W=72,D=58,P=PAL,C1=2.6,C2=5.2;
   const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
   const S2=(x0,z0,x1,z1,y0,y1,c,ct)=>{S(x0,z0,x1,z1,y0,y1,c,ct);S(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
   const V2=(x0,z0,x1,z1,y0,y1,c,ct)=>{V(x0,z0,x1,z1,y0,y1,c,ct);V(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
@@ -55,11 +57,13 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   /* container terrace on each side: stand on it to watch the middle of the quay */
   CONT2(14,8.6,26,11,0,C1);CONT2(14,11,26,13.4,0,C1);ST2(10.4,9.2,14,12.8,0,C1,'e',P.metal,P.metal);RAIL2(14,8.45,26,8.6,C1,1,P.metal);
   /* the ship-to-shore crane straddling the middle: legs and a beam far overhead */
+  if(UL){for(const x of[27.5,44.5])for(const z of[2,13.5])solid([],X((x-.6+x+.6)/2),0,Z((z-.6+z+.6)/2),(x+.6)-(x-.6),30,(z+.6)-(z-.6),[.75,.5,.12],[.7,.45,.1]);uSTS(a,g,X,Z)}else{
   for(const x of[27.5,44.5])for(const z of[2,13.5]){S(x-.6,z-.6,x+.6,z+.6,0,30,[.75,.5,.12],[.7,.45,.1])}
   for(const z of[2,13.5])V(26.9,z-.6,45.1,z+.6,28,30.03,[.75,.5,.12]);for(const x of[27.5,44.5])V(x-.6,1.4,x+.6,14.1,29,30.06,[.75,.5,.12]);V(33,-14,39,16,30,32,[.7,.45,.1]);
-  beam(a,[X(36),29.5,Z(6)],[X(36),9,Z(6)],.03,[.15,.15,.15]);if(UL)uContainers(a,X(36)-1.22,Z(6)-6.06,X(36)+1.22,Z(6)+6.06,7.2,2.6,CC[1]);else box(a,X(36)-1.25,7.2,Z(6)-6,2.5,1.8,12,CC[1],CC[1].map(v=>v*.8));/* a container hanging off the spreader */
+  beam(a,[X(36),29.5,Z(6)],[X(36),9,Z(6)],.03,[.15,.15,.15]);}if(UL)uContainers(a,X(36)-1.22,Z(6)-6.06,X(36)+1.22,Z(6)+6.06,7.2,2.6,CC[1]);else box(a,X(36)-1.25,7.2,Z(6)-6,2.5,1.8,12,CC[1],CC[1].map(v=>v*.8));/* a container hanging off the spreader */
   both((m,f)=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
-    T(4,4,6.4,7.6,0,1.6,[.85,.6,.1],[.8,.55,.1]);V(Math.min(m(4.2),m(6.2)),4.2,Math.max(m(4.2),m(6.2)),5.4,1.6,3,[.2,.2,.2]);/* forklift */
+    if(UL){const xa=Math.min(m(4),m(6.4)),xb=Math.max(m(4),m(6.4));solid([],X((xa+xb)/2),0,Z((4+7.6)/2),xb-xa,1.6,7.6-4,[.5,.5,.5],[.5,.5,.5]);uForklift(a,X(xa),Z(4),X(xb),Z(7.6))}
+    else{T(4,4,6.4,7.6,0,1.6,[.85,.6,.1],[.8,.55,.1]);V(Math.min(m(4.2),m(6.2)),4.2,Math.max(m(4.2),m(6.2)),5.4,1.6,3,[.2,.2,.2]);}/* forklift */
     for(const[x,z]of[[30,5.5],[33,11]]){const xa=Math.min(m(x),m(x+1.3)),xb=Math.max(m(x),m(x+1.3));CRATE(xa,z,xb,z+1.3,0,1.1)}});
   /* ======== separators: two-high stacks between the lanes ======== */
   CONT2(10,15,20,17.4,0,C2);CONT2(24,15,31,17.4,0,C2);
@@ -73,15 +77,15 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   RAIL(30,22.85,34.8,23,C1,1,P.metal);RAIL(37.2,22.85,42,23,C1,1,P.metal);RAIL(30,35,34.8,35.15,C1,1,P.metal);RAIL(37.2,35,42,35.15,C1,1,P.metal);
   /* site offices: portacabins stacked two high, stair up the outside to the top one */
   both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))],de=f?'w':'e',dw=f?'e':'w';const[o0,o1]=R(10,19);
-    ROOM(o0,25,o1,29.4,0,2.8,[[de,27.2,2.6,0,2.4],['s',m(14),2.6,0,2.4]],[.85,.82,.72],.2);ROOM(o0,25,o1,29.4,2.8,5.6,[[de,27.2,3.4,3.6,1.2],['n',m(17.5),2.4,2.8,2.4],['s',m(13),3,3.6,1.2]],[.85,.82,.72],.2);
+    ROOM(o0,25,o1,29.4,0,2.8,[[de,27.2,2.6,0,2.4],['s',m(14),2.6,0,2.4]],PCAB,.2);ROOM(o0,25,o1,29.4,2.8,5.6,[[de,27.2,3.4,3.6,1.2],['n',m(17.5),2.4,2.8,2.4],['s',m(13),3,3.6,1.2]],PCAB,.2);
     S(o0,25,o1,29.4,2.6,2.8,P.metal,[.6,.58,.52]);S(o0,25,o1,29.4,5.6,5.8,P.metal,P.metal);
     const[s0,s1]=R(11,16.2);ST(s0,22.4,s1,24.8,0,2.8,de,P.metal,P.metal);const[l0,l1]=R(16.2,19);S(l0,22.4,l1,25,2.55,2.8,P.metal,P.metal);RAIL(l0,22.25,l1,22.4,2.8,1,P.metal);
     const[c0,c1]=R(10.6,12.4);S(c0,28,c1,29.1,0,.9,P.wood,P.wood);const[d0,d1]=R(10.6,13.2);S(d0,28.2,d1,29.2,2.8,3.55,P.wood,P.wood);
     const[k0,k1]=R(21,26);S(k0,36.5,k1,38.9,0,C1,CC[4],CC[4]);for(const[x,z]of[[22,20.2],[25.5,31.5],[13,34]]){const[q0,q1]=R(x,x+1.3);CRATE(q0,z,q1,z+1.3,0,1.1)}});
 
   /* ======== the spawns: the yard gates ======== */
-  both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];const[b0,b1]=R(1,3.4);S(b0,18,b1,21,0,2.6,[.85,.82,.72],P.metal);
-    S(Math.min(m(3.3),m(3.9)),21.4,Math.max(m(3.3),m(3.9)),22,0,1.2,[.85,.82,.72],P.metal);beam(a,[X(m(3.6)),1,Z(22)],[X(m(3.6)),1,Z(32)],.08,[.85,.2,.15]);for(const z of[33,38])V(m(3.5)-.1,z,m(3.5)+.1,z+.1,0,1,P.metal)});
+  both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];const[b0,b1]=R(1,3.4);S(b0,18,b1,21,0,2.6,PCAB,P.metal);
+    S(Math.min(m(3.3),m(3.9)),21.4,Math.max(m(3.3),m(3.9)),22,0,1.2,PCAB,P.metal);beam(a,[X(m(3.6)),1,Z(22)],[X(m(3.6)),1,Z(32)],.08,[.85,.2,.15]);for(const z of[33,38])V(m(3.5)-.1,z,m(3.5)+.1,z+.1,0,1,P.metal)});
   for(const[x0,x1]of[[-1.5,0],[W,W+1.5]]){S(x0,0,x1,D,0,5.2,P.metal,P.metal);for(let z=0;z<D;z+=2.4)V(x0===-1.5?0:W-.05,z,x0===-1.5?.05:W,z+.1,0,5.2,[.3,.3,.32])}/* yard fence */
 
   /* ======== SOUTH LANE: the warehouse ======== */
@@ -94,8 +98,8 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   /* mezzanine office in the middle, stairs up from each side */
   S(31,50,41,56,2.7,3,P.metal,[.5,.5,.52]);ST2(25,52.6,31,55,0,3,'e',P.metal,P.metal);RAIL(31,49.85,41,50,3,1,P.metal);RAIL(31,56,41,56.15,3,1,P.metal);
   for(const x of[31.2,40.8])for(const z of[50.2,55.8])S(x-.15,z-.15,x+.15,z+.15,0,2.7,P.metal);
-  ROOM(33.5,51,38.5,55,3,5.4,[['w',53,2.4,3,2.2],['e',53,2.4,3,2.2],['n',36,2.6,3.9,1.1],['s',36,2.6,3.9,1.1]],[.8,.78,.7],.15);S(33.5,51,38.5,55,5.4,5.55,P.metal);
-  S(32,57,40,57.7,0,1.3,[.85,.6,.1],[.8,.55,.1]);/* a forklift parked under it, back to the wall */
+  ROOM(33.5,51,38.5,55,3,5.4,[['w',53,2.4,3,2.2],['e',53,2.4,3,2.2],['n',36,2.6,3.9,1.1],['s',36,2.6,3.9,1.1]],UL?PCAB:[.8,.78,.7],.15);S(33.5,51,38.5,55,5.4,5.55,P.metal);
+  if(UL){solid([],X((32+40)/2),0,Z((57+57.7)/2),40-32,1.3,57.7-57,[.5,.5,.5],[.5,.5,.5]);uBox(a,X(32.4),0,Z(57.02),X(39.6),1.1,Z(57.68),[.3,.3,.31],33,'b');for(let x=32.6;x<39.5;x+=1.2)uWrapped(a,X(x),0,Z(57.05),X(x+1.05),1.28,Z(57.65))}else S(32,57,40,57.7,0,1.3,[.85,.6,.1],[.8,.55,.1]);/* a forklift parked under it, back to the wall */
 
   /* ======== graphics: stencils, lights, clutter ======== */
   const LAMPS=[];for(const[x,z]of[[18,12.5],[54,12.5],[36,29],[15,27],[57,27],[16,52],[56,52],[36,53]]){const y=z<20?3.4:z>45?6.6:3.2;glow(x,y,z,.35,[2.3,2.1,1.6]);LAMPS.push([X(x),y,Z(z),.35])}
@@ -119,15 +123,6 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     D2(20,6.4,0,-1,1.5,1.5,UDEC.R.bay(0),2);D2(52,6.4,0,-1,1.5,1.5,UDEC.R.bay(1),2);D2(27.5,20.6,0,-1,1.4,1.4,UDEC.R.bay(3),0);D2(44.5,20.6,0,-1,1.4,1.4,UDEC.R.bay(4),0);D2(36,39.6,0,-1,1.4,1.4,UDEC.R.bay(5),0);
     D2(6.2,29,1,0,3.2,.8,UDEC.R.clear(),2);D2(mx(6.2),29,-1,0,3.2,.8,UDEC.R.clear(),2);D2(9,8,0,-1,2.4,.6,UDEC.R.arrow(),0);D2(mx(9),8,0,1,2.4,.6,UDEC.R.arrow(),0);
     D2(36,44.6,0,-1,2.6,.65,UDEC.R.nosmoke(),3);
-    /* the crane: warning stripes round each leg's foot, cross bracing high up (out of reach), machinery house, trolley and cab, hoist ropes, the spreader */
-    const YC=[.75,.5,.12];for(const x of[27.5,44.5])for(const z of[2,13.5]){const cx=X(x),cz=Z(z);for(const[nx,nz]of[[1,0],[-1,0],[0,1],[0,-1]])for(const yy of[.6,1.55])uDecal(a,[cx+nx*.601,yy,cz+nz*.601],null,[0,1,0],[nx,0,nz],1.2,.3*3.2*.32,UDEC.R.stripes(),1);
-      for(let y=4;y<28;y+=3)uBox(a,cx-.64,y,cz-.64,cx+.64,y+.08,cz+.64,YC.map(v=>v*.88),2)}
-    for(const x of[27.5,44.5]){beam(a,[X(x),9,Z(2.5)],[X(x),26,Z(13)],.35,YC);beam(a,[X(x),9,Z(13)],[X(x),26,Z(2.5)],.35,YC)}
-    for(const z of[2,13.5]){beam(a,[X(28),12,Z(z)],[X(44),26,Z(z)],.3,YC);beam(a,[X(28),26,Z(z)],[X(44),12,Z(z)],.3,YC)}
-    uBox(a,X(33.4),32,Z(-6),X(38.6),35.2,Z(4),[.82,.8,.74],2);uBox(a,X(33.2),35.2,Z(-6.2),X(38.8),35.4,Z(4.2),[.45,.45,.46],33);
-    uBox(a,X(34.6),28.6,Z(4.6),X(37.4),30,Z(7.4),YC.map(v=>v*.9),2);uBox(a,X(34.8),26.6,Z(4.4),X(36.4),28.6,Z(5.8),[.85,.84,.8],2);uBox(a,X(34.9),27.4,Z(4.35),X(36.3),28.3,Z(4.45),[.15,.2,.24],12);
-    for(const dx of[-.9,.9])for(const dz of[-.7,.7])beam(a,[X(36)+dx,28.6,Z(6)+dz],[X(36)+dx*.9,10.1,Z(6)+dz*4],.03,[.12,.12,.12]);
-    uBox(a,X(36)-1.3,9.8,Z(6)-6.15,X(36)+1.3,10.1,Z(6)+6.15,YC,2);for(const s of[-1,1])uBox(a,X(36)-.5,10.1,Z(6)+s*2.2-.4,X(36)+.5,10.6,Z(6)+s*2.2+.4,YC.map(v=>v*.85),2);
     for(const[x,z,f]of[[-2.3,12,0],[-2.3,46,0],[W+2.3,12,Math.PI],[W+2.3,46,Math.PI]])uMast(a,g,X(x),Z(z),26,f);}
   /* ---- objectives (attackers come from the west) and spawns ---- */
   bombSites(a,[{n:'A',x:X(60),z:Z(8.3),y:0,r:2.8},{n:'B',x:X(54),z:Z(51.8),y:0,r:2.8}]);

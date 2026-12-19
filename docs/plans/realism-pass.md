@@ -158,3 +158,13 @@ A new **Ultra** graphics setting above High. High, Medium and Low are unchanged 
 - **Decals** are alpha-tested (material 31, texture unit 5) and skipped by the depth prepass. `deploy.sh` now copies `tex/*.png` too.
 - **Cost:** Stackyard static mesh 35.7k → 126.6k triangles on Ultra.
 - **Next:** imported prop models (user-supplied CC0 glTF) for drums, pallets, cones, bollards and similar, through a textured-model path; then the other maps.
+
+### Ultra pass 2 (Dec 2026)
+- Grain fix: soft shadows use 12 fixed disc taps (no per-pixel jitter); Ultra SSAO back to a 1.15 m reach.
+- Decals sample with gradients taken outside the branch (some GPUs picked a wrong mip there and nothing showed).
+- Containers: true ISO side profile (72/68/70/68 mm, 36 mm deep; the old one had wide flats and steep slots, which read as planks), rounded folds with smooth normals, darker valleys, muted paint; liveries and codes are laid on every fold of the corrugation and the door ribs.
+- Portacabins (site offices, gate booths, the mezzanine office): painted steel cladding material 35 in place of the concrete texture.
+- Stairs: steel stairs (chequer-plate treads, yellow nosing, closed steel sides, handrails); stairRun still makes the colliders.
+- Crane: a real ship-to-shore crane (uSTS): plated legs on bogies and rails, portal and sill girders, K-bracing, a 74 m twin-girder boom, A-frame apex with forestays and backstay, machinery house, trolley and cab, eight hoist falls, headblock and spreader.
+- Forklifts modelled (quay and warehouse); the warehouse one is now a pallet line of wrapped loads.
+- Stackyard on Ultra: 165k triangles. Colliders unchanged.

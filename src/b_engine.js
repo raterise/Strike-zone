@@ -36,11 +36,11 @@ float shM(sampler2D s,mat4 M,vec3 p,float ts,float bias){vec4 q=M*vec4(p,1.);vec
  vec2 g=c.xy/ts-.5,f=fract(g),b=(floor(g)+.5)*ts;float a0=step(z,unp(texture2D(s,b))),a1=step(z,unp(texture2D(s,b+vec2(ts,0.)))),a2=step(z,unp(texture2D(s,b+vec2(0.,ts)))),a3=step(z,unp(texture2D(s,b+vec2(ts))));
  return mix(mix(a0,a1,f.x),mix(a2,a3,f.x),f.y);}
 /* Ultra: eight filtered taps on a rotated disc: a soft penumbra that widens a little with distance from the caster's edge */
-float shSoft(sampler2D s,mat4 M,vec3 p,float ts,float bias,float r){float a=fract(sin(dot(p.xz,vec2(12.9898,78.233)))*43758.5453)*6.2832,cs=cos(a),sn=sin(a);vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.z>=1.)return 1.;
- float o=0.;for(int i=0;i<8;i++){float fi=float(i),rr=sqrt((fi+.5)/8.),an=fi*2.39996;vec2 d=vec2(cos(an),sin(an))*rr;d=vec2(d.x*cs-d.y*sn,d.x*sn+d.y*cs)*r*ts;
-  vec2 cc=c.xy+d;if(cc.x<=ts||cc.x>=1.-ts||cc.y<=ts||cc.y>=1.-ts){o+=1.;continue;}float z=c.z-bias;vec2 g=cc/ts-.5,f=fract(g),b=(floor(g)+.5)*ts;
+float shSoft(sampler2D s,mat4 M,vec3 p,float ts,float bias,float r){/* Ultra: 12 bilinear taps on a fixed disc (no per-pixel jitter: that read as grain) */vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.z>=1.)return 1.;
+ float o=0.;for(int i=0;i<12;i++){float fi=float(i),rr=sqrt((fi+.5)/12.),an=fi*2.39996;vec2 cc=c.xy+vec2(cos(an),sin(an))*rr*r*ts;
+  if(cc.x<=ts||cc.x>=1.-ts||cc.y<=ts||cc.y>=1.-ts){o+=1.;continue;}float z=c.z-bias;vec2 g=cc/ts-.5,f=fract(g),b=(floor(g)+.5)*ts;
   o+=mix(mix(step(z,unp(texture2D(s,b))),step(z,unp(texture2D(s,b+vec2(ts,0.)))),f.x),mix(step(z,unp(texture2D(s,b+vec2(0.,ts)))),step(z,unp(texture2D(s,b+vec2(ts)))),f.x),f.y);}
- return o/8.;}
+ return o/12.;}
 
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
@@ -52,8 +52,18 @@ if(uMode>2.5){/* cracked glass round a bullet strike */vec2 q=vC.xy*2.-1.;float 
   float hole=1.-smoothstep(.07,.1,r);float a=max(max(ln,rg)*.8*(1.-smoothstep(.85,1.,r)),hole)*vC.z;if(a<.01)discard;vec3 cl=mix(vec3(.86,.9,.95)*(uAmb+uSunC*.35+.25),vec3(.03),hole);gl_FragColor=vec4(fogit(cl),a);return;}
 if(uMode>1.5){float a=(1.-smoothstep(.0,1.,abs(vC.y*2.-1.)))*vC.z;if(a<.004)discard;gl_FragColor=vec4(uPC,a);return;}
 if(uMode>.5){vec2 q=vC.xy*2.-1.;float a=(1.-smoothstep(.15,1.,length(q)))*vC.z;if(a<.004)discard;vec3 c=uPC*(uAmb*.8+uSunC*.35);gl_FragColor=vec4(fogit(c),a);return;}
-vec3 c=vC;if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas position, blue = which paint. Worn: cut away in patches */
- float dm=texture2D(uDec,vC.xy).r-.22*smoothstep(.45,.9,n2(vW.xz*3.1+vW.y*2.3+vC.xy*40.));if(dm<.5)discard;float ti=floor(vC.z*4.+.5);
+vec3 c=vC;
+#ifdef TLOD
+vec2 dgx=dFdx(vC.xy),dgy=dFdy(vC.xy);
+#endif
+if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas position, blue = which paint. Worn: cut away in patches */
+ float dm=
+#ifdef TLOD
+ texture2DGradEXT(uDec,vC.xy,dgx,dgy).r
+#else
+ texture2D(uDec,vC.xy).r
+#endif
+ -.22*smoothstep(.45,.9,n2(vW.xz*3.1+vW.y*2.3+vC.xy*40.));if(dm<.5)discard;float ti=floor(vC.z*4.+.5);
  c=ti<.5?vec3(.82,.82,.78):ti<1.5?vec3(.07,.07,.07):ti<2.5?vec3(.86,.66,.12):vec3(.6,.13,.1);}
 float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}vec3 n=normalize(vN);vec3 an=abs(n);
 float m=floor(vM+.5);vec3 enc=vC;if(m>12.5&&m<13.5){float on=step(.55,enc.z);c=mix(vec3(.05,.06,.08),vec3(1.,.75,.45),on);if(uDetail<.5)em=on;}
@@ -83,16 +93,27 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float mac=.9+.2*fb(vW.xz*.045+vW.y*.03);c*=ta.rgb*2.*mac;rough=tn.b;
   vec2 tnv=tn.rg*2.-1.;vec3 T=an.y>.7?vec3(1.,0.,0.):(an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.)),B=an.y>.7?vec3(0.,0.,1.):vec3(0.,1.,0.);
   n=normalize(n*sqrt(max(1.-dot(tnv,tnv),0.))+T*tnv.x+B*tnv.y);bh=0.;k=1.;}
- else if(m>29.5&&m<30.5){/* Ultra container paint: semi-gloss steel, sun-faded on top, dirt and rust creeping up from each tier's foot,
+ else if((m>29.5&&m<30.5)||(m>36.5&&m<37.5)){/* Ultra container paint: semi-gloss steel, sun-faded on top, dirt and rust creeping up from each tier's foot,
    rust streaks running down from the top rail, chipped paint showing primer and rust, shallow dents */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;/* one projection for the whole wall: the 45-degree folds of the corrugation would otherwise flip axes strip by strip */
-  float ty=fract(max(vW.y,0.)/2.6+.002),big=fb(uv*.35+vW.y*.05);
-  float chip=smoothstep(.7,.8,fb(uv*4.+11.))*(.5+.5*fq2),spot=smoothstep(.7,.84,fb(uv*1.6+3.))*(1.-smoothstep(.1,.45,ty))+smoothstep(.82,.9,fb(uv*2.4+7.))*.7;
-  float drip=n2(vec2(uv.x*7.+uv.y*.0,4.))*n2(vec2(uv.x*23.,1.));drip=smoothstep(.35,.7,drip)*smoothstep(.25,1.,ty)*(.4+.6*n2(vec2(uv.x*7.,vW.y*1.3)));
+  bool crn=m>36.5;/* 37: the crane's paint: same wear, but no 2.6 m tiers (grime only near the ground, fewer drips) */
+  float ty=crn?.3+.7*clamp(vW.y/2.5,0.,1.):fract(max(vW.y,0.)/2.6+.002),big=fb(uv*.35+vW.y*.05);
+  float chip=smoothstep(.8,.88,fb(uv*7.+11.))*(.5+.5*fq2),spot=smoothstep(.72,.86,fb(uv*2.2+3.))*(1.-smoothstep(.08,.35,ty))+smoothstep(.86,.93,fb(uv*3.4+7.))*.6;
+  float drip=n2(vec2(uv.x*7.+uv.y*.0,4.))*n2(vec2(uv.x*23.,1.));drip=smoothstep(.35,.7,drip)*smoothstep(.25,1.,ty)*(.4+.6*n2(vec2(uv.x*7.,vW.y*1.3)))*(crn?.35:1.);
   float dirt=(1.-smoothstep(0.,.35,ty))*(.5+.5*fb(uv*1.7));
   c=mix(c,c*1.12+vec3(.05,.05,.045),smoothstep(.45,.85,big)*.35+(vert?0.:.25));
   c=mix(c,vec3(.34,.17,.08),clamp(spot*.75+drip*.55,0.,1.));c=mix(c,mix(vec3(.55,.5,.42),vec3(.3,.15,.07),step(.5,fb(uv*5.))),chip*.7);c=mix(c,vec3(.2,.17,.13),dirt*.45);
   k=.94+.08*fine;rough=clamp(.42+.3*big+.5*(spot+chip+dirt*.5),0.,.97);bh=(fb(uv*.6)-.5)*.02*fq2+chip*.004*fq+fq*fine*.001;}
+ else if(m>34.5&&m<35.5){/* Ultra portacabin: painted steel cladding in 1.2 m panels with pressed ribs, seams, grime running down from the top and
+   splashed up from the ground, a little rust at the foot; the roofs are galvanised sheet */
+  vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;
+  if(vert){float px=fract(uv.x/1.2),sy=fract(vW.y/2.8);float seam=1.-min(smoothstep(0.,.008,px),smoothstep(1.,.992,px));float rib=smoothstep(.0,.02,abs(fract(uv.x/1.2*4.)-.5)-.44);
+   float hs=1.-min(smoothstep(0.,.02,sy),smoothstep(1.,.985,sy));float grime=smoothstep(.45,.95,n2(vec2(uv.x*3.,vW.y*.35)))*smoothstep(.4,1.,sy)*.5+(1.-smoothstep(0.,.5,vW.y))*.45*(.6+.4*fb(uv*2.));
+   float rs=smoothstep(.7,.85,fb(uv*3.))*(1.-smoothstep(.05,.35,vW.y));c=mix(c,c*vec3(.72,.7,.66),clamp(grime,0.,1.));c=mix(c,vec3(.4,.22,.12),rs*.7);
+   k=(.96+.03*fb(uv*.4)+.02*fine)*(1.-.35*max(seam,hs))*(1.-.06*rib);bh=(1.-max(seam,hs))*.006+rib*.002;rough=.55+.3*grime;}
+  else{float rb=sin(uv.x*25.);c=mix(c,vec3(.62,.63,.62),.7);k=.9+.06*rb+.08*fb(uv*.8);bh=rb*.005*fq2;rough=.5;}}
+ else if(m>35.5&&m<36.5){/* Ultra chequer plate: raised diagonal lozenges, scuffed bright where boots go */vec2 q=uv*12.;vec2 g=fract(q)-.5;float l1=abs(g.x+g.y)<.12&&abs(g.x-g.y)<.42?1.:0.;vec2 g2=fract(q+.5)-.5;float l2=abs(g2.x-g2.y)<.12&&abs(g2.x+g2.y)<.42?1.:0.;float lz=max(l1,l2)*fq;
+  float wear=smoothstep(.4,.9,fb(uv*1.5));c=mix(c,vec3(.5,.5,.5),wear*.4*lz);c=mix(c,vec3(.32,.18,.1),smoothstep(.7,.9,fb(uv*3.+2.))*.4);k=.9+.18*lz+.04*fine;bh=lz*.0025;rough=.35+.4*(1.-wear);}
  else if(m>32.5&&m<33.5){/* Ultra bare steel (bars, fittings): dull, a little rust */float r=fb(uv*6.);c=mix(c,vec3(.36,.2,.1),smoothstep(.55,.8,r)*.6);k=.9+.15*fine;rough=.45+.4*r;bh=fq*fine*.001;}
  else if(m>33.5&&m<34.5){/* Ultra stretch wrap over cartons: the boxes' joints show through the milky film, which wrinkles round and catches the light */
   vec2 bq=fract(vec2(uv.x*1.9,vW.y*2.4));float seam=1.-min(min(smoothstep(0.,.04,bq.x),smoothstep(1.,.96,bq.x)),min(smoothstep(0.,.05,bq.y),smoothstep(1.,.95,bq.y)));
@@ -166,8 +187,8 @@ if(bh!=0.){float fd=1.-smoothstep(10.,30.,distance(vW,uCam));if(fd>0.){vec3 dpx=
  if(abs(det)>1e-9){vec3 gd=sign(det)*(hx*r1+hy*r2);n=normalize(abs(det)*n-gd);}}}
 #endif
 float d=max(dot(n,uSun),0.);float hemi=.5+.5*n.y;float sh=1.,occ=1.;
-if(uShOn>.5&&d>0.){vec3 sp=vW+n*.05;sh=uUl>.5?shSoft(uShS,uLS,sp+n*.05,uShT.x,uShT.y,2.2):shM(uShS,uLS,sp+n*.05,uShT.x,uShT.y);
-  if(uShOn>1.5&&sh>0.)sh=min(sh,uUl>.5?shSoft(uShD,uLD,sp,uShT.z,uShT.w,2.5):shM(uShD,uLD,sp,uShT.z,uShT.w));}/* already fully shadowed: the moving-shadow map cannot darken it further */
+if(uShOn>.5&&d>0.){vec3 sp=vW+n*.05;sh=uUl>.5?shSoft(uShS,uLS,sp+n*.05,uShT.x,uShT.y,1.6):shM(uShS,uLS,sp+n*.05,uShT.x,uShT.y);
+  if(uShOn>1.5&&sh>0.)sh=min(sh,uUl>.5?shSoft(uShD,uLD,sp,uShT.z,uShT.w,1.6):shM(uShD,uLD,sp,uShT.z,uShT.w));}/* already fully shadowed: the moving-shadow map cannot darken it further */
 if(uAOOn>.5){float w=n.y>.7?step(vW.y,.15):exp(-max(vW.y,0.)*1.25);if(w>.01){vec2 q=(vW.xz+n.xz*.3-uAOM.xy)*uAOM.z;occ=mix(1.,texture2D(uAO,q).r,w);}}
 vec3 lit=c*(uAmb*(.55+.45*hemi)*occ+uSunC*d*sh*mix(1.,occ,.4));if(win)lit=wc;
 if(uUl>.5&&em<.5&&!win){/* Ultra: shadowed faces get a cooler sky fill and sunlit ones a little more punch, so light and shade separate the shapes;
