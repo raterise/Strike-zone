@@ -3569,7 +3569,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   if(UL){for(const x of[27.5,44.5])for(const z of[2,13.5])solid([],X((x-.6+x+.6)/2),0,Z((z-.6+z+.6)/2),(x+.6)-(x-.6),30,(z+.6)-(z-.6),[.75,.5,.12],[.7,.45,.1]);uSTS(a,g,X,Z)}else{
   for(const x of[27.5,44.5])for(const z of[2,13.5]){S(x-.6,z-.6,x+.6,z+.6,0,30,[.75,.5,.12],[.7,.45,.1])}
   for(const z of[2,13.5])V(26.9,z-.6,45.1,z+.6,28,30.03,[.75,.5,.12]);for(const x of[27.5,44.5])V(x-.6,1.4,x+.6,14.1,29,30.06,[.75,.5,.12]);V(33,-14,39,16,30,32,[.7,.45,.1]);
-  beam(a,[X(36),29.5,Z(6)],[X(36),9,Z(6)],.03,[.15,.15,.15]);}if(UL)uContainers(a,X(36)-1.22,Z(6)-6.06,X(36)+1.22,Z(6)+6.06,7.2,2.6,CC[1]);else box(a,X(36)-1.25,7.2,Z(6)-6,2.5,1.8,12,CC[1],CC[1].map(v=>v*.8));/* a container hanging off the spreader */
+  beam(a,[X(36),29.5,Z(6)],[X(36),9,Z(6)],.03,[.15,.15,.15]);}if(UL)uContainers(a,X(36)-1.22,Z(6)-6.06,X(36)+1.22,Z(6)+6.06,7.2,2.6,CC[1],1);else box(a,X(36)-1.25,7.2,Z(6)-6,2.5,1.8,12,CC[1],CC[1].map(v=>v*.8));/* a container hanging off the spreader */
   both((m,f)=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
     {/* forklift: collision fitted to the model on every preset; High and below draw those boxes, Ultra the model (or its own build) */
       const xa=Math.min(m(4),m(6.4)),xb=Math.max(m(4),m(6.4)),s=1.45,cx=X((xa+xb)/2),oz=Z(7.6)-1.717*s,FY=[.8,.56,.12],FD=[.16,.16,.17];
@@ -4753,7 +4753,7 @@ function uCyl(a,p,q,r,c,m,seg,caps,r2){seg=seg||10;r2=r2==null?r:r2;const d=[q[0
 /* ---------- a shipping container stack, drawn as real containers ----------
    (x0,z0)-(x1,z1) world footprint, y0 base, h height (a whole number of 2.6 m tiers). The collider is the caller's.
    Everything sits inside the footprint: posts and rails flush with its faces, the corrugated walls set in up to 4 cm. */
-function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x1-x0:z1-z0,W=alongX?z1-z0:x1-x0,tiers=Math.max(1,Math.round(h/2.6)),TH=h/tiers;
+function uContainers(a,x0,z0,x1,z1,y0,h,c0,base){const alongX=x1-x0>=z1-z0,L=alongX?x1-x0:z1-z0,W=alongX?z1-z0:x1-x0,tiers=Math.max(1,Math.round(h/2.6)),TH=h/tiers;
   const n=Math.max(1,Math.round(L/6.06)),l=L/n,gap=.035;
   /* local (u along, y, w across) -> world */
   const P=(u,y,w)=>alongX?[x0+u,y,z0+w]:[x0+w,y,z0+u],D=(du,dy,dw)=>alongX?[du,dy,dw]:[dw,dy,du];
@@ -4767,6 +4767,12 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
     if(k<n-1)B(u1-.02,yb+.04,.05,u1+gap/2+.003,yt-.04,W-.05,[.04,.04,.04],M);if(k>0)B(u0-gap/2-.003,yb+.04,.05,u0+.02,yt-.04,W-.05,[.04,.04,.04],M);
     /* frame: corner posts, top and bottom side rails, end rails; castings at the eight corners */
     const pw=.15,cw=.18;
+    /* underside, only for a box that hangs in the air (the crane's load): floor plate set up inside the bottom rails, cross members
+       across it every ~.6 m, and the gooseneck tunnel at one end where the cross members stop */
+    if(base&&t===0){const fy=yb+.13,ug=u1-u0>9?3.2:0,cmc=cd.map(v=>v*.7);
+      F(P(u0+cw,fy,.06),P(u0+cw,fy,W-.06),P(u1-cw,fy,W-.06),P(u1-cw,fy,.06),[0,-1,0],[.07,.065,.06],M);
+      for(let u=u0+cw+.25;u<u1-cw-.1;u+=.6){if(ug&&u<u0+cw+ug){/* tunnel: two side beams instead, a raised plate between */continue}B(u-.05,yb+.02,.06,u+.05,fy,W-.06,cmc,M,'t')}
+      if(ug){const wt=W/2-.5;B(u0+cw,yb+.02,wt-.1,u0+cw+ug,fy,wt,cmc,M,'t');B(u0+cw,yb+.02,W-wt,u0+cw+ug,fy,W-wt+.1,cmc,M,'t');F(P(u0+cw,yb+.02,wt),P(u0+cw,yb+.02,W-wt),P(u0+cw+ug,yb+.02,W-wt),P(u0+cw+ug,yb+.02,wt),[0,-1,0],[.05,.05,.045],M)}}
     for(const uu of[[u0,u0+pw],[u1-pw,u1]])for(const ww of[[0,pw],[W-pw,W]])B(uu[0],yb+.12,ww[0],uu[1],yt-.12,ww[1],cd,M,'tb');
     for(const uu of[[u0,u0+cw],[u1-cw,u1]])for(const ww of[[0,cw],[W-cw,W]])for(const yy of[[yb,yb+.12],[yt-.12,yt]]){B(uu[0],yy[0],ww[0],uu[1],yy[1],ww[1],cs,M);
       /* the oval hole in the side and end faces of each casting */const ou=(uu[0]+uu[1])/2,oy=(yy[0]+yy[1])/2,wo=ww[0]<.01?-.002:W+.002;F(P(ou-.05,oy-.03,wo),P(ou+.05,oy-.03,wo),P(ou+.05,oy+.03,wo),P(ou-.05,oy+.03,wo),D(0,0,ww[0]<.01?-1:1),[.02,.02,.02],M)}
