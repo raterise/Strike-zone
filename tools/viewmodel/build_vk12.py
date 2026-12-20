@@ -81,7 +81,7 @@ for o, m in ((body, material('VK-12 body', 'Mod_727_Mod_727')), (mag, material('
 
 # --- rear aperture a little bigger (easier to see the target through it): the aperture's rings on the flip
 # plate are pushed out about the hole's centre, blending back to the original geometry by 7 mm out ---
-AP_K, AP_IN, AP_OUT = 1.55, .003, .007
+AP_K, AP_IN, AP_OUT = 1.9, .003, .0075
 _post = max((v.co for v in body.data.vertices if abs(v.co.x) < .0035 and -.70 < v.co.z < -.45 and v.co.y > BORE_Y + .04), key=lambda c: c.y)
 rear_aim_y = _post.y - .002
 _hole = [v.co for v in body.data.vertices if .0655 < v.co.z < .0725 and math.hypot(v.co.x, v.co.y - rear_aim_y) < .0015]
