@@ -43,7 +43,7 @@ function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);
-      gl.activeTexture(gl.TEXTURE0);Object.assign(AS[id],a,{ready:true});loadTex(AS[id],'b')};img.src='chars/'+f+'_a.jpg'}).catch(e=>{console.warn('character model',id,e);AS[id]={ready:false,failed:true}})}
+      gl.activeTexture(gl.TEXTURE0);Object.assign(AS[id],a,{ready:true});loadTex(AS[id],'nm')};img.src='chars/'+f+'_a.jpg'}).catch(e=>{console.warn('character model',id,e);AS[id]={ready:false,failed:true}})}
 /* clips by role (missing ones fall back sensibly); movement sets are 8 directions each, all one loop length per set */
 const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle',jumpUp:'jump up',jumpLoop:'jump loop',jumpDown:'jump down',jump2:'Rifle_Jump',thrStand:'Grenade_Throw',thrRun:'Run_And_Throw_Grenade',thrCrouch:'Throw_Grenade_1',thrProne:'Throw_Grenade',rlStand:'Reload_Stand',rlCrouch:'Reload_Crouch',slide:'Running_Slide',crawlF:'Prone_Forward',crawlB:'Crawl_Backwards_In_Prone',pTurnL:'Prone_Left_Turn',pTurnR:'Prone_Right_Turn',pDie:'Prone_Death'};
 const CRAWL={f:.245,b:.44};/* metres a second the crawl clips cover */
@@ -447,18 +447,29 @@ function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
 /* skins: recoloured atlases of the same model (chars/<file>_<t>.jpg). A player's equipped skin shows in every mode;
    anyone without one wears their team's default (team two: Dune), and free-for-all defaults to Urban Grey.
    Textures load the first time a skin is seen; Dune loads with the model so team colours are never late */
-/* urban and dune are the two teams' defaults: never pickable, and ignored if anyone sends them */
-const SKINS={urban:{n:'Urban Grey',t:'a',team:1},dune:{n:'Dune',t:'b',team:1},woodland:{n:'Woodland',t:'w',r:'Common'},arctic:{n:'Arctic',t:'s',r:'Common'},night:{n:'Night Ops',t:'n',r:'Common'}};
+/* skins: the fabric recoloured in the shader with a 3-stop palette (dark, mid, light) and a curve, so every skin shares the
+   one colour sheet: nothing extra to download or hold in memory, and team colours are never late.
+   urban and dune are the two teams' defaults: never pickable, and ignored if anyone sends them */
+const C255=v=>v.map(x=>x/255);
+const SKINS={urban:{n:'Urban Grey',team:1},dune:{n:'Dune',team:1,p:[[22,40,62],[57,94,127],[92,148,192]].map(c=>C255(c.reverse())),g:.85},
+  woodland:{n:'Woodland',r:'Common',p:[[26,30,18],[54,62,36],[98,94,66]].map(C255),g:.8},arctic:{n:'Arctic',r:'Common',p:[[104,110,120],[160,167,178],[206,211,219]].map(C255),g:.9},
+  night:{n:'Night Ops',r:'Common',p:[[10,11,13],[30,32,36],[62,65,72]].map(C255),g:.9}};
 const SKIN_IDS=Object.keys(SKINS).filter(k=>!SKINS[k].team);
-function texFor(a,p){const sk=SKINS[p.skin]&&!SKINS[p.skin].team?SKINS[p.skin]:null;const k=sk?sk.t:(typeof MODE!=='undefined'&&MODE.team&&p.team===1)?'b':'a';if(k==='a')return a.tex;loadTex(a,k);return a.tx[k]||a.tex}
+function skinFor(p){const sk=SKINS[p.skin]&&!SKINS[p.skin].team?SKINS[p.skin]:null;return sk||((typeof MODE!=='undefined'&&MODE.team&&p.team===1)?SKINS.dune:SKINS.urban)}
+function setSkin(p){if(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)return;/* shadow pass: different shader, no colour */const sk=skinFor(p);if(!sk.p){gl.uniform1f(U.uSkOn,0);return}gl.uniform1f(U.uSkOn,1);gl.uniform1f(U.uSkG,sk.g);gl.uniform3fv(U.uSk0,sk.p[0]);gl.uniform3fv(U.uSk1,sk.p[1]);gl.uniform3fv(U.uSk2,sk.p[2])}
+function texFor(a,p){return a.tex}
+let FLATNM=null,NM_OFF=false;/* a flat 1x1 normal for while the bump sheet loads */
+function flatNm(){if(!FLATNM){gl.activeTexture(gl.TEXTURE4);FLATNM=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,FLATNM);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([128,128,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}return FLATNM}
 function loadTex(a,k){a.tx=a.tx||{};
-  if(a.tx[k]===undefined){a.tx[k]=null;const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);TEX5=t;
+  if(a.tx[k]===undefined){a.tx[k]=null;const img=new Image();img.onload=()=>{const u=k==='nm'?gl.TEXTURE4:gl.TEXTURE5;gl.activeTexture(u);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);if(k!=='nm')TEX5=t;
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);a.tx[k]=t};img.src='chars/'+a.f+'_'+k+'.jpg'}}
 function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
+  /* bump sheet on unit 4 (the post-processing passes use that unit too, so it's bound every time) */
+  if(!(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,(!NM_OFF&&a.tx&&a.tx.nm)||flatNm());gl.activeTexture(gl.TEXTURE0)}setSkin(p);
   const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;{const tx=texFor(a,p);if(tx!==TEX5){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,tx);gl.activeTexture(gl.TEXTURE0);TEX5=tx}}
-  const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);
+  const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;const shp=typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM;if(hot)gl.uniform1f(U.uEm,1);if(!shp)gl.uniform1f(U.uHot,hot?1:0);
   const pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
   let Mw;if(pn&&!a.C.prone){const PR=mul(modelM(x-Math.sin(yaw)*-.85,y+.2,z-Math.cos(yaw)*-.85,yaw,-1.45,1),mul(modelM(0,0,0,-yaw,0,1),modelM(-x,-y,-z,0,0,1)));Mw=mul(PR,modelM(x,y,z,yaw,0))}
   else{/* lying down near a wall: slide the drawn body clear (eased, so it doesn't jump) */
@@ -599,4 +610,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();

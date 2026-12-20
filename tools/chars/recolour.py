@@ -10,4 +10,4 @@ t=np.clip((L-.12)/.7,0,1)**g
 a=np.clip(t*2,0,1)[...,None];b=np.clip(t*2-1,0,1)[...,None]
 col=np.where((t<.5)[...,None],stops[0]+(stops[1]-stops[0])*a,stops[1]+(stops[2]-stops[1])*b)
 out=f*(1-m)+col*m
-cv2.imwrite(sys.argv[2],np.clip(out*255,0,255).astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,88])
+cv2.imwrite(sys.argv[2],np.clip(out*255,0,255).astype(np.uint8),[cv2.IMWRITE_JPEG_QUALITY,86])

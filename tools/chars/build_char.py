@@ -30,6 +30,8 @@ TILES = {'jumpsuit': (0, 0, 1024), 'plate': (1024, 0, 1024), 'Head': (0, 1024, 5
          'gloves': (1024, 1024, 512), 'boots': (1536, 1024, 512), 'ShoulderPads': (0, 1536, 512), 'material': (512, 1536, 512)}
 SOLID_TILE = (1024, 1536, 512)  # parts with only a colour, no texture
 ATLAS = 2048
+# sheet size and slot size for --target builds (one slot per material): --atlas 4096x2048 --slot 2048 gives each part 2048 px
+AW, AH, SLOT = 2048, 2048, 1024
 
 
 class GLB:
@@ -150,11 +152,16 @@ def tile_paste(atlas, img, tile):
     inner = img.resize((s - 2*g, s - 2*g), Image.LANCZOS)
     big = Image.fromarray(np.pad(np.asarray(inner), ((g, g), (g, g), (0, 0)), mode='edge'))
     atlas.paste(big, (x, y))
-    return lambda uv: np.stack([(x + g + uv[:, 0] * (s - 2*g)) / ATLAS, (y + g + uv[:, 1] * (s - 2*g)) / ATLAS], 1)
+    return lambda uv: np.stack([(x + g + uv[:, 0] * (s - 2*g)) / AW, (y + g + uv[:, 1] * (s - 2*g)) / AH], 1)
 
 
 def main():
+    global AW, AH, SLOT
     src, name = sys.argv[1], sys.argv[2]
+    if '--atlas' in sys.argv: AW, AH = map(int, sys.argv[sys.argv.index('--atlas') + 1].split('x'))
+    if '--slot' in sys.argv: SLOT = int(sys.argv[sys.argv.index('--slot') + 1])
+    # --normals mat=file.png,mat2=file2.png: tangent-space normal maps, packed into a second sheet (OUT_NAME_nm.jpg) with the same layout
+    normals = dict(kv.split('=', 1) for kv in sys.argv[sys.argv.index('--normals') + 1].split(',')) if '--normals' in sys.argv else {}
     extra = [a for a in sys.argv[sys.argv.index('--clips') + 1:] if not a.startswith('--')][:999] if '--clips' in sys.argv else []
     target = int(sys.argv[sys.argv.index('--target') + 1]) if '--target' in sys.argv else None  # total triangles to aim for
     skip = set(sys.argv[sys.argv.index('--skip') + 1].split(',')) if '--skip' in sys.argv else set()  # material names to leave out
@@ -187,7 +194,8 @@ def main():
     # gather parts
     if '--target' in sys.argv: TILES.clear()
     total_tris = sum(g.j['accessors'][p['indices']]['count'] // 3 for n in j['nodes'] if 'mesh' in n for p in j['meshes'][n['mesh']]['primitives'])
-    atlas = Image.new('RGB', (ATLAS, ATLAS), (128, 128, 128)); mapper = {}
+    atlas = Image.new('RGB', (AW, AH), (128, 128, 128)); mapper = {}
+    natlas = Image.new('RGB', (AW, AH), (128, 128, 255)) if normals else None
     P, N, UV, JI, JW, IDX = [], [], [], [], [], []; base = 0; report = []
     for ni, node in enumerate(j['nodes']):
         if 'mesh' not in node: continue
@@ -200,8 +208,10 @@ def main():
                     f = pbr.get('baseColorFactor', [1, 1, 1, 1])
                     if f[:3] != [1, 1, 1]: img = Image.fromarray((np.asarray(img) * np.array(f[:3])).clip(0, 255).astype(np.uint8))
                     if mn not in TILES:  # unknown material names: 1024 slots in order
-                        used_t = {v[:2] for v in TILES.values()}; slot = next(x for x in [(0, 0), (1024, 0), (0, 1024), (1024, 1024)] if x not in used_t); TILES[mn] = slot + (1024,)
+                        used_t = {v[:2] for v in TILES.values()}; slots = [(x, y) for y in range(0, AH, SLOT) for x in range(0, AW, SLOT)]
+                        slot = next(x for x in slots if x not in used_t); TILES[mn] = slot + (SLOT,)
                     mapper[mn] = tile_paste(atlas, img, TILES[mn])
+                    if natlas is not None and mn in normals: tile_paste(natlas, Image.open(normals[mn]).convert('RGB'), TILES[mn])
                 else:
                     c = tuple(int(255 * min(1, v ** (1 / 2.2))) for v in pbr.get('baseColorFactor', [.5, .5, .5, 1])[:3])
                     mapper[mn] = tile_paste(atlas, Image.new('RGB', (64, 64), c), SOLID_TILE)
@@ -275,6 +285,8 @@ def main():
     out = os.path.join(ROOT, 'chars', name + '.szc')
     open(out, 'wb').write(b'SZC1' + struct.pack('<I', len(js)) + js + bytes(blob))
     atlas.save(os.path.join(ROOT, 'chars', name + '_a.jpg'), quality=88)
+    # bump sheet at half size (fine detail holds up well; a quarter of the download)
+    if natlas is not None: natlas.resize((AW // 2, AH // 2), Image.LANCZOS).save(os.path.join(ROOT, 'chars', name + '_nm.jpg'), quality=90)
     print('\n'.join(report))
     print(f'{base} verts, {len(IDX)//3} tris, {len(jn)} joints, clips {[c["name"] for c in hdr["clips"]]}')
     print(f'{out}: {os.path.getsize(out)//1024} KB, atlas {os.path.getsize(os.path.join(ROOT, "chars", name + "_a.jpg"))//1024} KB')

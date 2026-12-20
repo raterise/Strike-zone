@@ -202,7 +202,7 @@ svg.ic.big{width:66px;height:70px;margin:auto auto 6px}svg.ic.tile.big{height:66
 .om{position:relative;display:grid;grid-template-columns:minmax(0,520px) 1fr;gap:20px;align-items:center;min-height:0}.om canvas{border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 230px);width:auto;max-width:100%}
 .oskins{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}.oskins[hidden]{display:none}.oskins>b{width:100%;font-size:13px;letter-spacing:2px;color:var(--dim);font-weight:700}
 .osk{display:flex;flex-direction:column;align-items:center;gap:3px;width:96px;padding:6px 4px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:4px;color:var(--txt);cursor:pointer;font:inherit}
-.osk i{width:78px;height:46px;background:var(--sw) 18% 9%/1100% no-repeat;border:1px solid rgba(255,255,255,.15)}.osk span{font-size:13px;white-space:nowrap}.osk em{font-style:normal;font-size:10px;letter-spacing:1px;color:var(--dim)}
+.osk i{width:78px;height:46px;background:var(--sw) 18% 19%/1100% no-repeat;border:1px solid rgba(255,255,255,.15)}.osk span{font-size:13px;white-space:nowrap}.osk em{font-style:normal;font-size:10px;letter-spacing:1px;color:var(--dim)}
 .osk:hover{border-color:rgba(255,255,255,.35)}.osk.on{border-color:var(--y)}.osk.on em{color:var(--y)}#menu.ng .osk{border-radius:0;border-color:#1f2c38}#menu.ng .osk.on{border-color:#4fd6e8}#menu.ng .osk.on em{color:#4fd6e8}
 .oinfo h2{margin:0;font:400 64px/1 'Black Ops One',var(--fn);color:var(--y)}.oinfo p{color:var(--dim);font-size:18px}.oinfo .whint{position:static}.oinfo .big{margin:10px 0}
 /* class cards */
@@ -654,7 +654,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 vN,vC,vW,vTn;varying float vM;uniform sampler2D uCh;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform vec4 uFC[6];uniform float uWet,uNFd;uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
+varying vec3 vN,vC,vW,vTn;varying float vM;uniform sampler2D uCh,uChN;uniform float uChNY,uSkOn,uSkG;uniform vec3 uSk0,uSk1,uSk2;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform vec4 uFC[6];uniform float uWet,uNFd;uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
 uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ;uniform vec4 uShT,uAOM;
 float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float shM(sampler2D s,mat4 M,vec3 p,float ts,float bias){vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.x<=ts||c.x>=1.-ts||c.y<=ts||c.y>=1.-ts||c.z>=1.)return 1.;float z=c.z-bias;
@@ -673,7 +673,19 @@ if(uMode>1.5){float a=(1.-smoothstep(.0,1.,abs(vC.y*2.-1.)))*vC.z;if(a<.004)disc
 if(uMode>.5){vec2 q=vC.xy*2.-1.;float a=(1.-smoothstep(.15,1.,length(q)))*vC.z;if(a<.004)discard;vec3 c=uPC*(uAmb*.8+uSunC*.35);gl_FragColor=vec4(fogit(c),a);return;}
 vec3 c=vC;float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}
 /* skinned characters (material 40): colour comes from the character atlas, vC carries the atlas position */
-if(vM>39.5&&vM<40.5){c=texture2D(uCh,vC.xy).rgb*vTn;em=step(6.,vTn.r+vTn.g+vTn.b);if(em>.5)c*=.5;}vec3 n=normalize(vN);vec3 an=abs(n);
+if(vM>39.5&&vM<40.5){c=texture2D(uCh,vC.xy).rgb;
+  /* skins: recolour the fabric and pads, keep armour, straps and metal */
+  if(uSkOn>.5){float L=(c.r+c.g+c.b)/3.,mx=max(c.r,max(c.g,c.b)),sa=mx>0.?(mx-min(c.r,min(c.g,c.b)))/mx:0.;float k=clamp((L-.16)/.14,0.,1.)*clamp((.32-sa)/.12,0.,1.);
+    float t=pow(clamp((L-.12)/.7,0.,1.),uSkG);vec3 sc=t<.5?mix(uSk0,uSk1,t*2.):mix(uSk1,uSk2,t*2.-1.);c=mix(c,sc,k);}
+  c*=vTn;em=step(6.,vTn.r+vTn.g+vTn.b);if(em>.5)c*=.5;}vec3 n=normalize(vN);
+/* skinned characters: the model's own normal map (sheet on unit 4, same layout as the colour sheet). No tangents are stored,
+   so the surface frame comes from screen-space derivatives of position and atlas position */
+#ifdef BUMP
+if(vM>39.5&&vM<40.5){vec3 tn=texture2D(uChN,vC.xy).xyz*2.-1.;tn.y*=uChNY;vec3 dp1=dFdx(vW),dp2=dFdy(vW);vec2 du1=dFdx(vC.xy),du2=dFdy(vC.xy);
+  vec3 p2=cross(dp2,n),p1=cross(n,dp1),T=p2*du1.x+p1*du2.x,B=p2*du1.y+p1*du2.y;float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));
+  vec3 bn=normalize(T*im*tn.x+B*im*tn.y+n*max(tn.z,.15));n=normalize(mix(n,bn,1.-smoothstep(18.,40.,distance(vW,uCam))));}
+#endif
+vec3 an=abs(n);
 float m=floor(vM+.5);if(m>39.5&&m<40.5)m=0.;vec3 enc=vC;if(m>12.5&&m<13.5){float on=step(.55,enc.z);c=mix(vec3(.05,.06,.08),vec3(1.,.75,.45),on);if(uDetail<.5)em=on;}
 float bh=0.,fq=1.,fq2=1.;
 #ifdef BUMP
@@ -810,8 +822,8 @@ function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShade
 const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
 /* bone attributes: only switched on while a skinned character draws */const AJ=gl.getAttribLocation(prog,'aJ'),AW=gl.getAttribLocation(prog,'aW');
-const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uShT','uAOM','uTA','uTN','uTex','uTR','uCh','uB','uSkin'])U[n]=gl.getUniformLocation(prog,n);
-gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uCh,5);gl.uniform1f(U.uTex,0);
+const U={};for(const n of['uChN','uChNY','uSkOn','uSkG','uSk0','uSk1','uSk2','uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uShT','uAOM','uTA','uTN','uTex','uTR','uCh','uB','uSkin'])U[n]=gl.getUniformLocation(prog,n);
+gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uCh,5);gl.uniform1i(U.uChN,4);gl.uniform1f(U.uChNY,1);gl.uniform1f(U.uTex,0);
 /* Map texture atlases (assets/tex/<map>_a.jpg colour detail, <map>_n.jpg normal + roughness). Loaded when a map that has them starts;
    until they arrive (or if they can't load) the map draws with its procedural surfaces as before. Units 6 and 7 are kept for them. */
 /* Per map: f = atlas file (tex/<f>_a.jpg, _n.jpg); r = rules [material, face, tile, metres per tile], first match wins (face: 0 any,
@@ -5962,7 +5974,7 @@ function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);
-      gl.activeTexture(gl.TEXTURE0);Object.assign(AS[id],a,{ready:true});loadTex(AS[id],'b')};img.src='chars/'+f+'_a.jpg'}).catch(e=>{console.warn('character model',id,e);AS[id]={ready:false,failed:true}})}
+      gl.activeTexture(gl.TEXTURE0);Object.assign(AS[id],a,{ready:true});loadTex(AS[id],'nm')};img.src='chars/'+f+'_a.jpg'}).catch(e=>{console.warn('character model',id,e);AS[id]={ready:false,failed:true}})}
 /* clips by role (missing ones fall back sensibly); movement sets are 8 directions each, all one loop length per set */
 const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle',jumpUp:'jump up',jumpLoop:'jump loop',jumpDown:'jump down',jump2:'Rifle_Jump',thrStand:'Grenade_Throw',thrRun:'Run_And_Throw_Grenade',thrCrouch:'Throw_Grenade_1',thrProne:'Throw_Grenade',rlStand:'Reload_Stand',rlCrouch:'Reload_Crouch',slide:'Running_Slide',crawlF:'Prone_Forward',crawlB:'Crawl_Backwards_In_Prone',pTurnL:'Prone_Left_Turn',pTurnR:'Prone_Right_Turn',pDie:'Prone_Death'};
 const CRAWL={f:.245,b:.44};/* metres a second the crawl clips cover */
@@ -6366,18 +6378,29 @@ function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
 /* skins: recoloured atlases of the same model (chars/<file>_<t>.jpg). A player's equipped skin shows in every mode;
    anyone without one wears their team's default (team two: Dune), and free-for-all defaults to Urban Grey.
    Textures load the first time a skin is seen; Dune loads with the model so team colours are never late */
-/* urban and dune are the two teams' defaults: never pickable, and ignored if anyone sends them */
-const SKINS={urban:{n:'Urban Grey',t:'a',team:1},dune:{n:'Dune',t:'b',team:1},woodland:{n:'Woodland',t:'w',r:'Common'},arctic:{n:'Arctic',t:'s',r:'Common'},night:{n:'Night Ops',t:'n',r:'Common'}};
+/* skins: the fabric recoloured in the shader with a 3-stop palette (dark, mid, light) and a curve, so every skin shares the
+   one colour sheet: nothing extra to download or hold in memory, and team colours are never late.
+   urban and dune are the two teams' defaults: never pickable, and ignored if anyone sends them */
+const C255=v=>v.map(x=>x/255);
+const SKINS={urban:{n:'Urban Grey',team:1},dune:{n:'Dune',team:1,p:[[22,40,62],[57,94,127],[92,148,192]].map(c=>C255(c.reverse())),g:.85},
+  woodland:{n:'Woodland',r:'Common',p:[[26,30,18],[54,62,36],[98,94,66]].map(C255),g:.8},arctic:{n:'Arctic',r:'Common',p:[[104,110,120],[160,167,178],[206,211,219]].map(C255),g:.9},
+  night:{n:'Night Ops',r:'Common',p:[[10,11,13],[30,32,36],[62,65,72]].map(C255),g:.9}};
 const SKIN_IDS=Object.keys(SKINS).filter(k=>!SKINS[k].team);
-function texFor(a,p){const sk=SKINS[p.skin]&&!SKINS[p.skin].team?SKINS[p.skin]:null;const k=sk?sk.t:(typeof MODE!=='undefined'&&MODE.team&&p.team===1)?'b':'a';if(k==='a')return a.tex;loadTex(a,k);return a.tx[k]||a.tex}
+function skinFor(p){const sk=SKINS[p.skin]&&!SKINS[p.skin].team?SKINS[p.skin]:null;return sk||((typeof MODE!=='undefined'&&MODE.team&&p.team===1)?SKINS.dune:SKINS.urban)}
+function setSkin(p){if(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)return;/* shadow pass: different shader, no colour */const sk=skinFor(p);if(!sk.p){gl.uniform1f(U.uSkOn,0);return}gl.uniform1f(U.uSkOn,1);gl.uniform1f(U.uSkG,sk.g);gl.uniform3fv(U.uSk0,sk.p[0]);gl.uniform3fv(U.uSk1,sk.p[1]);gl.uniform3fv(U.uSk2,sk.p[2])}
+function texFor(a,p){return a.tex}
+let FLATNM=null,NM_OFF=false;/* a flat 1x1 normal for while the bump sheet loads */
+function flatNm(){if(!FLATNM){gl.activeTexture(gl.TEXTURE4);FLATNM=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,FLATNM);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([128,128,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}return FLATNM}
 function loadTex(a,k){a.tx=a.tx||{};
-  if(a.tx[k]===undefined){a.tx[k]=null;const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);TEX5=t;
+  if(a.tx[k]===undefined){a.tx[k]=null;const img=new Image();img.onload=()=>{const u=k==='nm'?gl.TEXTURE4:gl.TEXTURE5;gl.activeTexture(u);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);if(k!=='nm')TEX5=t;
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);a.tx[k]=t};img.src='chars/'+a.f+'_'+k+'.jpg'}}
 function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
+  /* bump sheet on unit 4 (the post-processing passes use that unit too, so it's bound every time) */
+  if(!(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,(!NM_OFF&&a.tx&&a.tx.nm)||flatNm());gl.activeTexture(gl.TEXTURE0)}setSkin(p);
   const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;{const tx=texFor(a,p);if(tx!==TEX5){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,tx);gl.activeTexture(gl.TEXTURE0);TEX5=tx}}
-  const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);
+  const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;const shp=typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM;if(hot)gl.uniform1f(U.uEm,1);if(!shp)gl.uniform1f(U.uHot,hot?1:0);
   const pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
   let Mw;if(pn&&!a.C.prone){const PR=mul(modelM(x-Math.sin(yaw)*-.85,y+.2,z-Math.cos(yaw)*-.85,yaw,-1.45,1),mul(modelM(0,0,0,-yaw,0,1),modelM(-x,-y,-z,0,0,1)));Mw=mul(PR,modelM(x,y,z,yaw,0))}
   else{/* lying down near a wall: slide the drawn body clear (eased, so it doesn't jump) */
@@ -6518,7 +6541,7 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
 /* The Kestrel viewmodel defaults on for the production aliases and is opt-in on previews. */
 let threeViewmodel = null;
 async function initThreeViewmodel() {
@@ -7593,7 +7616,7 @@ function renderOps(){$('oList').innerHTML=OP_IDS.map(id=>`<button class="orow ${
   $('oList').onclick=e=>{const b=e.target.closest('[data-op]');if(!b)return;opSel=b.dataset.op;sfx('swap');renderOps()};
   {const has=typeof SKC!=='undefined'&&SKC.on&&opSel==='vet',el=$('oSkins');el.hidden=!has;if(has){const cur=SKC.SKIN_IDS.includes(S.skin)?S.skin:'default';skSel=skSel||cur;
     /* the picker: the unlockable skins, then Default (your team's colours) */
-    el.innerHTML='<b>SKIN</b>'+[...SKC.SKIN_IDS,'default'].map(k=>{const d=k==='default',sk=SKC.SKINS[d?'urban':k];return `<button class="osk ${k===skSel?'on':''}" data-sk="${k}" style="--sw:url(chars/vet_${sk.t}.jpg)"><i></i><span>${d?'Default':sk.n}</span><em>${cur===k?'EQUIPPED':d?'Team colours':sk.r}</em></button>`}).join('');
+    el.innerHTML='<b>SKIN</b>'+[...SKC.SKIN_IDS,'default'].map(k=>{const d=k==='default',sk=SKC.SKINS[d?'urban':k],pal=(sk.p||[[.2,.21,.24],[.38,.4,.44],[.62,.64,.68]]).map(c=>`rgb(${c.map(v=>Math.round(v*255)).join(',')})`);return `<button class="osk ${k===skSel?'on':''}" data-sk="${k}"><i style="background:repeating-linear-gradient(90deg,${pal[1]} 0 7px,${pal[0]} 7px 11px,${pal[2]} 11px 15px,${pal[1]} 15px 22px),${pal[1]};background-blend-mode:normal"></i><span>${d?'Default':sk.n}</span><em>${cur===k?'EQUIPPED':d?'Team colours':sk.r}</em></button>`}).join('');
     el.onclick=e=>{const b=e.target.closest('[data-sk]');if(!b)return;skSel=b.dataset.sk;S.skin=skSel==='default'?'':skSel;save();sfx('swap');renderOps()}}}
   $('oName').textContent=OPS[opSel].n;$('oDesc').textContent=OP_DESC[opSel]||'';$('oUse').textContent=S.op===opSel?'EQUIPPED':'EQUIP';$('oUse').disabled=S.op===opSel}
 

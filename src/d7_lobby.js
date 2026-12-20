@@ -215,7 +215,7 @@ function renderOps(){$('oList').innerHTML=OP_IDS.map(id=>`<button class="orow ${
   $('oList').onclick=e=>{const b=e.target.closest('[data-op]');if(!b)return;opSel=b.dataset.op;sfx('swap');renderOps()};
   {const has=typeof SKC!=='undefined'&&SKC.on&&opSel==='vet',el=$('oSkins');el.hidden=!has;if(has){const cur=SKC.SKIN_IDS.includes(S.skin)?S.skin:'default';skSel=skSel||cur;
     /* the picker: the unlockable skins, then Default (your team's colours) */
-    el.innerHTML='<b>SKIN</b>'+[...SKC.SKIN_IDS,'default'].map(k=>{const d=k==='default',sk=SKC.SKINS[d?'urban':k];return `<button class="osk ${k===skSel?'on':''}" data-sk="${k}" style="--sw:url(chars/vet_${sk.t}.jpg)"><i></i><span>${d?'Default':sk.n}</span><em>${cur===k?'EQUIPPED':d?'Team colours':sk.r}</em></button>`}).join('');
+    el.innerHTML='<b>SKIN</b>'+[...SKC.SKIN_IDS,'default'].map(k=>{const d=k==='default',sk=SKC.SKINS[d?'urban':k],pal=(sk.p||[[.2,.21,.24],[.38,.4,.44],[.62,.64,.68]]).map(c=>`rgb(${c.map(v=>Math.round(v*255)).join(',')})`);return `<button class="osk ${k===skSel?'on':''}" data-sk="${k}"><i style="background:repeating-linear-gradient(90deg,${pal[1]} 0 7px,${pal[0]} 7px 11px,${pal[2]} 11px 15px,${pal[1]} 15px 22px),${pal[1]};background-blend-mode:normal"></i><span>${d?'Default':sk.n}</span><em>${cur===k?'EQUIPPED':d?'Team colours':sk.r}</em></button>`}).join('');
     el.onclick=e=>{const b=e.target.closest('[data-sk]');if(!b)return;skSel=b.dataset.sk;S.skin=skSel==='default'?'':skSel;save();sfx('swap');renderOps()}}}
   $('oName').textContent=OPS[opSel].n;$('oDesc').textContent=OP_DESC[opSel]||'';$('oUse').textContent=S.op===opSel?'EQUIPPED':'EQUIP';$('oUse').disabled=S.op===opSel}
 
