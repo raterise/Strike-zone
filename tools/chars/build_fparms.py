@@ -78,7 +78,7 @@ def frames(W):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('src'); ap.add_argument('fprig'); ap.add_argument('out'); ap.add_argument('--rig-mesh', default='Hand_Mesh'); ap.add_argument('--glove-mat', default='Glove'); ap.add_argument('--cloth', default='Ch15_body', help='material of the sleeve cloth (armour is everything else)')
+    ap.add_argument('src'); ap.add_argument('fprig'); ap.add_argument('out'); ap.add_argument('--rig-mesh', default='Hand_Mesh'); ap.add_argument('--glove-mat', default='Glove'); ap.add_argument('--armour', action='store_true', help='keep forearm armour pieces (straps, plates)'); ap.add_argument('--cloth', default='Ch15_body', help='material of the sleeve cloth (armour is everything else)')
     ap.add_argument('--diffuse', default=''); ap.add_argument('--normals', default='')
     ap.add_argument('--density', type=float, default=.75, help='sheet pixels per source texel'); ap.add_argument('--width', type=int, default=2048)
     a = ap.parse_args()
@@ -200,7 +200,7 @@ def main():
             o, R, L = S[side + 'ForeArm']; ta = np.dot(pos[v] - o, R[:, 0])
             if ta < -CUT * L: continue                              # the rig's arms stop just above the elbow: so do these
             if ta > (WRIST if mat == a.cloth else WRIST_HARD) * L: continue   # and under the rig's glove cuff (armour stops sooner)
-            if mat != a.cloth and ta < ELBOW_HARD * L: continue     # no elbow armour: it balloons when the elbow bends
+            if mat != a.cloth and (not a.armour or ta < ELBOW_HARD * L): continue   # armour off by default (the forearm strap read as a wristwatch); no elbow armour either way
             if mat == a.cloth and ta < ELBOW_CLOTH * L: continue   # the sleeve bunches at the elbow: start just below it
             keep[v] = True; tw = 0.
             for k in range(4):
@@ -318,15 +318,27 @@ def main():
     vside = np.array(['Left' if fn[JJ[v][np.argmax(WW[v])]].startswith('Left') else 'Right' for v in range(len(PP))])
     for sd in ('Left', 'Right'):
         o, R, L = F[sd + 'ForeArm']; ch, cm = CUFF[sd]; vs = np.where(vside == sd)[0]; q = (PP[vs] - o) @ R; t = q[:, 0] / L
-        knots = np.arange(CUFF_FROM - .06, 1.1, .04); S_, C0, C1 = [], [], []
+        knots = np.arange(-.08, 1.1, .04); S_, C0, C1 = [], [], []
+        # the sleeve's own outline along the forearm, slice by slice (cloth only)
+        H, M_ = [], []
         for t0 in knots:
             m = cloth[vs] & (np.abs(t - t0) < .06)
-            if DEBUG: print(sd, 'cuff knot', round(t0, 2), 'cloth verts', int(m.sum()), file=sys.stderr)
-            if m.sum() < 3: S_.append(S_[-1] if S_ else np.ones(2)); C0.append(C0[-1] if C0 else cm); C1.append(C1[-1] if C1 else cm); continue
-            lo, hi = np.percentile(q[m, 1:], 6, axis=0), np.percentile(q[m, 1:], 94, axis=0); h, mm = (hi - lo) / 2, (hi + lo) / 2
+            if m.sum() < 3: H.append(None); M_.append(None); continue
+            lo, hi = np.percentile(q[m, 1:], 6, axis=0), np.percentile(q[m, 1:], 94, axis=0); H.append((hi - lo) / 2); M_.append((hi + lo) / 2)
+        for i in range(len(H)):   # gaps take the nearest slice
+            if H[i] is None:
+                j = min((j for j in range(len(H)) if H[j] is not None), key=lambda j: abs(j - i)); H[i], M_[i] = H[j], M_[j]
+        H, M_ = np.array(H), np.array(M_)
+        # where it was cinched (under a strap) or bunched, the outline follows the upper envelope, smoothed: the fabric flows
+        # straight from elbow to wrist
+        ENV = np.array([H[max(0, i - 3):i + 4].max(axis=0) for i in range(len(H))])
+        ENV = np.array([ENV[max(0, i - 2):i + 3].mean(axis=0) for i in range(len(ENV))])
+        MS = np.array([M_[max(0, i - 2):i + 3].mean(axis=0) for i in range(len(M_))])
+        for i, t0 in enumerate(knots):
+            h, mm = H[i], M_[i]
             k = np.clip((t0 - CUFF_FROM) / (CUFF_AT - CUFF_FROM), 0, 1); k = k * k * (3 - 2 * k)
-            want = h + (ch * CUFF_FILL - h) * k
-            S_.append(want / np.maximum(h, 1e-6)); C0.append(mm); C1.append(mm + (cm - mm) * k)
+            want = ENV[i] + (ch * CUFF_FILL - ENV[i]) * k             # smooth outline, then into the glove cuff
+            S_.append(want / np.maximum(h, 1e-6)); C0.append(mm); C1.append(MS[i] + (cm - MS[i]) * k)
         S_, C0, C1 = np.array(S_), np.array(C0), np.array(C1)
         if DEBUG: print(sd, 'cuff', np.round(ch * 100, 1), np.round(cm * 100, 1), 'scales', np.round(S_, 2).tolist(), file=sys.stderr)
         for i, v in enumerate(vs):
