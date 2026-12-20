@@ -52,7 +52,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     if(UL)uHollow(a,X(x0),Z(z0),X(x1),Z(z1),y0,c,ow)};
 
   /* ---- ground ---- */
-  flat(a,-260,-260,260,260,-.02,[.3,.38,.44]);{/* Ultra: the yard surface is its own material (38): repairs, cracks, oil, tracks, puddles, potholes */const GRD=UL?P.asph.slice():P.asph;if(UL)MATMAP.set(GRD,38);flat(a,X(0),Z(0),X(W),Z(D),.004,GRD)}
+  {const SEA=UL?[.15,.19,.2]:[.3,.38,.44];if(UL)MATMAP.set(SEA,8);flat(a,-260,-260,260,260,-.02,SEA)}{/* Ultra: the yard surface is its own material (38): repairs, cracks, oil, tracks, puddles, potholes */const GRD=UL?P.asph.slice():P.asph;if(UL)MATMAP.set(GRD,38);flat(a,X(0),Z(0),X(W),Z(D),.004,GRD)}
   for(let x=2;x<W;x+=6)flat(a,X(x),Z(16.3),X(x+3),Z(16.5),.01,P.line);for(let x=2;x<W;x+=6)flat(a,X(x),Z(44.5),X(x+3),Z(44.7),.01,P.line);
   for(let k=0;k<40;k++){const x=PR(2,70),z=PR(2,56),w=PR(1,2.5),d=PR(1,2.5),dk=prnd()<.5;if(!UL)flat(a,X(x),Z(z),X(x+w),Z(z+d),.008+(k%4)*.0035,dk?[.2,.2,.21]:P.asph2)}
   if(UL){for(const[x,z]of[[8,30],[36,20.3],[64,30],[24,50],[48,50]])uManhole(a,X(x),Z(z));for(const[x,z,r]of[[3.3,14],[mx(3.3),14,0],[3.3,46,0],[mx(3.3),46,0],[20,2.2,1.57],[52,2.2,1.57],[36,57.4,1.57]])uGully(a,X(x),Z(z),r||0)}
@@ -156,7 +156,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     for(let z=0;z<=D;z+=2.4){if(z>G0-.1&&z<G1+.1)continue;const zz=Z(z);bx(0,.11,0,5.02,zz-.05,zz-.04,[.36,.37,.36],41);bx(0,.11,0,5.02,zz+.04,zz+.05,[.36,.37,.36],41);bx(.1,.11,0,5.02,zz-.05,zz+.05,[.36,.37,.36],41);
       for(const yb of[.6,2.6,4.6])bx(.11,.125,yb-.03,yb+.03,zz-.02,zz+.02,[.25,.24,.22],33)}
     for(let z=6;z<D-3;z+=14+uR(-2,3)){if(z>G0-.5&&z<G1+.5)continue;const zz=Z(z);bx(0,.16,3.0,3.42,zz-.18,zz+.18,[.5,.51,.49],41);bx(.16,.17,3.04,3.38,zz-.14,zz+.14,[.36,.37,.35],41);uCyl(a,[o(.06),3.0,zz],[o(.06),.3,zz],.016,[.38,.39,.38],41,6)}
-    for(let z=1;z<D-1;z+=uR(1.6,3.4)){if(z>G0-.6&&z<G1+.6)continue;const zz=Z(z)+uR(-.3,.3),y=floorAt(o(.35),zz,.2,1);if(y>.05||blockedAt(o(.35),zz,.2,y+.05,y+1.4))continue;uDebris(a,o(uR(.18,.45)),y,zz,Math.floor(uR(0,4.99)),uR(0,3))}}}/* yard fence (Ultra: deep corrugated sheeting, material 44) */
+    for(let z=1;z<D-1;z+=uR(1.6,3.4)){if(z>G0-.6&&z<G1+.6)continue;const zz=Z(z)+uR(-.3,.3),y=floorAt(o(.35),zz,.2,1);if(y>.05||blockedAt(o(.35),zz,.2,y+.05,y+1.4))continue;uR(0,1);uR(0,1);uR(0,1)}/* (litter dropped: the draws keep the random sequence) */}}/* yard fence (Ultra: deep corrugated sheeting, material 44) */
 
   /* ======== SOUTH LANE: the warehouse ======== */
   const WD=[['n',16,4,0,3.4],['n',26,4,0,3.4],['n',36,6,0,3.6],['n',46,4,0,3.4],['n',56,4,0,3.4],['w',52,3.6,0,3],['e',52,3.6,0,3]],WHC=UL?[.4,.44,.48]:[.55,.56,.58];if(UL)MATMAP.set(WHC,43);
@@ -188,13 +188,23 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     if(UL&&z0===29){z=27.62;y=4.7}if(UL&&z0===27)continue;/* Ultra: no work lamp inside the offices; they get bulkhead lights over the doors instead */if(UL)uLamp(a,g,X(x),y,Z(z));else glow(x,y,z,.35,[2.3,2.1,1.6]);LAMPS.push([X(x),y,Z(z),.35])}
   for(const x of[8,24,36,48,64]){if(UL)uPole(a,g,X(x),Z(1),7.6,Math.PI/2);else{glow(x,8,1,.5,[2.4,2,1.4]);LAMPS.push([X(x),8,Z(1),.5])}}
   if(UL)for(const[x,z]of[[.3,22],[.3,40],[W-.3,22],[W-.3,40],[22,45.6],[50,45.6]]){/* floodlights on the fence and the warehouse front */uLamp(a,g,X(x),4.6,Z(z),1);LAMPS.push([X(x),4.6,Z(z),.5])}
-  for(let k=0;k<90;k++){const x=PR(1,71),z=PR(1,57),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5)||!(y<.05||Math.abs(y-C1)<.05))continue;{const s1=PR(.12,.35),s2=PR(.04,.12),s3=PR(.12,.35),c=[P.wood,P.metal,P.rust,[.75,.45,.12]][k%4],ry=PR(0,3);if(UL)uDebris(a,X(x),y,Z(z),k%5,ry);else box(a,X(x),y,Z(z),s1,s2,s3,c,null,ry)}}
+  for(let k=0;k<90;k++){const x=PR(1,71),z=PR(1,57),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5)||!(y<.05||Math.abs(y-C1)<.05))continue;{const s1=PR(.12,.35),s2=PR(.04,.12),s3=PR(.12,.35),c=[P.wood,P.metal,P.rust,[.75,.45,.12]][k%4],ry=PR(0,3);if(UL){}else box(a,X(x),y,Z(z),s1,s2,s3,c,null,ry)}}
   if(!UL)for(const[x,z]of[[20,20],[52,20],[36,44.5]])FIRES.push([X(x),.9,Z(z)]);/* Ultra: no burning barrels in a working port */for(const f of FIRES)SMOKE.push({x:f[0],y:f[1]+.2,z:f[2],h:7,s:1.2,n:5,r:.11});
   /* the rest of the port: rows of stacks beyond the fence, a ship out on the water */
   /* out of reach: plain boxes, no rounded edges (a bevelled box is several times the triangles and nobody gets close enough to see it) */
   BEVEL_ON=false;try{
   for(const[x0,x1,z0,z1]of[[-30,-3,2,58],[W+3,W+30,2,58],[-30,W+30,61,85]])for(let x=x0;x<x1-6;x+=PR(7,9))for(let z=z0;z<z1-2.4;z+=PR(2.6,3.2)){const n=1+Math.floor(PR(0,3.99));for(let k=0;k<n;k++){const c=CC[Math.floor(PR(0,6))];if(UL)uContainerFar(a,X(x),Z(z),X(x+6),Z(z+2.4),k*C1,(k+1)*C1-.04,c);else V(x,z,x+6,z+2.4,k*C1,(k+1)*C1-.04,c,c.map(v=>v*.85))}}
-  V(10,-34,58,-22,-.6,7,[.25,.27,.3],[.4,.38,.36]);V(46,-33,56,-23,7,14,[.85,.85,.82]);for(let x=12;x<44;x+=6.2)for(let k=0;k<2;k++){const c=CC[Math.floor(PR(0,6))];if(UL)for(let r=0;r<3;r++)uContainerFar(a,X(x),Z(-32+r*2.67),X(x+6),Z(-32+r*2.67+2.6),7+k*C1,7+(k+1)*C1-.04,c);else V(x,-32,x+6,-24,7+k*C1,7+(k+1)*C1-.04,c)}
+  if(!UL){V(10,-34,58,-22,-.6,7,[.25,.27,.3],[.4,.38,.36]);V(46,-33,56,-23,7,14,[.85,.85,.82])}
+  else{/* Ultra: the ship at the berth reads as a ship — dark hull over red antifouling, a bulwark and a raked bow, a stepped white accommodation block
+      with window bands, bridge wings and a funnel (all far out of reach: plain boxes) */
+    const B=(x0,z0,x1,z1,y0,y1,c,m2)=>uBox(a,X(x0),y0,Z(z0),X(x1),y1,Z(z1),c,m2==null?39:m2),HU=[.17,.19,.23],RD=[.38,.11,.09],WH=[.74,.74,.71],GW=[.08,.09,.1];
+    B(10,-34,58,-22,1.1,6.6,HU,30);B(10,-34,58,-22,-.6,1.1,RD,30);B(10,-34.05,58,-21.95,6.6,7.05,[.12,.13,.15]);B(10,-34,58,-22,7.0,7.06,[.3,.3,.29]);
+    for(const[x0,x1,i]of[[58,60.5,1.8],[60.5,62.5,3.6],[62.5,64,5]]){B(x0,-34+i,x1,-22-i,-.6+i*.25,7.05,HU,30);B(x0,-34+i,x1,-22-i,-.6+i*.25,1.1,RD,30)}
+    B(7.5,-33,10,-23,1.4,7.05,HU,30);
+    for(const[y0,y1,x0,x1,z0,z1]of[[7.05,9.4,45,57,-33,-23],[9.4,11.7,46,57,-32.5,-23.5],[11.7,14,47,57,-32,-24]]){B(x0,z0,x1,z1,y0,y1,WH,30);
+      for(let x=x0+.6;x<x1-1;x+=1.5)B(x,z1,x+.9,z1+.03,y0+1.1,y0+1.8,GW,30);B(x0-.03,z0+1,x0,z1-1,y0+1.1,y0+1.8,GW,30)}
+    B(44,-35.5,57.5,-20.5,13.9,14.2,WH,30);B(44,-35.5,48,-20.5,14.2,15.2,WH,30);for(let z=-35;z<-21;z+=1.2)B(44,z,44.03,z+.8,14.35,15,GW,30);
+    B(52.5,-29.6,55.5,-26.4,14,18.5,[.2,.21,.23]);B(52.45,-29.65,55.55,-26.35,17.2,18,RD,30);uCyl(a,[X(50),14.2,Z(-28)],[X(50),19.5,Z(-28)],.08,[.6,.6,.58],33,6)}for(let x=12;x<44;x+=6.2)for(let k=0;k<2;k++){const c=CC[Math.floor(PR(0,6))];if(UL)for(let r=0;r<3;r++)uContainerFar(a,X(x),Z(-32+r*2.67),X(x+6),Z(-32+r*2.67+2.6),7+k*C1,7+(k+1)*C1-.04,c);else V(x,-32,x+6,-24,7+k*C1,7+(k+1)*C1-.04,c)}
   }finally{BEVEL_ON=true}
   for(const[x0,z0,x1,z1]of[[-2,-2,0,22.6],[-2,31.4,0,60],[W,-2,W+2,22.6],[W,31.4,W+2,60],[-2,-2,W+2,0],[-2,58,W+2,60],/* round the gate bays */[-7.5,22.3,-5.3,31.7],[-5.5,22.3,-1.5,22.6],[-5.5,31.4,-1.5,31.7],[W+5.3,22.3,W+7.5,31.7],[W+1.5,22.3,W+5.5,22.6],[W+1.5,31.4,W+5.5,31.7]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
 
@@ -219,4 +229,4 @@ PROTO_MAPS.yard6=genYard6;
 {const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.yard6)ENVS.yard6=ENVS.def;
   /* Ultra: an overcast evening. A low grey deck, the sun only a faint glow behind it (weak, soft shadows), cool even skylight,
      the floodlights on and pooling warm light; no sun shafts */
-  if(!ENVS.yard6_u)ENVS.yard6_u={sky:[.44,.47,.52],fog:[.43,.45,.49],sun:[.4,.38,.35],amb:[.6,.63,.7],fd:.0085,zen:[.3,.33,.38],halo:[.62,.6,.56],cloud:2,bloom:.1,lightK:1.2,shaft:0}}}
+  if(!ENVS.yard6_u)ENVS.yard6_u={sky:[.44,.47,.52],fog:[.43,.45,.49],sun:[.4,.38,.35],amb:[.6,.63,.7],fd:.0105,zen:[.3,.33,.38],halo:[.62,.6,.56],cloud:2,bloom:.1,lightK:1.2,shaft:0,rain:1}}}

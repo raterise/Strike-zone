@@ -105,7 +105,35 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
         for(const wh of[ws+.02,we-.02])for(const yh of[yb+.45,yb+1.1,yb+1.75,yt-.4])B(end?u1-.01:u0-.025,yh,wh-.04,end?u1+.025:u0+.01,yh+.12,wh+.04,cd,M)}
       else{F(P(ue+dir*.045,yb+.05,pw-.02),P(ue+dir*.045,yb+.05,W-pw+.02),P(ue+dir*.045,yt-.05,W-pw+.02),P(ue+dir*.045,yt-.05,pw-.02),out,cd.map(v=>v*.5),M);let w=ws;while(w<we-1e-4){for(const[dw,dd,dw2,dd2]of[[0,0,.08,0],[.08,0,.11,.03],[.11,.03,.19,.03],[.19,.03,.22,0]]){const wa=Math.min(w+dw,we),wb=Math.min(w+dw2,we);if(wb-wa<1e-4)continue;F(P(ue+dir*dd,ya-.04,wa),P(ue+dir*dd2,ya-.04,wb),P(ue+dir*dd2,yz,wb),P(ue+dir*dd,yz,wa),out,c,M)}w+=.22}}}}}
 /* far away (beyond the fence, on the ship): one box with the corrugation in the shader only; container paint material */
-function uContainerFar(a,x0,z0,x1,z1,y0,y1,c){const t=uR(.86,1.08);uBox(a,x0,y0,z0,x1,y1,z1,c.map(v=>v*t),30,'b',c.map(v=>v*t*1.05))}
+function uContainerFar(a,x0,z0,x1,z1,y0,y1,c){const t=uR(.86,1.08);uBox(a,x0,y0,z0,x1,y1,z1,c.map(v=>v*t),46,'b',c.map(v=>v*t*1.05))}
+/* ---------- Ultra rain: light drizzle as streaks in a box that travels with the eye, hidden under anything with a roof (a height mask of the map's colliders) ---------- */
+const RAIN={p:null,b:null,n:0,mk:null,mb:null,map:null};
+function rainInit(){if(RAIN.p)return;const vs=`attribute vec4 aR;attribute float aE;uniform mat4 uVP;uniform vec3 uEye;uniform float uT;varying vec3 vP;varying float vA;
+void main(){float B=26.,H=16.;vec3 p;p.x=uEye.x+(fract(aR.x-uEye.x/B)-.5)*B;p.z=uEye.z+(fract(aR.y-uEye.z/B)-.5)*B;float sp=7.+2.5*aR.w;p.y=uEye.y-H*.45+fract(aR.z-uT*sp/H)*H;
+ p+=vec3(.9,-sp,.35)*aE*.05;vP=p;float d=length(p-uEye);vA=smoothstep(1.,2.6,d)*(1.-smoothstep(8.,12.5,d));gl_Position=uVP*vec4(p,1.);}`;
+  const fs=`precision mediump float;uniform sampler2D uMk;uniform vec4 uMB;uniform vec3 uCol;varying vec3 vP;varying float vA;
+void main(){vec2 q=(vP.xz-uMB.xy)*uMB.zw;if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.&&vP.y<texture2D(uMk,q).r*24.+.05)discard;gl_FragColor=vec4(uCol,vA*.2);}`;
+  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
+  const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,vs));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(p);
+  RAIN.p={p,aR:gl.getAttribLocation(p,'aR'),aE:gl.getAttribLocation(p,'aE'),vp:gl.getUniformLocation(p,'uVP'),eye:gl.getUniformLocation(p,'uEye'),t:gl.getUniformLocation(p,'uT'),mk:gl.getUniformLocation(p,'uMk'),mb:gl.getUniformLocation(p,'uMB'),col:gl.getUniformLocation(p,'uCol')};
+  const N=2600,d=new Float32Array(N*2*5);let s=91;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<N;i++){const a=[r(),r(),r(),r()];for(let e=0;e<2;e++)d.set([...a,e],(i*2+e)*5)}
+  RAIN.b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,RAIN.b);gl.bufferData(gl.ARRAY_BUFFER,d,gl.STATIC_DRAW);RAIN.n=N*2}
+function rainMask(){/* per half-metre cell: the top of the highest thing standing there (boundary walls left out) */
+  let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;const cs=COLL.filter(b=>!b.nd&&b.y1-b.y0>.02&&b.x1-b.x0<80&&b.z1-b.z0<80);for(const b of cs){x0=Math.min(x0,b.x0);x1=Math.max(x1,b.x1);z0=Math.min(z0,b.z0);z1=Math.max(z1,b.z1)}
+  const c=.5,w=Math.ceil((x1-x0)/c),h=Math.ceil((z1-z0)/c),px=new Uint8Array(w*h);
+  for(const b of cs){const v=Math.min(255,Math.round(b.y1/24*255));for(let j=Math.max(0,Math.floor((b.z0-z0)/c));j<Math.min(h,Math.ceil((b.z1-z0)/c));j++)for(let i=Math.max(0,Math.floor((b.x0-x0)/c));i<Math.min(w,Math.ceil((b.x1-x0)/c));i++){const o=j*w+i;if(px[o]<v)px[o]=v}}
+  if(RAIN.mk)gl.deleteTexture(RAIN.mk);const t=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,w,h,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,px);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);RAIN.mk=t;RAIN.mb=[x0,z0,1/(w*c),1/(h*c)];RAIN.map=COLL}
+function rainPass(vp,eye){if(!gUltra()||window.__noFXH||!((typeof envOf==='function'?envOf(MAPID):null)||{}).rain)return;
+  try{rainInit();if(RAIN.map!==COLL)rainMask()}catch(e){RAIN.p=RAIN.p||{dead:1};return}if(RAIN.p.dead)return;const R=RAIN.p,T=performance.now()/1000%1000;
+  const tb=gl.getParameter(gl.TEXTURE_BINDING_2D);gl.useProgram(R.p);gl.uniformMatrix4fv(R.vp,false,vp);gl.uniform3fv(R.eye,eye);gl.uniform1f(R.t,T);gl.uniform4fv(R.mb,RAIN.mb);gl.uniform3fv(R.col,[.7,.74,.78]);
+  gl.activeTexture(gl.TEXTURE4);const t4=gl.getParameter(gl.TEXTURE_BINDING_2D);gl.bindTexture(gl.TEXTURE_2D,RAIN.mk);gl.uniform1i(R.mk,4);
+  gl.bindBuffer(gl.ARRAY_BUFFER,RAIN.b);gl.vertexAttribPointer(R.aR,4,gl.FLOAT,false,20,0);gl.vertexAttribPointer(R.aE,1,gl.FLOAT,false,20,16);gl.enableVertexAttribArray(R.aR);gl.enableVertexAttribArray(R.aE);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.drawArrays(gl.LINES,0,RAIN.n);gl.depthMask(true);gl.disable(gl.BLEND);
+  gl.bindTexture(gl.TEXTURE_2D,t4);gl.activeTexture(gl.TEXTURE0);gl.useProgram(prog)}
 /* ---------- decals (Ultra): stencils cut out of tex/decals_u.png (tools/tex/gen_decals.py) ---------- */
 const UDEC={t:null,want:false,R:{logo:i=>[i*512,0,512,256],code:i=>[(i%4)*512,256+Math.floor(i/4)*128,512,128],plate:i=>[i*512,512,512,128],
   stripes:()=>[0,640,512,128],line:()=>[1074,692,280,24],clear:()=>[512,640,512,128],arrow:()=>[1024,640,512,128],nosmoke:()=>[1536,640,512,128],bay:i=>[i*256,768,256,256],sign:i=>[(i%2)*1024,1024+Math.floor(i/2)*128,1024,128],digit:i=>[(i-1)*128,1536,128,128],gate:i=>[1024+(i-1)*512,1536,512,128]}};
