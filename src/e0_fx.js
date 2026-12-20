@@ -45,8 +45,8 @@ const FX={ok:false,on:false};
       vec3 A2=.5*(texture2D(uT,uv+dir*(-1./6.)).rgb+texture2D(uT,uv+dir*(1./6.)).rgb);vec3 B2=A2*.5+.25*(texture2D(uT,uv-dir*.5).rgb+texture2D(uT,uv+dir*.5).rgb);float lb=dot(B2,L);return(lb<mn||lb>mx)?A2:B2;}
     /* speed warp for dashes and double jumps: x strength, yz the screen direction of travel. The edges bulge slightly
        inward, streak outward from a point nudged toward where you're going, and split a little red/blue. Centre untouched */
-    vec3 warp(){vec2 ctr=vec2(.5)+uWarp.yz*.14,d=vU-ctr;float e=length(vec2(d.x*1.3,d.y)),m=smoothstep(.2,.62,e)*uWarp.x;
-      vec2 uv=vU-d*m*.022,st=d*m*.045,ca=d*m*.0045;vec3 a=texture2D(uT,uv).rgb*.4+texture2D(uT,uv-st*.33).rgb*.25+texture2D(uT,uv-st*.66).rgb*.2+texture2D(uT,uv-st).rgb*.15;
+    vec3 warp(){vec2 ctr=vec2(.5)+uWarp.yz*.14,d=vU-ctr;float e=length(vec2(d.x*1.3,d.y)),m=smoothstep(.14,.6,e)*uWarp.x;
+      vec2 uv=vU-d*m*.05,st=d*m*.11,ca=d*m*.009;vec3 a=texture2D(uT,uv).rgb*.24;for(int i=1;i<7;i++)a+=texture2D(uT,uv-st*float(i)/6.).rgb*(.2-float(i)*.02);a/=.24+1.2-.42;
       a.r=mix(a.r,texture2D(uT,uv+ca).r,min(1.,m*2.));a.b=mix(a.b,texture2D(uT,uv-ca).b,min(1.,m*2.));return a;}
     void main(){vec3 c=((uWarp.x>.002?warp():fxaa(vU))+texture2D(uB,vU).rgb*uBl)*uExp;
       float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,.9);

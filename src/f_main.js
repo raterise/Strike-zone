@@ -128,7 +128,7 @@ adsK+=((input&&mouse.r&&!(me.slideT>0)&&!WS(curW(me)).melee&&!WS(curW(me)).akimb
     if(!wasG&&me.ground&&me.slideBuf>T&&!me.prone&&Math.hypot(me.vx,me.vz)>5){me.slideBuf=0;startSlide(me,true)}
     if(!wasG&&me.ground&&vy0<-3){landK=Math.min(1,-vy0/11);sfx('step')}if(!wasG&&me.ground&&me.prone&&T-(me.diveT??-9)<1.5){landK=Math.max(landK,.55);movePuff(me,8);sfx('step')}
     const v=Math.hypot(me.vx,me.vz);if(me.ground&&v>.5&&!(me.slideT>0)){const ob=bob;bob+=dt*v*1.55;if(Math.floor(ob/Math.PI)!==Math.floor(bob/Math.PI))sfx('step')}
-    {const kT=Math.min(T-(me.dashT??-9),T-(me.djT??-9));/* dash/double jump: the FOV punches out almost at once, then eases back */fovK+=((kT<.14?2.3:me.slideT>0?1.5:me.sprint?1:0)-fovK)*Math.min(1,dt*(kT<.05?40:7))}landK*=Math.exp(-dt*7);
+    {const kT=Math.min(T-(me.dashT??-9),T-(me.djT??-9));/* dash/double jump: the FOV punches out almost at once, then eases back */fovK+=((kT<.14?3:me.slideT>0?1.5:me.sprint?1:0)-fovK)*Math.min(1,dt*(kT<.05?40:7))}landK*=Math.exp(-dt*7);
     tickWeapon(me,dt);if(S.autoRl&&curW(me).mag<=0&&curW(me).rl<=0&&!WS(curW(me)).melee)reload(me);if(me.burstN>0&&curW(me).cd<=0&&!frozen&&!busy){if(fire(me)){me.burstN--;if(me.burstN===0)curW(me).cd=W.bcd||.3}else me.burstN=0}
     if(mouse.l&&(!me.sprint||hasPerk(me,'firesprint'))&&!frozen&&!busy&&!(me.burstN>0)){if(W.auto||!mouse.fired){if(W.burst){if(curW(me).cd<=0&&curW(me).mag>0){me.burstN=W.burst;mouse.fired=true}else if(curW(me).mag<=0&&fire(me))mouse.fired=true}else if(fire(me))mouse.fired=true}}
     if(T-me.lastHit>regenDelay(me))me.hp=Math.min(100,me.hp+dt*regenRate(me))}

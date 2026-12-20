@@ -1,6 +1,6 @@
 /* double jump and dash tuning. Double jump: was 6.2 m/s under normal gravity (1.07 m up in 0.34 s); now a harder kick
-   with extra pull while rising: ~1.2 m up in ~0.31 s. Dash: was 7.5 m/s held for 0.2 s (1.75 m); now 9 m/s held for 0.17 s (~1.9 m, and most of it sooner) */
-let DJ_V=7.6,DJ_G=24,DASH_V=9,DASH_HOLD=.17;
+   with extra pull while rising: ~1.3 m up in ~0.28 s. Dash: was 7.5 m/s held for 0.2 s (1.75 m); now 9 m/s held for 0.17 s (~1.9 m, and most of it sooner) */
+let DJ_V=8.7,DJ_G=27.5,DASH_V=9,DASH_HOLD=.17;
 /* ================= Settings & save ================= */
 const KEY='strikeZone1';let S={streaks:['uav','tur','bomb'],sens:7,fov:90,prim:'ar',diff:'normal',bots:7,best:0,gfx:'high',mode:'ffa',map:'ashfall',adsSens:.55,invertY:false,autoRl:true,adsMode:'hold',sprintMode:'hold',crouchMode:'both',killcam:true,xhair:'#ffffff',centerDot:0,vol:80,showFps:true,op:'soldier',binds:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s)}catch(e){}if(!S.fpsOn){S.showFps=true;S.fpsOn=1}

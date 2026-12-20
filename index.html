@@ -4385,8 +4385,8 @@ function alSwayGrid(sw){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<sw.lengt
   ALIVE_ARR=arr;/* read once by the living-map set-up to keep cats and cans out of visible clutter, then dropped */
   return m}}
 /* double jump and dash tuning. Double jump: was 6.2 m/s under normal gravity (1.07 m up in 0.34 s); now a harder kick
-   with extra pull while rising: ~1.2 m up in ~0.31 s. Dash: was 7.5 m/s held for 0.2 s (1.75 m); now 9 m/s held for 0.17 s (~1.9 m, and most of it sooner) */
-let DJ_V=7.6,DJ_G=24,DASH_V=9,DASH_HOLD=.17;
+   with extra pull while rising: ~1.3 m up in ~0.28 s. Dash: was 7.5 m/s held for 0.2 s (1.75 m); now 9 m/s held for 0.17 s (~1.9 m, and most of it sooner) */
+let DJ_V=8.7,DJ_G=27.5,DASH_V=9,DASH_HOLD=.17;
 /* ================= Settings & save ================= */
 const KEY='strikeZone1';let S={streaks:['uav','tur','bomb'],sens:7,fov:90,prim:'ar',diff:'normal',bots:7,best:0,gfx:'high',mode:'ffa',map:'ashfall',adsSens:.55,invertY:false,autoRl:true,adsMode:'hold',sprintMode:'hold',crouchMode:'both',killcam:true,xhair:'#ffffff',centerDot:0,vol:80,showFps:true,op:'soldier',binds:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s)}catch(e){}if(!S.fpsOn){S.showFps=true;S.fpsOn=1}
@@ -5493,8 +5493,8 @@ const FX={ok:false,on:false};
       vec3 A2=.5*(texture2D(uT,uv+dir*(-1./6.)).rgb+texture2D(uT,uv+dir*(1./6.)).rgb);vec3 B2=A2*.5+.25*(texture2D(uT,uv-dir*.5).rgb+texture2D(uT,uv+dir*.5).rgb);float lb=dot(B2,L);return(lb<mn||lb>mx)?A2:B2;}
     /* speed warp for dashes and double jumps: x strength, yz the screen direction of travel. The edges bulge slightly
        inward, streak outward from a point nudged toward where you're going, and split a little red/blue. Centre untouched */
-    vec3 warp(){vec2 ctr=vec2(.5)+uWarp.yz*.14,d=vU-ctr;float e=length(vec2(d.x*1.3,d.y)),m=smoothstep(.2,.62,e)*uWarp.x;
-      vec2 uv=vU-d*m*.022,st=d*m*.045,ca=d*m*.0045;vec3 a=texture2D(uT,uv).rgb*.4+texture2D(uT,uv-st*.33).rgb*.25+texture2D(uT,uv-st*.66).rgb*.2+texture2D(uT,uv-st).rgb*.15;
+    vec3 warp(){vec2 ctr=vec2(.5)+uWarp.yz*.14,d=vU-ctr;float e=length(vec2(d.x*1.3,d.y)),m=smoothstep(.14,.6,e)*uWarp.x;
+      vec2 uv=vU-d*m*.05,st=d*m*.11,ca=d*m*.009;vec3 a=texture2D(uT,uv).rgb*.24;for(int i=1;i<7;i++)a+=texture2D(uT,uv-st*float(i)/6.).rgb*(.2-float(i)*.02);a/=.24+1.2-.42;
       a.r=mix(a.r,texture2D(uT,uv+ca).r,min(1.,m*2.));a.b=mix(a.b,texture2D(uT,uv-ca).b,min(1.,m*2.));return a;}
     void main(){vec3 c=((uWarp.x>.002?warp():fxaa(vU))+texture2D(uB,vU).rgb*uBl)*uExp;
       float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,.9);
@@ -5664,10 +5664,10 @@ function moveKick(p,eye){speedWarp=[0,0,0];const env=t=>t<0||t>.45?0:Math.sin(Ma
   if(p.dead)return 0;let pit=0;
   /* screen-edge speed warp: snaps in, fades over ~0.3 s */
   const wv=t=>t<0||t>.4?0:Math.min(1,t/.04)*Math.exp(-t*7);
-  const dj=env(T-(p.djT??-9));if(dj){eye[1]-=.075*dj*k;pit-=.035*dj*k}{const w=wv(T-(p.djT??-9));if(w)speedWarp=[.8*w*k,0,.6]}
+  const dj=env(T-(p.djT??-9));if(dj){eye[1]-=.13*dj*k;pit-=.06*dj*k}{const w=wv(T-(p.djT??-9));if(w)speedWarp=[w*k,0,.6]}
   const da=env(T-(p.dashT??-9));if(da){const d=p.dashDir,yw=p.yaw;let ax=0,az=0;
-    if(d==='l'||d==='r'){const sg=d==='l'?-1:1;camRoll=-sg*.045*da*k;ax=Math.cos(yw)*sg;az=-Math.sin(yw)*sg}else if(d==='f'||d==='b'){const sg=d==='f'?1:-1;pit-=.03*sg*da*k;ax=-Math.sin(yw)*sg;az=-Math.cos(yw)*sg}
-    eye[0]-=ax*.07*da*k;eye[2]-=az*.07*da*k}
+    if(d==='l'||d==='r'){const sg=d==='l'?-1:1;camRoll=-sg*.08*da*k;ax=Math.cos(yw)*sg;az=-Math.sin(yw)*sg}else if(d==='f'||d==='b'){const sg=d==='f'?1:-1;pit-=.05*sg*da*k;ax=-Math.sin(yw)*sg;az=-Math.cos(yw)*sg}
+    eye[0]-=ax*.12*da*k;eye[2]-=az*.12*da*k}
   {const w=wv(T-(p.dashT??-9));if(w){const d=p.dashDir;speedWarp=[w*k,d==='l'?-.8:d==='r'?.8:0,0]}}
   return pit}
 /* ================= Meshes ================= */
@@ -10043,7 +10043,7 @@ adsK+=((input&&mouse.r&&!(me.slideT>0)&&!WS(curW(me)).melee&&!WS(curW(me)).akimb
     if(!wasG&&me.ground&&me.slideBuf>T&&!me.prone&&Math.hypot(me.vx,me.vz)>5){me.slideBuf=0;startSlide(me,true)}
     if(!wasG&&me.ground&&vy0<-3){landK=Math.min(1,-vy0/11);sfx('step')}if(!wasG&&me.ground&&me.prone&&T-(me.diveT??-9)<1.5){landK=Math.max(landK,.55);movePuff(me,8);sfx('step')}
     const v=Math.hypot(me.vx,me.vz);if(me.ground&&v>.5&&!(me.slideT>0)){const ob=bob;bob+=dt*v*1.55;if(Math.floor(ob/Math.PI)!==Math.floor(bob/Math.PI))sfx('step')}
-    {const kT=Math.min(T-(me.dashT??-9),T-(me.djT??-9));/* dash/double jump: the FOV punches out almost at once, then eases back */fovK+=((kT<.14?2.3:me.slideT>0?1.5:me.sprint?1:0)-fovK)*Math.min(1,dt*(kT<.05?40:7))}landK*=Math.exp(-dt*7);
+    {const kT=Math.min(T-(me.dashT??-9),T-(me.djT??-9));/* dash/double jump: the FOV punches out almost at once, then eases back */fovK+=((kT<.14?3:me.slideT>0?1.5:me.sprint?1:0)-fovK)*Math.min(1,dt*(kT<.05?40:7))}landK*=Math.exp(-dt*7);
     tickWeapon(me,dt);if(S.autoRl&&curW(me).mag<=0&&curW(me).rl<=0&&!WS(curW(me)).melee)reload(me);if(me.burstN>0&&curW(me).cd<=0&&!frozen&&!busy){if(fire(me)){me.burstN--;if(me.burstN===0)curW(me).cd=W.bcd||.3}else me.burstN=0}
     if(mouse.l&&(!me.sprint||hasPerk(me,'firesprint'))&&!frozen&&!busy&&!(me.burstN>0)){if(W.auto||!mouse.fired){if(W.burst){if(curW(me).cd<=0&&curW(me).mag>0){me.burstN=W.burst;mouse.fired=true}else if(curW(me).mag<=0&&fire(me))mouse.fired=true}else if(fire(me))mouse.fired=true}}
     if(T-me.lastHit>regenDelay(me))me.hp=Math.min(100,me.hp+dt*regenRate(me))}
