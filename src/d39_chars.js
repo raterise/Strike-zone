@@ -316,7 +316,7 @@ function wallShift(p,a,s,G,yaw,lift){if(WALL_OFF||typeof COLL==='undefined'||typ
 /* ---- exo-suit thrusters firing: double jumps and dashes. The game marks the player's own (djT, dashT); bots and online players are
    spotted from their movement (a second upward kick in the air, a sudden sideways burst). Blue-white ion exhaust: glowing
    nozzles and jet cores on the suit, particles from the game's particle system, and a faint edge flash in first person. */
-const THR={jump:.3,dash:.24,col:[1.5,2.1,3],core:[2.4,2.7,3]};
+const THR={jump:.3,dash:.24,col:[1.5,2.1,3],core:[2.4,2.7,3],len:[.48,.3]/* flame length: back pods, calf vents (m) */,glow:[1.1,1.2,1.4]/* flame brightness */};
 const TH=new WeakMap();let thrFlashEl=null,thrFlash=0,thrPrevT=null;
 function thrOf(p){let t=TH.get(p);if(!t){t={djT:p.djT,dashT:p.dashT,pvx:p.vx||0,pvz:p.vz||0,pvy:p.vy||0,air:0,fire:null,sp:[]};TH.set(p,t)}return t}
 function thrFire(p,t,kind,dir){t.fire={t0:T,kind,dir,dur:THR[kind]};if(p===me&&!(typeof SKC!=='undefined'&&streakView&&streakView()))thrFlash=1}
@@ -358,20 +358,26 @@ function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
     const vent=[];box(vent,0,-.05,0,.03,.1,.06,[.17,.19,.22]);const vnoz=[];box(vnoz,0,-.066,0,.024,.018,.046,[1,1,1]);
     /* flame: a tapered cone along -Y (0 at the nozzle to -1 at the tip), a slight bulge just past the nozzle; colour runs
        white-hot at the nozzle to deep blue at the tip */
-    const fl=[],SEG=10,ring=[[0,.55,[1,1,1]],[-.22,1,[.75,.9,1.1]],[-.6,.55,[.42,.68,1.15]],[-1,0,[.28,.48,1.1]]];
+    const fl=[],SEG=10,ring=[[0,.55,[.95,1,1.05]],[-.2,1,[.55,.75,1.1]],[-.55,.6,[.18,.32,.75]],[-1,0,[0,0,0]]];/* drawn added onto the scene: black at the tip = fades to nothing */
     const vtx=(y,r,a,c)=>{const x=Math.cos(a)*r,z=Math.sin(a)*r;fl.push(x,y,z,Math.cos(a),.3,Math.sin(a),c[0],c[1],c[2],0)};
     for(let k=0;k<ring.length-1;k++)for(let i=0;i<SEG;i++){const a0=i/SEG*Math.PI*2,a1=(i+1)/SEG*Math.PI*2,[y0,r0,c0]=ring[k],[y1,r1,c1]=ring[k+1];
       vtx(y0,r0,a0,c0);vtx(y1,r1,a0,c1);vtx(y1,r1,a1,c1);vtx(y0,r0,a0,c0);vtx(y1,r1,a1,c1);vtx(y0,r0,a1,c0)}
-    for(let i=0;i<SEG;i++){const a0=i/SEG*Math.PI*2,a1=(i+1)/SEG*Math.PI*2;vtx(0,0,0,[1,1,1]);vtx(0,.55,a1,[1,1,1]);vtx(0,.55,a0,[1,1,1])}
+    for(let i=0;i<SEG;i++){const a0=i/SEG*Math.PI*2,a1=(i+1)/SEG*Math.PI*2;vtx(0,0,0,[.95,1,1.05]);vtx(0,.55,a1,[.95,1,1.05]);vtx(0,.55,a0,[.95,1,1.05])}
     THR_MESH={pod:mkVBO(pod),noz:mkVBO(noz),core:mkVBO(core),vent:mkVBO(vent),vnoz:mkVBO(vnoz),flame:mkVBO(fl)}}
-  const t=TH.get(p),f=t&&t.fire,I=f?thrI(f):0,W1=s.W;
+  const t=TH.get(p),f=t&&t.fire,I=f?thrI(f):0,W1=s.W,flames=[],shadowPass=typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM;
   for(const n of a.thr){const M=mul(Mw,mul(W1.subarray(n.j*16,n.j*16+16),n.O));gl.uniformMatrix4fv(U.uM,false,M);gl.uniform3fv(U.uTint,[1,1,1]);
     draw(n.kind==='pod'?THR_MESH.pod:THR_MESH.vent);
     /* nozzle: a dim blue glow at rest, bright while firing */
-    const g=.35+I*2.4;gl.uniform3fv(U.uTint,[.45*g,.75*g,1.1*g]);draw(n.kind==='pod'?THR_MESH.noz:THR_MESH.vnoz);
-    if(I>.02){/* blue flame from the nozzle, flickering a little in length */
-      const ph=n.j*1.7+(n.side||0)*2.3,fk=1+.13*Math.sin(T*47+ph)+.07*Math.sin(T*83+ph*2),L=(n.kind==='pod'?.66:.4)*I*fk,w=(n.kind==='pod'?.046:.032)*(.75+.25*I),o=n.kind==='pod'?-.11:-.075;
-      gl.uniformMatrix4fv(U.uM,false,mul(M,mul(modelM(0,o,0,0,0),new Float32Array([w,0,0,0,0,L,0,0,0,0,w,0,0,0,0,1]))));const b=2.3*(.55+.45*I);gl.uniform3fv(U.uTint,[b,b,b]);draw(THR_MESH.flame)}}
+    const g=.3+I*1.5;gl.uniform3fv(U.uTint,[.45*g,.75*g,1.1*g]);draw(n.kind==='pod'?THR_MESH.noz:THR_MESH.vnoz);
+    if(I>.02&&!shadowPass){/* see-through blue flame, added onto the scene (like real exhaust): a longer faint outer flame and a short
+         bright core, flickering a little in length. Not in the shadow pass */
+      const ph=n.j*1.7+(n.side||0)*2.3,fk=1+.1*Math.sin(T*47+ph)+.06*Math.sin(T*83+ph*2),pod=n.kind==='pod',L=(pod?THR.len[0]:THR.len[1])*I*fk,w=(pod?.04:.028)*(.8+.2*I),o=pod?-.11:-.075;
+      flames.push([M,o,w,L,I])}}
+  if(flames.length){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
+    for(const[M,o,w,L,I]of flames){const B=mul(M,modelM(0,o,0,0,0));
+      gl.uniformMatrix4fv(U.uM,false,mul(B,new Float32Array([w*1.25,0,0,0,0,L,0,0,0,0,w*1.25,0,0,0,0,1])));gl.uniform3fv(U.uTint,THR.glow.map(v=>v*.55*I));draw(THR_MESH.flame);
+      gl.uniformMatrix4fv(U.uM,false,mul(B,new Float32Array([w*.6,0,0,0,0,L*.45,0,0,0,0,w*.6,0,0,0,0,1])));gl.uniform3fv(U.uTint,THR.glow.map(v=>v*I));draw(THR_MESH.flame)}
+    gl.depthMask(true);gl.disable(gl.BLEND)}
   /* exhaust sparks: thin glowing streaks stretched along their travel, fading out */
   if(t&&t.sp.length)for(const q of t.sp){const sp=len(q.v);if(sp<.05)continue;const y=scl(q.v,-1/sp),ref=Math.abs(y[1])<.9?[0,1,0]:[1,0,0],x=nrm(crs(y,ref)),z=crs(x,y),k=q.t/q.life,L=Math.min(.3,Math.max(.04,sp*.03)),w=q.hot?.011:.016;
     gl.uniformMatrix4fv(U.uM,false,new Float32Array([x[0]*w,x[1]*w,x[2]*w,0,y[0]*L,y[1]*L,y[2]*L,0,z[0]*w,z[1]*w,z[2]*w,0,q.p[0],q.p[1],q.p[2],1]));
