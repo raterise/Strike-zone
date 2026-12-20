@@ -107,11 +107,11 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
 
   /* ======== the spawns: the yard gates ======== */
   both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];const[b0,b1]=R(1,3.4);S(b0,18,b1,21,0,2.6,PCAB,PM);
-    if(UL){/* the gate house: cabin frame, a band of windows round three sides, its gate number */uCabinFrame(a,X,Z,b0,18,b1,21,0,2.6);const G=[.08,.1,.12],xin=f?X(b0)-.012:X(b1)+.012,xo=f?-1:1;
-      uBox(a,Math.min(xin,xin+xo*.012),1.0,Z(18.35),Math.max(xin,xin+xo*.012),1.95,Z(20.65),G,0);for(const zz of[Z(18)-.012,Z(21)])uBox(a,X(b0+.4),1.0,zz,X(b1-.4),1.95,zz+.012,G,0);
+    if(UL){/* the gate house: cabin frame, a band of windows round three sides, its gate number */uCabinFrame(a,X,Z,b0,18,b1,21,0,2.6);const G=[.1,.12,.14],xin=f?X(b0)-.012:X(b1)+.012,xo=f?-1:1;
+      uBox(a,Math.min(xin,xin+xo*.012),1.0,Z(18.35),Math.max(xin,xin+xo*.012),1.95,Z(20.65),G,45);for(const zz of[Z(18)-.012,Z(21)])uBox(a,X(b0+.4),1.0,zz,X(b1-.4),1.95,zz+.012,G,45);
       uSign(a,[f?X(b0)-.03:X(b1)+.03,2.15,Z(19.5)],[xo,0,0],1.4,.32,UDEC.R.gate(f?2:1),[.1,.2,.38],0)}
     S(Math.min(m(3.3),m(3.9)),21.4,Math.max(m(3.3),m(3.9)),22,0,1.2,PCAB,PM);beam(a,[X(m(3.6)),1,Z(22)],[X(m(3.6)),1,Z(32)],.08,[.85,.2,.15]);for(const z of[33,38])V(m(3.5)-.1,z,m(3.5)+.1,z+.1,0,1,PM)});
-  for(const[x0,x1]of[[-1.5,0],[W,W+1.5]]){S(x0,0,x1,D,0,5.2,P.metal,P.metal);for(let z=0;z<D;z+=2.4)V(x0===-1.5?0:W-.05,z,x0===-1.5?.05:W,z+.1,0,5.2,[.3,.3,.32])}/* yard fence */
+  {const FN=UL?[.5,.51,.5]:P.metal;if(UL)MATMAP.set(FN,44);for(const[x0,x1]of[[-1.5,0],[W,W+1.5]]){S(x0,0,x1,D,0,5.2,FN,FN);for(let z=0;z<D;z+=2.4)V(x0===-1.5?0:W-.05,z,x0===-1.5?.05:W,z+.1,0,5.2,[.3,.3,.32])}}/* yard fence (Ultra: deep corrugated sheeting, material 44) */
 
   /* ======== SOUTH LANE: the warehouse ======== */
   const WD=[['n',16,4,0,3.4],['n',26,4,0,3.4],['n',36,6,0,3.6],['n',46,4,0,3.4],['n',56,4,0,3.4],['w',52,3.6,0,3],['e',52,3.6,0,3]],WHC=UL?[.4,.44,.48]:[.55,.56,.58];if(UL)MATMAP.set(WHC,43);

@@ -51,6 +51,12 @@ float shSoft(sampler2D s,mat4 M,vec3 p,float ts,float bias,float r){/* Ultra: 12
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
 float fb(vec2 p){return n2(p)*.6+n2(p*2.03+7.1)*.3+n2(p*4.1+3.3)*.1;}
+/* Ultra corrugated walls: the profile (0 crest .. 1 trough) across one pitch; ty 0 = trapezoid sheet, 1 = round corrugation */
+float wprof(float x,float ty){x=fract(x);if(ty>.5)return .5-.5*cos(x*6.2832);return smoothstep(.0,.16,x)*(1.-smoothstep(.5,.66,x));}
+/* march the view ray into the profile (depth D metres, pitch P) along the wall: returns (u at the hit, depth 0..1, profile slope) */
+vec3 wpom(float u,float vt,float vn,float P,float D,float ty){vn=max(vn,.08);float k=-vt/vn*D/P,lay=0.,x=u/P,d=wprof(x,ty);
+  for(int i=0;i<14;i++){if(lay>=d)break;lay+=1./14.;x=u/P+k*lay;d=wprof(x,ty);}
+  float e=.004,sl=(wprof(x+e,ty)-wprof(x-e,ty))/(2.*e)*D/P;return vec3(x*P,d,sl);}
 vec3 fogit(vec3 lit){vec3 v=normalize(vW-uCam);float sd=max(dot(v,uSun),0.);vec3 fc=mix(uFog,uHalo,pow(sd,5.)*.55);float dist=distance(vW,uCam);float f=1.-exp(-pow(dist*uFogD,1.6));float hf=(1.-exp(-dist*.022))*exp(-max(min(vW.y,uCam.y),0.)*.3)*uHF;f=1.-(1.-f)*(1.-hf);return mix(lit,fc,clamp(f,0.,.94));}
 void main(){
 if(uMode>2.5){/* cracked glass round a bullet strike */vec2 q=vC.xy*2.-1.;float r=length(q),an=atan(q.y,q.x)/6.2832*9.+.2*sin(r*7.),si=floor(an),arc=abs(fract(an)-.5)*r*.7;
@@ -131,10 +137,12 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  else if(m>34.5&&m<35.5){/* Ultra portacabin: painted steel cladding in 1.2 m panels with pressed ribs, seams, grime running down from the top and
    splashed up from the ground, a little rust at the foot; the roofs are galvanised sheet */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;
-  if(vert){float px=fract(uv.x/1.2),sy=fract(vW.y/2.8);float seam=1.-min(smoothstep(0.,.008,px),smoothstep(1.,.992,px));float rib=smoothstep(.0,.02,abs(fract(uv.x/1.2*4.)-.5)-.44);
+  if(vert){/* Ultra: box-profile ribs pressed into the panels, traced with parallax (no extra triangles) */float rdep=0.;{vec3 T=normalize(vec3(-n.z,0.,n.x));vec3 V=normalize(uCam-vW);float dc=distance(vW,uCam);
+    if(dc<25.){vec3 ph=wpom(dot(vW,T),dot(V,T),dot(V,n),.3,.014,0.);uv.x=ph.x;rdep=ph.y;n=normalize(n+T*ph.z*(1.-smoothstep(16.,25.,dc)));an=abs(n);}else rdep=wprof(dot(vW,T)/.3,0.);}
+   float px=fract(uv.x/1.2),sy=fract(vW.y/2.8);float seam=1.-min(smoothstep(0.,.008,px),smoothstep(1.,.992,px));float rib=smoothstep(.0,.02,abs(fract(uv.x/1.2*4.)-.5)-.44);
    float hs=1.-min(smoothstep(0.,.02,sy),smoothstep(1.,.985,sy));float grime=smoothstep(.45,.95,n2(vec2(uv.x*3.,vW.y*.35)))*smoothstep(.4,1.,sy)*.5+(1.-smoothstep(0.,.5,vW.y))*.45*(.6+.4*fb(uv*2.));
    float rs=smoothstep(.7,.85,fb(uv*3.))*(1.-smoothstep(.05,.35,vW.y));c=mix(c,c*vec3(.72,.7,.66),clamp(grime,0.,1.));c=mix(c,vec3(.4,.22,.12),rs*.7);
-   k=(.96+.03*fb(uv*.4)+.02*fine)*(1.-.35*max(seam,hs))*(1.-.06*rib);bh=(1.-max(seam,hs))*.006+rib*.002;rough=.55+.3*grime;}
+   k=(.96+.03*fb(uv*.4)+.02*fine)*(1.-.35*max(seam,hs))*(1.-.3*rdep);bh=0.;rough=.55+.3*grime;}
   else{float rb=sin(uv.x*25.);c=mix(c,vec3(.62,.63,.62),.7);k=.9+.06*rb+.08*fb(uv*.8);bh=rb*.005*fq2;rough=.5;}}
  else if(m>35.5&&m<36.5){/* Ultra chequer plate: raised diagonal lozenges, scuffed bright where boots go */vec2 q=uv*12.;vec2 g=fract(q)-.5;float l1=abs(g.x+g.y)<.12&&abs(g.x-g.y)<.42?1.:0.;vec2 g2=fract(q+.5)-.5;float l2=abs(g2.x-g2.y)<.12&&abs(g2.x+g2.y)<.42?1.:0.;float lz=max(l1,l2)*fq;
   float wear=smoothstep(.4,.9,fb(uv*1.5));c=mix(c,vec3(.5,.5,.5),wear*.4*lz);c=mix(c,vec3(.32,.18,.1),smoothstep(.7,.9,fb(uv*3.+2.))*.4);k=.9+.18*lz+.04*fine;bh=lz*.0025;rough=.35+.4*(1.-wear);}
@@ -142,17 +150,31 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  else if(m>33.5&&m<34.5){/* Ultra stretch wrap over cartons: the boxes' joints show through the milky film, which wrinkles round and catches the light */
   vec2 bq=fract(vec2(uv.x*1.9,vW.y*2.4));float seam=1.-min(min(smoothstep(0.,.04,bq.x),smoothstep(1.,.96,bq.x)),min(smoothstep(0.,.05,bq.y),smoothstep(1.,.95,bq.y)));
   float wr=n2(vec2(uv.x*3.,vW.y*38.))*.6+n2(vec2(uv.x*9.,vW.y*90.))*.4;c=mix(c*(1.-.4*seam),vec3(.8,.82,.84),.12+.12*wr);k=.92;rough=.22+.25*wr;bh=wr*.004*fq2+seam*.003;}
+ else if(m>44.5&&m<45.5){/* Ultra window glass: dark, a faint interior, the sky reflected at an angle */k=1.;bh=0.;rough=.04;c=c*(.8+.4*fb(uv*.3));}
+ else if(m>43.5&&m<44.5){/* Ultra fence sheeting: round corrugation 76 mm pitch, 19 mm deep (parallax), sheets lapped every 2.4 m,
+   dull zinc with dark weathering streaks, rust creeping up from the ground and weeping from the fixing rows */
+  vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;
+  if(vert){vec3 T=normalize(vec3(-n.z,0.,n.x));vec3 V=normalize(uCam-vW);float dc=distance(vW,uCam);float dep=0.;
+   if(dc<30.){vec3 ph=wpom(dot(vW,T),dot(V,T),dot(V,n),.076,.019,1.);uv.x=ph.x;dep=ph.y;n=normalize(n+T*ph.z*(1.-smoothstep(20.,30.,dc)));an=abs(n);}else dep=wprof(dot(vW,T)/.076,1.);
+   float sheet=fract(uv.x/2.4);float lap=1.-smoothstep(0.,.006,min(sheet,1.-sheet));float fixr=1.-smoothstep(0.,.05,min(abs(vW.y-.6),min(abs(vW.y-2.6),abs(vW.y-4.6))));
+   float streak=smoothstep(.5,.85,n2(vec2(uv.x*1.7,2.)))*(.5+.5*n2(vec2(uv.x*9.,vW.y*.5)));float rf=smoothstep(.62,.8,fb(uv*1.6+2.))*(1.-smoothstep(.2,1.6,vW.y));float rw=smoothstep(.6,.85,n2(vec2(uv.x*4.,vW.y*.9)))*smoothstep(.3,0.,mod(vW.y-.6,2.)-.0)*.0;
+   c=c*(.9+.12*fb(uv*.6));c=mix(c,c*vec3(.55,.55,.53),streak*.6);c=mix(c,vec3(.38,.22,.12),clamp(rf+fixr*smoothstep(.55,.8,n2(uv*vec2(3.,1.)))*.6,0.,1.)*.75);
+   c=mix(c,c*vec3(.6,.56,.5),(1.-smoothstep(0.,.9,vW.y))*.6);k=(1.-.42*dep)*(1.-.4*lap)*(.97+.04*fine);bh=0.;rough=.5+.35*streak;}
+  else{k=.9;rough=.7;}}
  else if(m>42.5&&m<43.5){/* Ultra warehouse skin: profiled steel cladding (trapezoid ribs every 333 mm, sheet laps, fixing rows,
    dirt washed down from the eaves) above a precast concrete plinth with its panel joints */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;
   if(vert&&vW.y<1.25){vec2 pj=vec2(fract(uv.x/3.),vW.y);float jt=1.-min(smoothstep(0.,.006,pj.x),smoothstep(1.,.994,pj.x));float cap=smoothstep(1.17,1.2,vW.y);
    c=vec3(.5,.49,.46)*(.86+.2*fb(uv*1.4))*(1.-.4*jt);c=mix(c,c*vec3(.7,.66,.6),(1.-smoothstep(0.,.5,vW.y))*.6+smoothstep(.6,.9,fb(vec2(uv.x*2.,vW.y*.6)))*.3);c=mix(c,vec3(.36,.37,.37),cap*.8);
    k=.97+.05*fine;bh=(1.-jt)*.004+cap*.01+fq*fine*.001;rough=.9;}
-  else if(vert){float rx=fract(uv.x/.333);float tr=smoothstep(.0,.06,rx)*smoothstep(.36,.3,rx);float slope=(smoothstep(0.,.06,rx)-smoothstep(.3,.36,rx));
+  else if(vert){vec3 T=normalize(vec3(-n.z,0.,n.x));vec3 V=normalize(uCam-vW);float dc=distance(vW,uCam);
+   float tr=1.,dep=0.;if(dc<35.){vec3 ph=wpom(dot(vW,T),dot(V,T),dot(V,n),.333,.036,0.);uv.x=ph.x;dep=ph.y;tr=1.-ph.y;n=normalize(n+T*ph.z*(1.-smoothstep(25.,35.,dc)));an=abs(n);}
+   else{tr=1.-wprof(dot(vW,T)/.333,0.);}
+   float rx=fract(uv.x/.333);
    float lap=1.-smoothstep(0.,.01,abs(fract((vW.y-1.25)/3.6)-.002));float fix=step(.92,1.-abs(fract(vW.y/1.8)-.5)*2.)*step(.6,rx)*step(rx,.68);
    float wash=smoothstep(.45,.85,n2(vec2(uv.x*1.3,4.)))*smoothstep(1.2,6.8,vW.y)*(.5+.5*n2(vec2(uv.x*6.,vW.y*.4)));float rs=smoothstep(.75,.9,fb(uv*2.5+3.))*(1.-smoothstep(1.2,2.4,vW.y));
-   c=mix(c,c*vec3(.62,.6,.56),wash*.6);c=mix(c,vec3(.36,.22,.12),rs*.6);c*=1.-.35*lap;c=mix(c,vec3(.2,.17,.14),fix*.7);
-   k=(.88+.12*tr)*(.97+.04*fine);bh=tr*.03*fq2+lap*.003;rough=.55+.3*wash;}
+   c=mix(c,c*vec3(.62,.6,.56),wash*.6);c=mix(c,vec3(.36,.22,.12),rs*.6);c*=1.-.35*lap;c=mix(c,vec3(.26,.24,.22),fix*.35);
+   k=(.72+.28*tr)*(.97+.04*fine);bh=lap*.003;rough=.55+.3*wash;}
   else{k=.9+.08*fb(uv*.5);rough=.7;}}
  else if(m>40.5&&m<41.5){/* Ultra galvanised steel: dull zinc with faint spangle, white oxide bloom and dark water marks where it stays wet, grime low down */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;vec2 sp=uv*9.;vec2 si=floor(sp+.5*n2(sp*.3));float spg=h(si);float bloom=smoothstep(.55,.8,fb(uv*1.1+2.));float mark=smoothstep(.6,.75,fb(uv*2.3+8.))*(1.-smoothstep(.62,.75,fb(uv*2.3+8.3)));
@@ -275,7 +297,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   c*=mix(1.,.84+.24*d1,fq2)*mix(1.,.9+.14*d2,fq);c=mix(c,c*vec3(.74,.69,.62),smoothstep(.42,.78,bl)*.5);
   if(vert){float rise2=.35+.9*fb(vec2(uv.x*.6,2.));c=mix(c,c*vec3(.58,.53,.47),(1.-smoothstep(0.,rise2,vW.y))*.55);}
   else if(n.y<-.5)c*=.72;
-  bh+=((d1-.5)*.0012*fq2+(d2-.5)*.0006*fq);}}
+  if(m!=43.&&m!=44.)bh+=((d1-.5)*.0012*fq2+(d2-.5)*.0006*fq);}}
 #ifdef BUMP
 if(bh!=0.){float fd=1.-smoothstep(10.,30.,distance(vW,uCam));if(fd>0.){vec3 dpx=dFdx(vW),dpy=dFdy(vW);float hx=dFdx(bh)*fd*1.6,hy=dFdy(bh)*fd*1.6;vec3 r1=cross(dpy,n),r2=cross(n,dpx);float det=dot(dpx,r1);
  if(abs(det)>1e-9){vec3 gd=sign(det)*(hx*r1+hy*r2);n=normalize(abs(det)*n-gd);}}}
