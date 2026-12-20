@@ -85,6 +85,17 @@ src.name = src.data.name = 'P90_body'
 
 # --- iron sights ---
 ime, rear, front = PI.build('P', 'Irons_mesh')
+# Both sights 15% larger, grown about the top of their rail clamps so the clamps keep their fit on the
+# rail; aperture and post rise by the same amount, so the pair stays on one aiming line.
+IRON_SCALE = 1.15
+CLAMP_TOP = PI.RAIL_Z + 6 * PI.MM
+for v in ime.vertices:
+    if v.co.z > CLAMP_TOP:
+        y0 = PI.REAR_Y if v.co.y < (PI.REAR_Y + PI.FRONT_Y) / 2 else PI.FRONT_Y
+        v.co.x *= IRON_SCALE
+        v.co.y = y0 + (v.co.y - y0) * IRON_SCALE
+        v.co.z = CLAMP_TOP + (v.co.z - CLAMP_TOP) * IRON_SCALE
+rear.z = front.z = CLAMP_TOP + (rear.z - CLAMP_TOP) * IRON_SCALE
 metal = bpy.data.materials.new('P90 sight steel'); metal.use_nodes = True
 mb = metal.node_tree.nodes['Principled BSDF']
 mb.inputs['Base Color'].default_value = (.028, .029, .032, 1); mb.inputs['Metallic'].default_value = .75; mb.inputs['Roughness'].default_value = .4
