@@ -106,21 +106,53 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     const[k0,k1]=R(21,26);HOL(k0,36.5,k1,38.9,0,CC[4],{w:f?undefined:'open',e:f?'open':undefined});for(const[x,z]of[[22,20.2],[25.5,31.5],[13,34]]){const[q0,q1]=R(x,x+1.3);CRATE(q0,z,q1,z+1.3,0,1.1)}});
 
   /* ======== the spawns: the yard gates ======== */
-  both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];const[b0,b1]=R(1,3.4);S(b0,18,b1,21,0,2.6,PCAB,PM);
-    if(UL){/* the gate house: cabin frame, a band of windows round three sides, its gate number */uCabinFrame(a,X,Z,b0,18,b1,21,0,2.6);const G=[.1,.12,.14],xin=f?X(b0)-.012:X(b1)+.012,xo=f?-1:1;
-      uBox(a,Math.min(xin,xin+xo*.012),1.0,Z(18.35),Math.max(xin,xin+xo*.012),1.95,Z(20.65),G,45);for(const zz of[Z(18)-.012,Z(21)])uBox(a,X(b0+.4),1.0,zz,X(b1-.4),1.95,zz+.012,G,45);
-      uSign(a,[f?X(b0)-.03:X(b1)+.03,2.15,Z(19.5)],[xo,0,0],1.4,.32,UDEC.R.gate(f?2:1),[.1,.2,.38],0)}
-    S(Math.min(m(3.3),m(3.9)),21.4,Math.max(m(3.3),m(3.9)),22,0,1.2,PCAB,PM);beam(a,[X(m(3.6)),1,Z(22)],[X(m(3.6)),1,Z(32)],.08,[.85,.2,.15]);for(const z of[33,38])V(m(3.5)-.1,z,m(3.5)+.1,z+.1,0,1,PM)});
-  {const FN=UL?[.5,.51,.5]:P.metal;if(UL)MATMAP.set(FN,44);for(const[x0,x1]of[[-1.5,0],[W,W+1.5]]){S(x0,0,x1,D,0,5.2,FN,FN);if(!UL)for(let z=0;z<D;z+=2.4)V(x0===-1.5?0:W-.05,z,x0===-1.5?.05:W,z+.1,0,5.2,[.3,.3,.32])}
+  both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];const[b0,b1]=R(1,3.4);if(UL)solid([],X((b0+b1)/2),0,Z(19.5),b1-b0,2.6,3,PCAB,PM);else S(b0,18,b1,21,0,2.6,PCAB,PM);
+    if(UL){/* the gate house (Ultra): a glazed security booth on a concrete plinth — dark clad base, glazing round all four sides with mullions,
+      a clad fascia, an overhanging flat roof, a door on the yard end, its gate number over the barrier-side window */
+      const A=X(b0),B=X(b1),C=Z(18),E=Z(21),xo=f?-1:1,LO=[.34,.36,.38],UP=[.66,.65,.6],FR=[.17,.18,.19],GL=[.1,.12,.14];MATMAP.set(LO,35);MATMAP.set(UP,35);
+      uBox(a,A-.06,0,C-.06,B+.06,.24,E+.06,[.44,.43,.4],0);uBox(a,A,.24,C,B,.95,E,LO,35,'b');uBox(a,A,2.12,C,B,2.6,E,UP,35,'b');
+      uBox(a,A-.03,.93,C-.03,B+.03,.99,E+.03,FR,39);uBox(a,A-.02,2.1,C-.02,B+.02,2.15,E+.02,FR,39);
+      uBox(a,A+.002,.99,C+.002,B-.002,2.1,E-.002,GL,45,'tb');
+      for(const[xa,xb]of[[A-.025,A+.06],[B-.06,B+.025]])for(const[za,zb]of[[C-.025,C+.06],[E-.06,E+.025]])uBox(a,xa,.24,za,xb,2.6,zb,FR,39,'b');
+      for(let t=1;t<4;t++){const z=C+(E-C)*t/4;for(const x of[A,B])uBox(a,x-.025,.99,z-.03,x+.025,2.1,z+.03,FR,39,'b')}
+      for(const z of[C,E]){const xm=(A+B)/2;uBox(a,xm-.03,.99,z-.025,xm+.03,2.1,z+.025,FR,39,'b')}
+      {const dz=C,dx0=(A+B)/2-.45+(f?.35:-.35),dx1=dx0+.9;uBox(a,dx0,.24,dz-.03,dx1,2.08,dz+.005,[.3,.32,.34],39);uBox(a,dx0+.15,1.25,dz-.035,dx1-.15,1.9,dz-.025,GL,45);
+        uBox(a,dx0-.04,2.08,dz-.04,dx1+.04,2.13,dz+.01,FR,39);uBox(a,f?dx0+.1:dx1-.16,1.0,dz-.08,f?dx0+.16:dx1-.1,1.04,dz-.03,[.6,.6,.58],33);uBox(a,dx0-.1,0,dz-.5,dx1+.1,.12,dz-.06,[.42,.41,.38],0)}
+      uBox(a,A-.45,2.6,C-.45,B+.45,2.74,E+.45,[.28,.29,.3],39);uBox(a,A-.47,2.56,C-.47,B+.47,2.78,C-.43,FR,39);uBox(a,A-.47,2.56,E+.43,B+.47,2.78,E+.47,FR,39);
+      uBox(a,A-.47,2.56,C-.47,A-.43,2.78,E+.47,FR,39);uBox(a,B+.43,2.56,C-.47,B+.47,2.78,E+.47,FR,39);
+      for(const z of[C-.2,E+.2])box(g,(A+B)/2,2.55,z,.5,.02,.12,[1.6,1.45,1.15]);
+      uSign(a,[f?A-.03:B+.03,2.36,Z(19.5)],[xo,0,0],1.3,.3,UDEC.R.gate(f?2:1),[.1,.2,.38],0);
+      uAC(a,f?B:A,1.6,Z(19.5),[f?1:-1,0,0])}
+    const[q0,q1]=R(3.3,3.9);if(!UL){S(q0,21.4,q1,22,0,1.2,PCAB,PM);beam(a,[X(m(3.6)),1,Z(22)],[X(m(3.6)),1,Z(32)],.08,[.85,.2,.15]);for(const z of[33,38])V(m(3.5)-.1,z,m(3.5)+.1,z+.1,0,1,PM)}
+    else{/* Ultra boom barrier: a motor cabinet on a plinth, a striped aluminium boom with a rubber skirt and tip lamp, a forked rest post at the far kerb */
+      solid([],X((q0+q1)/2),0,Z(21.7),q1-q0,1.2,.6,PCAB,PM);const bx=X(m(3.6)),A=X(q0),B=X(q1),YL=[.86,.6,.1],DK=[.16,.16,.16],RD=[.72,.1,.08],WH=[.86,.86,.83];
+      uBox(a,A-.08,0,Z(21.32),B+.08,.12,Z(22.08),[.44,.43,.4],0);uBox(a,A,.12,Z(21.4),B,1.02,Z(22),YL,30);uBox(a,A-.03,1.02,Z(21.37),B+.03,1.1,Z(22.03),DK,39);
+      uBox(a,A+.06,.3,Z(21.4)-.012,B-.06,.85,Z(21.4),DK,39);uBox(a,A+.04,.98,Z(22),B-.04,1.02,Z(22)+.01,DK,39);
+      uCyl(a,[bx,.96,Z(22)],[bx,.96,Z(22.16)],.13,[.3,.3,.3],33,14,true);
+      const N=20,z0=Z(22.16),z1=Z(31.95);for(let k=0;k<N;k++){const za=z0+(z1-z0)*k/N,zb=z0+(z1-z0)*(k+1)/N;uBox(a,bx-.045,.9,za,bx+.045,1.02,zb,k%2?WH:RD,30,k?'f':'')}
+      uBox(a,bx-.012,.8,Z(23),bx+.012,.9,Z(31.8),[.08,.08,.08],33);uBox(a,bx-.05,.92,Z(31.95),bx+.05,1.0,Z(32.05),[.9,.15,.1],0);box(g,bx,.93,Z(32.06),.06,.05,.02,[1.6,.35,.2]);
+      uCyl(a,[bx,0,Z(32.45)],[bx,.82,Z(32.45)],.045,YL,30,10);uBox(a,bx-.16,0,Z(32.29),bx+.16,.04,Z(32.61),[.3,.3,.3],33);
+      for(const s2 of[-1,1])uBox(a,bx+s2*.06-.015,.82,Z(32.2),bx+s2*.06+.015,1.06,Z(32.7),DK,39);uBox(a,bx-.075,.8,Z(32.2),bx+.075,.84,Z(32.7),DK,39)}});
+  {const FN=UL?[.5,.51,.5]:P.metal;if(UL)MATMAP.set(FN,44);const G0=22.6,G1=31.4;/* the gate openings behind the booms (every preset: same colliders) */
+  for(const[x0,x1]of[[-1.5,0],[W,W+1.5]]){for(const[z0,z1]of[[0,G0],[G1,D]])S(x0,z0,x1,z1,0,5.2,FN,FN);if(!UL)for(let z=0;z<D;z+=2.4)if(z<G0-.1||z>G1)V(x0===-1.5?0:W-.05,z,x0===-1.5?.05:W,z+.1,0,5.2,[.3,.3,.32])}
+  for(const s of[1,-1]){/* outside each opening: a short walled bay to a closed sliding palisade gate, the road running on beyond */
+    const fo=s>0?-1.5:W+1.5,gx=s>0?-5.5:W+5.5,pa=Math.min(fo,gx),pb=Math.max(fo,gx);S(pa,G0-.3,pb,G0,0,5.2,FN,FN);S(pa,G1,pb,G1+.3,0,5.2,FN,FN);
+    const ga=Math.min(gx,gx-s*.2),gb=Math.max(gx,gx-s*.2);solid([],X((ga+gb)/2),0,Z((G0+G1)/2),gb-ga,3.2,G1-G0,PM,PM);
+    const RDc=UL?P.asph.slice():P.asph;if(UL)MATMAP.set(RDc,38);flat(a,X(s>0?-40:W),Z(G0),X(s>0?0:W+40),Z(G1),.004,RDc);
+    const GC=UL?[.42,.43,.42]:PM;const gm=s>0?gx-.1:gx+.1;
+    if(UL){for(const y of[.25,1.5,2.85])uBox(a,X(gm-.05),y,Z(G0),X(gm+.05),y+.08,Z(G1),GC,41);for(let z=G0+.1;z<G1;z+=.16){uBox(a,X(gm-(s>0?-.05:.05))-.014,0,Z(z)-.032,X(gm-(s>0?-.05:.05))+.014,3.05,Z(z)+.032,GC,41);uBox(a,X(gm-(s>0?-.05:.05))-.014,3.05,Z(z)-.016,X(gm-(s>0?-.05:.05))+.014,3.2,Z(z)+.016,GC,41)}
+      uBox(a,X(gm)-.06,0,Z(G0-.1),X(gm)+.06,.06,Z(G1+3),[.3,.3,.3],33);for(const z of[G0-.15,G1+.15])uBox(a,X(gm)-.12,0,Z(z)-.12,X(gm)+.12,3.4,Z(z)+.12,[.36,.37,.36],41);
+      for(const z of[G0,G1])uBox(a,X(s>0?-.15:W+.15)-.14,0,Z(z)-.14+(z===G0?-.0:.0),X(s>0?-.15:W+.15)+.14,5.4,Z(z)+.14,[.78,.6,.12],37,'b');
+      uLine(a,X(s>0?1.2:W-1.2),Z(G0+.3),X(s>0?1.2:W-1.2),Z(G1-.3),.22,0)}
+    else{for(const y of[.25,1.5,2.85])V(gm-.05,G0,gm+.05,G1,y,y+.08,GC);for(let z=G0+.1;z<G1;z+=.3)V(gm-.015,z-.03,gm+.015,z+.03,0,3.2,GC)}}
   if(UL)for(const[px,s]of[[0,1],[W,-1]]){/* Ultra fence furniture (visual only, a few cm proud): C-section posts on the sheet laps, top flashing, concrete kerb,
     a conduit with junction boxes, litter along the foot */
     const xi=X(px),o=v=>xi+s*v,bx=(a0,a1,y0,y1,z0,z1,c,mm)=>uBox(a,Math.min(o(a0),o(a1)),y0,z0,Math.max(o(a0),o(a1)),y1,z1,c,mm);
-    bx(0,.07,5.02,5.24,Z(0),Z(D),[.44,.45,.44],41);bx(0,.06,0,.3,Z(0),Z(D),[.42,.41,.38],0);bx(.06,.075,.28,.3,Z(0),Z(D),[.3,.3,.29],0);
-    for(let z=0;z<=D;z+=2.4){const zz=Z(z);bx(0,.11,0,5.02,zz-.05,zz-.04,[.36,.37,.36],41);bx(0,.11,0,5.02,zz+.04,zz+.05,[.36,.37,.36],41);bx(.1,.11,0,5.02,zz-.05,zz+.05,[.36,.37,.36],41);
+    for(const[r0,r1]of[[0,G0],[G1,D]]){bx(0,.07,5.02,5.24,Z(r0),Z(r1),[.44,.45,.44],41);bx(0,.06,0,.3,Z(r0),Z(r1),[.42,.41,.38],0);bx(.06,.075,.28,.3,Z(r0),Z(r1),[.3,.3,.29],0);uCyl(a,[o(.05),3.45,Z(r0)],[o(.05),3.45,Z(r1)],.022,[.4,.41,.4],41,8)}
+    for(let z=0;z<=D;z+=2.4){if(z>G0-.1&&z<G1+.1)continue;const zz=Z(z);bx(0,.11,0,5.02,zz-.05,zz-.04,[.36,.37,.36],41);bx(0,.11,0,5.02,zz+.04,zz+.05,[.36,.37,.36],41);bx(.1,.11,0,5.02,zz-.05,zz+.05,[.36,.37,.36],41);
       for(const yb of[.6,2.6,4.6])bx(.11,.125,yb-.03,yb+.03,zz-.02,zz+.02,[.25,.24,.22],33)}
-    uCyl(a,[o(.05),3.45,Z(0)],[o(.05),3.45,Z(D)],.022,[.4,.41,.4],41,8);
-    for(let z=6;z<D-3;z+=14+uR(-2,3)){const zz=Z(z);bx(0,.16,3.0,3.42,zz-.18,zz+.18,[.5,.51,.49],41);bx(.16,.17,3.04,3.38,zz-.14,zz+.14,[.36,.37,.35],41);uCyl(a,[o(.06),3.0,zz],[o(.06),.3,zz],.016,[.38,.39,.38],41,6)}
-    for(let z=1;z<D-1;z+=uR(1.6,3.4)){const zz=Z(z)+uR(-.3,.3),y=floorAt(o(.35),zz,.2,1);if(y>.05||blockedAt(o(.35),zz,.2,y+.05,y+1.4))continue;uDebris(a,o(uR(.18,.45)),y,zz,Math.floor(uR(0,4.99)),uR(0,3))}}}/* yard fence (Ultra: deep corrugated sheeting, material 44) */
+    for(let z=6;z<D-3;z+=14+uR(-2,3)){if(z>G0-.5&&z<G1+.5)continue;const zz=Z(z);bx(0,.16,3.0,3.42,zz-.18,zz+.18,[.5,.51,.49],41);bx(.16,.17,3.04,3.38,zz-.14,zz+.14,[.36,.37,.35],41);uCyl(a,[o(.06),3.0,zz],[o(.06),.3,zz],.016,[.38,.39,.38],41,6)}
+    for(let z=1;z<D-1;z+=uR(1.6,3.4)){if(z>G0-.6&&z<G1+.6)continue;const zz=Z(z)+uR(-.3,.3),y=floorAt(o(.35),zz,.2,1);if(y>.05||blockedAt(o(.35),zz,.2,y+.05,y+1.4))continue;uDebris(a,o(uR(.18,.45)),y,zz,Math.floor(uR(0,4.99)),uR(0,3))}}}/* yard fence (Ultra: deep corrugated sheeting, material 44) */
 
   /* ======== SOUTH LANE: the warehouse ======== */
   const WD=[['n',16,4,0,3.4],['n',26,4,0,3.4],['n',36,6,0,3.6],['n',46,4,0,3.4],['n',56,4,0,3.4],['w',52,3.6,0,3],['e',52,3.6,0,3]],WHC=UL?[.4,.44,.48]:[.55,.56,.58];if(UL)MATMAP.set(WHC,43);
@@ -158,7 +190,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   for(const[x0,x1,z0,z1]of[[-30,-3,2,58],[W+3,W+30,2,58],[-30,W+30,61,85]])for(let x=x0;x<x1-6;x+=PR(7,9))for(let z=z0;z<z1-2.4;z+=PR(2.6,3.2)){const n=1+Math.floor(PR(0,3.99));for(let k=0;k<n;k++){const c=CC[Math.floor(PR(0,6))];if(UL)uContainerFar(a,X(x),Z(z),X(x+6),Z(z+2.4),k*C1,(k+1)*C1-.04,c);else V(x,z,x+6,z+2.4,k*C1,(k+1)*C1-.04,c,c.map(v=>v*.85))}}
   V(10,-34,58,-22,-.6,7,[.25,.27,.3],[.4,.38,.36]);V(46,-33,56,-23,7,14,[.85,.85,.82]);for(let x=12;x<44;x+=6.2)for(let k=0;k<2;k++){const c=CC[Math.floor(PR(0,6))];if(UL)for(let r=0;r<3;r++)uContainerFar(a,X(x),Z(-32+r*2.67),X(x+6),Z(-32+r*2.67+2.6),7+k*C1,7+(k+1)*C1-.04,c);else V(x,-32,x+6,-24,7+k*C1,7+(k+1)*C1-.04,c)}
   }finally{BEVEL_ON=true}
-  for(const[x0,z0,x1,z1]of[[-2,-2,0,60],[W,-2,W+2,60],[-2,-2,W+2,0],[-2,58,W+2,60]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
+  for(const[x0,z0,x1,z1]of[[-2,-2,0,22.6],[-2,31.4,0,60],[W,-2,W+2,22.6],[W,31.4,W+2,60],[-2,-2,W+2,0],[-2,58,W+2,60],/* round the gate bays */[-7.5,22.3,-5.3,31.7],[-5.5,22.3,-1.5,22.6],[-5.5,31.4,-1.5,31.7],[W+5.3,22.3,W+7.5,31.7],[W+1.5,22.3,W+5.5,22.6],[W+1.5,31.4,W+5.5,31.7]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
 
   if(UL){/* ======== Ultra dressing: paint, the crane's detail, floodlight masts (all visual) ======== */
     const D2=(x,z,ux,uz,w,h,rect,paint)=>uDecal(a,[X(x),.006,Z(z)],null,[ux,0,uz],[0,1,0],w,h,rect,paint);
