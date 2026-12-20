@@ -1,13 +1,16 @@
 /* movement kick for the first-person camera: double jump = a quick push down and a nod as the thrusters fire, then
    back; dash = a roll away from the dash and the view trailing a few cm before it catches up. Snaps in, eases out.
    Off in ADS (scaled by 1-adsK). Returns the pitch offset; moves eye; sets camRoll */
-let camRoll=0;
-function moveKick(p,eye){const env=t=>t<0||t>.45?0:Math.sin(Math.min(1,t/.05)*Math.PI/2)*Math.exp(-t*8),k=1-(typeof adsK==='number'?adsK*.85:0);camRoll=0;
+let camRoll=0,speedWarp=[0,0,0];
+function moveKick(p,eye){speedWarp=[0,0,0];const env=t=>t<0||t>.45?0:Math.sin(Math.min(1,t/.05)*Math.PI/2)*Math.exp(-t*8),k=1-(typeof adsK==='number'?adsK*.85:0);camRoll=0;
   if(p.dead)return 0;let pit=0;
-  const dj=env(T-(p.djT??-9));if(dj){eye[1]-=.075*dj*k;pit-=.035*dj*k}
+  /* screen-edge speed warp: snaps in, fades over ~0.3 s */
+  const wv=t=>t<0||t>.4?0:Math.min(1,t/.04)*Math.exp(-t*7);
+  const dj=env(T-(p.djT??-9));if(dj){eye[1]-=.075*dj*k;pit-=.035*dj*k}{const w=wv(T-(p.djT??-9));if(w)speedWarp=[.8*w*k,0,.6]}
   const da=env(T-(p.dashT??-9));if(da){const d=p.dashDir,yw=p.yaw;let ax=0,az=0;
     if(d==='l'||d==='r'){const sg=d==='l'?-1:1;camRoll=-sg*.045*da*k;ax=Math.cos(yw)*sg;az=-Math.sin(yw)*sg}else if(d==='f'||d==='b'){const sg=d==='f'?1:-1;pit-=.03*sg*da*k;ax=-Math.sin(yw)*sg;az=-Math.cos(yw)*sg}
     eye[0]-=ax*.07*da*k;eye[2]-=az*.07*da*k}
+  {const w=wv(T-(p.dashT??-9));if(w){const d=p.dashDir;speedWarp=[w*k,d==='l'?-.8:d==='r'?.8:0,0]}}
   return pit}
 /* ================= Meshes ================= */
 const M={};

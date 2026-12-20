@@ -4384,6 +4384,9 @@ function alSwayGrid(sw){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<sw.lengt
   try{const sw=alSway(arr);if(sw){gl.deleteBuffer(m.b);m=_mc(arr);SWAY_MESH=alSwayGrid(sw)}}catch(e){console.warn('sway',e)}
   ALIVE_ARR=arr;/* read once by the living-map set-up to keep cats and cans out of visible clutter, then dropped */
   return m}}
+/* double jump and dash tuning. Double jump: was 6.2 m/s under normal gravity (1.07 m up in 0.34 s); now a harder kick
+   with extra pull while rising: ~1.2 m up in ~0.31 s. Dash: was 7.5 m/s held for 0.2 s (1.75 m); now 9 m/s held for 0.17 s (~1.9 m, and most of it sooner) */
+let DJ_V=7.6,DJ_G=24,DASH_V=9,DASH_HOLD=.17;
 /* ================= Settings & save ================= */
 const KEY='strikeZone1';let S={streaks:['uav','tur','bomb'],sens:7,fov:90,prim:'ar',diff:'normal',bots:7,best:0,gfx:'high',mode:'ffa',map:'ashfall',adsSens:.55,invertY:false,autoRl:true,adsMode:'hold',sprintMode:'hold',crouchMode:'both',killcam:true,xhair:'#ffffff',centerDot:0,vol:80,showFps:true,op:'soldier',binds:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s)}catch(e){}if(!S.fpsOn){S.showFps=true;S.fpsOn=1}
@@ -4448,9 +4451,9 @@ function moveBody(p,dt,wx,wz,speed,jump){const g0=p.ground,tx=wx*speed,tz=wz*spe
       const hs=Math.hypot(p.vx,p.vz),lim=Math.max(hs,speed),dx=tx-p.vx,dz=tz-p.vz,dl=Math.hypot(dx,dz),a=Math.min(dl,AIRACC*dt);if(dl>0){p.vx+=dx/dl*a;p.vz+=dz/dl*a}
       /* nudges only turn you; pushing against your motion (back) is the one thing that slows you in the air */
       const h2=Math.hypot(p.vx,p.vz),fw=wx*p.vx+wz*p.vz>-.3*hs;if(h2>lim){p.vx*=lim/h2;p.vz*=lim/h2}else if(fw&&h2<hs&&h2>.01){p.vx*=hs/h2;p.vz*=hs/h2}}}
-  else if(!(pl&&(T-(p.landT||-9)<HOPWIN||T-(p.dashT||-9)<.2)&&p.vx*p.vx+p.vz*p.vz>tx*tx+tz*tz)){p.vx+=(tx-p.vx)*Math.min(1,acc*dt);p.vz+=(tz-p.vz)*Math.min(1,acc*dt)}
+  else if(!(pl&&(T-(p.landT||-9)<HOPWIN||T-(p.dashT||-9)<DASH_HOLD)&&p.vx*p.vx+p.vz*p.vz>tx*tx+tz*tz)){p.vx+=(tx-p.vx)*Math.min(1,acc*dt);p.vz+=(tz-p.vz)*Math.min(1,acc*dt)}
   if(pl){const hs=Math.hypot(p.vx,p.vz);if(hs>MAXHS){p.vx*=MAXHS/hs;p.vz*=MAXHS/hs}}
-  if(jump&&p.ground){p.vy=6.2;p.ground=false}p.vy-=18*dt;const h=p.prone?.6:p.crouch?1.15:1.75,r=.35;
+  if(jump&&p.ground){p.vy=6.2;p.ground=false}p.vy-=(p.vy>0&&T-(p.djT??-9)<.6?DJ_G:18)*dt;const h=p.prone?.6:p.crouch?1.15:1.75,r=.35;
   const sx=p.x,sy=p.y,sz=p.z,inside0=bodyInBox(p,h,r-.02);
   for(const ax of[0,2]){const d=(ax?p.vz:p.vx)*dt;if(ax)p.z+=d;else p.x+=d;
     /* boxes near the body, in COLL order; after a push the list is refreshed for the new position (later boxes only), so
@@ -5482,20 +5485,25 @@ const FX={ok:false,on:false};
     void main(){gl_FragColor=vec4((tap(vec2(-1.,-1.))+tap(vec2(1.,-1.))+tap(vec2(-1.,1.))+tap(vec2(1.,1.)))*.25,1.);}`,[['aQ',A.P]]);
   FX.blur=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT;uniform vec2 uD;
     void main(){vec3 c=texture2D(uT,vU).rgb*.227;c+=(texture2D(uT,vU+uD*1.385).rgb+texture2D(uT,vU-uD*1.385).rgb)*.316;c+=(texture2D(uT,vU+uD*3.23).rgb+texture2D(uT,vU-uD*3.23).rgb)*.07;gl_FragColor=vec4(c,1.);}`,[['aQ',A.P]]);
-  FX.fin=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT,uB;uniform vec2 uPx;uniform float uTime,uBl,uExp;
+  FX.fin=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT,uB;uniform vec2 uPx;uniform float uTime,uBl,uExp;uniform vec3 uWarp;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     vec3 fxaa(vec2 uv){vec3 L=vec3(.299,.587,.114);vec3 nw=texture2D(uT,uv+vec2(-1.,-1.)*uPx).rgb,ne=texture2D(uT,uv+vec2(1.,-1.)*uPx).rgb,sw=texture2D(uT,uv+vec2(-1.,1.)*uPx).rgb,se=texture2D(uT,uv+vec2(1.,1.)*uPx).rgb,m=texture2D(uT,uv).rgb;
       float a=dot(nw,L),b=dot(ne,L),c=dot(sw,L),d=dot(se,L),e=dot(m,L),mn=min(e,min(min(a,b),min(c,d))),mx=max(e,max(max(a,b),max(c,d)));if(mx-mn<max(.0312,mx*.125))return m;/* not an edge: the 4 further reads would change nothing */
       vec2 dir=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float dr=max((a+b+c+d)*.03125,1./128.);dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+dr),-8.,8.)*uPx;
       vec3 A2=.5*(texture2D(uT,uv+dir*(-1./6.)).rgb+texture2D(uT,uv+dir*(1./6.)).rgb);vec3 B2=A2*.5+.25*(texture2D(uT,uv-dir*.5).rgb+texture2D(uT,uv+dir*.5).rgb);float lb=dot(B2,L);return(lb<mn||lb>mx)?A2:B2;}
-    void main(){vec3 c=(fxaa(vU)+texture2D(uB,vU).rgb*uBl)*uExp;
+    /* speed warp for dashes and double jumps: x strength, yz the screen direction of travel. The edges bulge slightly
+       inward, streak outward from a point nudged toward where you're going, and split a little red/blue. Centre untouched */
+    vec3 warp(){vec2 ctr=vec2(.5)+uWarp.yz*.14,d=vU-ctr;float e=length(vec2(d.x*1.3,d.y)),m=smoothstep(.2,.62,e)*uWarp.x;
+      vec2 uv=vU-d*m*.022,st=d*m*.045,ca=d*m*.0045;vec3 a=texture2D(uT,uv).rgb*.4+texture2D(uT,uv-st*.33).rgb*.25+texture2D(uT,uv-st*.66).rgb*.2+texture2D(uT,uv-st).rgb*.15;
+      a.r=mix(a.r,texture2D(uT,uv+ca).r,min(1.,m*2.));a.b=mix(a.b,texture2D(uT,uv-ca).b,min(1.,m*2.));return a;}
+    void main(){vec3 c=((uWarp.x>.002?warp():fxaa(vU))+texture2D(uB,vU).rgb*uBl)*uExp;
       float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,.9);
       c=mix(c*vec3(.93,.99,1.05),c*vec3(1.07,1.,.9),smoothstep(.15,.75,l));
       c=max((c-.5)*1.1+.5,0.);c=mix(c,.8+.2*(1.-exp(-(c-.8)*5.)),step(.8,c));
       vec2 q=vU-.5;c*=1.-.32*pow(length(q*vec2(1.15,1.))*1.35,2.4);c*=1.04;
       c+=(h(vU*vec2(1931.,1373.)+uTime)-.5)*.022;gl_FragColor=vec4(c,1.);}`,[['aQ',A.P]]);
   const loc=(p,ns)=>{const o={};for(const n of ns)o[n]=gl.getUniformLocation(p,n);return o};
-  FX.skyU=loc(FX.sky,['uF','uR','uUp','uSun','uFog','uT','uZen','uHalo','uCl','uTm','uZK']);FX.brU=loc(FX.bright,['uT','uPx']);FX.blU=loc(FX.blur,['uT','uD']);FX.fiU=loc(FX.fin,['uT','uB','uPx','uTime','uBl','uExp']);
+  FX.skyU=loc(FX.sky,['uF','uR','uUp','uSun','uFog','uT','uZen','uHalo','uCl','uTm','uZK']);FX.brU=loc(FX.bright,['uT','uPx']);FX.blU=loc(FX.blur,['uT','uD']);FX.fiU=loc(FX.fin,['uT','uB','uPx','uTime','uBl','uExp','uWarp']);
   FX.quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,FX.quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);
   /* 1x1 white texture so unused samplers never point at nothing */
   FX.white=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,FX.white);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
@@ -5562,7 +5570,7 @@ function fxEnd(){if(!FX.on)return;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND)
   for(let k=0;k<blurPasses;k++){gl.useProgram(FX.blur);gl.uniform1i(FX.blU.uT,0);gl.bindFramebuffer(gl.FRAMEBUFFER,b1.fb);gl.bindTexture(gl.TEXTURE_2D,b0.tex);gl.uniform2f(FX.blU.uD,(1+k)/b0.w,0);fxQuad(FX.blur);
     gl.bindFramebuffer(gl.FRAMEBUFFER,b0.fb);gl.bindTexture(gl.TEXTURE_2D,b1.tex);gl.uniform2f(FX.blU.uD,0,(1+k)/b0.h);fxQuad(FX.blur)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,C.width,C.height);gl.useProgram(FX.fin);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.tex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,b0.tex);
-  gl.uniform1i(FX.fiU.uT,0);gl.uniform1i(FX.fiU.uB,1);gl.uniform2f(FX.fiU.uPx,1/s.w,1/s.h);gl.uniform1f(FX.fiU.uTime,(performance.now()%10000)/1000);gl.uniform1f(FX.fiU.uBl,LIGHT.bloom!=null?LIGHT.bloom:.65);gl.uniform1f(FX.fiU.uExp,LIGHT.exp||1);fxQuad(FX.fin);
+  gl.uniform1i(FX.fiU.uT,0);gl.uniform1i(FX.fiU.uB,1);gl.uniform2f(FX.fiU.uPx,1/s.w,1/s.h);gl.uniform1f(FX.fiU.uTime,(performance.now()%10000)/1000);gl.uniform1f(FX.fiU.uBl,LIGHT.bloom!=null?LIGHT.bloom:.65);gl.uniform1f(FX.fiU.uExp,LIGHT.exp||1);gl.uniform3fv(FX.fiU.uWarp,typeof speedWarp!=='undefined'&&state==='play'?speedWarp:[0,0,0]);fxQuad(FX.fin);
   gl.activeTexture(gl.TEXTURE0);gl.useProgram(prog);gl.enable(gl.DEPTH_TEST)}
 /* ---------- bullet holes and scorch marks ---------- */
 let DECALS=[],decalDirty=true;const dbuf=gl.createBuffer();
@@ -5651,13 +5659,16 @@ function fxHigh(vp,fov,asp,eye){if(!FXH.on||!FX.scn||!FX.scn.dt||FXH.lite)return
 /* movement kick for the first-person camera: double jump = a quick push down and a nod as the thrusters fire, then
    back; dash = a roll away from the dash and the view trailing a few cm before it catches up. Snaps in, eases out.
    Off in ADS (scaled by 1-adsK). Returns the pitch offset; moves eye; sets camRoll */
-let camRoll=0;
-function moveKick(p,eye){const env=t=>t<0||t>.45?0:Math.sin(Math.min(1,t/.05)*Math.PI/2)*Math.exp(-t*8),k=1-(typeof adsK==='number'?adsK*.85:0);camRoll=0;
+let camRoll=0,speedWarp=[0,0,0];
+function moveKick(p,eye){speedWarp=[0,0,0];const env=t=>t<0||t>.45?0:Math.sin(Math.min(1,t/.05)*Math.PI/2)*Math.exp(-t*8),k=1-(typeof adsK==='number'?adsK*.85:0);camRoll=0;
   if(p.dead)return 0;let pit=0;
-  const dj=env(T-(p.djT??-9));if(dj){eye[1]-=.075*dj*k;pit-=.035*dj*k}
+  /* screen-edge speed warp: snaps in, fades over ~0.3 s */
+  const wv=t=>t<0||t>.4?0:Math.min(1,t/.04)*Math.exp(-t*7);
+  const dj=env(T-(p.djT??-9));if(dj){eye[1]-=.075*dj*k;pit-=.035*dj*k}{const w=wv(T-(p.djT??-9));if(w)speedWarp=[.8*w*k,0,.6]}
   const da=env(T-(p.dashT??-9));if(da){const d=p.dashDir,yw=p.yaw;let ax=0,az=0;
     if(d==='l'||d==='r'){const sg=d==='l'?-1:1;camRoll=-sg*.045*da*k;ax=Math.cos(yw)*sg;az=-Math.sin(yw)*sg}else if(d==='f'||d==='b'){const sg=d==='f'?1:-1;pit-=.03*sg*da*k;ax=-Math.sin(yw)*sg;az=-Math.cos(yw)*sg}
     eye[0]-=ax*.07*da*k;eye[2]-=az*.07*da*k}
+  {const w=wv(T-(p.dashT??-9));if(w){const d=p.dashDir;speedWarp=[w*k,d==='l'?-.8:d==='r'?.8:0,0]}}
   return pit}
 /* ================= Meshes ================= */
 const M={};
@@ -9990,8 +10001,8 @@ addEventListener('keyup',e=>{releaseKey(e);if(isK(e,'score'))$('board').hidden=t
 /* dash: 'l'/'r' sideways (on the ground every 0.6 s, or once in the air), 'f'/'b' only in the air (sharing the one air dash).
    Keyboard: double-tap A/D (W/S in the air). Controller: click L3 with the stick pushed that way. Returns true if it dashed. */
 function tryDash(dir){if(!me||me.prone||me.mantle||me.slideT>0)return false;const now=T;
-  if(dir==='f'||dir==='b'){if(me.ground||me.dashAir)return false;const F=dir==='f',fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw),cur=me.vx*fx+me.vz*fz,want=F?Math.max(cur+2.5,7.5):-7.5,add=want-cur;me.vx+=fx*add;me.vz+=fz*add;me.dashAir=true;me.vy=Math.max(me.vy,.8)}
-  else{if(!(me.ground?now-(me.dashT??-9)>.6:!me.dashAir))return false;const s=dir==='l'?-1:1,rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw),side=me.vx*rx+me.vz*rz,add=s*7.5-side;me.vx+=rx*add;me.vz+=rz*add;if(!me.ground){me.dashAir=true;me.vy=Math.max(me.vy,.8)}}
+  if(dir==='f'||dir==='b'){if(me.ground||me.dashAir)return false;const F=dir==='f',fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw),cur=me.vx*fx+me.vz*fz,want=F?Math.max(cur+3,DASH_V):-DASH_V,add=want-cur;me.vx+=fx*add;me.vz+=fz*add;me.dashAir=true;me.vy=Math.max(me.vy,.8)}
+  else{if(!(me.ground?now-(me.dashT??-9)>.6:!me.dashAir))return false;const s=dir==='l'?-1:1,rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw),side=me.vx*rx+me.vz*rz,add=s*DASH_V-side;me.vx+=rx*add;me.vz+=rz*add;if(!me.ground){me.dashAir=true;me.vy=Math.max(me.vy,.8)}}
   me.dashT=now;me.dashDir=dir;movePuff(me,5);sfx('slide');return true}
 /* a small puff of dust at the feet for dashes, double jumps and dive landings */
 function movePuff(p,n){for(let i=0;i<n;i++)parts.push({x:p.x+R(-.25,.25),y:p.y+.08,z:p.z+R(-.25,.25),vx:R(-1.2,1.2)-p.vx*.1,vy:R(.2,1),vz:R(-1.2,1.2)-p.vz*.1,t:.35,c:[.55,.52,.46],s:.09})}
@@ -10026,7 +10037,7 @@ adsK+=((input&&mouse.r&&!(me.slideT>0)&&!WS(curW(me)).melee&&!WS(curW(me)).akimb
       if(T-(me.landT||-9)<HOPWIN+.02){const hs=Math.hypot(me.vx,me.vz);if(hs>5){const k=Math.min(MAXHS,hs*1.04)/hs;me.vx*=k;me.vz*=k}}}
     /* double jump: a full second jump, once per jump; firing still allowed. Not when about to land (that press is a buffered hop) */
     else if(fresh&&!me.ground&&!me.djUsed&&!me.mantle&&!me.prone&&!frozen&&!busy&&T-(me.lastG||-9)>.12&&!(me.vy<0&&me.y-floorAt(me.x,me.z,.3,me.y)<.7)){
-      me.djUsed=true;me.jUsedT=me.jPressT;me.jbuf=0;me.vy=6.2;me.djT=T;movePuff(me,6);sfx('slide')}
+      me.djUsed=true;me.jUsedT=me.jPressT;me.jbuf=0;me.vy=DJ_V;me.djT=T;movePuff(me,6);sfx('slide')}
     if(me.mantle){me.sprintOut=T+.15;me.sprint=true}
     if(frozen||busy){wx=wz=0;me.sprint=false}if(me.mantle)mantleTick(me,dt);else moveBody(me,dt,wx,wz,sp,jump&&!frozen&&!busy);if(me.ground){me.lastG=T;me.djUsed=false;me.dashAir=false}
     if(!wasG&&me.ground&&me.slideBuf>T&&!me.prone&&Math.hypot(me.vx,me.vz)>5){me.slideBuf=0;startSlide(me,true)}

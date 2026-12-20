@@ -1,3 +1,6 @@
+/* double jump and dash tuning. Double jump: was 6.2 m/s under normal gravity (1.07 m up in 0.34 s); now a harder kick
+   with extra pull while rising: ~1.2 m up in ~0.31 s. Dash: was 7.5 m/s held for 0.2 s (1.75 m); now 9 m/s held for 0.17 s (~1.9 m, and most of it sooner) */
+let DJ_V=7.6,DJ_G=24,DASH_V=9,DASH_HOLD=.17;
 /* ================= Settings & save ================= */
 const KEY='strikeZone1';let S={streaks:['uav','tur','bomb'],sens:7,fov:90,prim:'ar',diff:'normal',bots:7,best:0,gfx:'high',mode:'ffa',map:'ashfall',adsSens:.55,invertY:false,autoRl:true,adsMode:'hold',sprintMode:'hold',crouchMode:'both',killcam:true,xhair:'#ffffff',centerDot:0,vol:80,showFps:true,op:'soldier',binds:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s)}catch(e){}if(!S.fpsOn){S.showFps=true;S.fpsOn=1}
@@ -62,9 +65,9 @@ function moveBody(p,dt,wx,wz,speed,jump){const g0=p.ground,tx=wx*speed,tz=wz*spe
       const hs=Math.hypot(p.vx,p.vz),lim=Math.max(hs,speed),dx=tx-p.vx,dz=tz-p.vz,dl=Math.hypot(dx,dz),a=Math.min(dl,AIRACC*dt);if(dl>0){p.vx+=dx/dl*a;p.vz+=dz/dl*a}
       /* nudges only turn you; pushing against your motion (back) is the one thing that slows you in the air */
       const h2=Math.hypot(p.vx,p.vz),fw=wx*p.vx+wz*p.vz>-.3*hs;if(h2>lim){p.vx*=lim/h2;p.vz*=lim/h2}else if(fw&&h2<hs&&h2>.01){p.vx*=hs/h2;p.vz*=hs/h2}}}
-  else if(!(pl&&(T-(p.landT||-9)<HOPWIN||T-(p.dashT||-9)<.2)&&p.vx*p.vx+p.vz*p.vz>tx*tx+tz*tz)){p.vx+=(tx-p.vx)*Math.min(1,acc*dt);p.vz+=(tz-p.vz)*Math.min(1,acc*dt)}
+  else if(!(pl&&(T-(p.landT||-9)<HOPWIN||T-(p.dashT||-9)<DASH_HOLD)&&p.vx*p.vx+p.vz*p.vz>tx*tx+tz*tz)){p.vx+=(tx-p.vx)*Math.min(1,acc*dt);p.vz+=(tz-p.vz)*Math.min(1,acc*dt)}
   if(pl){const hs=Math.hypot(p.vx,p.vz);if(hs>MAXHS){p.vx*=MAXHS/hs;p.vz*=MAXHS/hs}}
-  if(jump&&p.ground){p.vy=6.2;p.ground=false}p.vy-=18*dt;const h=p.prone?.6:p.crouch?1.15:1.75,r=.35;
+  if(jump&&p.ground){p.vy=6.2;p.ground=false}p.vy-=(p.vy>0&&T-(p.djT??-9)<.6?DJ_G:18)*dt;const h=p.prone?.6:p.crouch?1.15:1.75,r=.35;
   const sx=p.x,sy=p.y,sz=p.z,inside0=bodyInBox(p,h,r-.02);
   for(const ax of[0,2]){const d=(ax?p.vz:p.vx)*dt;if(ax)p.z+=d;else p.x+=d;
     /* boxes near the body, in COLL order; after a push the list is refreshed for the new position (later boxes only), so
