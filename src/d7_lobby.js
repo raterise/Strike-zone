@@ -223,7 +223,20 @@ function renderOps(){$('oList').innerHTML=OP_IDS.map(id=>`<button class="orow ${
 const PV_BG=[.055,.094,.125];
 function pvBegin(w,h){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,w,h);gl.clearColor(PV_BG[0],PV_BG[1],PV_BG[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uFireOn,0);gl.uniform1f(U.uLTOn,0)}
-function pvEnd(cv){const g=cv.getContext('2d');g.drawImage(C,0,C.height-cv.height,cv.width,cv.height,0,0,cv.width,cv.height)}
+function pvEnd(cv,ss=1){const g=cv.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(C,0,C.height-cv.height*ss,cv.width*ss,cv.height*ss,0,0,cv.width,cv.height)}
+/* operator preview set: a dark concrete floor, a back wall of panels with thin cyan light strips (the menu's accent), and a soft
+   contact shadow under the feet. Built once */
+let STUDIO=null;
+function studio(){if(STUDIO)return STUDIO;const W=[],G=[],F=[[.1,.105,.12],[.075,.08,.095]];
+  box(W,0,-.06,-1,16,.06,14,[.085,.09,.1]);/* floor */
+  for(let i=-4;i<=4;i++){box(W,i*1.25,0,-2.7,1.16,4.2,.14,F[(i+8)%2]);box(W,i*1.25,.9,-2.6,.9,.05,.06,[.22,.23,.26])}/* wall panels and a ledge on each */
+  box(W,0,0,-2.62,16,.12,.12,[.08,.085,.1]);/* skirting */
+  for(let i=-4;i<=3;i++)box(G,i*1.25+.625,.15,-2.66,.025,3.4,.02,[1,1,1]);/* light strips between panels */
+  const sh=[];const V=(x,z,u,v)=>sh.push(x,.012,z,0,1,0,u,v,.6,0);V(-.8,-.8,0,0);V(-.8,.8,0,1);V(.8,.8,1,1);V(-.8,-.8,0,0);V(.8,.8,1,1);V(.8,-.8,1,0);
+  return STUDIO={w:mkVBO(W),g:mkVBO(G),sh:mkVBO(sh)}}
+function drawStudio(){const S0=studio();gl.uniformMatrix4fv(U.uM,false,I4);gl.uniform3fv(U.uTint,[1,1,1]);draw(S0.w);
+  gl.uniform1f(U.uEm,1);gl.uniform3fv(U.uTint,[.3,.85,.95]);draw(S0.g);gl.uniform1f(U.uEm,0);gl.uniform3fv(U.uTint,[1,1,1]);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(U.uMode,1);gl.uniform3fv(U.uPC,[0,0,0]);draw(S0.sh);gl.uniform1f(U.uMode,0);gl.depthMask(true);gl.disable(gl.BLEND)}
 function pvGun(id,att,w,h,ry,pitch,zm){const bb=gunBB(id)||{zf:-.75,zb:.35};const len=bb.zb-bb.zf,cz=(bb.zf+bb.zb)/2,asp=w/h,d=len*.5/(Math.tan(.25)*Math.min(asp,2.4))*(asp>1.9?1.55:1.2)*(zm||1)+.25;const eye=[d,.1,0];
   const vp=mul(persp(.5,asp,.05,20),viewM(eye,Math.atan2(eye[0],eye[2]),pitch==null?-.08:pitch));setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uTint,[1.3,1.3,1.3]);
   const gm=mul(modelM(0,0,0,ry,0),modelM(0,.03+(WEP[id].melee?(id==='knux'?.12:.05):0),-cz,0,0));gl.uniformMatrix4fv(U.uM,false,gm);const cw={id,att:att||{}};draw(gunMeshFor(cw));const mm=magMeshFor(cw);if(mm)draw(mm);
@@ -237,6 +250,6 @@ function lobbyPreview(){if(state!=='menu'&&state!=='over'||$('menu').hidden||!st
         const g=snapCv.getContext('2d'),im=g.getImageData(0,0,w,h),d=im.data,bg=PV_BG.map(v=>Math.round(v*255));for(let i=0;i<d.length;i+=4)if(Math.abs(d[i]-bg[0])<4&&Math.abs(d[i+1]-bg[1])<4&&Math.abs(d[i+2]-bg[2])<4)d[i+3]=0;g.putImageData(im,0,0);SNAP[k]=snapCv.toDataURL()}
       img.src=SNAP[k]}
     const cv=$('wCv');if(cv){const w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;const G=wPrevGun();if(!wDrag)wRot+=.004;pvBegin(w,h);if(G)pvGun(G.id,G.att,w,h,wRot);pvEnd(cv)}}
-  if(lobTab==='operators'&&!$('oTab').hidden){const cv=$('oCv'),w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;if(!wDrag)opRot+=.006;pvBegin(w,h);const eye=[0,1.15,3.6];const vp=mul(persp(.62,w/h,.05,30),viewM(eye,0,-.04));
-    setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uAmb,[.24,.26,.3]);gl.uniform3fv(U.uSunC,[.82,.74,.64]);{const k=[-.55,.62,.56],l=Math.hypot(...k);gl.uniform3fv(U.uSun,k.map(v=>v/l))}const fake={skin:opSel==='vet'&&skSel!=='default'?(skSel||S.skin):undefined,x:0,y:0,z:0,yaw:Math.PI+opRot,vx:0,vz:0,pitch:0,col:[1,.69,.18],dead:false,crouch:false,prot:0,op:opSel,w:[{id:'ar',att:{}}],wi:0};drawChar(fake);pvEnd(cv)}
+  if(lobTab==='operators'&&!$('oTab').hidden){const cv=$('oCv'),w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;if(!wDrag)opRot+=.006;/* drawn up to 2x larger and scaled down: smoother edges */const ss=Math.max(1,Math.min(2,Math.floor(C.width/w),Math.floor(C.height/h)));pvBegin(w*ss,h*ss);const eye=[0,1.15,3.6];const vp=mul(persp(.62,w/h,.05,30),viewM(eye,0,-.04));
+    setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uAmb,[.24,.26,.3]);gl.uniform3fv(U.uSunC,[.82,.74,.64]);{const k=[-.55,.62,.56],l=Math.hypot(...k);gl.uniform3fv(U.uSun,k.map(v=>v/l))}const fake={skin:opSel==='vet'&&skSel!=='default'?(skSel||S.skin):undefined,x:0,y:0,z:0,yaw:Math.PI+opRot,vx:0,vz:0,pitch:0,col:[1,.69,.18],dead:false,crouch:false,prot:0,op:opSel,w:[{id:'ar',att:{}}],wi:0};drawStudio();drawChar(fake);pvEnd(cv,ss);{/* vignette: the set falls away into the dark at the edges */const g=cv.getContext('2d'),vg=g.createRadialGradient(w/2,h*.5,Math.min(w,h)*.3,w/2,h*.5,Math.max(w,h)*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(4,8,12,.8)');g.fillStyle=vg;g.fillRect(0,0,w,h)}}
   }catch(e){console.warn('preview',e)}}
