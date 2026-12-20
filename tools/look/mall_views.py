@@ -11,7 +11,7 @@ class Q(SimpleHTTPRequestHandler):
 OUT=sys.argv[1];PRESETS=sys.argv[2:] or ['ultra','high']
 ROOT=os.environ.get('ROOTDIR') or os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 os.makedirs(OUT,exist_ok=True)
-INIT="window.requestAnimationFrame=()=>0;performance.now=(()=>{let t=0;window.__T=v=>{t=v};return()=>t+=16.7})();Math.random=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();"
+INIT="window.requestAnimationFrame=()=>0;performance.now=(()=>{let t=0,fz=0;window.__T=v=>{t=v;fz=v>=1e6};return()=>fz?t:t+=16.7})();Math.random=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647})();"
 P=3.14159
 VIEWS=[
  ('a_concourse_w',  -32,-6, 0, -P*.5, -.03),
@@ -34,6 +34,8 @@ VIEWS=[
  ('r_exit_sign',    -34,-3, 0,  P*.5,  .15),
  ('s_floor_low',     -8, 7, 0, -P*.5, -.25),
  ('t_car_close',    -46.5,-32.5,0, P*.5, -.1),
+ ('y_store_upper',  -22,-18,4.5, P,    -.05),
+ ('z_wing_e',        30, 4, 0,  P*.5,  .0),
  ('u_car_side',     -48,-32, 0,  P*.23, -.12),
  ('v_car_burnt',    -30.5,-31,0, P*.25, -.12),
  ('w_sign_close',   -38,1.5, 0,  P,     .35),
