@@ -667,7 +667,9 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       other.root.visible = other === gun;
       if (other.flash) other.flash.visible = false;
       if (other.blast && other !== gun) other.blast.hide();
-      for (const [key, node] of other.attachmentNodes || []) node.visible = (pose.attachments || []).includes(key);
+      // several attachments can share a part (every optic shows the flat-top rail): hide all, then show the fitted ones
+      for (const [, node] of other.attachmentNodes || []) node.visible = false;
+      for (const [key, node] of other.attachmentNodes || []) if ((pose.attachments || []).includes(key)) node.visible = true;
       for (const [, nodes] of other.attachmentHides || []) for (const node of nodes) node.visible = true;
       for (const [key, nodes] of other.attachmentHides || []) {
         if ((pose.attachments || []).includes(key)) for (const node of nodes) node.visible = false;
