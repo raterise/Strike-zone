@@ -422,6 +422,7 @@ export function createRosterArms(THREE, {scene, authored}) {
   // Fit the resting support hand to our handguard: palm against its underside, then each finger curled from open
   // toward the pack's grip until it touches the handguard's side (never inside it).
   const _a=new THREE.Vector3(), _b=new THREE.Vector3(), _c=new THREE.Vector3(), viewInv=new THREE.Matrix4();
+  let thumbDbg=null;
   function radial(view, obj) {
     obj.getWorldPosition(_a).applyMatrix4(viewInv);
     return Math.hypot(_a.x-packCal.hg.cu, _a.y-packCal.hg.cv);
@@ -451,7 +452,38 @@ export function createRosterArms(THREE, {scene, authored}) {
       const set=bySet[digit], tip=armScene.getObjectByName('LeftHand'+digit+'4');
       const apply=t=>{ for (const {j,i} of set) j.bone.quaternion.slerpQuaternions(j.open,sample.fingers[i],t); set[0].j.bone.updateMatrixWorld(true); };
       const ok=()=>[...set.slice(1).map(x=>x.j.bone), tip].filter(Boolean).every(b=>radial(view,b)>=hg.r+opts.margin);
-      apply(1); if (ok()) continue;
+      apply(1);
+      if (ok()) {
+        if (digit!=='Thumb') continue;
+        // the thumb sits off the 727's thicker handguard in the pack's pose: curl it on past that pose (same bend,
+        // further) until its tip comes down onto the surface
+        const deltas=set.map(({j,i})=>{ const d=j.open.clone().invert().multiply(sample.fingers[i]); const ax=new THREE.Vector3(d.x,d.y,d.z);
+          const ang=2*Math.acos(Math.min(1,Math.abs(d.w))); if (ax.lengthSq()<1e-12) ax.set(1,0,0); ax.normalize(); if (d.w<0) ax.negate(); return {ax,ang}; });
+        const curl=t=>{ set.forEach(({j},n)=>{ j.bone.quaternion.copy(j.open).multiply(_q.setFromAxisAngle(deltas[n].ax, deltas[n].ang*t)); }); set[0].j.bone.updateMatrixWorld(true); };
+        // steer the thumb (CCD over its three joints) so its tip lands on the nearest point of the handguard surface
+        const tipGap=()=>Math.min(...[...set.slice(1).map(x=>x.j.bone), tip].filter(Boolean).map(b=>radial(view,b)-hg.r));
+        const joints=set.map(x=>x.j.bone).reverse(), saved=set.map(x=>x.j.bone.quaternion.clone());
+        const tw=new THREE.Vector3(), jw=new THREE.Vector3(), gw=new THREE.Vector3(), q1=new THREE.Quaternion(), pq=new THREE.Quaternion();
+        for (let it=0; it<6; it++) for (const jb of joints) {
+          viewInv.copy(view.matrixWorld).invert();
+          tip.getWorldPosition(tw); const tl=tw.clone().applyMatrix4(viewInv);
+          const du=tl.x-hg.cu, dv=tl.y-hg.cv, d=Math.hypot(du,dv)||1, rr=hg.r+opts.margin+.002;
+          gw.set(hg.cu+du/d*rr, hg.cv+dv/d*rr, tl.z); view.localToWorld(gw);
+          jb.getWorldPosition(jw);
+          const from=tw.clone().sub(jw).normalize(), to=gw.clone().sub(jw).normalize();
+          q1.setFromUnitVectors(from,to);
+          const ang=2*Math.acos(Math.min(1,Math.abs(q1.w))), cap=.35;
+          if (ang>cap) q1.slerp(_q.identity(), 1-cap/ang);
+          jb.parent.getWorldQuaternion(pq);
+          jb.quaternion.premultiply(pq.clone().invert().multiply(q1).multiply(pq));
+          jb.updateMatrixWorld(true);
+        }
+        if (tipGap()<opts.margin) set.forEach(({j},n)=>{ j.bone.quaternion.copy(saved[n]); });   // never through the handguard
+        else set.forEach(({j},n)=>{ j.bone.quaternion.slerpQuaternions(saved[n], j.bone.quaternion.clone(), rest); });
+        set[0].j.bone.updateMatrixWorld(true);
+        thumbDbg={gap: tipGap()};
+        continue;
+      }
       let lo=0, hi=1;
       for (let n=0;n<7;n++){ const m=(lo+hi)/2; apply(m); if (ok()) lo=m; else hi=m; }
       apply(lo*rest+(1-rest));
@@ -475,7 +507,7 @@ export function createRosterArms(THREE, {scene, authored}) {
         const p=armScene.getObjectByName(n).getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
         out[n.replace('LeftHand','')||'wrist']=+(Math.hypot(p.x-hg.cu,p.y-hg.cv)-hg.r).toFixed(4);   // gap to the surface
       }
-      out.r=+hg.r.toFixed(4);
+      out.r=+hg.r.toFixed(4); out.thumb=thumbDbg;
       return out;
     },
     // Debug: the left palm basis (middle finger, palm normal) in a node's local frame.
