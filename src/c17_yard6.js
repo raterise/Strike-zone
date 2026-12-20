@@ -63,7 +63,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   if(!UL)flat(a,-260,-260,260,260,-.02,[.3,.38,.44]);
   else{/* Ultra: the harbour sits 2.2 m below the quay (land everywhere else), the quay a concrete wall with a weed line and rubber fenders */
     const SEA=[.1,.14,.15],LND=P.asph.slice(),QW=[.4,.39,.36];MATMAP.set(SEA,8);MATMAP.set(LND,38);MATMAP.set(QW,43);
-    flat(a,-260,-260,260,Z(-.4),-2.2,SEA);flat(a,-260,Z(-.4),260,260,-.012,LND);uBox(a,-260,-3,Z(-.4),260,-.012,Z(0),QW,43,'tb');
+    flat(a,-700,-700,700,Z(-.4),-2.2,SEA);flat(a,-260,Z(-.4),260,260,-.012,LND);uBox(a,-260,-3,Z(-.4),260,-.012,Z(0),QW,43,'tb');
     uBox(a,-260,-2.25,Z(-.4)-.012,260,-1.55,Z(-.4),[.12,.14,.1],0,'tb');
     for(let x=-30;x<W+40;x+=8.5)uBox(a,X(x)-.3,-1.95,Z(-.4)-.32,X(x)+.3,-.25,Z(-.4),[.07,.07,.07],33);
     WATERB=null&&[[X(10),Z(-34),X(64),Z(-22),-2.2,7.05,.05,.055,.065],[X(45),Z(-33),X(57),Z(-23),7.05,15,.3,.31,.31],[-260,Z(-.4),260,Z(60),-2.2,1.1,.13,.13,.12]]}{/* Ultra: the yard surface is its own material (38): repairs, cracks, oil, tracks, puddles, potholes */const GRD=UL?P.asph.slice():P.asph;if(UL)MATMAP.set(GRD,38);flat(a,X(0),Z(0),X(W),Z(D),.004,GRD)}
@@ -215,7 +215,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     const ship=(xc,zc,L,BM,yk,yd,acc,load)=>{const x0=xc-L/2,x1=xc+L/2;uHull(a,x0,x1,zc,BM,yk,yd,HU,12);const xs=t=>x0+L*t,W=[.62,.62,.6];
       const ax=xs(acc),aw=L*.085,ah=BM*.78;uBox(a,ax,yd,zc-BM*.42,ax+aw,yd+ah,zc+BM*.42,W,30);uBox(a,ax+aw*.55,yd+ah,zc-BM*.56,ax+aw+.4,yd+ah+BM*.08,zc+BM*.56,W,30);uBox(a,ax+aw*.1,yd+ah,zc-BM*.12,ax+aw*.4,yd+ah+BM*.3,zc+BM*.12,[.15,.15,.16],39);
       for(const[t0,t1]of acc<.5?[[acc+.09,.86]]:[[.1,acc-.02],[acc+.09,.86]])for(let x=xs(t0);x+12.3<=xs(t1);x+=12.8){const h=load*(.6+.4*PR(0,1));if(h<.5)continue;uContainerFar(a,x,zc-BM*.42,x+12.3,zc+BM*.42,yd,yd+h*2.6,CC[Math.floor(PR(0,6))])}};
-    ship(55,-125,150,24,-9,6,.16,4);ship(-120,-175,190,30,-11,7.5,.12,5);ship(150,-105,95,16,-6,4.5,.2,3);ship(-10,-245,230,34,-12,8,.1,6);ship(210,-205,120,20,-7,5,.18,0)
+    ship(70,-215,170,26,-9,6.5,.16,4);ship(-170,-290,220,32,-11,8,.12,5);ship(230,-180,120,19,-7,5,.2,3);ship(-20,-390,260,36,-12,9,.1,6);ship(320,-330,150,22,-8,6,.18,0)
     WATERB=[[-260,Z(-.4),260,Z(60),-2.2,1.1,.13,.13,.12]]}
     if(!UL)for(let x=12;x<44;x+=6.2)for(let k=0;k<2;k++){const c=CC[Math.floor(PR(0,6))];if(UL)for(let r=0;r<3;r++)uContainerFar(a,X(x),Z(-32+r*2.67),X(x+6),Z(-32+r*2.67+2.6),7+k*C1,7+(k+1)*C1-.04,c);else V(x,-32,x+6,-24,7+k*C1,7+(k+1)*C1-.04,c)}
   }finally{BEVEL_ON=true}
