@@ -41,7 +41,7 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0,base){const alongX=x1-x0>=z1-z0,L=alo
     /* underside, only for a box that hangs in the air (the crane's load): floor plate set up inside the bottom rails, cross members
        across it every ~.6 m, and the gooseneck tunnel at one end where the cross members stop */
     if(base&&t===0){const fy=yb+.13,ug=u1-u0>9?3.2:0,cmc=cd.map(v=>v*.7);
-      F(P(u0+cw,fy,.06),P(u0+cw,fy,W-.06),P(u1-cw,fy,W-.06),P(u1-cw,fy,.06),[0,-1,0],[.07,.065,.06],M);
+      F(P(u0+.05,fy,.05),P(u0+.05,fy,W-.05),P(u1-.05,fy,W-.05),P(u1-.05,fy,.05),[0,-1,0],[.07,.065,.06],M);
       for(let u=u0+cw+.25;u<u1-cw-.1;u+=.6){if(ug&&u<u0+cw+ug){/* tunnel: two side beams instead, a raised plate between */continue}B(u-.05,yb+.02,.06,u+.05,fy,W-.06,cmc,M,'t')}
       if(ug){const wt=W/2-.5;B(u0+cw,yb+.02,wt-.1,u0+cw+ug,fy,wt,cmc,M,'t');B(u0+cw,yb+.02,W-wt,u0+cw+ug,fy,W-wt+.1,cmc,M,'t');F(P(u0+cw,yb+.02,wt),P(u0+cw,yb+.02,W-wt),P(u0+cw+ug,yb+.02,W-wt),P(u0+cw+ug,yb+.02,wt),[0,-1,0],[.05,.05,.045],M)}}
     for(const uu of[[u0,u0+pw],[u1-pw,u1]])for(const ww of[[0,pw],[W-pw,W]])B(uu[0],yb+.12,ww[0],uu[1],yt-.12,ww[1],cd,M,'tb');
