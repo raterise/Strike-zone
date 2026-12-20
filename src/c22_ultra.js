@@ -111,7 +111,7 @@ var WATERB=null;
 /* Ultra ship hull: lofted from stations along its length (t 0 stern .. 1 bow) and points up each section (f 0 keel .. 1 deck).
    Half-breadth: flat bottom and a tight bilge in the midbody, the waterline narrowing to a fine entrance at the bow while the topsides flare out
    over it, the run aft cut up under a transom. The keel rises in the run and the forefoot; the deck has sheer and a raised forecastle. Returns its shape. */
-function uHull(a,x0,x1,zc,BM,yk,yd0,col){const NS=44,F=[0,.025,.06,.11,.18,.3,.45,.6,.75,.88,1],ss=(e0,e1,x)=>{const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t)};
+function uHull(a,x0,x1,zc,BM,yk,yd0,col,NS){NS=NS||44;const F=[0,.025,.06,.11,.18,.3,.45,.6,.75,.88,1],ss=(e0,e1,x)=>{const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t)};
   const yd=t=>yd0+.2*Math.pow(Math.abs(2*t-1),2.4)+1.3*ss(.8,.86,t)+.35*ss(.1,.05,t),ykt=t=>yk+3.4*Math.pow(Math.max(0,1-t/.16),2)+2.6*Math.pow(Math.max(0,(t-.9)/.1),1.6);
   const wl=t=>{let w=1;if(t>.68)w=1-Math.pow((t-.68)/.32,1.5)*.985;if(t<.16)w=1-.32*Math.pow(1-t/.16,1.4);return w},dk=t=>{let w=1;if(t>.74)w=1-Math.pow((t-.74)/.26,2.2)*.96;if(t<.04)w=.9+.1*t/.04;return Math.max(w,wl(t))};
   const hb=(t,f)=>{/* half-breadth at height fraction f */const w=wl(t),d=dk(t),bot=w*(t>.68||t<.16?Math.max(.05,.8-2.5*Math.max(t-.68,.16-t)):.82);

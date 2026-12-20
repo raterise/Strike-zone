@@ -3685,26 +3685,15 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   BEVEL_ON=false;try{
   for(const[x0,x1,z0,z1]of[[-30,-3,2,58],[W+3,W+30,2,58],[-30,W+30,61,85]])for(let x=x0;x<x1-6;x+=PR(7,9))for(let z=z0;z<z1-2.4;z+=PR(2.6,3.2)){const n=1+Math.floor(PR(0,3.99));for(let k=0;k<n;k++){const c=CC[Math.floor(PR(0,6))];if(UL)uContainerFar(a,X(x),Z(z),X(x+6),Z(z+2.4),k*C1,(k+1)*C1-.04,c);else V(x,z,x+6,z+2.4,k*C1,(k+1)*C1-.04,c,c.map(v=>v*.85))}}
   if(!UL){V(10,-34,58,-22,-.6,7,[.25,.27,.3],[.4,.38,.36]);V(46,-33,56,-23,7,14,[.85,.85,.82])}
-  else{/* Ultra: the ship at the berth, built rather than loaded (the textured model cost too much): a real hull form — flat bottom and bilge,
-      a fine flared bow with a raised forecastle, a sheer rising fore and aft, a transom stern with its run cut up from the keel — dark topsides over red
-      antifouling (material 47); the accommodation block 42% from the stern with the cargo fore and aft of it */
-    const x0=X(9),x1=X(65),zc=Z(-28),BM=12.4,yk=-5.9,yd=6.6,HU=[.07,.08,.11];MATMAP.set(HU,47);
-    const SH=uHull(a,x0,x1,zc,BM,yk,yd,HU);const xs=t=>x0+(x1-x0)*t,B=(x0,z0,x1,z1,y0,y1,c,m2)=>uBox(a,x0,y0,z0,x1,y1,z1,c,m2==null?39:m2),WH=[.74,.74,.71],GW=[.08,.09,.1],RD=[.38,.11,.09];
-    /* accommodation: stepped decks, window bands on the quay side and the front, bridge with wings, funnel aft of it */
-    const ax=xs(.3),aw=xs(.42)-ax,zq=zc+BM/2*.86,zf=zc-BM/2*.86;
-    for(const[k,y0,y1,i]of[[0,yd,yd+2.6,0],[1,yd+2.6,yd+5.2,.4],[2,yd+5.2,yd+7.8,.8],[3,yd+7.8,yd+10.2,1.2]]){B(ax+i,zf+i*.3,ax+aw,zq-i*.3,y0,y1,WH,30);
-      for(let x=ax+i+.6;x<ax+aw-1;x+=1.6)B(x,zq-i*.3,x+.9,zq-i*.3+.03,y0+1.1,y0+1.85,GW,30);for(let z=zf+i*.3+.6;z<zq-i*.3-1;z+=1.6)B(ax+aw,z,ax+aw+.03,z+.9,y0+1.1,y0+1.85,GW,30)}
-    B(ax+aw-2.4,zc-BM/2-1.1,ax+aw,zc+BM/2+1.1,yd+10.2,yd+10.5,WH,30);B(ax+aw-2.4,zc-BM/2-1.1,ax+aw,zc+BM/2+1.1,yd+10.5,yd+11.6,WH,30);for(let z=zc-BM/2-.9;z<zc+BM/2+.9;z+=1.25)B(ax+aw,z,ax+aw+.03,z+.85,yd+10.7,yd+11.35,GW,30);
-    B(ax+1.2,zc-1.6,ax+4.2,zc+1.6,yd+10.2,yd+14.2,[.2,.21,.23]);B(ax+1.15,zc-1.65,ax+4.25,zc+1.65,yd+12.9,yd+13.7,RD,30);uCyl(a,[ax+aw-1,yd+11.6,zc],[ax+aw-1,yd+16.5,zc],.08,[.6,.6,.58],33,6);
-    /* lifeboat in its davit on the quay side, the hatch coamings under the cargo */
-    uBox(a,ax+.6,yd+2.9,zq+.05,ax+5.2,yd+4.1,zq+1.5,[.85,.38,.1],30);
-    for(const[t0,t1]of[[.06,.29],[.44,.84]]){for(let x=xs(t0);x+12.3<=xs(t1);x+=12.6){B(x,zc-BM/2+.9,x+12.3,zc+BM/2-.9,yd,yd+.9,[.24,.25,.26]);for(let r=0;r<4;r++){const z=zc-5.05+r*2.55,n=1+Math.floor(PR(0,2.99));for(let k=0;k<n;k++)uContainerFar(a,x+.1,z,x+12.2,z+2.44,yd+.9+k*C1,yd+.9+(k+1)*C1-.04,CC[Math.floor(PR(0,6))])}}}
-    /* the line's name on the side, the anchor in its hawse at the bow, mooring lines out to the quay bollards */
-    uDecal(a,[xs(.62),2.6,zc+BM/2+.012],null,[0,1,0],[0,0,1],14,7,UDEC.R.logo(1),0);
-    {const t=.93,hb=SH.hb(t,.8),ax2=xs(t);uBox(a,ax2-.7,3.6,zc+hb-.1,ax2+.7,4.8,zc+hb+.06,[.05,.05,.05],33);uBox(a,ax2-.18,2.9,zc+hb+.02,ax2+.18,4.0,zc+hb+.16,[.24,.22,.2],33)}
-    for(const[t,xq]of[[.05,6],[.13,14],[.86,58],[.95,66]]){const hb=SH.hb(t,1),p=[xs(t),SH.yd(t)+.3,zc+hb],q=[X(xq),.62,Z(1.6)],mid=[(p[0]+q[0])/2,(p[1]+q[1])/2-.8,(p[2]+q[2])/2];uCyl(a,p,mid,.028,[.2,.19,.16],33,5);uCyl(a,mid,q,.028,[.2,.19,.16],33,5)}
-    WATERB=[[x0,zc-BM/2,x1,zc+BM/2,-2.2,yd,.04,.045,.05],[ax,zf,ax+aw,zq,yd,yd+11.6,.3,.31,.31],[-260,Z(-.4),260,Z(60),-2.2,1.1,.13,.13,.12]]}
-  if(!UL)for(let x=12;x<44;x+=6.2)for(let k=0;k<2;k++){const c=CC[Math.floor(PR(0,6))];if(UL)for(let r=0;r<3;r++)uContainerFar(a,X(x),Z(-32+r*2.67),X(x+6),Z(-32+r*2.67+2.6),7+k*C1,7+(k+1)*C1-.04,c);else V(x,-32,x+6,-24,7+k*C1,7+(k+1)*C1-.04,c)}
+  else{/* Ultra: no ship at the berth. Ships lie out in the roads instead, 150-350 m off, where the rain haze leaves only their silhouettes:
+      a low hull (a coarse loft), the accommodation block aft, deck cargo as a few long blocks; a few hundred triangles each */
+    const HU=[.07,.08,.1];MATMAP.set(HU,47);
+    const ship=(xc,zc,L,BM,yk,yd,acc,load)=>{const x0=xc-L/2,x1=xc+L/2;uHull(a,x0,x1,zc,BM,yk,yd,HU,12);const xs=t=>x0+L*t,W=[.62,.62,.6];
+      const ax=xs(acc),aw=L*.085,ah=BM*.78;uBox(a,ax,yd,zc-BM*.42,ax+aw,yd+ah,zc+BM*.42,W,30);uBox(a,ax+aw*.55,yd+ah,zc-BM*.56,ax+aw+.4,yd+ah+BM*.08,zc+BM*.56,W,30);uBox(a,ax+aw*.1,yd+ah,zc-BM*.12,ax+aw*.4,yd+ah+BM*.3,zc+BM*.12,[.15,.15,.16],39);
+      for(const[t0,t1]of acc<.5?[[acc+.09,.86]]:[[.1,acc-.02],[acc+.09,.86]])for(let x=xs(t0);x+12.3<=xs(t1);x+=12.8){const h=load*(.6+.4*PR(0,1));if(h<.5)continue;uContainerFar(a,x,zc-BM*.42,x+12.3,zc+BM*.42,yd,yd+h*2.6,CC[Math.floor(PR(0,6))])}};
+    ship(55,-125,150,24,-9,6,.16,4);ship(-120,-175,190,30,-11,7.5,.12,5);ship(150,-105,95,16,-6,4.5,.2,3);ship(-10,-245,230,34,-12,8,.1,6);ship(210,-205,120,20,-7,5,.18,0)
+    WATERB=[[-260,Z(-.4),260,Z(60),-2.2,1.1,.13,.13,.12]]}
+    if(!UL)for(let x=12;x<44;x+=6.2)for(let k=0;k<2;k++){const c=CC[Math.floor(PR(0,6))];if(UL)for(let r=0;r<3;r++)uContainerFar(a,X(x),Z(-32+r*2.67),X(x+6),Z(-32+r*2.67+2.6),7+k*C1,7+(k+1)*C1-.04,c);else V(x,-32,x+6,-24,7+k*C1,7+(k+1)*C1-.04,c)}
   }finally{BEVEL_ON=true}
   for(const[x0,z0,x1,z1]of[[-2,-2,0,22.6],[-2,31.4,0,60],[W,-2,W+2,22.6],[W,31.4,W+2,60],[-2,-2,W+2,0],[-2,58,W+2,60],/* round the gate bays */[-7.5,22.3,-5.3,31.7],[-5.5,22.3,-1.5,22.6],[-5.5,31.4,-1.5,31.7],[W+5.3,22.3,W+7.5,31.7],[W+1.5,22.3,W+5.5,22.6],[W+1.5,31.4,W+5.5,31.7]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
 
@@ -3729,7 +3718,7 @@ PROTO_MAPS.yard6=genYard6;
 {const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.yard6)ENVS.yard6=ENVS.def;
   /* Ultra: an overcast evening. A low grey deck, the sun only a faint glow behind it (weak, soft shadows), cool even skylight,
      the floodlights on and pooling warm light; no sun shafts */
-  if(!ENVS.yard6_u)ENVS.yard6_u={sky:[.44,.47,.52],fog:[.43,.45,.49],sun:[.4,.38,.35],amb:[.6,.63,.7],fd:.0105,zen:[.3,.33,.38],halo:[.62,.6,.56],cloud:2,bloom:.1,lightK:1.2,shaft:0,rain:1}}}
+  if(!ENVS.yard6_u)ENVS.yard6_u={sky:[.44,.47,.52],fog:[.43,.45,.49],sun:[.4,.38,.35],amb:[.6,.63,.7],fd:.0085,zen:[.3,.33,.38],halo:[.62,.6,.56],cloud:2,bloom:.1,lightK:1.2,shaft:0,rain:1}}}
 /* ================= DEAD MALL v3: the overgrown atrium mall =================
    Plan 112 x 80 m, (0,0) at the north-west corner, world = plan - (56,40). Mirrored left/right about x = 56.
    Same three lanes as v2 (car park north, concourse middle, loading dock south) and the same spawn ends, but:
@@ -4839,7 +4828,7 @@ var WATERB=null;
 /* Ultra ship hull: lofted from stations along its length (t 0 stern .. 1 bow) and points up each section (f 0 keel .. 1 deck).
    Half-breadth: flat bottom and a tight bilge in the midbody, the waterline narrowing to a fine entrance at the bow while the topsides flare out
    over it, the run aft cut up under a transom. The keel rises in the run and the forefoot; the deck has sheer and a raised forecastle. Returns its shape. */
-function uHull(a,x0,x1,zc,BM,yk,yd0,col){const NS=44,F=[0,.025,.06,.11,.18,.3,.45,.6,.75,.88,1],ss=(e0,e1,x)=>{const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t)};
+function uHull(a,x0,x1,zc,BM,yk,yd0,col,NS){NS=NS||44;const F=[0,.025,.06,.11,.18,.3,.45,.6,.75,.88,1],ss=(e0,e1,x)=>{const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t)};
   const yd=t=>yd0+.2*Math.pow(Math.abs(2*t-1),2.4)+1.3*ss(.8,.86,t)+.35*ss(.1,.05,t),ykt=t=>yk+3.4*Math.pow(Math.max(0,1-t/.16),2)+2.6*Math.pow(Math.max(0,(t-.9)/.1),1.6);
   const wl=t=>{let w=1;if(t>.68)w=1-Math.pow((t-.68)/.32,1.5)*.985;if(t<.16)w=1-.32*Math.pow(1-t/.16,1.4);return w},dk=t=>{let w=1;if(t>.74)w=1-Math.pow((t-.74)/.26,2.2)*.96;if(t<.04)w=.9+.1*t/.04;return Math.max(w,wl(t))};
   const hb=(t,f)=>{/* half-breadth at height fraction f */const w=wl(t),d=dk(t),bot=w*(t>.68||t<.16?Math.max(.05,.8-2.5*Math.max(t-.68,.16-t)):.82);
