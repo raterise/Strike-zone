@@ -48,7 +48,7 @@ function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
 const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle',jumpUp:'jump up',jumpLoop:'jump loop',jumpDown:'jump down',jump2:'Rifle_Jump',thrStand:'Grenade_Throw',thrRun:'Run_And_Throw_Grenade',thrCrouch:'Throw_Grenade_1',thrProne:'Throw_Grenade',slide:'Running_Slide',crawlF:'Prone_Forward',crawlB:'Crawl_Backwards_In_Prone',pTurnL:'Prone_Left_Turn',pTurnR:'Prone_Right_Turn',pDie:'Prone_Death'};
 const CRAWL={f:.245,b:.44};/* metres a second the crawl clips cover */
 /* dive: the lying pose starts tipped head-up by tilt (radians, ~60 degrees: launching out of the run) and is flat after flat seconds */
-const DIVE={tilt:1.05,flat:.55,cam:.5};/* cam: seconds for the first-person camera to come down from standing height in a dive */
+const DIVE={tilt:.6,flat:.45,cam:.5};/* cam: seconds for the first-person camera to come down from standing height in a dive */
 const UP={dur:.42};/* seconds to get up from prone */
 /* foot pinning only below this speed (m/s, standing): starting, stopping and shuffling, where sliding shows most. Faster, pinning
    made the knees jerk (measured with SKC.jitter), so the animation plays as made */
@@ -59,7 +59,12 @@ let STAIR_HIPS=.9;
 const TURN={start:.8,rate:9};
 const CROUCH_WAIT=.25;/* seconds: the game's double-tap-crouch window for a dive is 0.3 s */
 /* slide clip timing (seconds): drop in from, hold the low pose at, get up until */
-const SLIDE={from:.05,low:.47,up:1.3};
+const LUNGE=.16;/* seconds the slide pose takes to hand over to the dive */
+/* the slide clip opens with a low forward plant (frames ~.04-.17) before leaning back into the slide. The plant plays
+   first, straight away; it is also a dive's push-off, so a second tap inside it dives with no lean-back. Then the rest
+   of the drop plays quickly: fully down ~0.27 s after the tap */
+const SLIDE={from:.04,plant:.17,plantT:.18,low:.47,up:1.3,rate:3};
+const slideF=t=>t<SLIDE.plantT?SLIDE.from+(SLIDE.plant-SLIDE.from)*t/SLIDE.plantT:Math.min(SLIDE.low,SLIDE.plant+(t-SLIDE.plantT)*SLIDE.rate);
 /* throws: played on the upper body from just before the release, timed so the hand comes through as the grenade appears */
 const THR_PRE=.15,THR_POST=.5,THR_RATE=1.25;
 const DIRS=['forward','forward right','right','backward right','backward','backward left','left','forward left'];
@@ -163,7 +168,7 @@ function fk(a,W,q,t,hook){const hi=a.J.Hips;for(let j=0;j<a.nJ;j++){const o=j*4;
 const ST=new Map();let purgeAt=0;
 function stateOf(p0,a){/* the lobby preview makes a new stand-in player every frame: give it one fixed slot */const p=typeof players!=='undefined'&&players.includes(p0)?p0:'preview';let s=ST.get(p);
   if(!s||s.a!==a){if(s&&s.vb)gl.deleteBuffer(s.vb);const n=a.nJ;s={a,vb:a.gpu?null:gl.createBuffer(),d:a.gpu?null:new Float32Array(a.tpl),B:new Float32Array(n*12),W:new Float32Array(n*16),S:new Float32Array(n*16),
-    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,tcr:0,ttn:0,yaw0:null,up:-1,wasPn:false,by:null,turn:false,lift:0,dip:0,W1:null,lk:{Left:null,Right:null},dv:-1,dvA:0,crT:-1,crFast:false,wcr:0,wtn:0,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
+    q:new Float32Array(n*4),t:new Float32Array(3),Q:[0,1,2,3,4,5].map(i=>new Float32Array(i%2?3:n*4)),ti:Math.random()*200,ph:Math.random(),ang:0,tw:1,trn:0,tsp:0,mv:0,wc:0,wa:0,at:0,lt:0,thr:-1,sl:-1,slo:-1,tcr:0,ttn:0,yaw0:null,up:-1,wasPn:false,by:null,turn:false,lift:0,dip:0,W1:null,lk:{Left:null,Right:null},dv:-1,dvA:0,lg:-1,lgF:0,crT:-1,crFast:false,wcr:0,wtn:0,thrC:null,vy0:0,dj:-1,dash:-1,dside:0,sp0:0,wp:0,pt:0,deadT:-1,dc:null,f:-1,t0:performance.now(),seen:0};
     if(s.vb){gl.bindBuffer(gl.ARRAY_BUFFER,s.vb);gl.bufferData(gl.ARRAY_BUFFER,s.d,gl.DYNAMIC_DRAW)}ST.set(p,s)}
   s.seen=SKF;if(SKF>purgeAt){purgeAt=SKF+300;for(const[k,v]of ST)if(SKF-v.seen>120){if(v.vb)gl.deleteBuffer(v.vb);ST.delete(k)}}return s}
 /* distance fraction pd (0..1) through clip c -> time fraction (0..1), from its travel curve */
@@ -203,9 +208,10 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   /* crouched: crouch idle, crouch walk on top */
   if(s.wc>.01&&C.idleC){sample(a,C.idleC,s.ti,Q[0],Q[1],true);if(s.mv>.01&&sampleSet(a,'crouch',s.ang,s.ph,Q[2],Q[3],Q[4],Q[5]))blendIn(a,Q[0],Q[1],Q[2],Q[3],s.mv);blendIn(a,s.q,s.t,Q[0],Q[1],s.wc)}
   /* slide: drop in, hold low while the slide lasts, get up as it ends (online players: crouched and moving fast) */
-  const sliding=!dead&&!pn&&!crHold&&(p.slideT>0||(p.crouch&&sp>4.5&&p.ground!==false));
-  if(sliding){if(s.sl<0)s.sl=0;s.sl+=dt;s.slo=-1}else if(s.sl>=0){s.sl=-1;s.slo=0}
-  if(C.slide&&(s.sl>=0||s.slo>=0)){let f,w=1;if(s.sl>=0){f=Math.min(SLIDE.low,SLIDE.from+s.sl*1.3);w=Math.min(1,s.sl*12)}else{s.slo+=dt;f=SLIDE.low+s.slo*1.8;w=1-(f-SLIDE.low)/(SLIDE.up-SLIDE.low);if(w<=0){s.slo=-1;w=0}}
+  const sliding=!dead&&!pn&&(p.slideT>0||(p.crouch&&sp>4.5&&p.ground!==false));/* straight away: holding for a possible dive made slides feel late */
+  /* a dive straight out of the slide's drop: no getting-up, the drop becomes the push-off (see the lunge below) */
+  if(sliding){if(s.sl<0)s.sl=0;s.sl+=dt;s.slo=-1}else if(s.sl>=0){if(pn&&!dead){s.lg=0;s.lgF=slideF(s.sl);s.slo=-1}else s.slo=0;s.sl=-1}
+  if(C.slide&&(s.sl>=0||s.slo>=0)){let f,w=1;if(s.sl>=0){f=slideF(s.sl);w=Math.min(1,s.sl*16)}else{s.slo+=dt;f=SLIDE.low+s.slo*1.8;w=1-(f-SLIDE.low)/(SLIDE.up-SLIDE.low);if(w<=0){s.slo=-1;w=0}}
     if(w>0){sample(a,C.slide,f*C.slide.fps,Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],w)}}
   /* jumping: up while rising, loop while falling, a short landing */
   if(air){s.at+=dt;s.lt=0}else if(s.at>0){s.lt=s.at>.25?.01:0;s.at=0}else if(s.lt>0)s.lt+=dt;
@@ -255,6 +261,9 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
      body itself is no longer lifted for the feet, so it doesn't bob. Knees bend the way the animation already bends them. */
   /* drawn height: steps snap the player's height up and down, so the body eases after it (a long drop or a respawn snaps) */
   if(s.ys==null||Math.abs(p.y-s.ys)>1.2||dead!==s.wasDead)s.ys=p.y;else s.ys+=(p.y-s.ys)*(1-Math.exp(-dt*16));s.wasDead=dead;
+  /* push-off: the slide's lowered pose, fading out over a moment while the dive tips the body forward from it, so going
+     run -> slide drop -> dive reads as one lunge with no snap */
+  if(s.lg>=0&&C.slide){s.lg+=dt;const w=1-s.lg/LUNGE;if(w<=0||dead)s.lg=-1;else{sample(a,C.slide,s.lgF*C.slide.fps,Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],w*w*(3-2*w))}}
   const upright=!dead&&!pn&&!air&&s.up<0&&s.sl<0&&s.slo<0&&s.dv<0&&p.x!=null&&!!a.leg,lockable=upright&&!LOCK_OFF&&!turnStep&&!cr&&sp<LOCK_MAX,lift0=s.lift||0,base=s.ys+lift0;let ik=null;s.upr=upright;
   if(upright){if(!s.W1)s.W1=new Float32Array(a.nJ*16);fkAim(s.W1);const W1=s.W1,cy=Math.cos(by),sy=Math.sin(by);
     const toW=v=>[p.x+cy*v[0]+sy*v[2],base+(s.hd||0)+v[1],p.z-sy*v[0]+cy*v[2]],toM=w=>{const dx=w[0]-p.x,dz=w[2]-p.z;return[cy*dx-sy*dz,w[1]-base-(s.hd||0),sy*dx+cy*dz]};
@@ -370,16 +379,27 @@ function thrEmit(p,t,dt){const f=t.fire,I=thrI(f);if(I<=0||!THR_SPARKS)return;co
 let THR_MESH=null;
 function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
   if(!THR_MESH){const DARK=[.15,.165,.19],MID=[.26,.28,.31],RIM=[.36,.38,.42];
-    /* a short open bell (frustum) along -Y from y0 to y1, radii r0 to r1 */
-    const bell=(arr,y0,y1,r0,r1,c,seg=12)=>{for(let i=0;i<seg;i++){const a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2,P=(y,r,a)=>[Math.cos(a)*r,y,Math.sin(a)*r];
-      const q=[P(y0,r0,a0),P(y1,r1,a0),P(y1,r1,a1),P(y0,r0,a0),P(y1,r1,a1),P(y0,r0,a1)];for(const v of q)arr.push(v[0],v[1],v[2],v[0],.2,v[2],c[0],c[1],c[2],0)}};
-    const disc=(arr,y,r,c,seg=12)=>{for(let i=0;i<seg;i++){const a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;arr.push(0,y,0,0,-1,0,c[0],c[1],c[2],0,Math.cos(a1)*r,y,Math.sin(a1)*r,0,-1,0,c[0],c[1],c[2],0,Math.cos(a0)*r,y,Math.sin(a0)*r,0,-1,0,c[0],c[1],c[2],0)}};
-    /* back thruster: plate against the body (+Z is the body side), housing, collar, bell */
-    const pod=[];box(pod,0,-.07,-.022,.085,.13,.012,MID);/* plate on the body side (-Z) */box(pod,0,-.075,0,.06,.12,.045,DARK);box(pod,0,.03,0,.05,.012,.04,RIM);box(pod,0,-.095,0,.066,.014,.05,RIM);bell(pod,-.102,-.135,.018,.026,DARK);
-    const noz=[];disc(noz,-.11,.017,[1,1,1]);
-    /* calf thruster: smaller, same parts */
-    const vent=[];box(vent,0,-.05,-.016,.055,.085,.01,MID);box(vent,0,-.05,0,.04,.075,.032,DARK);box(vent,0,-.068,0,.044,.01,.036,RIM);bell(vent,-.073,-.096,.012,.018,DARK);
-    const vnoz=[];disc(vnoz,-.078,.011,[1,1,1]);
+    /* turned parts: a profile of [y, radius, colour] points spun round the thruster's axis (Y), smooth-shaded.
+       Thrust axis is -Y; the body is on the -Z side */
+    const lathe=(arr,P,seg=16,inside=false)=>{for(let k=0;k<P.length-1;k++){const[y0,r0,c0]=P[k],[y1,r1,c1]=P[k+1],dy=y1-y0,dr=r1-r0,L=Math.hypot(dy,dr)||1,sg=inside?-1:1,nr=-dy/L*sg,ny=dr/L*sg;/* profiles run top to bottom: this is the outward side */
+      for(let i=0;i<seg;i++){const a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2,V=(y,r,a,c)=>{const ca=Math.cos(a),sa=Math.sin(a);arr.push(ca*r,y,sa*r,ca*nr,ny,sa*nr,c[0],c[1],c[2],0)};
+        if(inside){V(y0,r0,a0,c0);V(y1,r1,a1,c1);V(y1,r1,a0,c1);V(y0,r0,a0,c0);V(y0,r0,a1,c0);V(y1,r1,a1,c1)}
+        else{V(y0,r0,a0,c0);V(y1,r1,a0,c1);V(y1,r1,a1,c1);V(y0,r0,a0,c0);V(y1,r1,a1,c1);V(y0,r0,a1,c0)}}}};
+    const disc=(arr,y,r,c,seg=16)=>{for(let i=0;i<seg;i++){const a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;arr.push(0,y,0,0,-1,0,c[0],c[1],c[2],0,Math.cos(a1)*r,y,Math.sin(a1)*r,0,-1,0,c[0],c[1],c[2],0,Math.cos(a0)*r,y,Math.sin(a0)*r,0,-1,0,c[0],c[1],c[2],0)}};
+    const DK=[.12,.13,.15],GM=[.24,.26,.29],ST=[.42,.44,.48],HOT=[.3,.24,.2];/* dark shell, gunmetal, bright steel edges, heat-tinted nozzle */
+    /* one thruster, scaled by k: mounting plate and two struts against the body, domed cylinder with cooling fins,
+       a steel collar, then a flared bell (outside and its darker throat) */
+    const unit=(k)=>{const a=[],S=v=>v*k;
+      box(a,0,S(-.1),S(-.041),S(.07),S(.15),S(.01),GM);box(a,0,S(.03),S(-.041),S(.05),S(.012),S(.012),ST);box(a,0,S(-.105),S(-.041),S(.05),S(.012),S(.012),ST);
+      for(const x of[-.021,.021])box(a,S(x),S(-.075),S(-.033),S(.012),S(.095),S(.018),DK);
+      const R=S(.03),fin=S(.036);
+      lathe(a,[[S(.055),0,GM],[S(.052),S(.014),GM],[S(.045),S(.025),GM],[S(.035),R,GM],[S(.01),R,DK],
+        [S(.01),fin,ST],[S(.003),fin,DK],[S(.003),R,DK],[S(-.012),R,DK],[S(-.012),fin,ST],[S(-.019),fin,DK],[S(-.019),R,DK],[S(-.034),R,DK],[S(-.034),fin,ST],[S(-.041),fin,DK],[S(-.041),R,DK],
+        [S(-.07),R,DK],[S(-.072),S(.034),ST],[S(-.082),S(.034),ST],[S(-.084),S(.024),GM],[S(-.09),S(.02),GM],[S(-.13),S(.034),HOT],[S(-.134),S(.035),ST]]);
+      lathe(a,[[S(-.134),S(.032),HOT],[S(-.094),S(.017),DK]],16,true);
+      return a};
+    const pod=unit(1),vent=unit(.68);
+    const noz=[];disc(noz,-.096,.017,[1,1,1]);const vnoz=[];disc(vnoz,-.096*.68,.017*.68,[1,1,1]);
     const core=[];box(core,0,-1,0,1,1,1,[1,1,1]);
     /* flame: a tapered cone along -Y (0 at the nozzle to -1 at the tip), a slight bulge just past the nozzle; colour runs
        white-hot at the nozzle to deep blue at the tip */
@@ -396,7 +416,7 @@ function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
     const g=.3+I*1.5;gl.uniform3fv(U.uTint,[.45*g,.75*g,1.1*g]);draw(n.kind==='pod'?THR_MESH.noz:THR_MESH.vnoz);
     if(I>.02&&!shadowPass){/* see-through blue flame, added onto the scene (like real exhaust): a longer faint outer flame and a short
          bright core, flickering a little in length. Not in the shadow pass */
-      const ph=n.j*1.7+(n.side||0)*2.3,fk=1+.1*Math.sin(T*47+ph)+.06*Math.sin(T*83+ph*2),pod=n.kind==='pod',L=(pod?THR.len[0]:THR.len[1])*I*fk,w=(pod?.04:.028)*(.8+.2*I),o=pod?-.13:-.092;
+      const ph=n.j*1.7+(n.side||0)*2.3,fk=1+.1*Math.sin(T*47+ph)+.06*Math.sin(T*83+ph*2),pod=n.kind==='pod',L=(pod?THR.len[0]:THR.len[1])*I*fk,w=(pod?.04:.028)*(.8+.2*I),o=pod?-.134:-.134*.68;
       flames.push([M,o,w,L,I])}}
   if(flames.length){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
     for(const[M,o,w,L,I]of flames){const B=mul(M,modelM(0,o,0,0,0));
@@ -433,8 +453,8 @@ function proneHits(p,yaw,a){if(typeof COLL==='undefined'||typeof cgRect!=='funct
    Returns [height, follow rate] or null for the game's normal camera */
 let eyeC=null;
 function eyeFor(p,normal){const sp=Math.hypot(p.vx||0,p.vz||0);
-  if(p.crouch&&!p.prone){if(eyeC==null)eyeC={t:T,fast:sp>3};if(eyeC.fast&&T-eyeC.t<CROUCH_WAIT)return[1.6,16]}else if(!p.prone)eyeC=null;
-  if(p.prone&&p.diveT!=null&&T-p.diveT<.9&&!(p.ground&&T-p.diveT>.15)){const t=(T-p.diveT)/DIVE.cam,k=t<=0?0:t>=1?1:t*t*(3-2*t);eyeC=null;return[1.55-(1.55-normal)*k,30]}
+  if(p.prone&&p.diveT!=null&&T-p.diveT<.9&&!(p.ground&&T-p.diveT>.15)){if(!eyeC||eyeC.d!==p.diveT)eyeC={d:p.diveT,h0:p.eyeH||1.6};const t=(T-p.diveT)/DIVE.cam,k=t<=0?0:t>=1?1:t*t*(3-2*t);return[eyeC.h0-(eyeC.h0-normal)*k,30]}
+  if(!p.prone)eyeC=null;
   return null}
 let proneYaw=null;
 function proneTurnLimit(){if(!on||!me||!me.prone||me.dead||state!=='play'){proneYaw=null;return}const a=AS.vet;if(!a||!a.ready||!a.pr)return;
@@ -552,4 +572,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,SLIDE,DIVE,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
