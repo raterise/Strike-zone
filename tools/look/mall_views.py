@@ -36,6 +36,9 @@ VIEWS=[
  ('t_car_close',    -46.5,-32.5,0, P*.5, -.1),
  ('y_store_upper',  -22,-18,4.5, P,    -.05),
  ('z_wing_e',        30, 4, 0,  P*.5,  .0),
+ ('h2_ring_down',     5,-10.9,4.5, P*.9, -.45),
+ ('g2_atrium_wall',   -3, 5, 0,  -P*.3, .12),
+ ('e2_stairs',       -12,-2, 0,  -P*.35, .0),
  ('u_car_side',     -48,-32, 0,  P*.23, -.12),
  ('v_car_burnt',    -30.5,-31,0, P*.25, -.12),
  ('w_sign_close',   -38,1.5, 0,  P,     .35),
@@ -52,12 +55,12 @@ async def main():
       await pg.route("https://**/*",lambda r:r.abort())
       await pg.goto(f"http://127.0.0.1:{s.server_port}/");await pg.wait_for_selector("#quickPlay")
       for ps in PRESETS:
-        await pg.evaluate(f"S.map='mall';S.gfx='{ps}';S.drs=false;DRS.scale=1;__T(5e5);startMatch(true);preT=0;players=[me];me.prot=1e9;$('hud').hidden=true;resize()")
+        await pg.evaluate(f"S.map='mall';S.gfx='{ps}';S.drs=false;DRS.scale=1;__T(1e6);startMatch(true);preT=0;players=[me];me.prot=1e9;$('hud').hidden=true;resize()")
         info=await pg.evaluate("({spawns:SPAWNS.length,coll:COLL.length,mapid:MAPID})");res[ps]=info
         ONLY=os.environ.get('ONLY','').split(',') if os.environ.get('ONLY') else None
         for (nm,x,z,y,yaw,pit) in VIEWS:
           if ONLY and nm not in ONLY:continue
-          d=await pg.evaluate(f"""()=>{{__T(1e6);for(let j=0;j<24;j++){{me.x={x};me.z={z};if(j===0)me.y={y};me.vx=me.vz=0;me.yaw={yaw};me.pitch={pit};try{{update(1/60)}}catch(e){{}};me.yaw={yaw};me.pitch={pit};render()}};return document.querySelector('canvas').toDataURL('image/jpeg',.9)}}""")
+          d=await pg.evaluate(f"""()=>{{__T(2e6);for(let j=0;j<24;j++){{me.x={x};me.z={z};if(j===0)me.y={y};me.vx=me.vz=0;me.yaw={yaw};me.pitch={pit};try{{update(1/60)}}catch(e){{}};me.yaw={yaw};me.pitch={pit};render()}};return document.querySelector('canvas').toDataURL('image/jpeg',.9)}}""")
           import base64;open(f"{OUT}/{ps}_{nm}.jpg",'wb').write(base64.b64decode(d.split(',')[1]))
       print(json.dumps(res),"errors",errs);await b.close()
 asyncio.run(main())

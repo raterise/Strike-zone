@@ -34,7 +34,7 @@ function mallUGlow(a,g,glow0,X,Z){const W=112,on=(x,z,k)=>{const q=Math.min(x,W-
 let MALL_UP=null;UDEC.R.shop=i=>[(i%4)*512,1664+Math.floor(i/4)*128,512,128];
 function mallUPal(){if(MALL_UP)return MALL_UP;const C=Object.assign({},MC),M=Object.assign({},M2),cp=(o,k,m)=>{o[k]=o[k].slice();MATMAP.set(o[k],m)};
   cp(C,'floor',50);cp(C,'tile',50);cp(C,'asph',38);cp(C,'glass',45);C.trim=[.54,.53,.51];C.rail=MC.trim.slice();MATMAP.set(C.rail,53);C.far=[.36,.36,.38];MATMAP.set(C.far,54);C.far2=[.4,.39,.38];MATMAP.set(C.far2,54);
-  C.plant=[.2,.25,.13];MATMAP.set(C.plant,14);cp(C,'rack',55);C.wall2=[.68,.66,.62];MATMAP.set(C.wall2,10);C.ctr=[.3,.26,.22];MATMAP.set(C.ctr,56);C.ctrT=[.5,.47,.42];MATMAP.set(C.ctrT,56);C.wood=[.4,.3,.21];MATMAP.set(C.wood,6);C.bus=[.4,.3,.22];MATMAP.set(C.bus,7);cp(M,'FL',50);cp(M,'out',38);cp(M,'dock',38);for(const c of[C.asph,M.out,M.dock])for(let i=0;i<3;i++)c[i]*=1.55;return MALL_UP={C,M,U:{}}}
+  C.plant=[.2,.25,.13];MATMAP.set(C.plant,14);cp(C,'rack',55);C.wall2=[.68,.66,.62];MATMAP.set(C.wall2,10);C.ctr=[.3,.26,.22];MATMAP.set(C.ctr,56);C.ctrK=[.2,.3,.32];MATMAP.set(C.ctrK,56);C.ctrT=[.5,.47,.42];MATMAP.set(C.ctrT,56);M.fac=[[.68,.65,.6],[.64,.62,.58],[.62,.62,.6],[.66,.64,.61],[.68,.64,.59],[.63,.61,.58]];for(const c of M.fac)MATMAP.set(c,10);C.bus=[.4,.3,.22];MATMAP.set(C.bus,7);cp(M,'FL',50);cp(M,'out',38);cp(M,'dock',38);for(const c of[C.asph,M.out,M.dock])for(let i=0;i<3;i++)c[i]*=1.55;return MALL_UP={C,M,U:{}}}
 
 /* a parked car inside the box collider the map already has (1.9 x 4.3 m, turned ry): lofted body, glass, wheels in dark
    arches, lamps, bumpers, door gaps. burnt: bare rusted shell, no glass, sitting on its rims */
@@ -80,7 +80,9 @@ function mallUDress(a,g,X,Z){const W=112,FD=[[.36,.33,.3],[.42,.2,.18],[.2,.3,.3
       mallSign(a,[X(m(cx)),3.3,Z(fz)+nz*.072],[0,0,nz],w,.62,4+k,FD[k],k===3?1:0);k++}
     /* the mall's name over each entrance, inside and out; CLOSING DOWN across the department store's ground-floor front */
     const sx=m(1)>50?-1:1;mallSign(a,[X(m(10.3))+sx*.002,5.75,Z(37)],[sx,0,0],6,1.1,10,[.17,.18,.2],0);
-    mallSign(a,[X(m(45.5)),2.1,Z(18)-.002],[0,0,-1],4.6,1,11,[.66,.54,.12],1)});
+    mallSign(a,[X(m(45.5)),2.1,Z(18)-.002],[0,0,-1],4.6,1,11,[.66,.54,.12],1);
+    /* the fallen sign in the inner section: its name on both faces */
+    {const ry=m(1)>50?-1.25:1.25,co=Math.cos(ry),si=Math.sin(ry),cx=X(m(34)),cz=Z(43.2);for(const sg of[-1,1])uDecal(a,[cx+sg*co*.203,.45,cz-sg*si*.203],null,[0,1,0],[sg*co,0,-sg*si],3.3,.58,UDEC.R.shop(9),1)}});
 }
 
 /* Ultra's texture rules for Mall: as High, but painted plaster and render (10) keep their smooth procedural surface (the cement
@@ -141,3 +143,61 @@ function skyMaskBuild(){let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;const cs=COLL.filter(b
   if(SKYM.t)gl.deleteTexture(SKYM.t);const t=gl.createTexture();gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,px);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.bindTexture(gl.TEXTURE_2D,null);gl.activeTexture(gl.TEXTURE0);SKYM.t=t;SKYM.b=[x0,z0,1/(w*c),1/(h*c)];SKYM.map=COLL}
+
+/* ================= Ultra Mall: built detail (visual only; nothing here adds a collider) ================= */
+const MU={PIL:[.5,.49,.47],STL:[.4,.41,.42],DK:[.16,.16,.17],CON:[.5,.49,.47],SOIL:[.17,.14,.11],WD:[.43,.31,.21],FAC:[.7,.67,.6],COP:[.56,.55,.52]};
+/* a box in a turned frame: centre (x,z), base y, turned ry (same convention as box/rotSolid); corners given in the local frame */
+function uLBox(a,x,y,z,ry,x0,y0,z0,x1,y1,z1,c,m,skip){const co=Math.cos(ry),si=Math.sin(ry),T=(u,v,w)=>[x+u*co+w*si,y+v,z-u*si+w*co],N=(u,v,w)=>[u*co+w*si,v,-u*si+w*co];skip=skip||'';
+  const Q=(p,q,r,t,o)=>uFace(a,T(...p),T(...q),T(...r),T(...t),N(...o),c,m);
+  if(!skip.includes('t'))Q([x0,y1,z0],[x1,y1,z0],[x1,y1,z1],[x0,y1,z1],[0,1,0]);if(!skip.includes('b'))Q([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0]);
+  Q([x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[0,0,-1]);Q([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1]);Q([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0]);Q([x1,y0,z0],[x1,y0,z1],[x1,y1,z1],[x1,y1,z0],[1,0,0])}
+/* a column's plinth and capital (the column itself is the map's box) */
+function mallUCol(a,x0,z0,x1,z1,y1){uBox(a,x0-.07,0,z0-.07,x1+.07,.24,z1+.07,[.3,.3,.31],20,'b');uBox(a,x0-.04,.24,z0-.04,x1+.04,.28,z1+.04,[.4,.4,.41],20,'b');
+  uBox(a,x0-.05,y1-.3,z0-.05,x1+.05,y1-.22,z1+.05,MU.PIL,20);uBox(a,x0-.1,y1-.22,z0-.1,x1+.1,y1,z1+.1,MU.PIL,20,'t')}
+/* stairs over stairRun's solid steps (the collider): a closed string each side hiding the stepped blocks, a metal nosing on every tread.
+   esc: the dead escalator: steel side cladding, black ribbed treads with a yellow edge */
+function mallUStair(a,x0,x1,z0,z1,y0,y1,dir,esc){const n=Math.max(1,Math.round((y1-y0)/.34)),rise=(y1-y0)/n,along=dir==='n'||dir==='s',L=along?z1-z0:x1-x0,Wd=along?x1-x0:z1-z0,dd=L/n;
+  const P=(s,y,t)=>dir==='e'?[x0+s,y,z0+t]:dir==='w'?[x1-s,y,z0+t]:dir==='s'?[x0+t,y,z0+s]:[x0+t,y,z1-s];
+  const B=(s0,ya,t0,s1,yb,t1,c,m,skip)=>{const p=P(s0,ya,t0),q=P(s1,yb,t1);uBox(a,Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.min(p[2],q[2]),Math.max(p[0],q[0]),Math.max(p[1],q[1]),Math.max(p[2],q[2]),c,m,skip)};
+  const out=y1<=1.3,SC2=esc?[.5,.51,.52]:out?[.47,.47,.46]:mallUPal().C.wall2,SM=esc?33:out?2:10;
+  for(let k=0;k<n;k++){const top=y0+rise*(k+1),s0=dd*k,s1=dd*(k+1);
+    if(esc){B(s0+.05,top,.03,s1,top+.005,Wd-.03,[.07,.07,.075],42,'b');B(s0-.005,top-.05,.03,s0+.05,top+.007,Wd-.03,[.72,.58,.12],42,'b')}
+    else B(s0-.006,top-.035,.0,s0+.055,top+.005,Wd,out?[.3,.3,.31]:[.36,.37,.38],33,'b')}
+  const sw=.014,yA=y0+rise+.035,yB=y1+.035,s1=L-dd;
+  for(const side of[0,1]){const tw=side?Wd+sw:-sw,ti=side?Wd:0,o0=P(0,0,0),o1=P(0,0,side?1:-1),o=[o1[0]-o0[0],0,o1[2]-o0[2]];
+    if(s1>.01){uFace(a,P(0,y0,tw),P(s1,y0,tw),P(s1,yB,tw),P(0,yA,tw),o,SC2,SM);uFace(a,P(0,yA,tw),P(s1,yB,tw),P(s1,yB,ti),P(0,yA,ti),[0,1,0],SC2,SM)}
+    uFace(a,P(s1,y0,tw),P(L,y0,tw),P(L,yB,tw),P(s1,yB,tw),o,SC2,SM);uFace(a,P(s1,yB,tw),P(L,yB,tw),P(L,yB,ti),P(s1,yB,ti),[0,1,0],SC2,SM);
+    const f0=P(0,0,0),f1=P(-1,0,0);uFace(a,P(0,y0,tw),P(0,y0,ti),P(0,yA,ti),P(0,yA,tw),[f1[0]-f0[0],0,f1[2]-f0[2]],SC2,SM)}}
+/* the atrium wall (centre 0,0; the map's facets stay as the collider): one smooth curved facade (material 57, mapped round the curve),
+   a skirting at each floor, a cornice under the roof, and a pilaster over every ring column */
+function mallUAtrium(a,arcs){const R0=12.985,R1=13.315,D=Math.PI/180,pt=(r,t,y)=>[r*Math.cos(t),y,r*Math.sin(t)];
+  const band=(a0,a1,r,y0,y1,c,m)=>{const n=Math.ceil((a1-a0)/3);for(let k=0;k<n;k++){const t0=(a0+(a1-a0)*k/n)*D,t1=(a0+(a1-a0)*(k+1)/n)*D,tm=(t0+t1)/2,inw=[-Math.cos(tm),0,-Math.sin(tm)];
+      uFace(a,pt(r,t0,y0),pt(r,t1,y0),pt(r,t1,y1),pt(r,t0,y1),inw,c,m);uFace(a,pt(r,t0,y1),pt(r,t1,y1),pt(R0,t1,y1),pt(R0,t0,y1),[0,1,0],c,m);uFace(a,pt(r,t0,y0),pt(r,t1,y0),pt(R0,t1,y0),pt(R0,t0,y0),[0,-1,0],c,m)}
+    for(const t of[a0*D,a1*D])uFace(a,pt(r,t,y0),pt(R0,t,y0),pt(R0,t,y1),pt(r,t,y1),t===a0*D?[Math.sin(t),0,-Math.cos(t)]:[-Math.sin(t),0,Math.cos(t)],c,m)};
+  for(const[a0,a1]of arcs){const n=Math.ceil((a1-a0)/2);
+    for(let k=0;k<n;k++){const t0=(a0+(a1-a0)*k/n)*D,t1=(a0+(a1-a0)*(k+1)/n)*D,tm=(t0+t1)/2,inw=[-Math.cos(tm),0,-Math.sin(tm)],ow=[-inw[0],0,-inw[2]];
+      uFace(a,pt(R0,t0,0),pt(R0,t1,0),pt(R0,t1,9),pt(R0,t0,9),inw,MU.FAC,57);uFace(a,pt(R1,t0,0),pt(R1,t1,0),pt(R1,t1,9),pt(R1,t0,9),ow,MU.FAC,57);uFace(a,pt(R0,t0,9),pt(R0,t1,9),pt(R1,t1,9),pt(R1,t0,9),[0,1,0],MU.FAC,57)}
+    for(const[aa,s]of[[a0,-1],[a1,1]]){const t=aa*D;uFace(a,pt(R0,t,0),pt(R1,t,0),pt(R1,t,9),pt(R0,t,9),[-s*Math.sin(t),0,s*Math.cos(t)],MU.FAC,57)}
+    band(a0,a1,12.94,0,.16,[.2,.2,.21],20);band(a0,a1,12.94,4.5,4.66,[.2,.2,.21],20);band(a0,a1,12.84,8.36,8.6,MU.PIL,20);band(a0,a1,12.9,8.26,8.36,MU.PIL,20);
+    for(let k=0;k<16;k++){const dg=(k+.5)*22.5;if(dg<a0+3||dg>a1-3)continue;const t=dg*D,ry=Math.atan2(-Math.sin(t),Math.cos(t));uLBox(a,12.87*Math.cos(t),4.5,12.87*Math.sin(t),ry,-.13,0,-.27,.13,3.76,.27,MU.PIL,20,'b')}}}
+/* the atrium planter (radius 3.2, 0.8 high): a coping round the rim and dark soil inside it */
+function mallUPlanterTop(a){uCyl(a,[0,.7,0],[0,.86,0],3.3,MU.COP,20,32,true);uCyl(a,[0,.86,0],[0,.872,0],2.98,MU.SOIL,4,32,true);
+  for(let k=0;k<26;k++){const t=uR(0,6.28),r=uR(.9,2.8),x=r*Math.cos(t),z=r*Math.sin(t),h=uR(.12,.42),t2=uR(0,6.28);beam(a,[x,.87,z],[x+Math.cos(t2)*h*.5,.87+h,z+Math.sin(t2)*h*.5],.012,[.3,.25,.14])}}
+/* a raised planter box inside a turned box collider: rendered sides with a plinth line, a stone coping, soil and dead stems */
+function mallUPlanterBox(a,x,y,z,sx,sy,sz,ry){const hx=sx/2,hz=sz/2;uLBox(a,x,y,z,ry,-hx,0,-hz,hx,sy-.09,hz,MU.CON,20,'bt');uLBox(a,x,y,z,ry,-hx-.012,0,-hz-.012,hx+.012,.12,hz+.012,[.24,.24,.25],20,'b');
+  uLBox(a,x,y,z,ry,-hx-.035,sy-.09,-hz-.035,hx+.035,sy,hz+.035,MU.COP,20);uLBox(a,x,y,z,ry,-hx+.14,sy,-hz+.14,hx-.14,sy+.012,hz-.14,MU.SOIL,4,'b');
+  const co=Math.cos(ry),si=Math.sin(ry);for(let k=0;k<12;k++){const u=uR(-hx+.25,hx-.25),w=uR(-hz+.25,hz-.25),h=uR(.15,.5),t2=uR(0,6.28),px=x+u*co+w*si,pz=z-u*si+w*co;beam(a,[px,y+sy+.01,pz],[px+Math.cos(t2)*h*.4,y+sy+h,pz+Math.sin(t2)*h*.4],.012,[.3,.25,.14])}}
+/* a bench inside its box collider (len along the local x): a rendered plinth, timber slats with gaps along the seat, steel end straps */
+function mallUBench(a,x,y,z,len,h,dep,ry){const hx=len/2,hz=dep/2,n=5,g=.014,w=(dep-g*(n-1))/n;uLBox(a,x,y,z,ry,-hx+.05,0,-hz+.04,hx-.05,h-.055,hz-.04,[.44,.43,.42],20,'b');
+  for(let k=0;k<n;k++){const z0=-hz+k*(w+g),t=uR(.82,1.12);uLBox(a,x,y,z,ry,-hx,h-.055,z0,hx,h,z0+w,MU.WD.map(v=>v*t),20)}
+  for(const s of[-1,1])uLBox(a,x,y,z,ry,s*(hx-.16)-.02,h-.058,-hz-.004,s*(hx-.16)+.02,h+.004,hz+.004,MU.STL,33)}
+/* the kiosk (a 1.2 m counter block collider): panelled counter with a kick plate and an overhanging top, four posts, a canopy with its name */
+function mallUKiosk(a,x0,z0,x1,z1){const TL=mallUPal().C.ctrK;uBox(a,x0,0,z0,x1,1.14,z1,TL,56,'bt');uBox(a,x0-.04,1.14,z0-.04,x1+.04,1.2,z1+.04,mallUPal().C.ctrT,56);
+  for(const px of[x0+.24,x1-.24])for(const pz of[z0+.24,z1-.24])uBox(a,px-.035,1.2,pz-.035,px+.035,2.3,pz+.035,MU.STL,33,'bt');
+  uBox(a,x0+.18,2.3,z0+.18,x1-.18,2.54,z1-.18,[.2,.29,.31],20);const cx=(x0+x1)/2;
+  for(const[zz,nz]of[[z0+.18,-1],[z1-.18,1]])uDecal(a,[cx,2.42,zz],null,[0,1,0],[0,0,nz],.95,.17,UDEC.R.shop(6),0)}
+/* a closed shopfront: a pilaster each side from floor to bulkhead, steel guide channels, the shutter's bottom rail and two lock boxes */
+function mallUFront(a,p,q,zw,fz,dz){const zA=Math.min(zw,fz+dz*.14),zB=Math.max(zw,fz+dz*.14);
+  for(const[xa,xb]of[[p,p+.17],[q-.17,q]]){uBox(a,xa,0,zA,xb,4.2,zB,MU.PIL,20,'bt');uBox(a,xa-.012,0,zA-.012,xb+.012,.16,zB+.012,[.2,.2,.21],20,'b')}
+  for(const xg of[p+.17,q-.23])uBox(a,xg,.0,fz-.085,xg+.06,4,fz+.085,MU.STL,33,'b');
+  uBox(a,p+.23,0,fz-.09,q-.23,.1,fz+.09,MU.STL,33,'b');for(const xl of[p+.5,q-.62])uBox(a,xl,.1,fz+dz*.07-.02,xl+.12,.22,fz+dz*.07+.02,MU.DK,33)}
