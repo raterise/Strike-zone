@@ -570,8 +570,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       return {leftRotation: fit.turn, rightRotation: breacherGripTurn, leftElbow: fit.forearm, leftShoulder: fit.upperArm};
     }
     if (gun.weapon === 'ar') {
-      // VK-12: the pack's M4 handguard grip sits a little out and down on the 727's rounder handguard.
-      return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn, supportOffset: [-.012, -.02, 0]};
+      // VK-12: at glove scale the M4 pack's handguard grip fits the 727 as authored.
+      return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn};
     }
     return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn};
   }
@@ -697,8 +697,21 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
         }
       }
       if (gun.weapon === 'ar') {
-        // Room around the carry-handle aperture when aiming.
-        model.matrix.elements[14] -= .12 * pose.ads;
+        // Room around the carry-handle aperture when aiming; at the hip, hold the rifle closer so both
+        // forearms run out of frame instead of ending on screen.
+        const h = [.22, .09, -.03];   // closer, higher and a touch left at the hip (tuned: elbows land well below the frame)
+        model.matrix.elements[14] += h[0] * (1 - pose.ads) - .12 * pose.ads;
+        model.matrix.elements[13] += h[1] * (1 - pose.ads);
+        model.matrix.elements[12] += (h[2] || 0) * (1 - pose.ads);
+        if (gun.authored && authoredRig?.calibrateAuthored) {
+          // Draw the rifle at the gloves' scale (the old Kestrel frame is ~1.44x real against these hands), shrunk
+          // about the firing grip, so the M4 pack's grips and reloads fit it as authored.
+          if (!gun.packCal) gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length);
+          model.matrix.decompose(p90Pos, p90Q, p90Scale);
+          const k = authoredRig.rigScale() / (gun.packCal.S * p90Scale.x), g = gun.right.position;
+          model.matrix.multiply(p90Cant.makeTranslation(g.x, g.y, g.z)).multiply(p90Cant.makeScale(k, k, k))
+            .multiply(p90Cant.makeTranslation(-g.x, -g.y, -g.z));
+        }
       }
       if (gun.authored && authoredRig?.sampleReload) {
         // The glove file's own M4 reloads (Reload with a round chambered, Reload_Empty when dry), carried onto this rifle.

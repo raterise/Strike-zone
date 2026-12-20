@@ -380,6 +380,7 @@ export function createRosterArms(THREE, {scene, authored}) {
   }
   return {
     calibrateAuthored: calibrate,
+    rigScale: () => packGun.getWorldScale(_v).x,
     sampleReload,
     poseClip(view,a,b,mix) {
       leftContact = null;
