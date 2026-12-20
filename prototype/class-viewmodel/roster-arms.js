@@ -429,6 +429,23 @@ export function createRosterArms(THREE, {scene, authored}) {
   }
   function fitSupportGrip(view,data,sample,opts,rest) {
     const hg=packCal.hg; viewInv.copy(view.matrixWorld).invert();
+    // roll the hand about the forearm so its back turns toward the player (sign picked by measuring, then the
+    // push-out and finger fitting below keep it off the handguard)
+    if (opts.wristRoll) {
+      const hand=data.wrist, fore=hand.parent, ax=new THREE.Vector3(), hp=new THREE.Vector3(), pq=new THREE.Quaternion(), q=new THREE.Quaternion();
+      const i1=armScene.getObjectByName('LeftHandIndex1'), p1=armScene.getObjectByName('LeftHandPinky1'), m1=armScene.getObjectByName('LeftHandMiddle1');
+      const saved=hand.quaternion.clone();
+      const roll=a=>{ hand.quaternion.copy(saved); fore.getWorldPosition(_a); hand.getWorldPosition(hp); ax.copy(hp).sub(_a).normalize();
+        q.setFromAxisAngle(ax,a); hand.parent.getWorldQuaternion(pq); hand.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); hand.updateMatrixWorld(true); };
+      const facing=()=>{ const a=i1.getWorldPosition(new THREE.Vector3()), b=p1.getWorldPosition(new THREE.Vector3()), m=m1.getWorldPosition(new THREE.Vector3());
+        hand.getWorldPosition(hp); const n=a.sub(b).cross(m.clone().sub(hp)).normalize();
+        // orient n away from the handguard (the back of the hand), then score how much it faces the camera
+        const ml=m.clone().applyMatrix4(viewInv), out=view.localToWorld(new THREE.Vector3(ml.x-hg.cu, ml.y-hg.cv, ml.z)).sub(view.localToWorld(new THREE.Vector3(0,0,ml.z))).normalize();
+        if (n.dot(out)<0) n.negate(); const cam=view.localToWorld(new THREE.Vector3()).sub(m).normalize(); return n.dot(cam); };
+      const ang=THREE.MathUtils.degToRad(opts.wristRoll)*rest;
+      roll(ang); const fp=facing(); roll(-ang); const fn=facing();
+      roll(fp>=fn?ang:-ang);
+    }
     // palm: push the hand out along the handguard's radius until the closest knuckle (or the wrist) sits
     // \`pad\` off the surface - knuckles against the handguard, never through it
     const palmBones=['LeftHandIndex1','LeftHandMiddle1','LeftHandRing1','LeftHandPinky1'].map(n=>armScene.getObjectByName(n)).concat([data.wrist]);

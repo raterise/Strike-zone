@@ -573,7 +573,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       // VK-12: the support hand is fitted to the 727's handguard (palm against its underside, fingers curled until
       // they touch its side) and the forearm is angled toward the camera so it leaves the frame.
       return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn,
-        supportGrip: {pad: .012, margin: .004}, elbowPull: {dir: [-.25, -.75, .6], w: .9}};
+        supportGrip: {pad: .012, margin: .004, wristRoll: 8}, elbowPull: {dir: [-.25, -.75, .6], w: .9}};
     }
     return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn};
   }
