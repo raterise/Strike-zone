@@ -1,4 +1,4 @@
-/* ================= Skinned characters (opt-in while in development: ?chars=new, back with ?chars=old) =================
+/* ================= Skinned characters (on for everyone; ?chars=old switches back to the old blocky Veteran as an emergency fallback, ?chars=new undoes that) =================
    Operators made from a rigged model: chars/<file>.szc (mesh, Mixamo skeleton, clips) + chars/<file>_a.jpg (colour atlas),
    both made by tools/chars/build_char.py. Each frame the skeleton is posed (walk clip for the legs, aim pitch up the spine,
    two-bone IK putting both hands on the gun, leg IK when crouching) and the mesh is bent on the CPU, then drawn through the
@@ -6,7 +6,7 @@
    (texture unit 5). Shadows, thermal, hit flashes, fog and lighting therefore all work as for every other model.
    Operators without a skinned model, and everyone when this is off, keep the box-built ones from d8_ops.js. */
 const SKC=(()=>{
-let on=false;try{const q=new URLSearchParams(location.search).get('chars');if(q==='new')localStorage.setItem('szChars','new');if(q==='old')localStorage.removeItem('szChars');on=localStorage.getItem('szChars')==='new'}catch(e){}
+let on=false;try{const q=new URLSearchParams(location.search).get('chars');if(q==='old')localStorage.setItem('szChars','old');if(q==='new')localStorage.removeItem('szChars');on=localStorage.getItem('szChars')!=='old'}catch(e){}
 const FILES={vet:'vet'};/* operator id -> chars/<file> */
 const AS={};let SKF=0;
 /* ---- small column-major matrix helpers (same layout as modelM) ---- */
@@ -573,7 +573,7 @@ function gunLift(w){const art=w&&!WS(w).akimbo?gunArt(w.id):null;
   for(const x of[b0[0],b1[0]])for(const y of[b0[1],b1[1]])for(const z of[b0[2],b1[2]])mn=Math.min(mn,O[0]*x+O[4]*y+O[8]*z+O[12]);return art.lift=-mn+.004}
 function dropAnimating(key){for(const p of(typeof players!=='undefined'?players:[])){if(!p.dead||typeof dropKey!=='function'||dropKey(p)!==key)continue;const s=ST.get(p);return!!(s&&s.drop&&!s.drop.done)}return false}
 function drawGunArt(g,gw,shp){gl.uniformMatrix4fv(U.uM,false,g.off?mul(gw,g.off):gw);if(!shp){if(TEX5!==g.tex){gl.activeTexture(gl.TEXTURE0+CHU);gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex}if(CHNU!==CHU){gl.activeTexture(gl.TEXTURE0+CHNU);gl.bindTexture(gl.TEXTURE_2D,flatNm());gl.activeTexture(gl.TEXTURE0)}gl.uniform1f(U.uSkOn,0)}drawIdx(g.vb,g)}
-function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
+function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if(p.op!=='vet')p.op='vet';/* the Veteran is the only operator now (players on an older build may still send another) */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;const ce=typeof camE!=='undefined'&&camE,cd=ce?Math.hypot(p.x-ce[0],p.z-ce[2]):0,every=p===me||!s.G?1:cd>45?3:cd>25?2:1;s.ph=s.ph??Math.floor(Math.random()*6);
   if(s.f!==SKF&&(every===1||(SKF+s.ph)%every===0)){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
   /* bump sheet on unit 4 (the post-processing passes use that unit too, so it's bound every time) */
@@ -629,9 +629,10 @@ let proneYaw=null;
 function proneTurnLimit(){if(!on||!me||!me.prone||me.dead||state!=='play'){proneYaw=null;return}const a=AS.vet;if(!a||!a.ready||!a.pr)return;
   if(proneYaw==null){proneYaw=me.yaw;return}if(me.yaw===proneYaw)return;const nb=proneHits(me,me.yaw,a);if(nb>0&&nb>=proneHits(me,proneYaw,a))me.yaw=proneYaw;else proneYaw=me.yaw}
 {const r0=render;render=function(){SKF++;try{proneTurnLimit()}catch(e){}try{thrTick()}catch(e){}return r0.apply(this,arguments)}}
-/* testing aid: P toggles a third-person camera over your shoulder (only while ?chars=new is on), so you can watch your own
+/* testing aid: P toggles a third-person camera over your shoulder (dev only: turn on with ?tp=1, off with ?tp=0), so you can watch your own
    soldier run, slide, dive, throw and crawl. Uses the killstreak camera hook, which also draws your body and hides the gun in hand. */
-let TP=false;addEventListener('keydown',e=>{if(on&&e.code==='KeyP'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))&&state==='play')TP=!TP});
+let TP=false;const TPDEV=(()=>{try{const q=new URLSearchParams(location.search).get('tp');if(q==='1')localStorage.setItem('szTP','1');if(q==='0')localStorage.removeItem('szTP');return localStorage.getItem('szTP')==='1'}catch(e){return false}})();/* only with ?tp=1 */
+addEventListener('keydown',e=>{if(on&&TPDEV&&e.code==='KeyP'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))&&state==='play')TP=!TP});
 {const sv0=streakView;streakView=function(){const r=sv0.apply(this,arguments);if(r||!on||!TP||!me||me.dead||state!=='play')return r;
   const h=me.prone?.75:me.crouch?1.35:1.95,tg=[me.x,(me.visY??me.y)+h,me.z],cy=Math.cos(me.pitch),fw=[-Math.sin(me.yaw)*cy,Math.sin(me.pitch),-Math.cos(me.yaw)*cy],rt=[Math.cos(me.yaw),0,-Math.sin(me.yaw)];
   let d=3.2;const cam=k=>[tg[0]-fw[0]*k+rt[0]*.75,tg[1]-fw[1]*k+.25,tg[2]-fw[2]*k+rt[2]*.75];while(d>.8&&typeof los==='function'&&!los(tg,cam(d)))d-=.3;
