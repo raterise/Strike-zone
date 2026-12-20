@@ -46,6 +46,10 @@ float shM(sampler2D s,mat4 M,vec3 p,float ts,float bias){vec4 q=M*vec4(p,1.);vec
  return mix(mix(a0,a1,f.x),mix(a2,a3,f.x),f.y);}
 /* Ultra: eight filtered taps on a rotated disc: a soft penumbra that widens a little with distance from the caster's edge */
 float shSoft(sampler2D s,mat4 M,vec3 p,float ts,float bias,float r){/* Ultra: 12 bilinear taps on a fixed disc (no per-pixel jitter: that read as grain) */vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.z>=1.)return 1.;
+ /* quick test first: nine plain depth reads over the disc's footprint. Where they all agree (open ground, deep shade: most of the
+    screen) the 12 filtered taps would give the same answer, so skip their 48 reads */
+ if(c.x>3.*ts&&c.x<1.-3.*ts&&c.y>3.*ts&&c.y<1.-3.*ts){float zq=c.z-bias,e=0.;for(int j=0;j<9;j++){float fj=float(j),yy=floor(fj/3.),xx=fj-3.*yy;e+=step(zq,unp(texture2D(s,c.xy+vec2(xx-1.,yy-1.)*r*ts)));}
+  if(e<.5)return 0.;if(e>8.5)return 1.;}
  float o=0.;for(int i=0;i<12;i++){float fi=float(i),rr=sqrt((fi+.5)/12.),an=fi*2.39996;vec2 cc=c.xy+vec2(cos(an),sin(an))*rr*r*ts;
   if(cc.x<=ts||cc.x>=1.-ts||cc.y<=ts||cc.y>=1.-ts){o+=1.;continue;}float z=c.z-bias;vec2 g=cc/ts-.5,f=fract(g),b=(floor(g)+.5)*ts;
   o+=mix(mix(step(z,unp(texture2D(s,b))),step(z,unp(texture2D(s,b+vec2(ts,0.)))),f.x),mix(step(z,unp(texture2D(s,b+vec2(0.,ts)))),step(z,unp(texture2D(s,b+vec2(ts)))),f.x),f.y);}
@@ -371,7 +375,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  c*=k;
  if(uUl>.5&&!win&&(m<30.5||m>32.5)&&m!=31.&&m!=35.&&m!=46.&&m!=47.&&m!=49.){/* Ultra grit layer on everything: millimetre speckle and pitting (sharp where the textures go soft up
    close), smudged grime in blotches, dirt rising up every wall from the ground, and soot gathering under ledges */
-  float d1=n2(vW.xz*41.+vW.y*37.),d2=n2(uv*97.+3.),bl=fb(uv*.37+vW.y*.21+5.);
+  float d1=fq2>0.?n2(vW.xz*41.+vW.y*37.):.5,d2=fq>0.?n2(uv*97.+3.):.5,bl=fb(uv*.37+vW.y*.21+5.);/* fine noise only where it can show (same result) */
   c*=mix(1.,.84+.24*d1,fq2)*mix(1.,.9+.14*d2,fq);c=mix(c,c*vec3(.74,.69,.62),smoothstep(.42,.78,bl)*.5);
   if(vert){float rise2=.35+.9*fb(vec2(uv.x*.6,2.));c=mix(c,c*vec3(.58,.53,.47),(1.-smoothstep(0.,rise2,vW.y))*.55);}
   else if(n.y<-.5)c*=.72;
@@ -414,8 +418,8 @@ if(uHQ>.5&&em<.5&&!win){vec3 v=normalize(uCam-vW);float fr=pow(1.-max(dot(n,v),0
    float pf=max(length(fwidth(p)),1e-4),tt=uWTf;vec2 sg2=vec2(.8,.6)*.018*cos(dot(p,vec2(.8,.6))*.08+T*3.)+vec2(-.5,.86)*.012*cos(dot(p,vec2(-.5,.86))*.13+T*4.);float lost=0.;
    slick=smoothstep(.55,.8,fb(p*.012+vec2(tt*.004,tt*.003)));
    for(int i=0;i<4;i++){float fi=float(i),sc=.33*pow(2.8,fi),an2=.6+fi*1.9;mat2 R=mat2(cos(an2),-sin(an2),sin(an2),cos(an2));vec2 dr=vec2(cos(an2*.7+.4),sin(an2*.7+.4));
-    vec2 q=R*p*sc+dr*tt*(.25+.18*fi)+fi*7.3;float e=.3,h0=n2(q),hx=n2(q+vec2(e,0.)),hz=n2(q+vec2(0.,e));vec2 gr=(vec2(hx,hz)-h0)/e*sc*R;
-    float sl=.075*(1.-.6*slick*step(1.5,fi)),fd2=1.-smoothstep(.25,.8,sc*pf);sg2+=gr/sc*sl*fd2;lost+=sl*sl*.5*(1.-fd2);}
+    float sl=.075*(1.-.6*slick*step(1.5,fi)),fd2=1.-smoothstep(.25,.8,sc*pf);lost+=sl*sl*.5*(1.-fd2);if(fd2<=0.)continue;/* faded: no reads needed */
+    vec2 q=R*p*sc+dr*tt*(.25+.18*fi)+fi*7.3;float e=.3,h0=n2(q),hx=n2(q+vec2(e,0.)),hz=n2(q+vec2(0.,e));vec2 gr=(vec2(hx,hz)-h0)/e*sc*R;sg2+=gr/sc*sl*fd2;}
    sg=sg2;sig=sqrt(lost);}
   if(uRain>.5&&dist<30.)sg+=ripple(p,uWT2)*.6;vec3 wn=normalize(n+vec3(-sg.x,0.,-sg.y));float fw=.03+.97*pow(1.-max(dot(wn,v),0.),5.),crest=clamp(dot(sg,normalize(k1))*2.+.3,0.,1.);
   vec3 rcol=mix(uFog,uHalo,.25)*1.05;float foam=0.;

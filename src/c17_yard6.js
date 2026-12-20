@@ -233,7 +233,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     for(const[x,z,f]of[[-2.3,12,0],[-2.3,46,0],[W+2.3,12,Math.PI],[W+2.3,46,Math.PI]])uMast(a,g,X(x),Z(z),26,f);}
   /* ---- objectives (attackers come from the west) and spawns ---- */
   bombSites(a,[{n:'A',x:X(60),z:Z(8.3),y:0,r:2.8},{n:'B',x:X(54),z:Z(51.8),y:0,r:2.8}]);
-  const sp=[[3,24],[3,30],[3,36],[6,26],[6,34],[3,44],[4,52],[3,10],[6,12],[6,40]];
+  /* (the two in the gate lane sit fence-side of the solid boom) */const sp=[[2.2,24],[2.2,30],[3,36],[6,26],[6,34],[3,44],[4,52],[3,10],[6,12],[6,40]];
   protoSpawns(K,[...sp,...sp.map(([x,z])=>[mx(x),z]),[36,20.5],[36,38],[20,32],[52,32],[36,10],[36,44.8],[20,8],[52,8],[36,29,C1],[18,11,C1],[54,11,C1]].map(([x,z,y])=>[x,z,y==null?.5:y]));
   ROAMS=[[20,11,8,3,C1,12],[52,11,8,3,C1,12],[36,29,8,6,C1,16],[14.5,27,6,3,2.8,12],[57.5,27,6,3,2.8,12],[36,53,6,4,3,10]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
   MAT=0;buildHills([{n:'TOWER',x:X(36),z:Z(29),w:10,d:10,y:C1},{n:'QUAY',x:X(36),z:Z(8),w:9,d:9,y:0},{n:'WAREHOUSE',x:X(36),z:Z(53),w:8,d:5,y:3},{n:'WEST OFFICE',x:X(14.5),z:Z(27.2),w:8,d:4,y:0},{n:'EAST OFFICE',x:X(57.5),z:Z(27.2),w:8,d:4,y:0}]);
