@@ -642,13 +642,19 @@ void main(){vec4 w=uM*vec4(aP,1.);float mm=aM;vec3 cc=aC;
   float wq=floor(aM/100.);mm=aM-wq*100.;float ph=dot(w.xz,vec2(.31,.23))+w.y*.4,sw=sin(uWT.x*1.9+ph)*.65+sin(uWT.x*3.7+ph*1.7)*.35;w.x+=sw*wq*.011*uWT.y;w.z+=sw*wq*.007*uWT.y;}
  vW=w.xyz;vN=mat3(uM)*aN;vC=cc*uTint;vM=mm;gl_Position=uVP*w;}`;
 const DERIV=gl.getExtension('OES_standard_derivatives'),TLOD=gl.getExtension('EXT_shader_texture_lod');
-const FS=(DERIV?'#extension GL_OES_standard_derivatives : enable\n#define BUMP 1\n':'')+(TLOD&&DERIV?'#extension GL_EXT_shader_texture_lod : enable\n#define TLOD 1\n':'')+`#ifdef GL_FRAGMENT_PRECISION_HIGH
+/* textured props (Ultra) need a 9th texture unit: only where the GPU has one (otherwise the shader would fail to link) */
+const PROPU=gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>8&&!!DERIV;
+const FS=(DERIV?'#extension GL_OES_standard_derivatives : enable\n#define BUMP 1\n':'')+(TLOD&&DERIV?'#extension GL_EXT_shader_texture_lod : enable\n#define TLOD 1\n':'')+(PROPU?'#define PROPU 1\n':'')+`#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
 varying vec3 vN,vC,vW;varying float vM;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform vec4 uFC[6];uniform float uWet,uNFd;uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
-uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ,uUl;uniform sampler2D uDec;uniform vec4 uShT,uAOM;
+uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ,uUl;uniform sampler2D uDec;
+#ifdef PROPU
+uniform sampler2D uProp;
+#endif
+uniform vec4 uShT,uAOM;
 float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float shM(sampler2D s,mat4 M,vec3 p,float ts,float bias){vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.x<=ts||c.x>=1.-ts||c.y<=ts||c.y>=1.-ts||c.z>=1.)return 1.;float z=c.z-bias;
  vec2 g=c.xy/ts-.5,f=fract(g),b=(floor(g)+.5)*ts;float a0=step(z,unp(texture2D(s,b))),a1=step(z,unp(texture2D(s,b+vec2(ts,0.)))),a2=step(z,unp(texture2D(s,b+vec2(0.,ts)))),a3=step(z,unp(texture2D(s,b+vec2(ts))));
@@ -663,12 +669,6 @@ float shSoft(sampler2D s,mat4 M,vec3 p,float ts,float bias,float r){/* Ultra: 12
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
 float fb(vec2 p){return n2(p)*.6+n2(p*2.03+7.1)*.3+n2(p*4.1+3.3)*.1;}
-/* Ultra yard ground: potholes on a 5 m grid (about one cell in five), each a ragged bowl 6-12 cm deep with gravel in the bottom;
-   returns depth below the surface (m). w = water level for the ones that hold rain (0 = dry) */
-vec4 phCell(vec2 p){vec2 ci=floor(p/5.);float best=1e9;vec4 o=vec4(0.,1e9,0.,0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=ci+vec2(float(i),float(j));float e=h(c+.37);if(e>.2)continue;
-  vec2 ce=(c+.25+.5*vec2(h(c+1.7),h(c+2.9)))*5.;float R=.38+.62*h(c+4.1);float dd=length(p-ce)/R;if(dd<best){best=dd;o=vec4(ce,R,h(c+5.3));}}return o;}
-float phDepth(vec2 p,vec4 ph){if(ph.z<=0.)return 0.;vec2 q=p-ph.xy;float an=atan(q.y,q.x);float rr=ph.z*(1.+.28*(n2(vec2(an*2.2,ph.w*40.))-.5)+.12*(n2(q*3.)-.5));float dd=length(q)/rr;
-  if(dd>=1.)return 0.;float D=.06+.07*ph.w;return D*smoothstep(1.,.62,dd)-.018*fb(p*9.)*smoothstep(1.,.5,dd);}
 vec3 fogit(vec3 lit){vec3 v=normalize(vW-uCam);float sd=max(dot(v,uSun),0.);vec3 fc=mix(uFog,uHalo,pow(sd,5.)*.55);float dist=distance(vW,uCam);float f=1.-exp(-pow(dist*uFogD,1.6));float hf=(1.-exp(-dist*.022))*exp(-max(min(vW.y,uCam.y),0.)*.3)*uHF;f=1.-(1.-f)*(1.-hf);return mix(lit,fc,clamp(f,0.,.94));}
 void main(){
 if(uMode>2.5){/* cracked glass round a bullet strike */vec2 q=vC.xy*2.-1.;float r=length(q),an=atan(q.y,q.x)/6.2832*9.+.2*sin(r*7.),si=floor(an),arc=abs(fract(an)-.5)*r*.7;
@@ -690,7 +690,19 @@ if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas po
  -.22*smoothstep(.45,.9,n2(vW.xz*3.1+vW.y*2.3+vC.xy*40.));if(dm<.5)discard;float ti=floor(vC.z*4.+.5);
  c=ti<.5?vec3(.82,.82,.78):ti<1.5?vec3(.07,.07,.07):ti<2.5?vec3(.86,.66,.12):vec3(.6,.13,.1);}
 float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}vec3 n=normalize(vN);vec3 an=abs(n);
-float m=floor(vM+.5);vec3 enc=vC;if(m>12.5&&m<13.5){float on=step(.55,enc.z);c=mix(vec3(.05,.06,.08),vec3(1.,.75,.45),on);if(uDetail<.5)em=on;}
+float m=floor(vM+.5);vec3 enc=vC;float prR=-1.,prM=0.;
+#ifdef PROPU
+if(m>39.5&&m<40.5){vec2 puv=clamp(vC.xy,.002,.998)*.5;vec2 gx2=dFdx(vC.xy)*.5,gy2=dFdy(vC.xy)*.5;
+#ifdef TLOD
+ vec3 pa=texture2DGradEXT(uProp,puv,gx2,gy2).rgb,pn=texture2DGradEXT(uProp,puv+vec2(.5,0.),gx2,gy2).rgb,pr=texture2DGradEXT(uProp,puv+vec2(0.,.5),gx2,gy2).rgb;
+#else
+ vec3 pa=texture2D(uProp,puv).rgb,pn=texture2D(uProp,puv+vec2(.5,0.)).rgb,pr=texture2D(uProp,puv+vec2(0.,.5)).rgb;
+#endif
+ /* normal map in a frame built from screen derivatives (no tangents in the vertex format) */
+ vec3 dp1=dFdx(vW),dp2=dFdy(vW);vec2 du1=dFdx(vC.xy),du2=dFdy(vC.xy);vec3 dp2p=cross(dp2,n),dp1p=cross(n,dp1);vec3 Tt=dp2p*du1.x+dp1p*du2.x,Bt=dp2p*du1.y+dp1p*du2.y;float im=inversesqrt(max(max(dot(Tt,Tt),dot(Bt,Bt)),1e-12));
+ vec3 tnv=pn*2.-1.;n=normalize(Tt*im*tnv.x-Bt*im*tnv.y+n*tnv.z);an=abs(n);c=pa*.92*(.35+.65*pr.b);prR=pr.r;prM=pr.g;}
+#endif
+if(m>12.5&&m<13.5){float on=step(.55,enc.z);c=mix(vec3(.05,.06,.08),vec3(1.,.75,.45),on);if(uDetail<.5)em=on;}
 float bh=0.,fq=1.,fq2=1.;
 #ifdef BUMP
 {float fp=length(fwidth(vW));fq=1.-smoothstep(.002,.008,fp);fq2=1.-smoothstep(.01,.03,fp);}
@@ -717,6 +729,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float mac=.9+.2*fb(vW.xz*.045+vW.y*.03);c*=ta.rgb*2.*mac;rough=tn.b;
   vec2 tnv=tn.rg*2.-1.;vec3 T=an.y>.7?vec3(1.,0.,0.):(an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.)),B=an.y>.7?vec3(0.,0.,1.):vec3(0.,1.,0.);
   n=normalize(n*sqrt(max(1.-dot(tnv,tnv),0.))+T*tnv.x+B*tnv.y);bh=0.;k=1.;}
+ else if(m>39.5&&m<40.5){k=1.;bh=0.;rough=clamp(prR,.15,1.);c*=1.-.45*prM;}
  else if((m>29.5&&m<30.5)||(m>36.5&&m<37.5)){/* Ultra container paint: semi-gloss steel, sun-faded on top, dirt and rust creeping up from each tier's foot,
    rust streaks running down from the top rail, chipped paint showing primer and rust, shallow dents */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;/* one projection for the whole wall: the 45-degree folds of the corrugation would otherwise flip axes strip by strip */
@@ -747,6 +760,11 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  else if(m>33.5&&m<34.5){/* Ultra stretch wrap over cartons: the boxes' joints show through the milky film, which wrinkles round and catches the light */
   vec2 bq=fract(vec2(uv.x*1.9,vW.y*2.4));float seam=1.-min(min(smoothstep(0.,.04,bq.x),smoothstep(1.,.96,bq.x)),min(smoothstep(0.,.05,bq.y),smoothstep(1.,.95,bq.y)));
   float wr=n2(vec2(uv.x*3.,vW.y*38.))*.6+n2(vec2(uv.x*9.,vW.y*90.))*.4;c=mix(c*(1.-.4*seam),vec3(.8,.82,.84),.12+.12*wr);k=.92;rough=.22+.25*wr;bh=wr*.004*fq2+seam*.003;}
+ else if(m>40.5&&m<41.5){/* Ultra galvanised steel: dull zinc with faint spangle, white oxide bloom and dark water marks where it stays wet, grime low down */
+  vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;vec2 sp=uv*9.;vec2 si=floor(sp+.5*n2(sp*.3));float spg=h(si);float bloom=smoothstep(.55,.8,fb(uv*1.1+2.));float mark=smoothstep(.6,.75,fb(uv*2.3+8.))*(1.-smoothstep(.62,.75,fb(uv*2.3+8.3)));
+  c=c*(.93+.1*spg);c=mix(c,vec3(.72,.73,.71),bloom*.35);c=mix(c,c*.6,mark*.8);c=mix(c,c*vec3(.62,.58,.52),(1.-smoothstep(0.,.9,vW.y))*.6);k=.97+.04*fine;rough=.45+.3*bloom+.1*spg;bh=fq*fine*.0006;}
+ else if(m>41.5&&m<42.5){/* Ultra anti-slip grit (treads, nosings): coarse sand in resin, worn smooth and paler in the walking line */
+  vec2 uv=an.y>.7?vW.xz:vW.xy+vW.zy;float g1=n2(uv*160.),g2=n2(uv*60.+3.);float wear=smoothstep(.5,.9,fb(uv*1.8));c*=(.82+.3*g1*fq)*(1.+.25*wear);k=1.;rough=.95-.25*wear;bh=(g1*.0012+g2*.0008)*fq;}
  else if(m>38.5&&m<39.5){/* Ultra structural steel (landings, slabs, parapets, stair sides): grey-green paint over plate welded in panels,
    worn back to rust on edges and where boots and forks hit, rust weeping down from the seams, grime thick near the ground;
    floors are chequer plate, dusty, scuffed bright in the walkway */
@@ -760,12 +778,8 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    float wear=smoothstep(.45,.9,fb(uv*1.3)),dust=smoothstep(.4,.8,fb(uv*.7+9.));c=mix(c*.8,vec3(.5,.49,.46),wear*.35*lz);c=mix(c,vec3(.45,.41,.35),dust*.4);c=mix(c,vec3(.3,.17,.09),smoothstep(.72,.9,fb(uv*2.6+2.))*.45);
    k=.88+.15*lz+.04*fine;bh=lz*.0025;rough=.45+.4*(1.-wear)+.1*dust;}}
  else if(m>37.5&&m<38.5&&!vert){/* Ultra yard ground: worn asphalt with patched repairs, sealed and open cracks, tyre tracks,
-   oil spills, dust and grit, shallow puddles, and potholes with real depth (parallax-traced into the surface) */
+   oil spills, dust and grit, shallow puddles */
   vec2 p=vW.xz;vec3 V=normalize(uCam-vW);
-  vec4 ph=phCell(p);float dep=0.,inPh=0.;
-  if(ph.z>0.&&length(p-ph.xy)<ph.z*1.5){/* march the view ray down into the hole until it meets the bottom */
-   float vy=max(V.y,.12);vec2 st=-V.xz/vy;float lay=0.,LD=.14/20.;vec2 pp=p;float dd=phDepth(pp,ph);
-   for(int i=0;i<20;i++){if(lay>=dd)break;lay+=LD;pp=p+st*lay;dd=phDepth(pp,ph);}p=pp;dep=dd;inPh=step(.004,dep);}
   /* asphalt tile from the atlas */
   vec2 st=p/4.;vec2 sc=vec2(480./2048.,480./1024.),cp=vec2(.75,0.)+vec2(16./2048.,16./1024.)+fract(st)*sc;vec4 ta,tn;
 #ifdef TLOD
@@ -796,10 +810,6 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   c=mix(c,vec3(.34,.2,.11),smoothstep(.72,.9,fb(p*.5+31.))*.35*(1.-ol));
   /* shallow puddles in the low spots: wet dark ring, a mirror in the middle */
   float pd=fb(p*.09+40.);float pw=smoothstep(.72,.745,pd),dmp=smoothstep(.62,.72,pd);c*=1.-.3*dmp;rough=mix(rough,.35,dmp);wet=max(wet,pw);
-  /* the potholes: crumbled rim, gravel and dust in the bottom, darker as it gets deeper; half of them hold water */
-  if(ph.z>0.){vec2 q=p-ph.xy;float dd=length(q)/ph.z;float rimz=smoothstep(1.25,1.,dd)*(1.-inPh);c=mix(c,c*.78,rimz*.6);bh+=rimz*(fb(p*7.)-.5)*.006;
-   if(inPh>.5){float gv=fb(p*14.);c=mix(vec3(.3,.28,.25),vec3(.42,.39,.34),gv)*(1.-dep*3.);c=mix(c,vec3(.12,.11,.1),smoothstep(.6,.8,fb(p*5.))*.5);rough=.95;bh=-dep;
-    float wl=ph.w>.5?(.06+.07*ph.w)*.45:1.;if(dep>wl){wet=1.;c=mix(c,vec3(.08,.08,.075),.7);bh=-wl;}}}
   k=1.;if(wet>0.){c=mix(c,c*.55,wet);rough=mix(rough,.03,wet);bh*=1.-wet;}}
  else if(m>27.5&&m<28.5){k=1.;bh=0.;}/* flowing water (fountain jets and sheets): streaks added after lighting */
  else if(m>17.5){/* yacht finishes: 18 carpet, 19 marble, 20 painted panels, 21 brushed steel, 22 upholstery, 23 teak decking, 24 lacquered wood, 25 gloss paint */
@@ -928,8 +938,8 @@ gl_FragColor=vec4(oc,1.);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
 const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
-const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uDec','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
-gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uDec,5);gl.uniform1f(U.uTex,0);
+const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uDec','uProp','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
+gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uDec,5);if(PROPU)gl.uniform1i(U.uProp,8);gl.uniform1f(U.uTex,0);
 /* Map texture atlases (assets/tex/<map>_a.jpg colour detail, <map>_n.jpg normal + roughness). Loaded when a map that has them starts;
    until they arrive (or if they can't load) the map draws with its procedural surfaces as before. Units 6 and 7 are kept for them. */
 /* Per map: f = atlas file (tex/<f>_a.jpg, _n.jpg); r = rules [material, face, tile, metres per tile], first match wins (face: 0 any,
@@ -3411,7 +3421,9 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   for(const z of[2,13.5])V(26.9,z-.6,45.1,z+.6,28,30.03,[.75,.5,.12]);for(const x of[27.5,44.5])V(x-.6,1.4,x+.6,14.1,29,30.06,[.75,.5,.12]);V(33,-14,39,16,30,32,[.7,.45,.1]);
   beam(a,[X(36),29.5,Z(6)],[X(36),9,Z(6)],.03,[.15,.15,.15]);}if(UL)uContainers(a,X(36)-1.22,Z(6)-6.06,X(36)+1.22,Z(6)+6.06,7.2,2.6,CC[1]);else box(a,X(36)-1.25,7.2,Z(6)-6,2.5,1.8,12,CC[1],CC[1].map(v=>v*.8));/* a container hanging off the spreader */
   both((m,f)=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
-    if(UL){const xa=Math.min(m(4),m(6.4)),xb=Math.max(m(4),m(6.4));solid([],X((xa+xb)/2),0,Z((4+7.6)/2),xb-xa,1.6,7.6-4,[.5,.5,.5],[.5,.5,.5]);uForklift2(a,g,X(xa),Z(4)+.9,X(xb),Z(7.6))}
+    if(UL){const xa=Math.min(m(4),m(6.4)),xb=Math.max(m(4),m(6.4));solid([],X((xa+xb)/2),0,Z((4+7.6)/2),xb-xa,1.6,7.6-4,[.5,.5,.5],[.5,.5,.5]);if(uPropReady('forklift')){/* the downloaded forklift at 1.45x (fits the collider's length), forks toward the water; our own smooth wheels */const s=1.45,cx=X((xa+xb)/2),oz=Z(7.6)-1.717*s;uPropPut(a,'forklift',s,Math.PI,cx,0,oz);
+      for(const[wx,wy,wz,wr,ww]of[[.49,.324,.343,.338,.178],[.4975,.248,-1.3135,.2605,.162]])for(const sd of[-1,1]){const px=cx-sd*wx*s,pz=oz-wz*s;uWheel(a,[px,wy*s,pz],[-sd,0,0],wr*s,ww*s,[.24,.24,.23])}}
+      else uForklift2(a,g,X(xa),Z(4)+.9,X(xb),Z(7.6))}
     else{T(4,4,6.4,7.6,0,1.6,[.85,.6,.1],[.8,.55,.1]);V(Math.min(m(4.2),m(6.2)),4.2,Math.max(m(4.2),m(6.2)),5.4,1.6,3,[.2,.2,.2]);}/* forklift */
     for(const[x,z]of[[30,5.5],[33,11]]){const xa=Math.min(m(x),m(x+1.3)),xb=Math.max(m(x),m(x+1.3));CRATE(xa,z,xb,z+1.3,0,1.1)}});
   /* ======== separators: two-high stacks between the lanes ======== */
@@ -3454,9 +3466,10 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
 
   /* ======== graphics: stencils, lights, clutter ======== */
   const LAMPS=[];for(const[x,z]of[[18,12.5],[54,12.5],[36,29],[15,27],[57,27],[16,52],[56,52],[36,53]]){const y=z<20?3.4:z>45?6.6:3.2;if(UL)uLamp(a,g,X(x),y,Z(z));else glow(x,y,z,.35,[2.3,2.1,1.6]);LAMPS.push([X(x),y,Z(z),.35])}
-  for(const x of[8,24,36,48,64]){if(UL)uLamp(a,g,X(x),8,Z(1),1);else glow(x,8,1,.5,[2.4,2,1.4]);LAMPS.push([X(x),8,Z(1),.5])}
+  for(const x of[8,24,36,48,64]){if(UL)uPole(a,g,X(x),Z(1),7.6,Math.PI/2);else{glow(x,8,1,.5,[2.4,2,1.4]);LAMPS.push([X(x),8,Z(1),.5])}}
+  if(UL)for(const[x,z]of[[.3,22],[.3,40],[W-.3,22],[W-.3,40],[22,45.6],[50,45.6]]){/* floodlights on the fence and the warehouse front */uLamp(a,g,X(x),4.6,Z(z),1);LAMPS.push([X(x),4.6,Z(z),.5])}
   for(let k=0;k<90;k++){const x=PR(1,71),z=PR(1,57),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5)||!(y<.05||Math.abs(y-C1)<.05))continue;{const s1=PR(.12,.35),s2=PR(.04,.12),s3=PR(.12,.35),c=[P.wood,P.metal,P.rust,[.75,.45,.12]][k%4],ry=PR(0,3);if(UL)uDebris(a,X(x),y,Z(z),k%5,ry);else box(a,X(x),y,Z(z),s1,s2,s3,c,null,ry)}}
-  for(const[x,z]of[[20,20],[52,20],[36,44.5]]){FIRES.push([X(x),UL?.55:.9,Z(z)]);if(UL)uBrazier(a,g,X(x),Z(z))}for(const f of FIRES)SMOKE.push({x:f[0],y:f[1]+.2,z:f[2],h:7,s:1.2,n:5,r:.11});
+  if(!UL)for(const[x,z]of[[20,20],[52,20],[36,44.5]])FIRES.push([X(x),.9,Z(z)]);/* Ultra: no burning barrels in a working port */for(const f of FIRES)SMOKE.push({x:f[0],y:f[1]+.2,z:f[2],h:7,s:1.2,n:5,r:.11});
   /* the rest of the port: rows of stacks beyond the fence, a ship out on the water */
   /* out of reach: plain boxes, no rounded edges (a bevelled box is several times the triangles and nobody gets close enough to see it) */
   BEVEL_ON=false;try{
@@ -4650,31 +4663,25 @@ function uMast(a,g,x,z,h,face){uCyl(a,[x,0,z],[x,h,z],.32,[.55,.56,.57],33,10,fa
 /* an industrial steel stair over the same footprint as stairRun's blocks (which stay the collider): closed steel sides (you see no more
    through it than the solid steps), chequer-plate treads with a yellow nosing, channel stringers and handrails on posts */
 function uStair(a,x0,x1,z0,z1,y0,y1,dir){const n=Math.max(1,Math.round((y1-y0)/.34)),rise=(y1-y0)/n,along=dir==='n'||dir==='s',L=along?z1-z0:x1-x0,Wd=along?x1-x0:z1-z0,dd=L/n;
-  /* An open-grating steel stair over stairRun's solid steps (they stay the collider). local: s along the climb (0 at the bottom), t across, y up.
-     Treads: bar grating (bearing bars on edge, you see down between them onto the dark step body), a chequered nosing angle worn back to steel.
-     Sides: a channel stringer along the pitch line standing proud, a ribbed sheet infill set well back in its shadow, posts between. */
+  /* An industrial steel stair over stairRun's solid steps (they stay the collider). local: s along the climb (0 at the bottom), t across, y up.
+     Galvanised side plates cut to the pitch (closed: no seeing through), chequer-plate risers, dark anti-slip treads with a raised
+     yellow grit nosing that overhangs the riser, handrails on the side plates. */
   const P=(s,y,t)=>dir==='e'?[x0+s,y,z0+t]:dir==='w'?[x1-s,y,z0+t]:dir==='s'?[x0+t,y,z0+s]:[x0+t,y,z1-s];
   const B=(s0,ya,t0,s1,yb,t1,c,m,skip)=>{const p=P(s0,ya,t0),q=P(s1,yb,t1);uBox(a,Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.min(p[2],q[2]),Math.max(p[0],q[0]),Math.max(p[1],q[1]),Math.max(p[2],q[2]),c,m,skip)};
-  const Fq=(p,q,r,s2,out,c,m)=>uFace(a,p,q,r,s2,out,c,m);const outT=t=>{const o=P(0,0,t<Wd/2?-1:Wd+1),b=P(0,0,t<Wd/2?0:Wd);return[o[0]-b[0],0,o[2]-b[2]]};
-  const GR=[.26,.27,.26],DK=[.06,.06,.06],YL=[.72,.55,.13],STR=[.3,.33,.31],sw=.11;
-  const yt=s=>Math.min(y1+.14,y0+rise+.14+s*(rise/dd)),yb=s=>Math.max(y0,yt(s)-.34);
+  const GV=[.56,.57,.56],YL=[.78,.6,.1],sw=.014;
   for(let k=0;k<n;k++){const top=y0+rise*(k+1),s0=dd*k,s1=dd*(k+1);
-    B(s0+.04,y0,.19,s1,top-.07,Wd-.19,DK,39,'b');/* the step body, dark, seen through the grating */
-    B(s0,top-.05,sw,s0+.06,top,Wd-sw,YL,36,'b');B(s0-.004,top-.12,sw,s0+.004,top-.05,Wd-sw,YL,39,'b');/* nosing angle: chequer top, a lip down the front */
-    for(const tt of[sw,Wd-sw-.03])B(s0+.06,top-.04,tt,s1,top,tt+.03,GR,39,'b');/* grating side bars */
-    for(let t=sw+.05;t<Wd-sw-.04;t+=.036)B(s0+.06,top-.035,t,s1-.005,top,t+.008,GR,33,'b');/* bearing bars on edge */
-    for(let sx=s0+.14;sx<s1-.03;sx+=.1)B(sx,top-.012,sw+.03,sx+.006,top-.002,Wd-sw-.03,GR,33,'b')}/* cross rods */
-  /* sides: stringer (web flush with the footprint edge, flanges back), recessed ribbed infill, posts */
-  const NS=Math.max(2,Math.ceil(L/.5));for(const side of[0,1]){const tw=side?Wd:0,ti=side?Wd-sw:sw,out=outT(tw),tin=side?Wd-.18:.18;
-    for(let i=0;i<NS;i++){const sa=L*i/NS,sb=L*(i+1)/NS;
-      Fq(P(sa,yb(sa),tw),P(sb,yb(sb),tw),P(sb,yt(sb),tw),P(sa,yt(sa),tw),out,STR,39);/* web */
-      Fq(P(sa,yt(sa),tw),P(sb,yt(sb),tw),P(sb,yt(sb),ti),P(sa,yt(sa),ti),[0,1,0],STR,39);Fq(P(sa,yb(sa),tw),P(sb,yb(sb),tw),P(sb,yb(sb),ti),P(sa,yb(sa),ti),[0,-1,0],STR.map(v=>v*.6),39);/* flanges */
-      if(yb(sa)>y0+.01||yb(sb)>y0+.01)Fq(P(sa,y0,tin),P(sb,y0,tin),P(sb,yb(sb),tin),P(sa,yb(sa),tin),out,[.24,.25,.25],16)}/* infill, 18 cm back */
-    Fq(P(0,y0,tw),P(0,y0,ti),P(0,yt(0),ti),P(0,yt(0),tw),[-1,0,0].map((v,j)=>P(-1,0,0)[j]-P(0,0,0)[j]),STR,39);/* the stringer's foot */
-    for(let sp=.6;sp<L-.3;sp+=1.4){const tp=side?Wd-.1:.02;B(sp,y0,tp,sp+.08,yb(sp+.04),tp+.08,STR.map(v=>v*.9),39,'b')}}
-  /* handrails on the stringers: posts, a top rail and a knee rail following the climb */
-  for(const t of[.05,Wd-.05]){const pts=[];for(let s=.2;s<=L;s+=Math.max(.6,(L-.2)/Math.max(1,Math.round((L-.2)/1.2)))){pts.push([s,yt(s)]);uCyl(a,P(s,yt(s),t),P(s,yt(s)+1,t),.022,YL,37,6)}
-    for(let i=0;i<pts.length-1;i++)for(const h of[1,.5])uCyl(a,P(pts[i][0],pts[i][1]+h,t),P(pts[i+1][0],pts[i+1][1]+h,t),.022,YL,37,6)}}
+    B(s0+.012,y0,sw,s1,top-.03,Wd-sw,GV.map(v=>v*.82),36,'b');/* riser: chequer plate */
+    B(s0+.06,top-.03,sw,s1,top,Wd-sw,[.085,.085,.085],42,'b');/* anti-slip tread */
+    B(s0,top-.055,sw,s0+.065,top+.004,Wd-sw,YL,42,'b')}/* yellow grit nosing, 4 mm proud, over the riser */
+  /* side plates: one galvanised plate each side, its top edge 14 cm above the nosings, square to the ground at the foot */
+  const yt=s=>Math.min(y1+.16,y0+rise+.16+s*(rise/dd));const NS=Math.max(2,Math.ceil(L/.8));
+  for(const side of[0,1]){const tw=side?Wd:0,ti=side?Wd-sw:sw;const o0=P(0,0,tw),o1=P(0,0,side?Wd+1:-1),out=[o1[0]-o0[0],0,o1[2]-o0[2]];
+    for(let i=0;i<NS;i++){const sa=L*i/NS,sb=L*(i+1)/NS;uFace(a,P(sa,y0,tw),P(sb,y0,tw),P(sb,yt(sb),tw),P(sa,yt(sa),tw),out,GV,41);
+      uFace(a,P(sa,yt(sa),tw),P(sb,yt(sb),tw),P(sb,yt(sb),ti),P(sa,yt(sa),ti),[0,1,0],GV.map(v=>v*1.05),41);uFace(a,P(sa,y0,ti),P(sb,y0,ti),P(sb,yt(sb),ti),P(sa,yt(sa),ti),out.map(v=>-v),GV.map(v=>v*.7),41)}
+    const f0=P(0,0,0),f1=P(-1,0,0);uFace(a,P(0,y0,tw),P(0,y0,ti),P(0,yt(0),ti),P(0,yt(0),tw),[f1[0]-f0[0],0,f1[2]-f0[2]],GV,41)}
+  /* handrails on the side plates: posts, a top rail and a knee rail following the climb */
+  for(const t of[.03,Wd-.03]){const pts=[];const nP=Math.max(2,Math.round((L-.2)/1.2)+1);for(let i=0;i<nP;i++){const s=.15+(L-.3)*i/(nP-1);pts.push([s,yt(s)]);uCyl(a,P(s,yt(s),t),P(s,yt(s)+1,t),.022,YL,37,8)}
+    for(let i=0;i<pts.length-1;i++)for(const h of[1,.5])uCyl(a,P(pts[i][0],pts[i][1]+h,t),P(pts[i+1][0],pts[i+1][1]+h,t),.022,YL,37,8)}}
 /* ---------- Stackyard's ship-to-shore crane (Ultra) ----------
    The four 1.2 m legs are the collider (unchanged). Everything else is high overhead or out over the water: portal and sill
    girders, K-bracing, the boom (two box girders running 48 m out over the water and back over the yard), the A-frame apex with
@@ -4720,8 +4727,15 @@ function uForklift(a,x0,z0,x1,z1){const Y=[.72,.52,.14],K=[.1,.1,.1],G=[.22,.22,
   for(const s of[-1,1])uBox(a,cx+s*.45-.06,.05,z0+.08,cx+s*.45+.06,3,z0+.28,G,33,'b');uBox(a,cx-.55,.35,z0+.02,cx+.55,1.0,z0+.08,G,33);/* mast, carriage */
   for(const s of[-1,1]){uBox(a,cx+s*.3-.06,.05,z0-1.1,cx+s*.3+.06,.1,z0+.05,G,33,'b');uBox(a,cx+s*.3-.06,.05,z0+.02,cx+s*.3+.06,.8,z0+.08,G,33,'b')}}
 /* a wall or post lamp: a grey housing with a small warm lens underneath (the lens is the light the bake sees) */
-function uLamp(a,g,x,y,z,big){const s=big?1.4:1;uBox(a,x-.24*s,y+.02,z-.16*s,x+.24*s,y+.22,z+.16*s,[.2,.2,.21],33);uBox(a,x-.26*s,y+.2,z-.18*s,x+.26*s,y+.24,z+.18*s,[.16,.16,.17],33);
-  box(g,x,y,z,.36*s,.025,.22*s,[2.3,1.9,1.3])}
+function uLamp(a,g,x,y,z,big){/* an LED floodlight: die-cast body, heat-sink fins on top, a visor lip, the lens recessed underneath, a yoke */
+  const s=big?1.4:1,K=[.17,.17,.18],w=.26*s,d=.18*s;uBox(a,x-w,y+.03,z-d,x+w,y+.15,z+d,K,33);for(let i=0;i<6;i++){const fx=x-w+.03+i*(2*w-.06)/5;uBox(a,fx-.007,y+.15,z-d+.02,fx+.007,y+.21,z+d-.02,K,33,'b')}
+  uBox(a,x-w-.01,y,z-d-.01,x+w+.01,y+.035,z-d+.02,K,33);uBox(a,x-w-.01,y,z+d-.02,x+w+.01,y+.035,z+d+.01,K,33);uBox(a,x-w-.01,y,z-d,x-w+.02,y+.035,z+d,K,33);uBox(a,x+w-.02,y,z-d,x+w+.01,y+.035,z+d,K,33);
+  for(const sx of[-1,1])uBox(a,x+sx*(w+.01),y+.04,z-.02,x+sx*(w+.03),y+.24,z+.02,[.2,.2,.21],33);box(g,x,y+.01,z,2*w-.06,.012,2*d-.06,[2.2,2.05,1.75])}
+/* a street-light pole on the quay: base plate and bolts, tapered galvanised pole with an access door, outreach arm, flat LED head */
+function uPole(a,g,x,z,h,armDir){const G=[.5,.51,.5],ax=Math.cos(armDir),az=Math.sin(armDir);uBox(a,x-.2,0,z-.2,x+.2,.02,z+.2,[.3,.3,.3],33,'b');for(const[bx,bz]of[[-.14,-.14],[.14,-.14],[-.14,.14],[.14,.14]])uCyl(a,[x+bx,.02,z+bz],[x+bx,.06,z+bz],.018,[.25,.25,.24],33,6,true);
+  uCyl(a,[x,.02,z],[x,h,z],.1,G,41,14,false,.06);uBox(a,x-.04,.5,z+.085,x+.04,.75,z+.105,G.map(v=>v*.8),41);
+  const ex=x+ax*1.3,ez=z+az*1.3;uCyl(a,[x,h-.05,z],[ex,h+.12,ez],.04,G,41,8,true);const hx=Math.abs(ax)>.5,lw=hx?.35:.14,ld=hx?.14:.35;
+  uBox(a,ex-lw,h+.05,ez-ld,ex+lw,h+.14,ez+ld,[.2,.2,.21],33);box(g,ex,h+.04,ez,2*lw-.06,.012,2*ld-.06,[2.3,2.15,1.8])}
 /* a burn barrel cut down to a brazier (shin height, you can step past it), charred pallet wood across it, glowing coals and
    flame tongues that move with the wind; the fire's flickering light sits in the flames */
 function uBrazier(a,g,x,z){uCyl(a,[x,0,z],[x,.42,z],.3,[.22,.16,.12],30,14);uCyl(a,[x,.4,z],[x,.43,z],.315,[.16,.12,.1],30,14);uCyl(a,[x,.05,z],[x,.06,z],.29,[.08,.07,.06],0,14,true);
@@ -4825,6 +4839,44 @@ function uForklift2(a,g,x0,z0,x1,z1){const Y=[.74,.56,.15],YD=Y.map(v=>v*.82),K=
   B(cx-.75,.3,zm-.08,cx+.75,.42,zm,DK,39);B(cx-.75,.75,zm-.08,cx+.75,.87,zm,DK,39);for(let k=0;k<=6;k++){const xx=cx-.72+k*.24;B(xx-.02,.87,zm-.06,xx+.02,1.65,zm-.02,DK,39)}B(cx-.75,1.6,zm-.07,cx+.75,1.66,zm-.01,DK,39);
   for(const s of[-1,1]){const xf=cx+s*.38;B(xf-.06,.06,zm-.13,xf+.06,.9,zm-.08,[.2,.2,.2],39);B(xf-.06,.02,z0-.95,xf+.06,.08,zm-.08,[.2,.2,.2],39,'b');
     uFace(a,[xf-.06,.08,z0-.95],[xf+.06,.08,z0-.95],[xf+.06,.02,z0-1.1],[xf-.06,.02,z0-1.1],[0,.5,-1],[.25,.25,.25],39)}}
+/* ---------- textured props (Ultra): a model packed by tools/models/obj2prop.py, drawn with material 40 ----------
+   tex/prop_NAME.bin (unindexed triangles: position, normal, uv) and tex/prop_NAME.jpg (colour, normal, rough/metal/AO).
+   Loaded at start; until a prop is ready (or where the GPU has no 9th texture unit) the map uses its built version. */
+const UPROP={};
+function uPropLoad(name){if(!PROPU||UPROP[name])return;const P2=UPROP[name]={ready:false,data:null,tex:null};
+  fetch(`tex/prop_${name}.bin`).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(!b)return;const n=new Uint32Array(b,0,1)[0];P2.data=new Float32Array(b,4,n*8);done()}).catch(()=>{});
+  const img=new Image();img.onload=()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    const af=gl.getExtension('EXT_texture_filter_anisotropic');if(af)gl.texParameterf(gl.TEXTURE_2D,af.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(af.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));gl.activeTexture(gl.TEXTURE0);P2.tex=t;done()};
+  img.src=`tex/prop_${name}.jpg`;function done(){if(P2.data&&P2.tex&&!P2.ready){P2.ready=true;/* an Ultra map built before it arrived gets rebuilt next time it loads */if(gUltra()&&typeof MAPID!=='undefined')MAPID=''}}}
+const uPropReady=name=>!!(UPROP[name]&&UPROP[name].ready);
+/* place a prop: uniform scale s, turned ry about y, then moved to (ox,oy,oz) */
+function uPropPut(a,name,s,ry,ox,oy,oz){const d=UPROP[name].data,co=Math.cos(ry),si=Math.sin(ry);
+  for(let i=0;i<d.length;i+=8){const x=d[i]*s,y=d[i+1]*s,z=d[i+2]*s,nx=d[i+3],nz=d[i+5];a.push(ox+x*co+z*si,oy+y,oz-x*si+z*co,nx*co+nz*si,d[i+4],-nx*si+nz*co,d[i+6],d[i+7],0,40)}}
+/* a smooth wheel: tyre with a rounded shoulder profile and raised tread lugs, the rim dished in deep with a stepped flange,
+   a hub and wheel nuts. c centre, ax unit axle direction (pointing outward), r radius, w width */
+function uWheel(a,c,ax,r,w,rimC){const SEG=40,up=Math.abs(ax[1])<.9?[0,1,0]:[1,0,0],cr=(p,q)=>[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]],nz=v=>{const l=Math.hypot(...v);return v.map(e=>e/l)};
+  const e1=nz(cr(ax,up)),e2=nz(cr(ax,e1)),K=[.055,.055,.055],RC=rimC||[.28,.28,.27];
+  const pt=(an,rr,ww)=>[c[0]+e1[0]*Math.cos(an)*rr+e2[0]*Math.sin(an)*rr+ax[0]*ww,c[1]+e1[1]*Math.cos(an)*rr+e2[1]*Math.sin(an)*rr+ax[1]*ww,c[2]+e1[2]*Math.cos(an)*rr+e2[2]*Math.sin(an)*rr+ax[2]*ww];
+  const nr=(an,kr,kw)=>nz([e1[0]*Math.cos(an)*kr+e2[0]*Math.sin(an)*kr+ax[0]*kw,e1[1]*Math.cos(an)*kr+e2[1]*Math.sin(an)*kr+ax[1]*kw,e1[2]*Math.cos(an)*kr+e2[2]*Math.sin(an)*kr+ax[2]*kw]);
+  const V=(p,n,col,m)=>a.push(p[0],p[1],p[2],n[0],n[1],n[2],col[0],col[1],col[2],m);
+  /* profile across the width (ww from -w/2 to +w/2): [ww, radius, normal radial part, normal axial part]: inner rim seat, sidewall bulge, rounded shoulder, tread */
+  const h=w/2,P=[[-h*.92,r*.64,-.2,-1],[-h,r*.78,.3,-1],[-h*.97,r*.9,.75,-.7],[-h*.82,r*.985,.97,-.25],[-h*.6,r,1,0],[h*.6,r,1,0],[h*.82,r*.985,.97,.25],[h*.97,r*.9,.75,.7],[h,r*.78,.3,1],[h*.92,r*.64,-.2,1]];
+  for(let k=0;k<SEG;k++){const a0=k/SEG*6.2832,a1=(k+1)/SEG*6.2832;
+    for(let j=0;j<P.length-1;j++){const[w0,r0,n0r,n0a]=P[j],[w1,r1,n1r,n1a]=P[j+1];const p00=pt(a0,r0,w0),p01=pt(a1,r0,w0),p10=pt(a0,r1,w1),p11=pt(a1,r1,w1),q00=nr(a0,n0r,n0a),q01=nr(a1,n0r,n0a),q10=nr(a0,n1r,n1a),q11=nr(a1,n1r,n1a);
+      const g=cr([p01[0]-p00[0],p01[1]-p00[1],p01[2]-p00[2]],[p10[0]-p00[0],p10[1]-p00[1],p10[2]-p00[2]]),mid=q00;
+      if(g[0]*mid[0]+g[1]*mid[1]+g[2]*mid[2]>0){V(p00,q00,K,0);V(p01,q01,K,0);V(p11,q11,K,0);V(p00,q00,K,0);V(p11,q11,K,0);V(p10,q10,K,0)}else{V(p00,q00,K,0);V(p11,q11,K,0);V(p01,q01,K,0);V(p00,q00,K,0);V(p10,q10,K,0);V(p11,q11,K,0)}}
+    /* tread lugs: chevrons standing 1.5 cm proud on the running surface, alternating sides */
+    if(k%2===0){const am=(a0+a1)/2,sd=(k/2)%2?1:-1;for(const[wa,wb]of[[sd*h*.08,sd*h*.62]]){const lw=.6*(a1-a0);const L0=pt(am-lw,r,wa),L1=pt(am+lw,r,wa),L2=pt(am+lw+.04,r,wb),L3=pt(am-lw+.04,r,wb);
+      const U=v=>{const o=nr(am,1,0);return v.map((e,i)=>e+o[i]*.015)};uFace(a,U(L0),U(L1),U(L2),U(L3),nr(am,1,0),[.045,.045,.045],0);uFace(a,L0,L1,U(L1),U(L0),nr(am-lw,0,0).map((e,i)=>-e2[i]*Math.cos(am)+e1[i]*Math.sin(am)),[.04,.04,.04],0)}}}
+  /* rim: a dish set 6 cm into the wheel with a stepped flange, the centre disc, hub cap and six nuts */
+  const fo=h*.92,R1=r*.64,R2=r*.56,R3=r*.3,dz=.06;
+  const ring=(ra,wa,rb,wb,col,m,nrr,naa)=>{for(let k=0;k<SEG;k++){const a0=k/SEG*6.2832,a1=(k+1)/SEG*6.2832;uFace(a,pt(a0,ra,wa),pt(a1,ra,wa),pt(a1,rb,wb),pt(a0,rb,wb),nr((a0+a1)/2,nrr,naa),col,m)}};
+  ring(R1,fo,R2,fo,RC,30,0,1);ring(R2,fo,R2,fo-dz,RC.map(v=>v*.7),30,-1,0);ring(R2,fo-dz,R3,fo-dz,RC.map(v=>v*.85),30,0,1);ring(R3,fo-dz,R3*.7,fo-dz+.025,RC,30,.3,1);ring(R3*.7,fo-dz+.025,0,fo-dz+.03,RC.map(v=>v*.9),30,0,1);
+  for(let k=0;k<6;k++){const an=k/6*6.2832;uCyl(a,pt(an,R3*1.25,fo-dz),pt(an,R3*1.25,fo-dz+.03),.016,[.22,.22,.2],33,8,true)}
+  ring(R1,-fo,R2*.9,-fo+.02,RC.map(v=>v*.5),30,0,-1)}
+uPropLoad('forklift');
 /* ===== c10: living maps, the parts baked at map build =====
    - Neon: apartment windows in the empty slots of the tall facades (night rooms drawn by the shader, material 13)
    - every map: a list of window glass (for bullet cracks)

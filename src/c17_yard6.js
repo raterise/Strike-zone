@@ -69,7 +69,9 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   for(const z of[2,13.5])V(26.9,z-.6,45.1,z+.6,28,30.03,[.75,.5,.12]);for(const x of[27.5,44.5])V(x-.6,1.4,x+.6,14.1,29,30.06,[.75,.5,.12]);V(33,-14,39,16,30,32,[.7,.45,.1]);
   beam(a,[X(36),29.5,Z(6)],[X(36),9,Z(6)],.03,[.15,.15,.15]);}if(UL)uContainers(a,X(36)-1.22,Z(6)-6.06,X(36)+1.22,Z(6)+6.06,7.2,2.6,CC[1]);else box(a,X(36)-1.25,7.2,Z(6)-6,2.5,1.8,12,CC[1],CC[1].map(v=>v*.8));/* a container hanging off the spreader */
   both((m,f)=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
-    if(UL){const xa=Math.min(m(4),m(6.4)),xb=Math.max(m(4),m(6.4));solid([],X((xa+xb)/2),0,Z((4+7.6)/2),xb-xa,1.6,7.6-4,[.5,.5,.5],[.5,.5,.5]);uForklift2(a,g,X(xa),Z(4)+.9,X(xb),Z(7.6))}
+    if(UL){const xa=Math.min(m(4),m(6.4)),xb=Math.max(m(4),m(6.4));solid([],X((xa+xb)/2),0,Z((4+7.6)/2),xb-xa,1.6,7.6-4,[.5,.5,.5],[.5,.5,.5]);if(uPropReady('forklift')){/* the downloaded forklift at 1.45x (fits the collider's length), forks toward the water; our own smooth wheels */const s=1.45,cx=X((xa+xb)/2),oz=Z(7.6)-1.717*s;uPropPut(a,'forklift',s,Math.PI,cx,0,oz);
+      for(const[wx,wy,wz,wr,ww]of[[.49,.324,.343,.338,.178],[.4975,.248,-1.3135,.2605,.162]])for(const sd of[-1,1]){const px=cx-sd*wx*s,pz=oz-wz*s;uWheel(a,[px,wy*s,pz],[-sd,0,0],wr*s,ww*s,[.24,.24,.23])}}
+      else uForklift2(a,g,X(xa),Z(4)+.9,X(xb),Z(7.6))}
     else{T(4,4,6.4,7.6,0,1.6,[.85,.6,.1],[.8,.55,.1]);V(Math.min(m(4.2),m(6.2)),4.2,Math.max(m(4.2),m(6.2)),5.4,1.6,3,[.2,.2,.2]);}/* forklift */
     for(const[x,z]of[[30,5.5],[33,11]]){const xa=Math.min(m(x),m(x+1.3)),xb=Math.max(m(x),m(x+1.3));CRATE(xa,z,xb,z+1.3,0,1.1)}});
   /* ======== separators: two-high stacks between the lanes ======== */
@@ -112,9 +114,10 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
 
   /* ======== graphics: stencils, lights, clutter ======== */
   const LAMPS=[];for(const[x,z]of[[18,12.5],[54,12.5],[36,29],[15,27],[57,27],[16,52],[56,52],[36,53]]){const y=z<20?3.4:z>45?6.6:3.2;if(UL)uLamp(a,g,X(x),y,Z(z));else glow(x,y,z,.35,[2.3,2.1,1.6]);LAMPS.push([X(x),y,Z(z),.35])}
-  for(const x of[8,24,36,48,64]){if(UL)uLamp(a,g,X(x),8,Z(1),1);else glow(x,8,1,.5,[2.4,2,1.4]);LAMPS.push([X(x),8,Z(1),.5])}
+  for(const x of[8,24,36,48,64]){if(UL)uPole(a,g,X(x),Z(1),7.6,Math.PI/2);else{glow(x,8,1,.5,[2.4,2,1.4]);LAMPS.push([X(x),8,Z(1),.5])}}
+  if(UL)for(const[x,z]of[[.3,22],[.3,40],[W-.3,22],[W-.3,40],[22,45.6],[50,45.6]]){/* floodlights on the fence and the warehouse front */uLamp(a,g,X(x),4.6,Z(z),1);LAMPS.push([X(x),4.6,Z(z),.5])}
   for(let k=0;k<90;k++){const x=PR(1,71),z=PR(1,57),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5)||!(y<.05||Math.abs(y-C1)<.05))continue;{const s1=PR(.12,.35),s2=PR(.04,.12),s3=PR(.12,.35),c=[P.wood,P.metal,P.rust,[.75,.45,.12]][k%4],ry=PR(0,3);if(UL)uDebris(a,X(x),y,Z(z),k%5,ry);else box(a,X(x),y,Z(z),s1,s2,s3,c,null,ry)}}
-  for(const[x,z]of[[20,20],[52,20],[36,44.5]]){FIRES.push([X(x),UL?.55:.9,Z(z)]);if(UL)uBrazier(a,g,X(x),Z(z))}for(const f of FIRES)SMOKE.push({x:f[0],y:f[1]+.2,z:f[2],h:7,s:1.2,n:5,r:.11});
+  if(!UL)for(const[x,z]of[[20,20],[52,20],[36,44.5]])FIRES.push([X(x),.9,Z(z)]);/* Ultra: no burning barrels in a working port */for(const f of FIRES)SMOKE.push({x:f[0],y:f[1]+.2,z:f[2],h:7,s:1.2,n:5,r:.11});
   /* the rest of the port: rows of stacks beyond the fence, a ship out on the water */
   /* out of reach: plain boxes, no rounded edges (a bevelled box is several times the triangles and nobody gets close enough to see it) */
   BEVEL_ON=false;try{

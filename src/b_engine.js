@@ -24,13 +24,19 @@ void main(){vec4 w=uM*vec4(aP,1.);float mm=aM;vec3 cc=aC;
   float wq=floor(aM/100.);mm=aM-wq*100.;float ph=dot(w.xz,vec2(.31,.23))+w.y*.4,sw=sin(uWT.x*1.9+ph)*.65+sin(uWT.x*3.7+ph*1.7)*.35;w.x+=sw*wq*.011*uWT.y;w.z+=sw*wq*.007*uWT.y;}
  vW=w.xyz;vN=mat3(uM)*aN;vC=cc*uTint;vM=mm;gl_Position=uVP*w;}`;
 const DERIV=gl.getExtension('OES_standard_derivatives'),TLOD=gl.getExtension('EXT_shader_texture_lod');
-const FS=(DERIV?'#extension GL_OES_standard_derivatives : enable\n#define BUMP 1\n':'')+(TLOD&&DERIV?'#extension GL_EXT_shader_texture_lod : enable\n#define TLOD 1\n':'')+`#ifdef GL_FRAGMENT_PRECISION_HIGH
+/* textured props (Ultra) need a 9th texture unit: only where the GPU has one (otherwise the shader would fail to link) */
+const PROPU=gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>8&&!!DERIV;
+const FS=(DERIV?'#extension GL_OES_standard_derivatives : enable\n#define BUMP 1\n':'')+(TLOD&&DERIV?'#extension GL_EXT_shader_texture_lod : enable\n#define TLOD 1\n':'')+(PROPU?'#define PROPU 1\n':'')+`#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
 varying vec3 vN,vC,vW;varying float vM;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform vec4 uFC[6];uniform float uWet,uNFd;uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
-uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ,uUl;uniform sampler2D uDec;uniform vec4 uShT,uAOM;
+uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ,uUl;uniform sampler2D uDec;
+#ifdef PROPU
+uniform sampler2D uProp;
+#endif
+uniform vec4 uShT,uAOM;
 float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float shM(sampler2D s,mat4 M,vec3 p,float ts,float bias){vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.x<=ts||c.x>=1.-ts||c.y<=ts||c.y>=1.-ts||c.z>=1.)return 1.;float z=c.z-bias;
  vec2 g=c.xy/ts-.5,f=fract(g),b=(floor(g)+.5)*ts;float a0=step(z,unp(texture2D(s,b))),a1=step(z,unp(texture2D(s,b+vec2(ts,0.)))),a2=step(z,unp(texture2D(s,b+vec2(0.,ts)))),a3=step(z,unp(texture2D(s,b+vec2(ts))));
@@ -45,12 +51,6 @@ float shSoft(sampler2D s,mat4 M,vec3 p,float ts,float bias,float r){/* Ultra: 12
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
 float fb(vec2 p){return n2(p)*.6+n2(p*2.03+7.1)*.3+n2(p*4.1+3.3)*.1;}
-/* Ultra yard ground: potholes on a 5 m grid (about one cell in five), each a ragged bowl 6-12 cm deep with gravel in the bottom;
-   returns depth below the surface (m). w = water level for the ones that hold rain (0 = dry) */
-vec4 phCell(vec2 p){vec2 ci=floor(p/5.);float best=1e9;vec4 o=vec4(0.,1e9,0.,0.);for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 c=ci+vec2(float(i),float(j));float e=h(c+.37);if(e>.2)continue;
-  vec2 ce=(c+.25+.5*vec2(h(c+1.7),h(c+2.9)))*5.;float R=.38+.62*h(c+4.1);float dd=length(p-ce)/R;if(dd<best){best=dd;o=vec4(ce,R,h(c+5.3));}}return o;}
-float phDepth(vec2 p,vec4 ph){if(ph.z<=0.)return 0.;vec2 q=p-ph.xy;float an=atan(q.y,q.x);float rr=ph.z*(1.+.28*(n2(vec2(an*2.2,ph.w*40.))-.5)+.12*(n2(q*3.)-.5));float dd=length(q)/rr;
-  if(dd>=1.)return 0.;float D=.06+.07*ph.w;return D*smoothstep(1.,.62,dd)-.018*fb(p*9.)*smoothstep(1.,.5,dd);}
 vec3 fogit(vec3 lit){vec3 v=normalize(vW-uCam);float sd=max(dot(v,uSun),0.);vec3 fc=mix(uFog,uHalo,pow(sd,5.)*.55);float dist=distance(vW,uCam);float f=1.-exp(-pow(dist*uFogD,1.6));float hf=(1.-exp(-dist*.022))*exp(-max(min(vW.y,uCam.y),0.)*.3)*uHF;f=1.-(1.-f)*(1.-hf);return mix(lit,fc,clamp(f,0.,.94));}
 void main(){
 if(uMode>2.5){/* cracked glass round a bullet strike */vec2 q=vC.xy*2.-1.;float r=length(q),an=atan(q.y,q.x)/6.2832*9.+.2*sin(r*7.),si=floor(an),arc=abs(fract(an)-.5)*r*.7;
@@ -72,7 +72,19 @@ if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas po
  -.22*smoothstep(.45,.9,n2(vW.xz*3.1+vW.y*2.3+vC.xy*40.));if(dm<.5)discard;float ti=floor(vC.z*4.+.5);
  c=ti<.5?vec3(.82,.82,.78):ti<1.5?vec3(.07,.07,.07):ti<2.5?vec3(.86,.66,.12):vec3(.6,.13,.1);}
 float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}vec3 n=normalize(vN);vec3 an=abs(n);
-float m=floor(vM+.5);vec3 enc=vC;if(m>12.5&&m<13.5){float on=step(.55,enc.z);c=mix(vec3(.05,.06,.08),vec3(1.,.75,.45),on);if(uDetail<.5)em=on;}
+float m=floor(vM+.5);vec3 enc=vC;float prR=-1.,prM=0.;
+#ifdef PROPU
+if(m>39.5&&m<40.5){vec2 puv=clamp(vC.xy,.002,.998)*.5;vec2 gx2=dFdx(vC.xy)*.5,gy2=dFdy(vC.xy)*.5;
+#ifdef TLOD
+ vec3 pa=texture2DGradEXT(uProp,puv,gx2,gy2).rgb,pn=texture2DGradEXT(uProp,puv+vec2(.5,0.),gx2,gy2).rgb,pr=texture2DGradEXT(uProp,puv+vec2(0.,.5),gx2,gy2).rgb;
+#else
+ vec3 pa=texture2D(uProp,puv).rgb,pn=texture2D(uProp,puv+vec2(.5,0.)).rgb,pr=texture2D(uProp,puv+vec2(0.,.5)).rgb;
+#endif
+ /* normal map in a frame built from screen derivatives (no tangents in the vertex format) */
+ vec3 dp1=dFdx(vW),dp2=dFdy(vW);vec2 du1=dFdx(vC.xy),du2=dFdy(vC.xy);vec3 dp2p=cross(dp2,n),dp1p=cross(n,dp1);vec3 Tt=dp2p*du1.x+dp1p*du2.x,Bt=dp2p*du1.y+dp1p*du2.y;float im=inversesqrt(max(max(dot(Tt,Tt),dot(Bt,Bt)),1e-12));
+ vec3 tnv=pn*2.-1.;n=normalize(Tt*im*tnv.x-Bt*im*tnv.y+n*tnv.z);an=abs(n);c=pa*.92*(.35+.65*pr.b);prR=pr.r;prM=pr.g;}
+#endif
+if(m>12.5&&m<13.5){float on=step(.55,enc.z);c=mix(vec3(.05,.06,.08),vec3(1.,.75,.45),on);if(uDetail<.5)em=on;}
 float bh=0.,fq=1.,fq2=1.;
 #ifdef BUMP
 {float fp=length(fwidth(vW));fq=1.-smoothstep(.002,.008,fp);fq2=1.-smoothstep(.01,.03,fp);}
@@ -99,6 +111,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float mac=.9+.2*fb(vW.xz*.045+vW.y*.03);c*=ta.rgb*2.*mac;rough=tn.b;
   vec2 tnv=tn.rg*2.-1.;vec3 T=an.y>.7?vec3(1.,0.,0.):(an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.)),B=an.y>.7?vec3(0.,0.,1.):vec3(0.,1.,0.);
   n=normalize(n*sqrt(max(1.-dot(tnv,tnv),0.))+T*tnv.x+B*tnv.y);bh=0.;k=1.;}
+ else if(m>39.5&&m<40.5){k=1.;bh=0.;rough=clamp(prR,.15,1.);c*=1.-.45*prM;}
  else if((m>29.5&&m<30.5)||(m>36.5&&m<37.5)){/* Ultra container paint: semi-gloss steel, sun-faded on top, dirt and rust creeping up from each tier's foot,
    rust streaks running down from the top rail, chipped paint showing primer and rust, shallow dents */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;/* one projection for the whole wall: the 45-degree folds of the corrugation would otherwise flip axes strip by strip */
@@ -129,6 +142,11 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  else if(m>33.5&&m<34.5){/* Ultra stretch wrap over cartons: the boxes' joints show through the milky film, which wrinkles round and catches the light */
   vec2 bq=fract(vec2(uv.x*1.9,vW.y*2.4));float seam=1.-min(min(smoothstep(0.,.04,bq.x),smoothstep(1.,.96,bq.x)),min(smoothstep(0.,.05,bq.y),smoothstep(1.,.95,bq.y)));
   float wr=n2(vec2(uv.x*3.,vW.y*38.))*.6+n2(vec2(uv.x*9.,vW.y*90.))*.4;c=mix(c*(1.-.4*seam),vec3(.8,.82,.84),.12+.12*wr);k=.92;rough=.22+.25*wr;bh=wr*.004*fq2+seam*.003;}
+ else if(m>40.5&&m<41.5){/* Ultra galvanised steel: dull zinc with faint spangle, white oxide bloom and dark water marks where it stays wet, grime low down */
+  vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;vec2 sp=uv*9.;vec2 si=floor(sp+.5*n2(sp*.3));float spg=h(si);float bloom=smoothstep(.55,.8,fb(uv*1.1+2.));float mark=smoothstep(.6,.75,fb(uv*2.3+8.))*(1.-smoothstep(.62,.75,fb(uv*2.3+8.3)));
+  c=c*(.93+.1*spg);c=mix(c,vec3(.72,.73,.71),bloom*.35);c=mix(c,c*.6,mark*.8);c=mix(c,c*vec3(.62,.58,.52),(1.-smoothstep(0.,.9,vW.y))*.6);k=.97+.04*fine;rough=.45+.3*bloom+.1*spg;bh=fq*fine*.0006;}
+ else if(m>41.5&&m<42.5){/* Ultra anti-slip grit (treads, nosings): coarse sand in resin, worn smooth and paler in the walking line */
+  vec2 uv=an.y>.7?vW.xz:vW.xy+vW.zy;float g1=n2(uv*160.),g2=n2(uv*60.+3.);float wear=smoothstep(.5,.9,fb(uv*1.8));c*=(.82+.3*g1*fq)*(1.+.25*wear);k=1.;rough=.95-.25*wear;bh=(g1*.0012+g2*.0008)*fq;}
  else if(m>38.5&&m<39.5){/* Ultra structural steel (landings, slabs, parapets, stair sides): grey-green paint over plate welded in panels,
    worn back to rust on edges and where boots and forks hit, rust weeping down from the seams, grime thick near the ground;
    floors are chequer plate, dusty, scuffed bright in the walkway */
@@ -142,12 +160,8 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    float wear=smoothstep(.45,.9,fb(uv*1.3)),dust=smoothstep(.4,.8,fb(uv*.7+9.));c=mix(c*.8,vec3(.5,.49,.46),wear*.35*lz);c=mix(c,vec3(.45,.41,.35),dust*.4);c=mix(c,vec3(.3,.17,.09),smoothstep(.72,.9,fb(uv*2.6+2.))*.45);
    k=.88+.15*lz+.04*fine;bh=lz*.0025;rough=.45+.4*(1.-wear)+.1*dust;}}
  else if(m>37.5&&m<38.5&&!vert){/* Ultra yard ground: worn asphalt with patched repairs, sealed and open cracks, tyre tracks,
-   oil spills, dust and grit, shallow puddles, and potholes with real depth (parallax-traced into the surface) */
+   oil spills, dust and grit, shallow puddles */
   vec2 p=vW.xz;vec3 V=normalize(uCam-vW);
-  vec4 ph=phCell(p);float dep=0.,inPh=0.;
-  if(ph.z>0.&&length(p-ph.xy)<ph.z*1.5){/* march the view ray down into the hole until it meets the bottom */
-   float vy=max(V.y,.12);vec2 st=-V.xz/vy;float lay=0.,LD=.14/20.;vec2 pp=p;float dd=phDepth(pp,ph);
-   for(int i=0;i<20;i++){if(lay>=dd)break;lay+=LD;pp=p+st*lay;dd=phDepth(pp,ph);}p=pp;dep=dd;inPh=step(.004,dep);}
   /* asphalt tile from the atlas */
   vec2 st=p/4.;vec2 sc=vec2(480./2048.,480./1024.),cp=vec2(.75,0.)+vec2(16./2048.,16./1024.)+fract(st)*sc;vec4 ta,tn;
 #ifdef TLOD
@@ -178,10 +192,6 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   c=mix(c,vec3(.34,.2,.11),smoothstep(.72,.9,fb(p*.5+31.))*.35*(1.-ol));
   /* shallow puddles in the low spots: wet dark ring, a mirror in the middle */
   float pd=fb(p*.09+40.);float pw=smoothstep(.72,.745,pd),dmp=smoothstep(.62,.72,pd);c*=1.-.3*dmp;rough=mix(rough,.35,dmp);wet=max(wet,pw);
-  /* the potholes: crumbled rim, gravel and dust in the bottom, darker as it gets deeper; half of them hold water */
-  if(ph.z>0.){vec2 q=p-ph.xy;float dd=length(q)/ph.z;float rimz=smoothstep(1.25,1.,dd)*(1.-inPh);c=mix(c,c*.78,rimz*.6);bh+=rimz*(fb(p*7.)-.5)*.006;
-   if(inPh>.5){float gv=fb(p*14.);c=mix(vec3(.3,.28,.25),vec3(.42,.39,.34),gv)*(1.-dep*3.);c=mix(c,vec3(.12,.11,.1),smoothstep(.6,.8,fb(p*5.))*.5);rough=.95;bh=-dep;
-    float wl=ph.w>.5?(.06+.07*ph.w)*.45:1.;if(dep>wl){wet=1.;c=mix(c,vec3(.08,.08,.075),.7);bh=-wl;}}}
   k=1.;if(wet>0.){c=mix(c,c*.55,wet);rough=mix(rough,.03,wet);bh*=1.-wet;}}
  else if(m>27.5&&m<28.5){k=1.;bh=0.;}/* flowing water (fountain jets and sheets): streaks added after lighting */
  else if(m>17.5){/* yacht finishes: 18 carpet, 19 marble, 20 painted panels, 21 brushed steel, 22 upholstery, 23 teak decking, 24 lacquered wood, 25 gloss paint */
@@ -310,8 +320,8 @@ gl_FragColor=vec4(oc,1.);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
 const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
-const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uDec','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
-gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uDec,5);gl.uniform1f(U.uTex,0);
+const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uDec','uProp','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
+gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uDec,5);if(PROPU)gl.uniform1i(U.uProp,8);gl.uniform1f(U.uTex,0);
 /* Map texture atlases (assets/tex/<map>_a.jpg colour detail, <map>_n.jpg normal + roughness). Loaded when a map that has them starts;
    until they arrive (or if they can't load) the map draws with its procedural surfaces as before. Units 6 and 7 are kept for them. */
 /* Per map: f = atlas file (tex/<f>_a.jpg, _n.jpg); r = rules [material, face, tile, metres per tile], first match wins (face: 0 any,
