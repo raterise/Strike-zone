@@ -6508,6 +6508,19 @@ function qsl(a,b,t){let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];if(d<0){b=b.ma
 function qm(M,[x,y,z,w]){M[0]=1-2*(y*y+z*z);M[1]=2*(x*y+z*w);M[2]=2*(x*z-y*w);M[3]=0;M[4]=2*(x*y-z*w);M[5]=1-2*(x*x+z*z);M[6]=2*(y*z+x*w);M[7]=0;M[8]=2*(x*z+y*w);M[9]=2*(y*z-x*w);M[10]=1-2*(x*x+y*y);M[11]=0}
 /* any gun at a world matrix: the new art where there is some, else the old model (used for weapon drops) */
 function drawGunAt(w,M){const art=WS(w).akimbo?null:gunArt(w.id);gl.uniform3fv(U.uTint,[1,1,1]);if(art){drawGunArt(art,M,false);return}gl.uniformMatrix4fv(U.uM,false,M);draw(gunMeshFor(w));const mm=magMeshFor(w);if(mm)draw(mm);drawAtts(w,M)}
+/* how far above the floor a gun lying on its side must sit so its lowest point just touches: lying on its side, the gun's
+   own X axis points up, so it's the most negative X of its (scaled, grip-shifted) model. Old models: a fixed 6 cm */
+const OLDLIFT={},OLDBOX={};
+/* a gun's box in its own frame (scaled and grip-shifted like it's drawn): 8 corners */
+function gunCorners(w){const art=w&&!WS(w).akimbo?gunArt(w.id):null;let b0,b1,O=I4;
+  if(art&&art.bounds){[b0,b1]=art.bounds;O=art.off||I4}else{if(!w||!WEP[w.id])return null;if(!OLDBOX[w.id]){try{const g=[];gunGeo(g,w.id);const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<g.length;i+=10)for(let k=0;k<3;k++){mn[k]=Math.min(mn[k],g[i+k]);mx[k]=Math.max(mx[k],g[i+k])}OLDBOX[w.id]=[mn,mx]}catch(e){return null}}[b0,b1]=OLDBOX[w.id]}
+  const C=[];for(const x of[b0[0],b1[0]])for(const y of[b0[1],b1[1]])for(const z of[b0[2],b1[2]])C.push([O[0]*x+O[4]*y+O[8]*z+O[12],O[1]*x+O[5]*y+O[9]*z+O[13],O[2]*x+O[6]*y+O[10]*z+O[14]]);return C}
+/* keep the whole gun above the floor: lift M until its lowest corner touches. Returns true if it touched */
+function gunAboveFloor(w,M){const C=gunCorners(w);if(!C)return false;let mn=1e9,lx=M[12],lz=M[14];for(const c of C){const y=M[1]*c[0]+M[5]*c[1]+M[9]*c[2]+M[13];if(y<mn){mn=y;lx=M[0]*c[0]+M[4]*c[1]+M[8]*c[2]+M[12];lz=M[2]*c[0]+M[6]*c[1]+M[10]*c[2]+M[14]}}
+  const fy=typeof floorAt==='function'?Math.max(floorAt(lx,lz,.05,M[13]+.4),floorAt(M[12],M[14],.2,M[13]+.4)):0;if(mn<fy+.003){M[13]+=fy+.003-mn;return true}return false}
+function gunLift(w){const art=w&&!WS(w).akimbo?gunArt(w.id):null;
+  if(!art||!art.bounds){/* old model: measured from its own geometry once */if(!w||!WEP[w.id])return .06;if(OLDLIFT[w.id]==null){try{const g=[];gunGeo(g,w.id);let mn=0;for(let i=0;i<g.length;i+=10)mn=Math.min(mn,g[i]);OLDLIFT[w.id]=-mn+.004}catch(e){OLDLIFT[w.id]=.06}}return OLDLIFT[w.id]}if(art.lift!=null)return art.lift;const[b0,b1]=art.bounds,O=art.off||I4;let mn=1e9;
+  for(const x of[b0[0],b1[0]])for(const y of[b0[1],b1[1]])for(const z of[b0[2],b1[2]])mn=Math.min(mn,O[0]*x+O[4]*y+O[8]*z+O[12]);return art.lift=-mn+.004}
 function dropAnimating(key){for(const p of(typeof players!=='undefined'?players:[])){if(!p.dead||typeof dropKey!=='function'||dropKey(p)!==key)continue;const s=ST.get(p);return!!(s&&s.drop&&!s.drop.done)}return false}
 function drawGunArt(g,gw,shp){gl.uniformMatrix4fv(U.uM,false,g.off?mul(gw,g.off):gw);if(!shp){if(TEX5!==g.tex){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex}gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,flatNm());gl.activeTexture(gl.TEXTURE0);gl.uniform1f(U.uSkOn,0)}drawIdx(g.vb,g)}
 function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
@@ -6537,10 +6550,10 @@ function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(
   if(s.drop&&dead&&!s.drop.arc&&typeof dropOf==='function'){const dd=dropOf(p);if(dd){s.drop.arc={dd,M0:new Float32Array(s.drop.M),t0:performance.now()}}}
   if(s.drop&&dead&&s.drop.arc){const A=s.drop.arc,u=Math.min(1,(performance.now()-A.t0)/550),e=u*u*(3-2*u),T1=dropMatrix(A.dd),M=new Float32Array(16);
     const q0=mq(A.M0),q1=mq(T1),q=qsl(q0,q1,e);qm(M,q);M[12]=A.M0[12]+(T1[12]-A.M0[12])*e;M[13]=A.M0[13]+(T1[13]-A.M0[13])*e+Math.sin(u*Math.PI)*.35;M[14]=A.M0[14]+(T1[14]-A.M0[14])*e;M[15]=1;
-    s.drop.M=M;if(u>=1){s.drop.done=true;A.dd.anim=false}}
+    gunAboveFloor(A.dd.w,M);s.drop.M=M;if(u>=1){s.drop.done=true;A.dd.anim=false}}
   if(s.drop&&dead&&!(s.drop.arc&&s.drop.done)){const D=s.drop,now=performance.now(),ddt=Math.min(.05,(now-(D.t1||now))/1000);D.t1=now;
     if(!D.rest&&ddt>0&&!D.arc){D.v[1]-=9.8*ddt;const M=D.M;M[12]+=D.v[0]*ddt;M[13]+=D.v[1]*ddt;M[14]+=D.v[2]*ddt;rotAx(M,0,D.ax,D.av*ddt);
-      const fy=typeof floorAt==='function'?floorAt(M[12],M[14],.2,M[13]+.5):0;if(M[13]<fy+.05){M[13]=fy+.05;D.v=[D.v[0]*.35,-D.v[1]*.2,D.v[2]*.35];D.av*=.4;if(Math.abs(D.v[1])<.3&&Math.hypot(D.v[0],D.v[2])<.2)D.rest=true}}
+      if(gunAboveFloor(D.w,M)&&D.v[1]<0){D.v=[D.v[0]*.35,-D.v[1]*.2,D.v[2]*.35];D.av*=.4;if(Math.abs(D.v[1])<.3&&Math.hypot(D.v[0],D.v[2])<.2)D.rest=true}}
     const dw=D.w,dart=dw&&!WS(dw).akimbo?gunArt(dw.id):null;if(dart)drawGunArt(dart,D.M,shp);else if(dw){gl.uniformMatrix4fv(U.uM,false,D.M);draw(gunMeshFor(dw));const mm=magMeshFor(dw);if(mm)draw(mm)}}
   if(G&&!shp&&s.flashT!=null&&T-s.flashT<FLASH_T&&THR_MESH){const w=curW(p),art=WS(w).akimbo?null:gunArt(w.id),mz=art&&art.pts.Muzzle?art.pts.Muzzle:[0,.02,-.72],B=mul(mul(Mw,G),art&&art.off&&art.pts.Muzzle?art.off:I4),
       fk=.8+.4*Math.random(),L=.32*fk,wd=.07*fk,F=mul(B,new Float32Array([wd,0,0,0, 0,0,L,0, 0,-wd,0,0, mz[0],mz[1],mz[2],1]));
@@ -6678,7 +6691,7 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,drawGunAt,dropAnimating,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,drawGunAt,gunLift,gunCornersW(w,M){const C=gunCorners(w);return C&&C.map(c=>[M[0]*c[0]+M[4]*c[1]+M[8]*c[2]+M[12],M[1]*c[0]+M[5]*c[1]+M[9]*c[2]+M[13],M[2]*c[0]+M[6]*c[1]+M[10]*c[2]+M[14]])},dropAnimating,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
 /* The Kestrel viewmodel defaults on for the production aliases and is opt-in on previews. */
 let threeViewmodel = null;
 async function initThreeViewmodel() {
@@ -10540,7 +10553,7 @@ function dropTick(){/* matches (the clock starts again) and Search & Destroy rou
   dropActWas=act}
 {const _sh=streakHint;streakHint=function(){const h=_sh();if(h||!dropsOn())return h;const d=dropNear();return d&&!dropBusy()?`${keyName(B('act'))} · SWAP FOR ${dropName(d.w.id)}`:''}}
 /* drawing: each drop lies on its side on the floor; a fresh one is left to the dying player's tumble for a moment */
-function dropMatrix(d){const c=Math.cos(d.yaw),s=Math.sin(d.yaw);return new Float32Array([0,1,0,0,-c,0,s,0,s,0,c,0,d.x,d.y+.045,d.z,1])}
+function dropMatrix(d){const c=Math.cos(d.yaw),s=Math.sin(d.yaw),lift=typeof SKC!=='undefined'&&SKC.on&&SKC.gunLift?SKC.gunLift(d.w):.06;/* lowest point of the gun on the floor */return new Float32Array([0,1,0,0,-c,0,s,0,s,0,c,0,d.x,d.y+lift,d.z,1])}
 {const _wp=worldPass;worldPass=function(){_wp.apply(this,arguments);if(!DROPS.size||state!=='play')return;try{for(const d of DROPS.values()){
     if(d.anim!==false&&T-d.born<.7&&typeof SKC!=='undefined'&&SKC.on&&SKC.dropAnimating&&SKC.dropAnimating(d.key))continue;
     if(typeof SKC!=='undefined'&&SKC.on&&SKC.drawGunAt)SKC.drawGunAt(d.w,dropMatrix(d));else{const M=dropMatrix(d);gl.uniformMatrix4fv(U.uM,false,M);gl.uniform3fv(U.uTint,[1,1,1]);draw(gunMeshFor(d.w));const mm=magMeshFor(d.w);if(mm)draw(mm);drawAtts(d.w,M)}}}catch(e){console.warn('drops draw',e)}}}

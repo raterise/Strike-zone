@@ -35,7 +35,7 @@ function dropTick(){/* matches (the clock starts again) and Search & Destroy rou
   dropActWas=act}
 {const _sh=streakHint;streakHint=function(){const h=_sh();if(h||!dropsOn())return h;const d=dropNear();return d&&!dropBusy()?`${keyName(B('act'))} · SWAP FOR ${dropName(d.w.id)}`:''}}
 /* drawing: each drop lies on its side on the floor; a fresh one is left to the dying player's tumble for a moment */
-function dropMatrix(d){const c=Math.cos(d.yaw),s=Math.sin(d.yaw);return new Float32Array([0,1,0,0,-c,0,s,0,s,0,c,0,d.x,d.y+.045,d.z,1])}
+function dropMatrix(d){const c=Math.cos(d.yaw),s=Math.sin(d.yaw),lift=typeof SKC!=='undefined'&&SKC.on&&SKC.gunLift?SKC.gunLift(d.w):.06;/* lowest point of the gun on the floor */return new Float32Array([0,1,0,0,-c,0,s,0,s,0,c,0,d.x,d.y+lift,d.z,1])}
 {const _wp=worldPass;worldPass=function(){_wp.apply(this,arguments);if(!DROPS.size||state!=='play')return;try{for(const d of DROPS.values()){
     if(d.anim!==false&&T-d.born<.7&&typeof SKC!=='undefined'&&SKC.on&&SKC.dropAnimating&&SKC.dropAnimating(d.key))continue;
     if(typeof SKC!=='undefined'&&SKC.on&&SKC.drawGunAt)SKC.drawGunAt(d.w,dropMatrix(d));else{const M=dropMatrix(d);gl.uniformMatrix4fv(U.uM,false,M);gl.uniform3fv(U.uTint,[1,1,1]);draw(gunMeshFor(d.w));const mm=magMeshFor(d.w);if(mm)draw(mm);drawAtts(d.w,M)}}}catch(e){console.warn('drops draw',e)}}}
