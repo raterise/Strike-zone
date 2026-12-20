@@ -113,7 +113,7 @@ function pgClass(){const C=classById(wSel),ed=clsEditable(wSel),at=clsAtts(C),L=
     ${card('prim',wKind(C.prim),`${gunImg(C.prim,C.att)}<b>${WEP[C.prim].n}</b><em>CHANGE ›</em>`,'w2 prim')}
     ${card('smith','GUNSMITH',`<div class="atl">${at.length?at.map(a=>`<i>${a}</i>`).join(''):'<i class="no">No attachments yet</i>'}</div><b>${at.length}/${ATT_MAX} ATTACHMENTS</b><em>CUSTOMISE ›</em>`,'smith')}
     ${card('sec',PRIMS.includes(secOf(C))?'SECONDARY · OVERKILL':'SECONDARY',`${gunImg(secOf(C),PRIMS.includes(secOf(C))?secAttOf(C):undefined)}<b>${C.secAtt&&C.secAtt.under==='akimbo'&&SIDEARMS.includes(C.sec)?'AKIMBO ':''}${WEP[secOf(C)].n}</b>${PRIMS.includes(secOf(C))?`<span class="okatt">${Object.entries(secAttOf(C)).map(([sl,v])=>ATTS[sl][v].n).join('')||'NO ATTACHMENT'} · 1 MAX</span>`:''}<em>CHANGE ›</em>`,'w2')}
-    ${card('melee','MELEE',`${gunImg(melOf(C))}<b>${WEP[melOf(C)].n}</b><em>CHANGE ›</em>`,'melc')}
+    ${card('melee','MELEE',`${gunImg(melOf(C))}<b>${WEP[melOf(C)].n}</b>`,'melc')}
     ${card('tac','TACTICAL',`${icon(C.tac,'big')}<b>${Tc.n}</b>`)}
     ${card('lethal','LETHAL',`${icon(C.lethal,'big')}<b>${L.n}</b>`)}
     ${card('ks','SCORESTREAKS',`<div class="atl">${(S.streaks||DEF_STREAKS).map(k=>`<i>${SK[k].n}</i>`).join('')}</div><em>CHANGE ›</em>`,'ksc')}
@@ -198,7 +198,7 @@ function wClick(e){const P=wPage(),a=e.target.closest('[data-a]');
     else if(A==='use'){S.cls=wSel;save();sfx('swap');renderWeapons();renderMenu()}
     else if(A==='dup'){if(S.classes.length>=CLS_MAX){wToast('All '+CLS_MAX+' custom slots are full');return}const c=JSON.parse(JSON.stringify(classById(wSel)));c.n=(c.n+' 2').slice(0,18);S.classes.push(c);wSel='c'+(S.classes.length-1);save();sfx('swap');renderWeapons();renderMenu()}return}
   const tab=e.target.closest('.ctab[data-cl]');if(tab){wSel=tab.dataset.cl;wNav=[{pg:'class'}];sfx('swap');renderWeapons();return}
-  if(P.pg==='class'){const c=e.target.closest('.lcard[data-k]');if(!c)return;const k=c.dataset.k==='melee'?'mel':c.dataset.k;
+  if(P.pg==='class'){const c=e.target.closest('.lcard[data-k]');if(!c)return;if(c.dataset.k==='melee')return;const k=c.dataset.k;
     if(k==='ks'){wGo({pg:'pick',slot:'ks'});return}if(!wEditable())return;
     if(k==='smith')wGo({pg:'smith'});else wGo({pg:'pick',slot:k});return}
   if(P.pg==='pick'){const o=e.target.closest('.popt[data-v]');if(!o)return;const v=o.dataset.v,s=P.slot;

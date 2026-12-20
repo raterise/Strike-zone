@@ -7980,7 +7980,7 @@ function pgClass(){const C=classById(wSel),ed=clsEditable(wSel),at=clsAtts(C),L=
     ${card('prim',wKind(C.prim),`${gunImg(C.prim,C.att)}<b>${WEP[C.prim].n}</b><em>CHANGE ›</em>`,'w2 prim')}
     ${card('smith','GUNSMITH',`<div class="atl">${at.length?at.map(a=>`<i>${a}</i>`).join(''):'<i class="no">No attachments yet</i>'}</div><b>${at.length}/${ATT_MAX} ATTACHMENTS</b><em>CUSTOMISE ›</em>`,'smith')}
     ${card('sec',PRIMS.includes(secOf(C))?'SECONDARY · OVERKILL':'SECONDARY',`${gunImg(secOf(C),PRIMS.includes(secOf(C))?secAttOf(C):undefined)}<b>${C.secAtt&&C.secAtt.under==='akimbo'&&SIDEARMS.includes(C.sec)?'AKIMBO ':''}${WEP[secOf(C)].n}</b>${PRIMS.includes(secOf(C))?`<span class="okatt">${Object.entries(secAttOf(C)).map(([sl,v])=>ATTS[sl][v].n).join('')||'NO ATTACHMENT'} · 1 MAX</span>`:''}<em>CHANGE ›</em>`,'w2')}
-    ${card('melee','MELEE',`${gunImg(melOf(C))}<b>${WEP[melOf(C)].n}</b><em>CHANGE ›</em>`,'melc')}
+    ${card('melee','MELEE',`${gunImg(melOf(C))}<b>${WEP[melOf(C)].n}</b>`,'melc')}
     ${card('tac','TACTICAL',`${icon(C.tac,'big')}<b>${Tc.n}</b>`)}
     ${card('lethal','LETHAL',`${icon(C.lethal,'big')}<b>${L.n}</b>`)}
     ${card('ks','SCORESTREAKS',`<div class="atl">${(S.streaks||DEF_STREAKS).map(k=>`<i>${SK[k].n}</i>`).join('')}</div><em>CHANGE ›</em>`,'ksc')}
@@ -8065,7 +8065,7 @@ function wClick(e){const P=wPage(),a=e.target.closest('[data-a]');
     else if(A==='use'){S.cls=wSel;save();sfx('swap');renderWeapons();renderMenu()}
     else if(A==='dup'){if(S.classes.length>=CLS_MAX){wToast('All '+CLS_MAX+' custom slots are full');return}const c=JSON.parse(JSON.stringify(classById(wSel)));c.n=(c.n+' 2').slice(0,18);S.classes.push(c);wSel='c'+(S.classes.length-1);save();sfx('swap');renderWeapons();renderMenu()}return}
   const tab=e.target.closest('.ctab[data-cl]');if(tab){wSel=tab.dataset.cl;wNav=[{pg:'class'}];sfx('swap');renderWeapons();return}
-  if(P.pg==='class'){const c=e.target.closest('.lcard[data-k]');if(!c)return;const k=c.dataset.k==='melee'?'mel':c.dataset.k;
+  if(P.pg==='class'){const c=e.target.closest('.lcard[data-k]');if(!c)return;if(c.dataset.k==='melee')return;const k=c.dataset.k;
     if(k==='ks'){wGo({pg:'pick',slot:'ks'});return}if(!wEditable())return;
     if(k==='smith')wGo({pg:'smith'});else wGo({pg:'pick',slot:k});return}
   if(P.pg==='pick'){const o=e.target.closest('.popt[data-v]');if(!o)return;const v=o.dataset.v,s=P.slot;
@@ -8349,7 +8349,8 @@ const MELEE_GEO={
   katana:a=>{cbox(a,0,-.05,.06,.03,.04,.2,MG.grip,.008);for(let k=0;k<5;k++)box(a,0,-.05,.0+k*.035,.032,.042,.008,[.35,.3,.22]);ncyl(a,[-.03,-.03,-.045],[.03,-.03,-.045],.045,.045,MG.brass,14);
     box(a,0,-.045,-.32,.008,.032,.5,MG.steel);box(a,0,-.06,-.32,.005,.006,.5,MG.edge);beam(a,[0,-.045,-.57],[0,-.035,-.7],.016,MG.steel,.004)},
   knux:a=>{for(let k=0;k<4;k++){const z=-.06+k*.04;ncyl(a,[-.018,-.03,z],[.018,-.03,z],.022,.022,MG.brass,12);ncyl(a,[-.02,-.03,z],[.02,-.03,z],.012,.012,MG.dark,8)}box(a,0,-.062,-.0,.036,.016,.18,MG.brass);cbox(a,0,-.11,0,.03,.05,.11,MG.brass,.012)}};
-const melOf=C=>C&&WEP[C.mel]&&WEP[C.mel].melee?C.mel:'kn';
+// Melee choice removed: every class carries the combat knife (the other melee weapons stay defined but unpickable)
+const melOf=C=>'kn';
 /* ================= Movement polish: mantling, vaulting, double-tap sprint ================= */
 /* look for a ledge in front: returns a mantle plan or null. Climbs onto tops 0.55-2.2 m above your feet; vaults thin waist-high cover */
 function mantleTry(p,fx,fz,air){const H=p.y,r=.3;
