@@ -6040,7 +6040,7 @@ const DIRS=['forward','forward right','right','backward right','backward','backw
 /* stride: metres per loop of each set, from the clips' own travel (walk 1.94 m/s x 1 s, run 4.84 x .5, sprint 7.26 x .5, crouch 2.05 x 1) */
 const SETS={walk:{pre:'walk ',v:1.94,stride:1.94},run:{pre:'run ',v:4.84,stride:2.42},sprint:{pre:'sprint ',v:7.26,stride:3.63},crouch:{pre:'walk crouching ',v:2.05,stride:2.05}};
 const DEATHS=['death from the front','death from the back','death from right','death from front headshot','death from back headshot'],DEATH_C='death crouching headshot front';
-const DOWN_RATE=2.2;const DIE_DOWN=.75;/* standing deaths are sped up to reach the ground in this many seconds *//* going prone is near-instant in the game: play that transition faster */
+const DOWN_RATE=2.2;const DIE_DOWN=.45;/* standing deaths start falling at once (the clips' opening stagger is skipped) and reach the ground in this many seconds *//* going prone is near-instant in the game: play that transition faster */
 /* sample clip c at frame f (looped, or held on the last frame) into q (joint quaternions) and t (hips position) */
 function sample(a,c,f,q,t,loop){const nJ=a.nJ,R=c.rot,k=1/32767;f=loop?((f%c.n)+c.n)%c.n:Math.max(0,Math.min(c.n-1.001,f));
   const f0=Math.floor(f),f1=loop?(f0+1)%c.n:Math.min(c.n-1,f0+1),ft=f-f0;
@@ -6117,7 +6117,7 @@ function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','N
    const feet=new Set(['LeftFoot','RightFoot','LeftToeBase','RightToeBase'].map(n=>J[n]));
    a.footJ=feet;a.legJ=new Set(['LeftFoot','RightFoot','LeftToeBase','RightToeBase','LeftLeg','RightLeg','LeftUpLeg','RightUpLeg'].map(n=>J[n]));/* upright, the legs look after the ground themselves */
    const pts=[];for(const[jd,b]of best){const seen=new Set();for(const[,x,y,z]of b){const k=x+','+y+','+z;if(seen.has(k))continue;seen.add(k);pts.push(jd,x,y,z,feet.has(jd)?.022:.038)}}a.gnd=new Float32Array(pts)}
-  for(const c of[...a.D,a.DC].filter(Boolean)){const H=c.hips;let lo=1e9;for(let f=0;f<c.n;f++)lo=Math.min(lo,H[f*3+1]);const top=H[1];let f=0;while(f<c.n-1&&H[f*3+1]>lo+(top-lo)*.1)f++;c.rate=Math.max(1,Math.min(3.2,f/c.fps/DIE_DOWN))}
+  for(const c of[...a.D,a.DC].filter(Boolean)){const H=c.hips;let lo=1e9;for(let f=0;f<c.n;f++)lo=Math.min(lo,H[f*3+1]);const top=H[1];let f=0;while(f<c.n-1&&H[f*3+1]>lo+(top-lo)*.1)f++;let f0=0;while(f0<f&&H[f0*3+1]>top-(top-lo)*.06)f0++;c.start=Math.max(0,f0-Math.round(c.fps*.06));c.rate=Math.max(1,Math.min(5,(f-c.start)/c.fps/DIE_DOWN))}
   a.up=new Uint8Array(a.nJ);for(let j=0;j<a.nJ;j++){let k=j;while(k>=0&&k!==J.Spine1)k=a.par[k];a.up[j]=k===J.Spine1?1:0}
   {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);for(const r of['thrStand','thrRun','thrCrouch','thrProne']){const c=a.C[r];if(!c)continue;let best=0,bv=-1e9,prev=null;
     for(let f=0;f<c.n;f++){sample(a,c,f,q,t,false);fk(a,W,q,t);const h=v3(W,J.RightHand*16),b=v3(W,J.Spine2*16),z=h[2]-b[2];if(prev!=null&&prev-z>bv){bv=prev-z;best=f}prev=z}c.rel=best}
@@ -6236,7 +6236,7 @@ function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Ma
   s.yaw0=p.yaw;
   /* death: a random fall (a crouching one if they were crouched), held on the ground */
   if(dead&&a.D.length){if(s.deadT<0){s.deadT=0;s.dc=(s.wp>.5&&C.pDie)?C.pDie:(s.wc>.5&&a.DC)?a.DC:a.D[Math.floor(Math.random()*a.D.length)]}s.deadT+=dt;
-    sample(a,s.dc,s.deadT*s.dc.fps*(s.dc.rate||1),Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],Math.min(1,s.deadT*8))}else if(!dead)s.deadT=-1;
+    sample(a,s.dc,(s.dc.start||0)+s.deadT*s.dc.fps*(s.dc.rate||1),Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],Math.min(1,s.deadT*12))}else if(!dead)s.deadT=-1;
   /* aim: pitch spread up the spine (the arms and gun follow the chest), a little more in the neck */
   const pit=dead?0:(p.pitch||0)*(pn?.45:1),sp3=[J.Spine,J.Spine1,J.Spine2];
   /* dash lean: snaps in (~60 ms), then eases back over the rest of the dash */
@@ -6376,7 +6376,7 @@ function rayCap(o,d,A,B,r,maxT){/* nearest t>=0 where the ray o+t*d (d unit) mee
   for(const C of[A,B]){const oc=sub(o,C),b2=dot(oc,d),c2=dot(oc,oc)-r*r,h2=b2*b2-c2;if(h2>=0){const t=-b2-Math.sqrt(h2);if(t>=0&&(best<0||t<best))best=t}}
   return best>=0&&best<=maxT?best:-1}
 /* HB_GEN: how much fatter than the body the capsules are (1 = tight to the model). 1.7 with a .19 head is about 60-77% of the old boxes (body and head) */
-let HB_GEN=1.7,HEAD_R=.19;/* head capsule radius (not scaled by HB_GEN) */
+let HB_GEN=1.9,HEAD_R=.21;/* head capsule radius (not scaled by HB_GEN) */
 function hitTest(o,d,q,maxT){if(!on)return undefined;const s=ST.get(q);if(!s||!s.W||!s.Mw||s.hf==null||SKF-s.hf>3)return undefined;const a=s.a,J=a.J,M=s.Mw,W=s.W;
   const wp=n=>{const i=J[n]*16,x=W[i+12],y=W[i+13],z=W[i+14];return[M[0]*x+M[4]*y+M[8]*z+M[12],M[1]*x+M[5]*y+M[9]*z+M[13],M[2]*x+M[6]*y+M[10]*z+M[14]]};
   const dl=Math.hypot(d[0],d[1],d[2])||1,du=[d[0]/dl,d[1]/dl,d[2]/dl],mt=maxT*dl;let best=null;
