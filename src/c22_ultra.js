@@ -464,3 +464,23 @@ function uCabinFrame(a,X,Z,x0,z0,x1,z1,y0,y1,col){const e=.02,c=col||[.24,.25,.2
 function uAC(a,x,y,z,n){const r=[-n[2],0,n[0]],P=(u,v,w)=>[x+r[0]*u+n[0]*w,y+v,z+r[2]*u+n[2]*w],B=(p,q,c,m)=>uBox(a,Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.min(p[2],q[2]),Math.max(p[0],q[0]),Math.max(p[1],q[1]),Math.max(p[2],q[2]),c,m);
   B(P(-.42,0,0),P(.42,.6,.32),[.7,.7,.68],30);uCyl(a,P(-.1,.3,.322),P(-.1,.3,.33),.22,[.12,.12,.12],33,16,true);for(let k=-3;k<=3;k++)B(P(-.32,.3+k*.055,.33),P(.12,.3+k*.055+.012,.338),[.5,.5,.5],33);
   for(const u of[-.12,.12])B(P(u-.03,-.04,.02),P(u+.03,0,.3),[.3,.3,.3],33);uCyl(a,P(.32,.05,.06),P(.32,-y+.2,.06),.03,[.8,.8,.78],30,6)}
+/* Ultra: where you can stand on top of something but the visible surface there sits lower (the slots between container roofs, the edge
+   of a roof at a stair head), lay a steel plate over it at the standing height. Found by sampling every raised walkable top against the
+   map's own upward faces, so any such trench the builders leave is covered, not just the ones somebody noticed. */
+function uFillTrenches(a,coll){const nt=a.length/30,C=.5,grid=new Map(),key=(i,j)=>i*100003+j;
+  for(let t=0;t<nt;t++){const o=t*30;if(a[o+4]<.7||a[o+9]===31)continue;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let v=0;v<3;v++){const x=a[o+v*10],z=a[o+v*10+2];if(x<x0)x0=x;if(x>x1)x1=x;if(z<z0)z0=z;if(z>z1)z1=z}
+    if(x1-x0>40||z1-z0>40)continue;for(let i=Math.floor(x0/C);i<=Math.floor(x1/C);i++)for(let j=Math.floor(z0/C);j<=Math.floor(z1/C);j++){const k=key(i,j);let L=grid.get(k);if(!L)grid.set(k,L=[]);L.push(o)}}
+  const top=(x,z,lim)=>{let best=-1e9;for(const o of grid.get(key(Math.floor(x/C),Math.floor(z/C)))||[]){const ax=a[o],az=a[o+2],bx=a[o+10],bz=a[o+12],cx=a[o+20],cz=a[o+22],d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(d)<1e-9)continue;
+    const l1=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,l2=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d,l3=1-l1-l2;if(l1<-1e-4||l2<-1e-4||l3<-1e-4)continue;const y=l1*a[o+1]+l2*a[o+11]+l3*a[o+21];if(y<lim&&y>best)best=y}return best};
+  const S=.1,cells=new Map();
+  for(const b of coll){if(b.nd||b.stair||b.y1<2.3||b.y1>8||(b.x1-b.x0)*(b.z1-b.z0)<.3)continue;const above=coll.filter(c=>c!==b&&c.y0<=b.y1+.05&&c.y1>b.y1+.05&&c.x1>b.x0&&c.x0<b.x1&&c.z1>b.z0&&c.z0<b.z1);
+    for(let i=Math.ceil((b.x0+.005)/S-.5);(i+.5)*S<b.x1-.005;i++)for(let j=Math.ceil((b.z0+.005)/S-.5);(j+.5)*S<b.z1-.005;j++){const x=(i+.5)*S,z=(j+.5)*S;/* half-offset grid, right to the edges: the slots between boxes are only ~12 cm */if(above.some(c=>x>c.x0&&x<c.x1&&z>c.z0&&z<c.z1))continue;
+      if(top(x,z,b.y1+.3)<b.y1-.025)cells.set(i+','+j+','+b.y1.toFixed(2),[i,j,b.y1])}}
+  /* merge into rectangles: runs along x, then stack equal runs along z */
+  const byY=new Map();for(const[i,j,y]of cells.values()){const k=y.toFixed(2);if(!byY.has(k))byY.set(k,{y,s:new Set()});byY.get(k).s.add(i+','+j)}
+  let n=0;for(const{y,s}of byY.values()){const used=new Set();const L=[...s].map(k=>k.split(',').map(Number)).sort((p,q)=>p[1]-q[1]||p[0]-q[0]);
+    for(const[i,j]of L){if(used.has(i+','+j))continue;let i1=i;while(s.has((i1+1)+','+j)&&!used.has((i1+1)+','+j))i1++;let j1=j;
+      for(;;){let ok=true;for(let q=i;q<=i1;q++)if(!s.has(q+','+(j1+1))||used.has(q+','+(j1+1))){ok=false;break}if(!ok)break;j1++}
+      for(let q=i;q<=i1;q++)for(let r=j;r<=j1;r++)used.add(q+','+r);
+      uBox(a,i*S-.03,y-.03,j*S-.03,(i1+1)*S+.03,y+.004,(j1+1)*S+.03,[.34,.35,.34],36);n++}}
+  return n}

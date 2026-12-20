@@ -237,7 +237,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   protoSpawns(K,[...sp,...sp.map(([x,z])=>[mx(x),z]),[36,20.5],[36,38],[20,32],[52,32],[36,10],[36,44.8],[20,8],[52,8],[36,29,C1],[18,11,C1],[54,11,C1]].map(([x,z,y])=>[x,z,y==null?.5:y]));
   ROAMS=[[20,11,8,3,C1,12],[52,11,8,3,C1,12],[36,29,8,6,C1,16],[14.5,27,6,3,2.8,12],[57.5,27,6,3,2.8,12],[36,53,6,4,3,10]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
   MAT=0;buildHills([{n:'TOWER',x:X(36),z:Z(29),w:10,d:10,y:C1},{n:'QUAY',x:X(36),z:Z(8),w:9,d:9,y:0},{n:'WAREHOUSE',x:X(36),z:Z(53),w:8,d:5,y:3},{n:'WEST OFFICE',x:X(14.5),z:Z(27.2),w:8,d:4,y:0},{n:'EAST OFFICE',x:X(57.5),z:Z(27.2),w:8,d:4,y:0}]);
-  mountLamps(a,LAMPS);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+  if(UL)uFillTrenches(a,COLL);mountLamps(a,LAMPS);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 PROTO_MAPS.yard6=genYard6;
 {const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.yard6)ENVS.yard6=ENVS.def;
   /* Ultra: an overcast evening. A low grey deck, the sun only a faint glow behind it (weak, soft shadows), cool even skylight,
