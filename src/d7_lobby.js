@@ -224,6 +224,24 @@ const PV_BG=[.055,.094,.125];
 function pvBegin(w,h){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);gl.enable(gl.SCISSOR_TEST);gl.scissor(0,0,w,h);gl.clearColor(PV_BG[0],PV_BG[1],PV_BG[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.disable(gl.SCISSOR_TEST);
   gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(U.uShOn,0);gl.uniform1f(U.uAOOn,0);gl.uniform1f(U.uHF,0);gl.uniform1f(U.uFireOn,0);gl.uniform1f(U.uLTOn,0)}
 function pvEnd(cv,ss=1){const g=cv.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(C,0,C.height-cv.height*ss,cv.width*ss,cv.height*ss,0,0,cv.width,cv.height)}
+/* operator preview backdrop: a spot in the current map. Tries each spawn, putting the camera 4.1 m towards the middle of the
+   map looking back at the operator, and keeps the spot with open ground in front and something solid 3-14 m behind. The
+   picture is drawn once (per map and canvas size) into a texture */
+let OPBG=null;
+function opSpot(){const inBox=(x,y,z)=>COLL.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>(b.y0??-9)&&y<b.y1);let best=null,bs=-1e9;
+  for(const sp of SPAWNS||[]){const P=[sp[0],sp[1]],l=Math.hypot(P[0],P[1])||1,d=[-P[0]/l,-P[1]/l],fy=floorAt(P[0],P[1],.3,40),cam=[P[0]+d[0]*4.1,P[1]+d[1]*4.1];
+    if(Math.abs(floorAt(cam[0],cam[1],.3,40)-fy)>.35)continue;let ok=true;for(let k=0;k<=10&&ok;k++){const t=k/10;if(inBox(cam[0]+(P[0]-cam[0])*t,fy+1.2,cam[1]+(P[1]-cam[1])*t))ok=false}if(!ok)continue;
+    let back=99;for(let r=1.2;r<16;r+=.4){if(inBox(P[0]-d[0]*r,fy+1.4,P[1]-d[1]*r)){back=r;break}}
+    const sc=(back>=3&&back<=14?10:0)-Math.abs(back-6)*.3;if(sc>bs){bs=sc;best={P,fy,cam,d}}}
+  return best}
+function opBackdrop(W,H){if(!(typeof FX!=='undefined'&&FX.ok&&FX.blur)||!staticMesh)return null;if(OPBG&&OPBG.mesh===staticMesh&&OPBG.W===W&&OPBG.H===H)return OPBG.ok?OPBG:null;
+  const sp=opSpot();OPBG={mesh:staticMesh,W,H,ok:false,tex:OPBG&&OPBG.tex};if(!sp)return null;
+  const eye=[sp.cam[0],sp.fy+1.15,sp.cam[1]],dx=sp.P[0]-sp.cam[0],dz=sp.P[1]-sp.cam[1],yaw=Math.atan2(-dx,-dz),vp=mul(persp(.62,W/H,.05,420),viewM(eye,yaw,-.07));
+  gl.viewport(0,0,W,H);gl.clearColor(SKY[0],SKY[1],SKY[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(prog);worldPass(vp,eye,yaw,-.07,null);
+  const t=OPBG.tex||gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,t);gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGB,0,0,W,H,0);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  Object.assign(OPBG,{ok:true,tex:t,vp,eye,P:sp.P,fy:sp.fy,face:Math.atan2(-(sp.cam[0]-sp.P[0]),-(sp.cam[1]-sp.P[1]))});
+  gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);return OPBG}
 /* operator preview set: a dark concrete floor, a back wall of panels with thin cyan light strips (the menu's accent), and a soft
    contact shadow under the feet. Built once */
 let STUDIO=null;
@@ -250,6 +268,15 @@ function lobbyPreview(){if(state!=='menu'&&state!=='over'||$('menu').hidden||!st
         const g=snapCv.getContext('2d'),im=g.getImageData(0,0,w,h),d=im.data,bg=PV_BG.map(v=>Math.round(v*255));for(let i=0;i<d.length;i+=4)if(Math.abs(d[i]-bg[0])<4&&Math.abs(d[i+1]-bg[1])<4&&Math.abs(d[i+2]-bg[2])<4)d[i+3]=0;g.putImageData(im,0,0);SNAP[k]=snapCv.toDataURL()}
       img.src=SNAP[k]}
     const cv=$('wCv');if(cv){const w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;const G=wPrevGun();if(!wDrag)wRot+=.004;pvBegin(w,h);if(G)pvGun(G.id,G.att,w,h,wRot);pvEnd(cv)}}
-  if(lobTab==='operators'&&!$('oTab').hidden){const cv=$('oCv'),w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;if(!wDrag)opRot+=.006;/* drawn up to 2x larger and scaled down: smoother edges */const ss=Math.max(1,Math.min(2,Math.floor(C.width/w),Math.floor(C.height/h)));pvBegin(w*ss,h*ss);const eye=[0,1.15,3.6];const vp=mul(persp(.62,w/h,.05,30),viewM(eye,0,-.04));
-    setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uAmb,[.24,.26,.3]);gl.uniform3fv(U.uSunC,[.82,.74,.64]);{const k=[-.55,.62,.56],l=Math.hypot(...k);gl.uniform3fv(U.uSun,k.map(v=>v/l))}const fake={skin:opSel==='vet'&&skSel!=='default'?(skSel||S.skin):undefined,x:0,y:0,z:0,yaw:Math.PI+opRot,vx:0,vz:0,pitch:0,col:[1,.69,.18],dead:false,crouch:false,prot:0,op:opSel,w:[{id:'ar',att:{}}],wi:0};drawStudio();drawChar(fake);pvEnd(cv,ss);{/* vignette: the set falls away into the dark at the edges */const g=cv.getContext('2d'),vg=g.createRadialGradient(w/2,h*.5,Math.min(w,h)*.3,w/2,h*.5,Math.max(w,h)*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(4,8,12,.8)');g.fillStyle=vg;g.fillRect(0,0,w,h)}}
+  if(lobTab==='operators'&&!$('oTab').hidden){const cv=$('oCv'),w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;if(!wDrag)opRot+=.006;/* drawn up to 2x larger and scaled down: smoother edges */const ss=Math.max(1,Math.min(2,Math.floor(C.width/w),Math.floor(C.height/h)));pvBegin(w*ss,h*ss);
+    const fake={skin:opSel==='vet'&&skSel!=='default'?(skSel||S.skin):undefined,x:0,y:0,z:0,yaw:Math.PI+opRot,vx:0,vz:0,pitch:0,col:[1,.69,.18],dead:false,crouch:false,prot:0,op:opSel,w:[{id:'ar',att:{}}],wi:0};
+    const bg=opBackdrop(w*ss,h*ss);
+    if(bg){/* standing in the map behind the menu: the backdrop is drawn once per map and kept; only the operator is drawn each frame, in the map's own light */
+      gl.disable(gl.DEPTH_TEST);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bg.tex);gl.useProgram(FX.blur);gl.uniform1i(FX.blU.uT,0);gl.uniform2f(FX.blU.uD,0,0);fxQuad(FX.blur);
+      gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);setWorld(bg.vp,bg.eye);gl.uniform1f(U.uDetail,0);
+      gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(U.uMode,1);gl.uniform3fv(U.uPC,[0,0,0]);gl.uniformMatrix4fv(U.uM,false,modelM(bg.P[0],bg.fy,bg.P[1],0,0));draw(studio().sh);gl.uniform1f(U.uMode,0);gl.depthMask(true);gl.disable(gl.BLEND);
+      Object.assign(fake,{x:bg.P[0],y:bg.fy,z:bg.P[1],yaw:bg.face+opRot});drawChar(fake)}
+    else{const eye=[0,1.15,3.6];const vp=mul(persp(.62,w/h,.05,30),viewM(eye,0,-.04));
+      setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uAmb,[.24,.26,.3]);gl.uniform3fv(U.uSunC,[.82,.74,.64]);{const k=[-.55,.62,.56],l=Math.hypot(...k);gl.uniform3fv(U.uSun,k.map(v=>v/l))}drawStudio();drawChar(fake)}
+    pvEnd(cv,ss);{/* vignette: the edges fall away into the dark */const g=cv.getContext('2d'),vg=g.createRadialGradient(w/2,h*.5,Math.min(w,h)*.3,w/2,h*.5,Math.max(w,h)*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(4,8,12,.6)');g.fillStyle=vg;g.fillRect(0,0,w,h)}}
   }catch(e){console.warn('preview',e)}}
