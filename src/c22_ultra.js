@@ -107,7 +107,7 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
 /* far away (beyond the fence, on the ship): one box with the corrugation in the shader only; container paint material */
 function uContainerFar(a,x0,z0,x1,z1,y0,y1,c){const t=uR(.86,1.08);uBox(a,x0,y0,z0,x1,y1,z1,c.map(v=>v*t),46,'b',c.map(v=>v*t*1.05))}
 /* ---------- Ultra rain: light drizzle as streaks in a box that travels with the eye, hidden under anything with a roof (a height mask of the map's colliders) ---------- */
-var WATERB=null;/* Ultra water: boxes it reflects and foams against [x0,z0,x1,z1,y0,y1,r,g,b] (set by the map) */
+var WATERB=null,SHIPP=null;/* Ultra water: boxes it reflects and foams against [x0,z0,x1,z1,y0,y1,r,g,b] (set by the map) */
 const RAIN={p:null,b:null,n:0,mk:null,mb:null,map:null};
 function rainInit(){if(RAIN.p)return;const vs=`attribute vec4 aR;attribute float aE;uniform mat4 uVP;uniform vec3 uEye;uniform float uT;varying vec3 vP;varying float vA;
 void main(){float B=26.,H=16.;vec3 p;p.x=uEye.x+(fract(aR.x-uEye.x/B)-.5)*B;p.z=uEye.z+(fract(aR.y-uEye.z/B)-.5)*B;float sp=7.+2.5*aR.w;p.y=uEye.y-H*.45+fract(aR.z-uT*sp/H)*H;
@@ -378,17 +378,17 @@ function uForklift2(a,g,x0,z0,x1,z1){const Y=[.74,.56,.15],YD=Y.map(v=>v*.82),K=
    tex/prop_NAME.bin (unindexed triangles: position, normal, uv) and tex/prop_NAME.jpg (colour, normal, rough/metal/AO).
    Loaded at start; until a prop is ready (or where the GPU has no 9th texture unit) the map uses its built version. */
 const UPROP={};
-function uPropLoad(name){if(!PROPU||UPROP[name])return;const P2=UPROP[name]={ready:false,data:null,tex:null};
+function uPropLoad(name,unit){unit=unit||8;if(!(unit===9?PROPU2:PROPU)||UPROP[name])return;const P2=UPROP[name]={ready:false,data:null,tex:null,mat:unit===9?48:40};
   fetch(`tex/prop_${name}.bin`).then(r=>r.ok?r.arrayBuffer():null).then(b=>{if(!b)return;const n=new Uint32Array(b,0,1)[0];P2.data=new Float32Array(b,4,n*8);done()}).catch(()=>{});
-  const img=new Image();img.onload=()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  const img=new Image();img.onload=()=>{const t=gl.createTexture();gl.activeTexture(unit===9?gl.TEXTURE9:gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     const af=gl.getExtension('EXT_texture_filter_anisotropic');if(af)gl.texParameterf(gl.TEXTURE_2D,af.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(af.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));gl.activeTexture(gl.TEXTURE0);P2.tex=t;done()};
   img.src=`tex/prop_${name}.jpg`;function done(){if(P2.data&&P2.tex&&!P2.ready){P2.ready=true;/* an Ultra map built before it arrived gets rebuilt next time it loads */if(gUltra()&&typeof MAPID!=='undefined')MAPID=''}}}
 const uPropReady=name=>!!(UPROP[name]&&UPROP[name].ready);
 /* place a prop: uniform scale s, turned ry about y, then moved to (ox,oy,oz) */
-function uPropPut(a,name,s,ry,ox,oy,oz){const d=UPROP[name].data,co=Math.cos(ry),si=Math.sin(ry);
-  for(let i=0;i<d.length;i+=8){const x=d[i]*s,y=d[i+1]*s,z=d[i+2]*s,nx=d[i+3],nz=d[i+5];a.push(ox+x*co+z*si,oy+y,oz-x*si+z*co,nx*co+nz*si,d[i+4],-nx*si+nz*co,d[i+6],d[i+7],0,40)}}
+function uPropPut(a,name,s,ry,ox,oy,oz){const d=UPROP[name].data,mt=UPROP[name].mat||40,co=Math.cos(ry),si=Math.sin(ry);
+  for(let i=0;i<d.length;i+=8){const x=d[i]*s,y=d[i+1]*s,z=d[i+2]*s,nx=d[i+3],nz=d[i+5];a.push(ox+x*co+z*si,oy+y,oz-x*si+z*co,nx*co+nz*si,d[i+4],-nx*si+nz*co,d[i+6],d[i+7],0,mt)}}
 /* a smooth wheel: tyre with a rounded shoulder profile and raised tread lugs, the rim dished in deep with a stepped flange,
    a hub and wheel nuts. c centre, ax unit axle direction (pointing outward), r radius, w width */
 function uWheel(a,c,ax,r,w,rimC){const SEG=40,up=Math.abs(ax[1])<.9?[0,1,0]:[1,0,0],cr=(p,q)=>[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]],nz=v=>{const l=Math.hypot(...v);return v.map(e=>e/l)};
@@ -411,7 +411,8 @@ function uWheel(a,c,ax,r,w,rimC){const SEG=40,up=Math.abs(ax[1])<.9?[0,1,0]:[1,0
   ring(R1,fo,R2,fo,RC,30,0,1);ring(R2,fo,R2,fo-dz,RC.map(v=>v*.7),30,-1,0);ring(R2,fo-dz,R3,fo-dz,RC.map(v=>v*.85),30,0,1);ring(R3,fo-dz,R3*.7,fo-dz+.025,RC,30,.3,1);ring(R3*.7,fo-dz+.025,0,fo-dz+.03,RC.map(v=>v*.9),30,0,1);
   for(let k=0;k<6;k++){const an=k/6*6.2832;uCyl(a,pt(an,R3*1.25,fo-dz),pt(an,R3*1.25,fo-dz+.03),.016,[.22,.22,.2],33,8,true)}
   ring(R1,-fo,R2*.9,-fo+.02,RC.map(v=>v*.5),30,0,-1)}
-uPropLoad('forklift');
+/* textured props: fetched at start-up only for players already on Ultra (and by the first Ultra map otherwise), not for every preset */
+setTimeout(()=>{try{if(gUltra()){uPropLoad('forklift');uPropLoad('ship',9)}}catch(e){}},0);/* after the saved settings have loaded */
 /* the forklift's collision, fitted to the model (every preset): chassis with the wheels, counterweight and engine cover, the seat,
    the dashboard, the four guard posts, the guard roof, the two mast uprights and the carriage plate. Gaps between posts,
    uprights and under the roof stay open, so you can shoot (and see) through the cab and the mast. The forks lie flat on the

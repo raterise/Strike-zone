@@ -25,8 +25,8 @@ void main(){vec4 w=uM*vec4(aP,1.);float mm=aM;vec3 cc=aC;
  vW=w.xyz;vN=mat3(uM)*aN;vC=cc*uTint;vM=mm;gl_Position=uVP*w;}`;
 const DERIV=gl.getExtension('OES_standard_derivatives'),TLOD=gl.getExtension('EXT_shader_texture_lod');
 /* textured props (Ultra) need a 9th texture unit: only where the GPU has one (otherwise the shader would fail to link) */
-const PROPU=gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>8&&!!DERIV;
-const FS=(DERIV?'#extension GL_OES_standard_derivatives : enable\n#define BUMP 1\n':'')+(TLOD&&DERIV?'#extension GL_EXT_shader_texture_lod : enable\n#define TLOD 1\n':'')+(PROPU?'#define PROPU 1\n':'')+`#ifdef GL_FRAGMENT_PRECISION_HIGH
+const PROPU=gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>8&&!!DERIV,PROPU2=PROPU&&gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>9;/* PROPU2: a second prop atlas (unit 9, material 48) */
+const FS=(DERIV?'#extension GL_OES_standard_derivatives : enable\n#define BUMP 1\n':'')+(TLOD&&DERIV?'#extension GL_EXT_shader_texture_lod : enable\n#define TLOD 1\n':'')+(PROPU?'#define PROPU 1\n':'')+(PROPU2?'#define PROPU2 1\n':'')+`#ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
@@ -35,6 +35,9 @@ varying vec3 vN,vC,vW;varying float vM;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uP
 uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ,uUl,uRain;uniform vec4 uWB[3];uniform vec2 uWY[3];uniform vec3 uWC[3];uniform float uWN;uniform sampler2D uDec;
 #ifdef PROPU
 uniform sampler2D uProp;
+#ifdef PROPU2
+uniform sampler2D uProp2;
+#endif
 #endif
 uniform vec4 uShT,uAOM;
 float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
@@ -83,11 +86,17 @@ if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas po
 float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}vec3 n=normalize(vN);vec3 an=abs(n);
 float m=floor(vM+.5);vec3 enc=vC;float prR=-1.,prM=0.;
 #ifdef PROPU
-if(m>39.5&&m<40.5){vec2 puv=clamp(vC.xy,.002,.998)*.5;vec2 gx2=dFdx(vC.xy)*.5,gy2=dFdy(vC.xy)*.5;
+if((m>39.5&&m<40.5)||(m>47.5&&m<48.5)){vec2 puv=clamp(vC.xy,.002,.998)*.5;vec2 gx2=dFdx(vC.xy)*.5,gy2=dFdy(vC.xy)*.5;vec3 pa,pn,pr;
 #ifdef TLOD
- vec3 pa=texture2DGradEXT(uProp,puv,gx2,gy2).rgb,pn=texture2DGradEXT(uProp,puv+vec2(.5,0.),gx2,gy2).rgb,pr=texture2DGradEXT(uProp,puv+vec2(0.,.5),gx2,gy2).rgb;
+ pa=texture2DGradEXT(uProp,puv,gx2,gy2).rgb;pn=texture2DGradEXT(uProp,puv+vec2(.5,0.),gx2,gy2).rgb;pr=texture2DGradEXT(uProp,puv+vec2(0.,.5),gx2,gy2).rgb;
+#ifdef PROPU2
+ if(m>47.5){pa=texture2DGradEXT(uProp2,puv,gx2,gy2).rgb;pn=texture2DGradEXT(uProp2,puv+vec2(.5,0.),gx2,gy2).rgb;pr=texture2DGradEXT(uProp2,puv+vec2(0.,.5),gx2,gy2).rgb;}
+#endif
 #else
- vec3 pa=texture2D(uProp,puv).rgb,pn=texture2D(uProp,puv+vec2(.5,0.)).rgb,pr=texture2D(uProp,puv+vec2(0.,.5)).rgb;
+ pa=texture2D(uProp,puv).rgb;pn=texture2D(uProp,puv+vec2(.5,0.)).rgb;pr=texture2D(uProp,puv+vec2(0.,.5)).rgb;
+#ifdef PROPU2
+ if(m>47.5){pa=texture2D(uProp2,puv).rgb;pn=texture2D(uProp2,puv+vec2(.5,0.)).rgb;pr=texture2D(uProp2,puv+vec2(0.,.5)).rgb;}
+#endif
 #endif
  /* normal map in a frame built from screen derivatives (no tangents in the vertex format) */
  vec3 dp1=dFdx(vW),dp2=dFdy(vW);vec2 du1=dFdx(vC.xy),du2=dFdy(vC.xy);vec3 dp2p=cross(dp2,n),dp1p=cross(n,dp1);vec3 Tt=dp2p*du1.x+dp1p*du2.x,Bt=dp2p*du1.y+dp1p*du2.y;float im=inversesqrt(max(max(dot(Tt,Tt),dot(Bt,Bt)),1e-12));
@@ -433,8 +442,8 @@ gl_FragColor=vec4(oc,1.);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
 const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
-const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uRain','uWB','uWY','uWC','uWN','uDec','uProp','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
-gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uDec,5);if(PROPU)gl.uniform1i(U.uProp,8);gl.uniform1f(U.uTex,0);
+const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uRain','uWB','uWY','uWC','uWN','uDec','uProp','uProp2','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
+gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uDec,5);if(PROPU)gl.uniform1i(U.uProp,8);if(PROPU2)gl.uniform1i(U.uProp2,9);gl.uniform1f(U.uTex,0);
 /* Map texture atlases (assets/tex/<map>_a.jpg colour detail, <map>_n.jpg normal + roughness). Loaded when a map that has them starts;
    until they arrive (or if they can't load) the map draws with its procedural surfaces as before. Units 6 and 7 are kept for them. */
 /* Per map: f = atlas file (tex/<f>_a.jpg, _n.jpg); r = rules [material, face, tile, metres per tile], first match wins (face: 0 any,

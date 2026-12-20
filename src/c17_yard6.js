@@ -8,7 +8,7 @@
      south lane  = THE WAREHOUSE: pallet racks, close corners and a mezzanine in the middle (3 m) with stairs from both
                    sides.
    Stacks two containers high (5.2 m) are walls; single containers (2.6 m) are places to stand, reached by stairs. */
-function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[],UL=gUltra();U_SEED=4711;if(UL)uDecLoad();
+function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[],UL=gUltra();U_SEED=4711;if(UL){uDecLoad();uPropLoad('forklift');uPropLoad('ship',9)}
   /* the site offices and gate booths are portacabins: on Ultra they get painted steel cladding (material 35) instead of the concrete texture */
   const PCAB=UL?[.52,.52,.5]:[.85,.82,.72];if(UL)MATMAP.set(PCAB,35);
   const K=protoKit(a,g,36,29),{X,Z,S,V,SL,ROOM,glow}=K,ST=UL?(x0,z0,x1,z1,y0,y1,dir)=>{stairRun([],K.X(x0),K.X(x1),K.Z(z0),K.Z(z1),y0,y1,dir,P.metal,P.metal);uStair(a,K.X(x0),K.X(x1),K.Z(z0),K.Z(z1),y0,y1,dir)}:K.ST,W=72,D=58,P=PAL,C1=2.6,C2=5.2;
@@ -58,7 +58,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     flat(a,-260,-260,260,Z(-.4),-2.2,SEA);flat(a,-260,Z(-.4),260,260,-.012,LND);uBox(a,-260,-3,Z(-.4),260,-.012,Z(0),QW,43,'tb');
     uBox(a,-260,-2.25,Z(-.4)-.012,260,-1.55,Z(-.4),[.12,.14,.1],0,'tb');
     for(let x=-30;x<W+40;x+=8.5)uBox(a,X(x)-.3,-1.95,Z(-.4)-.32,X(x)+.3,-.25,Z(-.4),[.07,.07,.07],33);
-    WATERB=[[X(10),Z(-34),X(64),Z(-22),-2.2,7.05,.05,.055,.065],[X(45),Z(-33),X(57),Z(-23),7.05,15,.3,.31,.31],[-260,Z(-.4),260,Z(60),-2.2,1.1,.13,.13,.12]]}{/* Ultra: the yard surface is its own material (38): repairs, cracks, oil, tracks, puddles, potholes */const GRD=UL?P.asph.slice():P.asph;if(UL)MATMAP.set(GRD,38);flat(a,X(0),Z(0),X(W),Z(D),.004,GRD)}
+    WATERB=uPropReady('ship')?null:[[X(10),Z(-34),X(64),Z(-22),-2.2,7.05,.05,.055,.065],[X(45),Z(-33),X(57),Z(-23),7.05,15,.3,.31,.31],[-260,Z(-.4),260,Z(60),-2.2,1.1,.13,.13,.12]]}{/* Ultra: the yard surface is its own material (38): repairs, cracks, oil, tracks, puddles, potholes */const GRD=UL?P.asph.slice():P.asph;if(UL)MATMAP.set(GRD,38);flat(a,X(0),Z(0),X(W),Z(D),.004,GRD)}
   for(let x=2;x<W;x+=6)flat(a,X(x),Z(16.3),X(x+3),Z(16.5),.01,P.line);for(let x=2;x<W;x+=6)flat(a,X(x),Z(44.5),X(x+3),Z(44.7),.01,P.line);
   for(let k=0;k<40;k++){const x=PR(2,70),z=PR(2,56),w=PR(1,2.5),d=PR(1,2.5),dk=prnd()<.5;if(!UL)flat(a,X(x),Z(z),X(x+w),Z(z+d),.008+(k%4)*.0035,dk?[.2,.2,.21]:P.asph2)}
   if(UL){for(const[x,z]of[[8,30],[36,20.3],[64,30],[24,50],[48,50]])uManhole(a,X(x),Z(z));for(const[x,z,r]of[[3.3,14],[mx(3.3),14,0],[3.3,46,0],[mx(3.3),46,0],[20,2.2,1.57],[52,2.2,1.57],[36,57.4,1.57]])uGully(a,X(x),Z(z),r||0)}
@@ -201,7 +201,13 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   BEVEL_ON=false;try{
   for(const[x0,x1,z0,z1]of[[-30,-3,2,58],[W+3,W+30,2,58],[-30,W+30,61,85]])for(let x=x0;x<x1-6;x+=PR(7,9))for(let z=z0;z<z1-2.4;z+=PR(2.6,3.2)){const n=1+Math.floor(PR(0,3.99));for(let k=0;k<n;k++){const c=CC[Math.floor(PR(0,6))];if(UL)uContainerFar(a,X(x),Z(z),X(x+6),Z(z+2.4),k*C1,(k+1)*C1-.04,c);else V(x,z,x+6,z+2.4,k*C1,(k+1)*C1-.04,c,c.map(v=>v*.85))}}
   if(!UL){V(10,-34,58,-22,-.6,7,[.25,.27,.3],[.4,.38,.36]);V(46,-33,56,-23,7,14,[.85,.85,.82])}
-  else{/* Ultra: the ship at the berth reads as a ship — dark hull over red antifouling, a bulwark and a raked bow, a stepped white accommodation block
+  else if(uPropReady('ship')){/* Ultra: the feeder ship at the berth (a textured model, reduced to ~29k triangles; out of reach, visual only) */
+    const sc=1.3,ox=-10.05,oy=-5.6,oz=-57,dk=oy+5.87*sc,WX=x=>ox+x*sc,WZ=z=>oz+z*sc;uPropPut(a,'ship',sc,0,ox,oy,oz);
+    /* deck cargo: 40 ft boxes four across in two holds, stacked one to three high (the game's own containers, no real liveries) */
+    for(const[x0,x1]of[[-21,1],[9,35]])for(let x=WX(x0);x<WX(x1)-12;x+=12.3)for(let r=0;r<4;r++){const z=WZ(-4.1)+r*2.5,n=1+Math.floor(PR(0,2.99));for(let k=0;k<n;k++)uContainerFar(a,x,z,x+12.1,z+2.44,dk+k*C1,dk+(k+1)*C1-.04,CC[Math.floor(PR(0,6))])}
+    for(const[xs,xq]of[[-30,6],[-24,14],[24,58],[30,66]]){const p=[xs,dk+.2,WZ(4.3)],q=[X(xq),.62,Z(1.6)],mid=[(p[0]+q[0])/2,(p[1]+q[1])/2-.7,(p[2]+q[2])/2];uCyl(a,p,mid,.028,[.2,.19,.16],33,5);uCyl(a,mid,q,.028,[.2,.19,.16],33,5)}
+    WATERB=[[WX(-22.9),WZ(-4.45),WX(39.9),WZ(4.45),-2.2,dk,.04,.045,.05],[WX(-21),WZ(-4.1),WX(35),WZ(4.1),dk,dk+3*C1,.17,.14,.12],[-260,Z(-.4),260,Z(60),-2.2,1.1,.13,.13,.12]]}
+  else{/* Ultra fallback (the model not loaded yet): the ship at the berth reads as a ship — dark hull over red antifouling, a bulwark and a raked bow, a stepped white accommodation block
       with window bands, bridge wings and a funnel (all far out of reach: plain boxes) */
     const B=(x0,z0,x1,z1,y0,y1,c,m2)=>uBox(a,X(x0),y0,Z(z0),X(x1),y1,Z(z1),c,m2==null?39:m2),HU=[.17,.19,.23],RD=[.38,.11,.09],WH=[.74,.74,.71],GW=[.08,.09,.1];
     MATMAP.set(HU,47);B(10,-34,58,-22,-2.6,6.6,HU,47);B(10,-34.05,58,-21.95,6.6,7.05,[.12,.13,.15]);B(10,-34,58,-22,7.0,7.06,[.3,.3,.29]);
@@ -215,7 +221,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     for(const[y0,y1,x0,x1,z0,z1]of[[7.05,9.4,45,57,-33,-23],[9.4,11.7,46,57,-32.5,-23.5],[11.7,14,47,57,-32,-24]]){B(x0,z0,x1,z1,y0,y1,WH,30);
       for(let x=x0+.6;x<x1-1;x+=1.5)B(x,z1,x+.9,z1+.03,y0+1.1,y0+1.8,GW,30);B(x0-.03,z0+1,x0,z1-1,y0+1.1,y0+1.8,GW,30)}
     B(44,-35.5,57.5,-20.5,13.9,14.2,WH,30);B(44,-35.5,48,-20.5,14.2,15.2,WH,30);for(let z=-35;z<-21;z+=1.2)B(44,z,44.03,z+.8,14.35,15,GW,30);
-    B(52.5,-29.6,55.5,-26.4,14,18.5,[.2,.21,.23]);B(52.45,-29.65,55.55,-26.35,17.2,18,RD,30);uCyl(a,[X(50),14.2,Z(-28)],[X(50),19.5,Z(-28)],.08,[.6,.6,.58],33,6)}for(let x=12;x<44;x+=6.2)for(let k=0;k<2;k++){const c=CC[Math.floor(PR(0,6))];if(UL)for(let r=0;r<3;r++)uContainerFar(a,X(x),Z(-32+r*2.67),X(x+6),Z(-32+r*2.67+2.6),7+k*C1,7+(k+1)*C1-.04,c);else V(x,-32,x+6,-24,7+k*C1,7+(k+1)*C1-.04,c)}
+    B(52.5,-29.6,55.5,-26.4,14,18.5,[.2,.21,.23]);B(52.45,-29.65,55.55,-26.35,17.2,18,RD,30);uCyl(a,[X(50),14.2,Z(-28)],[X(50),19.5,Z(-28)],.08,[.6,.6,.58],33,6)}if(!(UL&&uPropReady('ship')))for(let x=12;x<44;x+=6.2)for(let k=0;k<2;k++){const c=CC[Math.floor(PR(0,6))];if(UL)for(let r=0;r<3;r++)uContainerFar(a,X(x),Z(-32+r*2.67),X(x+6),Z(-32+r*2.67+2.6),7+k*C1,7+(k+1)*C1-.04,c);else V(x,-32,x+6,-24,7+k*C1,7+(k+1)*C1-.04,c)}
   }finally{BEVEL_ON=true}
   for(const[x0,z0,x1,z1]of[[-2,-2,0,22.6],[-2,31.4,0,60],[W,-2,W+2,22.6],[W,31.4,W+2,60],[-2,-2,W+2,0],[-2,58,W+2,60],/* round the gate bays */[-7.5,22.3,-5.3,31.7],[-5.5,22.3,-1.5,22.6],[-5.5,31.4,-1.5,31.7],[W+5.3,22.3,W+7.5,31.7],[W+1.5,22.3,W+5.5,22.6],[W+1.5,31.4,W+5.5,31.7]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
 
