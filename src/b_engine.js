@@ -284,7 +284,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   else{vec2 q=uv*12.;vec2 g=fract(q)-.5;float l1=abs(g.x+g.y)<.12&&abs(g.x-g.y)<.42?1.:0.;vec2 g2=fract(q+.5)-.5;float l2=abs(g2.x-g2.y)<.12&&abs(g2.x+g2.y)<.42?1.:0.;float lz=max(l1,l2)*fq;
    float wear=smoothstep(.45,.9,fb(uv*1.3)),dust=smoothstep(.4,.8,fb(uv*.7+9.));c=mix(c*.8,vec3(.5,.49,.46),wear*.35*lz);c=mix(c,vec3(.45,.41,.35),dust*.4);c=mix(c,vec3(.3,.17,.09),smoothstep(.72,.9,fb(uv*2.6+2.))*.45);
    k=.88+.15*lz+.04*fine;bh=lz*.0025;rough=.45+.4*(1.-wear)+.1*dust;}}
- else if(m>49.5&&m<50.5&&!vert){/* Ultra mall floor: 600 mm glazed porcelain tiles, dirty grout, cracked tiles and
+ else if(m>49.5&&m<50.5&&!vert&&n.y>0.){/* Ultra mall floor: 600 mm glazed porcelain tiles, dirty grout, cracked tiles and
    tiles gone (rough screed), pale silt crusts with dark tide lines where water stood and dried, traffic wear, boot scuffs,
    and after rain (uRain .5) damp patches and puddles in the dips */
   vec2 p=vW.xz;float pf=length(fwidth(p));
@@ -295,8 +295,8 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float sp=fq2>0.?n2(p*55.):.5;c*=mix(1.,.9+.2*sp,fq2);
   float traffic=smoothstep(.35,.75,fb(p*.05+2.));c=mix(c,c*vec3(.82,.8,.77),traffic*.5);
   c=mix(c,vec3(.11,.1,.09),gr*.85);
-  float brk=step(.93,th2)*step(.4,fb(p*.08+11.));rough=mix(.3,.62,traffic);
-  if(brk>.5){if(h(ti+5.2)>.5){c=vec3(.36,.34,.31)*(.8+.3*fb(p*9.));rough=.95;bh-=.004;}
+  float brk=step(.965,th2)*step(.4,fb(p*.08+11.));rough=mix(.3,.62,traffic);
+  if(brk>.5){if(h(ti+5.2)>.5){c=vec3(.42,.4,.37)*(.8+.3*fb(p*9.));rough=.95;bh-=.004;}
    else{vec2 cd=normalize(vec2(h(ti+1.)-.5,h(ti+2.)-.5)+1e-3);float cl=1.-smoothstep(0.,.018,abs(dot(tf-.5,vec2(-cd.y,cd.x))));c=mix(c,vec3(.07),cl*.8*fq2);}}
   float sl=fb(p*.12+30.),silt=smoothstep(.58,.66,sl),tide=smoothstep(.555,.58,sl)*(1.-smoothstep(.58,.605,sl));
   c=mix(c,vec3(.55,.51,.44),silt*.45);c=mix(c,c*.58,tide*.7);rough=mix(rough,.85,silt);
@@ -305,6 +305,17 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float so=skyOpen(vW),near=skyOpenR(vW,1.6),wr=min(1.,uRain*2.),pd=fb(p*.1+40.),dmp=max(near,smoothstep(.62,.72,pd+.25*near))*wr;/* open to the sky: wet all over, and damp running in a metre or two under the roof edge; elsewhere a few damp patches from leaks */c*=1.-.3*dmp;rough=mix(rough,.18,dmp);
   float pw=smoothstep(.71-.14*so,.735-.14*so,pd)*wr;wet=max(wet,max(pw,dmp*.4));/* puddles: in the dips where it is open, now and then under a leak */
   c*=.7;k=1.;bh-=gr*.0015;if(wet>0.){c=mix(c,c*.6,wet);rough=mix(rough,.04,wet);bh*=1.-wet;}}
+ else if(m>52.5&&m<53.5){/* Ultra mall balustrade (the 1 m rails on the balconies): cloudy toughened-glass panels 1.5 m wide between stainless posts,
+   a shoe rail at the foot and a handrail on top. Opaque: it is cover */
+  k=1.;if(vert){float yl=fract(vW.y-.499),px=abs(fract(uv.x/1.5)-.5)*1.5;float st=max(step(.715,px),max(step(.93,yl),1.-step(.08,yl)));
+   vec3 gls=vec3(.3,.37,.35)*(.75+.35*fb(uv*vec2(1.3,.9)+3.));gls=mix(gls,gls*.6,smoothstep(.55,.8,n2(vec2(uv.x*7.,yl*.8)))*(1.-yl)*.7);/* dirt runs toward the foot */
+   vec3 stl=vec3(.46,.47,.47)*(.8+.25*n2(uv*vec2(4.,70.)));c=mix(gls,stl,st);rough=mix(.1,.38,st);bh=st*.002;}
+  else{c=vec3(.46,.47,.47)*(.8+.25*n2(vW.xz*vec2(60.,4.)));rough=.38;}}
+ else if(m>53.5&&m<54.5){/* Ultra mall backdrop: dead office and flat blocks beyond the walls: stained render, a grid of dark windows (some smashed black),
+   dirt weeping from the sills */
+  k=1.;if(vert){vec2 q=vec2(uv.x/3.,vW.y/3.2),f=fract(q),id=floor(q);float wn=step(.22,f.x)*step(f.x,.78)*step(.3,f.y)*step(f.y,.78);
+   c*=.75+.4*fb(uv*.13);c*=1.-.35*step(.22,f.x)*step(f.x,.78)*(1.-smoothstep(0.,.3,f.y))*n2(vec2(uv.x*5.,id.y));
+   vec3 gl=mix(uFog*(.35+.25*h(id+.5)),vec3(.025),step(.72,h(id)));c=mix(c,gl,wn);rough=wn>.5?.12:-1.;}}
  else if(m>37.5&&m<38.5&&!vert){/* Ultra yard ground: worn asphalt with patched repairs, sealed and open cracks, tyre tracks,
    oil spills, dust and grit, shallow puddles */
   vec2 p=vW.xz;vec3 V=normalize(uCam-vW);
@@ -409,7 +420,28 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   c*=mix(1.,.84+.24*d1,fq2)*mix(1.,.9+.14*d2,fq);c=mix(c,c*vec3(.74,.69,.62),smoothstep(.42,.78,bl)*.5);
   if(vert){float rise2=.35+.9*fb(vec2(uv.x*.6,2.));c=mix(c,c*vec3(.58,.53,.47),(1.-smoothstep(0.,rise2,vW.y))*.55);}
   else if(n.y<-.5)c*=.72;
-  if(m!=43.&&m!=44.)bh+=((d1-.5)*.0012*fq2+(d2-.5)*.0006*fq);}}
+  if(m!=43.&&m!=44.)bh+=((d1-.5)*.0012*fq2+(d2-.5)*.0006*fq);}
+ if(uUl>.5&&uSkOn>.5&&!win&&m>.5){/* Ultra, Mall: an abandoned building just after rain */
+  bool wallm=(m<2.5)||(m>9.5&&m<10.5)||(m>15.5&&m<16.5);
+  if(vert&&wallm){float hy=vW.y>4.49?vW.y-4.5:vW.y,ow=skyOpenR(vW+n*.7,.5);
+   /* water tracks down the wall from above: a few wide dark runs with ragged sides */
+   float run=smoothstep(.6,.68,n2(vec2(uv.x*1.5+7.,vW.y*.05)))*(.5+.5*n2(vec2(uv.x*8.,vW.y*.4)));c=mix(c,c*vec3(.5,.49,.45),run*.7);
+   /* plaster and render: the paint has let go in sheets, bare grey render underneath, a shadow under each lifted edge */
+   if(m>9.5&&m<10.5){float pl=fb(uv*.42+vec2(3.,9.))+.12*n2(uv*4.3)+.2*run;float pe=smoothstep(.74,.752,pl),lip=smoothstep(.715,.74,pl)*(1.-pe);
+    c=mix(c,vec3(.3,.29,.275)*(.8+.4*n2(uv*23.)),pe);c*=1.-.3*lip;bh-=pe*.003;}
+   /* damp and black-green mould rising from the floor */
+   float mo=1.-smoothstep(0.,.3+1.1*fb(vec2(uv.x*.55,7.)),hy);c=mix(c,c*vec3(.4,.45,.33),mo*.65);
+   /* outside faces are rain-soaked: darker, a dull sheen */
+   c*=1.-.14*ow;rough=mix(rough<0.?.9:rough,.4,ow*.7);}
+  else if(n.y<-.5&&(abs(vW.y-4.2)<.05||abs(vW.y-5.)<.05||vW.y>8.9)){/* suspended ceilings: a 600 mm grid; tiles stained brown where the roof leaks, sagging or gone (the dark void above) */
+   vec2 q=vW.xz/.6,ci=floor(q),cf=fract(q);float bar=1.-min(min(smoothstep(0.,.04,cf.x),smoothstep(1.,.96,cf.x)),min(smoothstep(0.,.04,cf.y),smoothstep(1.,.96,cf.y)));
+   bar*=1.-smoothstep(.03,.09,length(fwidth(vW.xz)));float gone=step(vW.y>8.9?.72:.86,h(ci+2.3)*.45+.75*fb(ci*.11+1.));
+   float sn=fb(q*.3+4.);vec3 tile=vec3(.5,.49,.45)*(.8+.3*h(ci+9.))*(.92+.1*n2(q*37.));tile=mix(tile,vec3(.3,.22,.13),smoothstep(.55,.8,sn)*.75);tile*=1.-.2*smoothstep(.5,.55,sn)*(1.-smoothstep(.55,.62,sn));
+   c=mix(mix(tile,vec3(.07,.07,.075)*(.6+.8*n2(q*1.7)),gone),vec3(.55,.55,.53)*(gone>.5?.45:1.),bar);bh=0.;}
+  else if(n.y>.7&&(m<37.5||m>38.5)&&(m<49.5||m>50.5)){/* everything else that faces up and is open to the sky is still wet; water stands on the flat slabs */
+   float so=skyOpen(vW);if(so>0.){c*=1.-.16*so;rough=mix(rough<0.?.9:rough,.25,so*.75);
+    if(m<3.5&&n.y>.99){float pw=smoothstep(.6,.63,fb(vW.xz*.11+40.))*so;wet=max(wet,pw);if(pw>0.){c=mix(c,c*.6,pw);rough=mix(rough,.04,pw);bh*=1.-pw;}}}}}}
+if(uUl>.5&&uSkOn>.5&&m<.5&&em<.5&&c.g>c.r*1.1&&c.g>c.b*1.25){float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.62)*.72;}/* Ultra Mall: weeds and grass under a grey sky */
 #ifdef BUMP
 if(bh!=0.){float fd=1.-smoothstep(10.,30.,distance(vW,uCam));if(fd>0.){vec3 dpx=dFdx(vW),dpy=dFdy(vW);float hx=dFdx(bh)*fd*1.6,hy=dFdy(bh)*fd*1.6;vec3 r1=cross(dpy,n),r2=cross(n,dpx);float det=dot(dpx,r1);
  if(abs(det)>1e-9){vec3 gd=sign(det)*(hx*r1+hy*r2);n=normalize(abs(det)*n-gd);}}}

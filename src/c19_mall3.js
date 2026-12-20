@@ -15,10 +15,11 @@
      - a SERVICE CORRIDOR behind the south shops (z 56.5-59.5) from the spawn back strip and the dock door to the
        centre hall, with back stairs up to the south balcony.
    Heights: ground 0, car park deck 3.2, dock 1.2, balconies / ring / store upper floor 4.5, roof 9. */
+const MALLPAL={C:MC,M:M2};
 /* on High the floor stains become soft, textured patches (c18 hqMall); elsewhere they stay simple flats */
 let MALL_PATCH=[];const mPatch=(a,x0,z0,x1,z1,y,c)=>{if(typeof hqOn==='function'&&hqOn())MALL_PATCH.push({x:(x0+x1)/2,z:(z0+z1)/2,r:Math.max(Math.abs(x1-x0),Math.abs(z1-z0))/2,y,c});else flat(a,x0,z0,x1,z1,y,c)};
-function genMall3(){const UL=gUltra();U_SEED=5353;MALL_PATCH=[];MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
-  const K=protoKit(a,g,56,40),{X,Z,S,V,ST,SL,RAIL,ROOM}=K,glow=UL?mallUGlow(a,g,K.glow,X,Z):K.glow,W=112,B=4.5,RF=9,CX=56,CZ=40;
+function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[];MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
+  const K=protoKit(a,g,56,40),{X,Z,S,V,ST,SL,ROOM}=K,glow=UL?mallUGlow(a,g,K.glow,X,Z):K.glow,PL=UL?mallUPal():MALLPAL,RAIL=UL?(x0,z0,x1,z1,y,h,c)=>K.RAIL(x0,z0,x1,z1,y,h,c===PL.C.trim?PL.C.rail:c):K.RAIL,NOV=()=>{},UM=UL?(c,m)=>{const k=c.join()+'|'+m;if(!PL.U[k]){PL.U[k]=c.slice();MATMAP.set(PL.U[k],m)}return PL.U[k]}:c=>c,W=112,B=4.5,RF=9,CX=56,CZ=40;
   const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
   const S2=(x0,z0,x1,z1,y0,y1,c,ct)=>{S(x0,z0,x1,z1,y0,y1,c,ct);S(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
   const V2=(x0,z0,x1,z1,y0,y1,c,ct)=>{V(x0,z0,x1,z1,y0,y1,c,ct);V(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
@@ -27,7 +28,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;MALL_PATCH=[];MAP=58;seed=5353
   const ROOM2=(x0,z0,x1,z1,y0,y1,doors,c,t)=>{ROOM(x0,z0,x1,z1,y0,y1,doors,c,t);ROOM(mx(x1),z0,mx(x0),z1,y0,y1,doors.map(([s,cc,w,b,h])=>[md(s),s==='n'||s==='s'?mx(cc):cc,w,b,h]),c,t)};
   const F2=(x0,z0,x1,z1,y,c)=>{flat(a,X(x0),Z(z0),X(x1),Z(z1),y,c);flat(a,X(mx(x1)),Z(z0),X(mx(x0)),Z(z1),y,c)};
   const both=f=>{f(x=>x,false);f(mx,true)};
-  const C=MC,{FL,FL2,DIRT,SHUT,SHUT2,GRAF}=M2;let fi=0;
+  const C=PL.C,M2=PL.M,{FL,FL2,DIRT,SHUT,SHUT2,GRAF}=M2;let fi=0;
   const signs=[C.shopA,C.shopB,C.shopC,C.shopD,C.shopE];
   /* a straight ramp: invisible 0.2 m steps under a sloped face */
   const RAMP=(x0,z0,x1,z1,y0,y1,dir,c,side)=>{const n=Math.max(2,Math.round((y1-y0)/.2)),rise=(y1-y0)/n,along=dir==='n'||dir==='s',L=along?z1-z0:x1-x0,dd=L/n;
@@ -71,8 +72,8 @@ function genMall3(){const UL=gUltra();U_SEED=5353;MALL_PATCH=[];MAP=58;seed=5353
 
   /* ---- ground ---- */
   flat(a,-260,-260,260,260,-.02,M2.out);flat(a,X(0),Z(0),X(W),Z(18),.005,C.asph);flat(a,X(0),Z(62),X(W),Z(80),.005,M2.dock);
-  {/* Ultra: the floor is its own material (50: tiles, silt, damp, puddles); its 4 m joint strips are drawn by the shader instead */const FLu=UL?FL.slice():FL;if(UL)MATMAP.set(FLu,50);
-  flat(a,X(0),Z(18),X(W),Z(62),.006,FLu);for(let x=10;x<102;x+=4)if(!UL)flat(a,X(x),Z(18),X(x+.06),Z(62),.01,FL2);for(let z=18;z<62;z+=4)if(!UL)flat(a,X(10),Z(z),X(102),Z(z+.06),.01,FL2);}
+  {/* Ultra: the floor is its own material (50: tiles, silt, damp, puddles); its 4 m joint strips are drawn by the shader instead */
+  flat(a,X(0),Z(18),X(W),Z(62),.006,FL);for(let x=10;x<102;x+=4)if(!UL)flat(a,X(x),Z(18),X(x+.06),Z(62),.01,FL2);for(let z=18;z<62;z+=4)if(!UL)flat(a,X(10),Z(z),X(102),Z(z+.06),.01,FL2);}
   for(let k=0;k<26;k++){const x=PR(12,100),z=PR(28,52);mPatch(a,X(x),Z(z),X(x+PR(1,3)),Z(z+PR(1,3)),.0145,DIRT)}
   /* parking bays: angled rows in the open lot */
   both(m=>{for(let k=0;k<4;k++){const x=3+k*4.2;strip(a,X(m(x)),Z(2.4),X(m(x+2.2)),Z(6.6),.1,.012,[.8,.8,.75]);strip(a,X(m(x)),Z(15.6),X(m(x+2.2)),Z(11.4),.1,.012,[.8,.8,.75])}});
@@ -103,13 +104,14 @@ function genMall3(){const UL=gUltra();U_SEED=5353;MALL_PATCH=[];MAP=58;seed=5353
       else beam(a,[X(x),RF+.1,Z(z)],[X(x+nx*PR(.3,.7)),RF-PR(.3,1.2),Z(z+nz*PR(.3,.7))],.025,[.32,.2,.12])}}
   /* ======== spawn-side sections (x 10-26, z 28-44) ======== */
   const shutter=(x0,x1,z,dz)=>{V(x0+.15,z-.04,x1-.15,z+.04,0,4,SHUT);for(let y=.3;y<4;y+=.32)V(x0+.15,z-.07,x1-.15,z+.07,y,y+.05,SHUT2);
-    const gc=GRAF[Math.floor(PR(0,4))];V(x0+PR(.6,1.6),z-.09,x0+PR(2.6,3.4),z+.09,PR(.4,.9),PR(1.4,2.2),gc);V(x0+.3,z-.06,x1-.3,z+.06,4,4.2,C.trim);
-    for(let k=0;k<2;k++){const x=PR(x0+.4,x1-1.2);V(x,z+dz*(.1+k*.014)-.03,x+PR(.5,.8),z+dz*(.1+k*.014)+.03,PR(1,1.6),PR(1.9,2.5),[[.9,.85,.7],[.85,.3,.2],[.25,.45,.8],[.95,.8,.2]][k%4])}};
+    const gc=GRAF[Math.floor(PR(0,4))];(UL?NOV:V)(x0+PR(.6,1.6),z-.09,x0+PR(2.6,3.4),z+.09,PR(.4,.9),PR(1.4,2.2),gc);V(x0+.3,z-.06,x1-.3,z+.06,4,4.2,C.trim);
+    for(let k=0;k<2;k++){const x=PR(x0+.4,x1-1.2),pw=PR(.5,.8),py0=PR(1,1.6),py1=PR(1.9,2.5);V(x,z+dz*(.1+k*.014)-.03,x+pw,z+dz*(.1+k*.014)+.03,py0,py1,[[.9,.85,.7],[.85,.3,.2],[.25,.45,.8],[.95,.8,.2]][k%4]);
+      /* Ultra: the notices are printed */if(UL){const wd=pw*.84;uDecal(a,[X(x+pw/2),py0+(py1-py0)*.72,Z(z+dz*(.13+k*.014))],null,[0,1,0],[0,0,dz],wd,wd/4.4,UDEC.R.shop(11),k?0:1);for(let j=0;j<3;j++)uDecal(a,[X(x+pw/2),py0+(py1-py0)*(.46-.13*j),Z(z+dz*(.13+k*.014))],null,[0,1,0],[0,0,dz],wd*.9,.035,UDEC.R.line(),k?0:1)}}};
   const closed=(x0,z0,x1,z1,face,fz)=>{S2(x0,z0,x1,z1,0,4.2,M2.fac[fi++%6],C.trim);both(m=>{const p=Math.min(m(x0),m(x1)),q=Math.max(m(x0),m(x1));shutter(p,q,fz,face)})};
   closed(10.3,18.3,14,28,1,28.1);closed(22,18.3,26,28,1,28.1);
   closed(10.3,44,14.5,56.5,-1,43.9);closed(21.5,44,26,56.5,-1,43.9);
   /* open shop north (x 14-22): clothes; door out to the car park */
-  S2(14,18.3,22,28,4.2,4.5,C.trim,C.trim);V2(14.6,27.9,21.4,28.1,3.5,4.15,C.shopA);for(let x=14.8;x<21.2;x+=.9)V2(x,27.85,x+.5,28.15,3.6,4.05,[.12,.12,.12]);
+  S2(14,18.3,22,28,4.2,4.5,C.trim,C.trim);V2(14.6,27.9,21.4,28.1,3.5,4.15,C.shopA);for(let x=14.8;x<21.2;x+=.9)if(!UL)V2(x,27.85,x+.5,28.15,3.6,4.05,[.12,.12,.12]);
   both((m,f)=>{const R0=(x,z,ry)=>{rotSolid(a,X(m(x)),0,Z(z),2.6,1.5,.5,C.rack,C.rack,f?-ry:ry);for(let k=0;k<5;k++)box(a,X(m(x))+(Math.cos(f?-ry:ry)*(k-2)*.5),.5,Z(z)-(Math.sin(f?-ry:ry)*(k-2)*.5),.45,.95,.08,signs[k%5].map(v=>v*.8),null,f?-ry:ry)};
     R0(16,23,Math.PI/2);R0(20,23.6,Math.PI/2+.4);S(Math.min(m(14.4),m(15.6)),20.5,Math.max(m(14.4),m(15.6)),24,0,1.1,C.trim,C.wall);
     ncyl(a,[X(m(18.2)),0,Z(26.2)],[X(m(18.2)),1.75,Z(26.2)],.22,.18,[.85,.82,.78],8);COLL.push({x0:X(m(18.2))-.22,x1:X(m(18.2))+.22,y0:0,y1:1.75,z0:Z(26.2)-.22,z1:Z(26.2)+.22})});
@@ -145,7 +147,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;MALL_PATCH=[];MAP=58;seed=5353
   /* stairs up through the void */
   ST2(33,26.8,36,33.5,0,B,'n',C.trim,C.floor);
   /* big sign over the front */
-  V2(30.5,36,38.5,36.12,2.9,4,C.shopA);for(let x=31;x<38;x+=1.1)V2(x,36.05,x+.7,36.2,3.1,3.8,[.12,.12,.12]);
+  V2(30.5,36,38.5,36.12,2.9,4,C.shopA);for(let x=31;x<38;x+=1.1)if(!UL)V2(x,36.05,x+.7,36.2,3.1,3.8,[.12,.12,.12]);
   /* ground floor stock: rack rows, a perfume counter, mannequins; the car through the front */
   both((m,f)=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
     for(const[x,z]of[[28.5,22],[31,22],[28.5,30.5],[31.5,31]])S1(x-.3,z-1.6,x+.3,z+1.6,0,1.5,C.rack);
@@ -155,7 +157,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;MALL_PATCH=[];MAP=58;seed=5353
     for(const[x,z]of[[28.5,21],[32,21.5],[38,22],[41,20.5]])S1(x-.9,z-.8,x+.9,z+.8,B,B+.55,[.42,.32,.3],[.6,.56,.5]);
     S1(36.8,24,40.4,24.9,B,B+1.4,C.rack);S1(26.4,32.4,27.1,35.4,B,B+1.5,C.rack);S1(41.9,32.4,42.6,35.4,B,B+1.5,C.rack);
     /* the car: nose through the shopfront, rubble round it */
-    const cx=m(38.6),ry=f?-.45:.45;rotSolid(a,X(cx),0,Z(17.4),1.9,1.25,4.3,C.car2,C.car2.map(v=>v*.85),ry);box(a,X(cx),1.25,Z(17.4),1.6,.55,2.3,C.dark,null,ry);
+    const cx=m(38.6),ry=f?-.45:.45;rotSolid(UL?[]:a,X(cx),0,Z(17.4),1.9,1.25,4.3,C.car2,C.car2.map(v=>v*.85),ry);if(UL)uCar(a,X(cx),0,Z(17.4),ry,C.car2,false);else box(a,X(cx),1.25,Z(17.4),1.6,.55,2.3,C.dark,null,ry);
     for(let k=0;k<6;k++)rotSolid(a,X(m(PR(34.4,36))),0,Z(PR(18.6,20.2)),PR(.5,1),PR(.15,.35),PR(.5,.9),M2.brk,M2.brk,PR(0,3))});
 
   /* ======== inner sections (x 26-43, z 36-50) ======== */
@@ -194,7 +196,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;MALL_PATCH=[];MAP=58;seed=5353
   ST2(47.5,36.3,49.5,46,0,B,'n',C.trim,C.floor);S2(45,33,49.5,36.3,B-.3,B,C.floor,C.tile);RAIL2(49.35,33,49.5,36.3,B,1,C.trim);
   /* rail round the inner edge, open where the landings meet it */
   for(let k=0;k<40;k++){const t0=k/40*6.283,t1=(k+1)/40*6.283,tm=(t0+t1)/2,[x,z]=P(10.05,tm);if((x>44.6&&x<49.9&&z>32.6&&z<36.7)||(x>62.1&&x<67.4&&z>32.6&&z<36.7))continue;
-    RW(x,z,2*10.05*Math.sin((t1-t0)/2)+.05,.15,B,B+1,Math.atan2(-Math.sin(tm),Math.cos(tm)),C.trim)}
+    RW(x,z,2*10.05*Math.sin((t1-t0)/2)+.05,.15,B,B+1,Math.atan2(-Math.sin(tm),Math.cos(tm)),C.rail||C.trim)}
   /* the roof opening is round: fill the square hole's corners out from r 13.3 */
   for(let k=0;k<64;k++){const t0=k/64*6.2832,t1=(k+1)/64*6.2832,ro=t=>13/Math.max(Math.abs(Math.cos(t)),Math.abs(Math.sin(t)));if(ro(t0)<13.35&&ro(t1)<13.35)continue;
     const q=[P(13.3,t0),P(ro(t0)+.02,t0),P(ro(t1)+.02,t1),P(13.3,t1)];prismFaces(a,q.map(([x,z])=>[X(x),RF+.002,Z(z)]),q.map(([x,z])=>[X(x),RF+.298,Z(z)]),[C.trim,C.trim,C.trim,C.trim],C.trim)}
@@ -236,14 +238,14 @@ function genMall3(){const UL=gUltra();U_SEED=5353;MALL_PATCH=[];MAP=58;seed=5353
   ST2(44,5,46.5,12.4,0,3.2,'n',C.conc2,C.conc);S2(44,2,46.5,5,2.9,3.2,C.conc,C.conc2);RAIL2(46.35,2,46.5,5,3.2,1,C.conc2);RAIL2(44,1.85,46.5,2,3.2,1,C.conc2);
   for(let x=29;x<43;x+=2.6)F2(x,3,x+.1,7.5,3.21,[.8,.8,.75]);
   /* on the deck: two cars left behind and a barrier (cover round the A site in the east) */
-  both((m,f)=>{const s=f?-1:1;for(const[x,z,ry,c]of[[30.6,5.6,.08,C.car1],[41.4,11.6,-.12,M2.burnt]]){rotSolid(a,X(m(x)),3.2,Z(z),1.9,1.25,4.3,c,c.map(v=>v*.85),ry*s);box(a,X(m(x)),4.45,Z(z),1.6,.55,2.3,c===M2.burnt?[.06,.06,.06]:C.dark,null,ry*s)}
+  both((m,f)=>{const s=f?-1:1;for(const[x,z,ry,c]of[[30.6,5.6,.08,C.car1],[41.4,11.6,-.12,M2.burnt]]){rotSolid(UL?[]:a,X(m(x)),3.2,Z(z),1.9,1.25,4.3,c,c.map(v=>v*.85),ry*s);if(UL)uCar(a,X(m(x)),3.2,Z(z),ry*s,c,c===M2.burnt);else box(a,X(m(x)),4.45,Z(z),1.6,.55,2.3,c===M2.burnt?[.06,.06,.06]:C.dark,null,ry*s)}
     S(Math.min(m(33.5),m(36.5)),12.4,Math.max(m(33.5),m(36.5)),13,3.2,4.1,C.conc2,C.conc)});
   /* cars: under the decks, in the angled rows, burnt-out wrecks, the bus across the middle */
-  const car=(x,z,ry,c)=>{rotSolid(a,X(x),0,Z(z),1.9,1.25,4.3,c,c.map(v=>v*.85),ry);box(a,X(x),1.25,Z(z),1.6,.55,2.3,c===M2.burnt?[.06,.06,.06]:C.dark,null,ry)};
+  const car=(x,z,ry,c)=>{rotSolid(UL?[]:a,X(x),0,Z(z),1.9,1.25,4.3,c,c.map(v=>v*.85),ry);if(UL)uCar(a,X(x),0,Z(z),ry,c,c===M2.burnt);else box(a,X(x),1.25,Z(z),1.6,.55,2.3,c===M2.burnt?[.06,.06,.06]:C.dark,null,ry)};
   both((m,f)=>{const s=f?-1:1;for(const[x,z,ry,c]of[[31,5.5,0,C.car3],[34.5,12,0,C.car1],[40.5,6,.1,C.car2],[5,4.6,.5,C.car1],[9.2,4.6,.5,M2.burnt],[13.4,4.6,.5,C.car3],[5,13.4,-.5,C.car2],[13.4,13.4,-.5,C.car1],[22.5,6,1.3,M2.burnt]])car(m(x),z,ry*s,c)});
   S(50,7.2,62,9.8,0,2.9,M2.burnt,[.2,.19,.18]);for(let x=50.8;x<61.4;x+=1.4)V(x,7.15,x+.9,9.85,1.5,2.3,[.06,.06,.06]);for(const xx of[51.5,60.5])for(const z of[7.2,9.8])ncyl(a,[X(xx),.5,Z(z)],[X(xx),.5,Z(z)+(z<8?-.12:.12)],.5,.5,[.08,.08,.08],10);glow(56,.4,8.5,.6,[2.2,.9,.3]);
   both(m=>{for(const[x,z]of[[12,9],[48.5,16]])beam(a,[X(m(x)),0,Z(z)],[X(m(x)),7,Z(z)],.12,[.4,.4,.42]);const x0=Math.min(m(2),m(6)),x1=Math.max(m(2),m(6));RAIL(x0,8.2,x1,8.35,0,1,[.6,.6,.62]);RAIL(x0,9.6,x1,9.75,0,1,[.6,.6,.62])});
-  for(let x=2;x<W;x+=PR(5,9))V(x,-3,x+PR(5,9),-.5,0,PR(5,12),[.4,.39,.38]);
+  for(let x=2;x<W;x+=PR(5,9))V(x,-3,x+PR(5,9),-.5,0,PR(5,12),C.far2||[.4,.39,.38]);
   V(-.6,-.6,W+.6,0,0,3,C.conc2);for(let x=0;x<W;x+=3)V(x,-.7,x+.15,-.6,3,3.4,[.4,.4,.42]);
   for(const[x0,x1]of[[-.6,0],[W,W+.6]])for(const[z0,z1]of[[0,28],[52,80]])V(x0,z0,x1,z1,0,3,C.conc2);
 
@@ -252,13 +254,13 @@ function genMall3(){const UL=gUltra();U_SEED=5353;MALL_PATCH=[];MAP=58;seed=5353
   ST2(26,65,30,68.6,0,1.2,'n',C.conc2,C.conc);ST2(46,65,50,68.6,0,1.2,'n',C.conc2,C.conc);ST2(7,62.4,10,64.8,0,1.2,'e',C.conc2,C.conc);
   for(let x=22;x<100;x+=6)if(!mg([[16,21.5],[51,56]]).some(([p,q])=>x+4>p&&x<q))V(x,61.6,x+4,61.7,.1,3.6,[.55,.53,.48]);
   both((m,f)=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
-    for(const[x0,z1,c]of[[19,78,[.75,.75,.73]],[38,76.5,[.6,.18,.14]]]){S1(x0,66.4,x0+2.6,z1,1,3.8,c,c.map(v=>v*.9));for(const z of[z1-1.2,z1-2.6])for(const xx of[x0+.3,x0+2.3])ncyl(a,[X(m(xx))-.1,.5,Z(z)],[X(m(xx))+.1,.5,Z(z)],.5,.5,[.08,.08,.08],10);
+    for(const[x0,z1,c0]of[[19,78,[.75,.75,.73]],[38,76.5,[.6,.18,.14]]]){const c=UM(c0,46);S1(x0,66.4,x0+2.6,z1,1,3.8,c,UM(c0.map(v=>v*.9),46));for(const z of[z1-1.2,z1-2.6])for(const xx of[x0+.3,x0+2.3])ncyl(a,[X(m(xx))-.1,.5,Z(z)],[X(m(xx))+.1,.5,Z(z)],.5,.5,[.08,.08,.08],10);
       S1(x0+.2,66.4,x0+2.4,66.9,0,1,[.2,.2,.2])}
-    S1(27,73,29.2,74.6,0,1.5,[.18,.32,.22],[.14,.26,.18]);S1(31,77,32.6,78.6,0,1.3,[.5,.4,.25],[.55,.45,.3]);S1(44,72.5,45.4,73.9,0,1.6,[.5,.4,.25],[.55,.45,.3]);S1(45.4,72.5,46.6,73.7,0,.8,[.5,.4,.25],[.55,.45,.3]);
-    S1(12,67,14,68.6,0,1.4,[.18,.32,.22],[.14,.26,.18])});
+    S1(27,73,29.2,74.6,0,1.5,UM([.18,.32,.22],39),UM([.14,.26,.18],39));S1(31,77,32.6,78.6,0,1.3,UM([.5,.4,.25],6),UM([.55,.45,.3],6));S1(44,72.5,45.4,73.9,0,1.6,UM([.5,.4,.25],6),UM([.55,.45,.3],6));S1(45.4,72.5,46.6,73.7,0,.8,UM([.5,.4,.25],6),UM([.55,.45,.3],6));
+    S1(12,67,14,68.6,0,1.4,UM([.18,.32,.22],39),UM([.14,.26,.18],39))});
   S(53.5,70,58.5,74,0,2.2,[.35,.4,.45],[.3,.34,.38]);V(54,69.9,58,70,1.2,2,[.6,.5,.24]);
   V(0,80,W,80.4,0,3.2,[.45,.45,.46]);for(let x=.4;x<W;x+=3)V(x,79.94,x+.12,80.46,0,3.4,[.35,.35,.36]);
-  for(let x=2;x<W;x+=PR(6,10))V(x,81,x+PR(6,10),84,0,PR(6,11),[.38,.37,.36]);
+  for(let x=2;x<W;x+=PR(6,10))V(x,81,x+PR(6,10),84,0,PR(6,11),C.far2||[.38,.37,.36]);
   /* lights */
   /* emergency lights fixed to the undersides of balconies, the ring, the store's upper floor and the corridor ceiling (top at 4.2) */
   for(const[x,z]of[[18,29.5],[94,29.5],[14,42.5],[98,42.5],[34,37.5],[78,37.5],[34,48.5],[78,48.5],[56,28.5],[56,51.5],[34,22],[78,22],[24,58],[88,58],[46,58],[66,58]]){glow(x,4,z,.35,[2.4,.5,.4]);V(x-.25,z-.08,x+.25,z+.08,4.19,4.2,[.2,.2,.2])}
@@ -278,8 +280,8 @@ function genMall3(){const UL=gUltra();U_SEED=5353;MALL_PATCH=[];MAP=58;seed=5353
     both(m=>{for(let k=0;k<6;k++){const x=m(PR(3,50)),z=PR(2,16);mPatch(a,X(x),Z(z),X(x+PR(.6,1.4)),Z(z+PR(.6,1.4)),.009,[.16,.16,.17])}});
     for(let x=3;x<W;x+=3){if(x>26&&x<47||x>65&&x<86)continue;box(a,X(x+1.5),0,Z(16.6),1.5,.14,.25,[.6,.6,.58])}
     for(let x=12;x<101;x+=3.5)V(x,65.02,x+.5,65.2,.3,1,[.08,.08,.08]);for(let x=12;x<101;x+=2)V(x,64.92,x+1,65.06,1.12,1.21,[.08,.08,.08]);
-    for(let k=0;k<24;k++){const x=PR(1,111),z=PR(66,79.5);if(blockedAt(X(x),Z(z),.4,.05,1.5))continue;box(a,X(x),0,Z(z),1.1,.13,1.1,[.5,.4,.25],[.55,.45,.3],PR(0,3))}
-    for(let k=0;k<18;k++){const t=k/18*6.28,r=PR(95,140),x=Math.cos(t)*r,z=Math.sin(t)*r*.8,h=PR(14,36),w=PR(10,18);box(a,x,0,z,w,h,w*PR(.6,1),[.36,.36,.38],[.3,.3,.32],t);
+    for(let k=0;k<24;k++){const x=PR(1,111),z=PR(66,79.5);if(blockedAt(X(x),Z(z),.4,.05,1.5))continue;box(a,X(x),0,Z(z),1.1,.13,1.1,UM([.5,.4,.25],6),UM([.55,.45,.3],6),PR(0,3))}
+    for(let k=0;k<18;k++){const t=k/18*6.28,r=PR(95,140),x=Math.cos(t)*r,z=Math.sin(t)*r*.8,h=PR(14,36),w=PR(10,18);box(a,x,0,z,w,h,w*PR(.6,1),C.far||[.36,.36,.38],[.3,.3,.32],t);
       for(let j=0;j<4;j++)if(prnd()<.5)box(g,x+PR(-w/3,w/3),PR(4,h-3),z+PR(-w/3,w/3),.8,.6,.8,[1.6,1.4,.9])}}
 
   /* ---- objectives (attackers come from the west) and spawns ---- */
@@ -289,6 +291,6 @@ function genMall3(){const UL=gUltra();U_SEED=5353;MALL_PATCH=[];MAP=58;seed=5353
   ROAMS=[[36,8.5,8,6,3.2,14],[76,8.5,8,6,3.2,14],[56,28.4,6,2,B,12],[56,51.6,6,2,B,12],[34,22,6,4,B,12],[78,22,6,4,B,12],[17,42.5,6,2,B,10],[95,42.5,6,2,B,10],[24,64,8,2,1.2,8],[88,64,8,2,1.2,8]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
   MAT=0;buildHills([{n:'ATRIUM',x:X(56),z:Z(40),w:12,d:12,y:0},{n:'WEST CAR PARK',x:X(36),z:Z(8.5),w:10,d:8,y:3.2},{n:'LOADING DOCK',x:X(56),z:Z(63.5),w:12,d:2.6,y:1.2},
     {n:'EAST CAR PARK',x:X(76),z:Z(8.5),w:10,d:8,y:3.2},{n:'RING',x:X(56),z:Z(28.4),w:8,d:2.6,y:B}]);
-  if(typeof hqDress==='function')hqDress(a,g);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+  if(UL)mallUDress(a,g,X,Z);if(typeof hqDress==='function')hqDress(a,g);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 M2.burnt=[.22,.2,.19];MATMAP.set(M2.burnt,5);
 PROTO_MAPS.mall2=genMall2;PROTO_MAPS.mall=genMall3;
