@@ -7,7 +7,7 @@
    Operators without a skinned model, and everyone when this is off, keep the box-built ones from d8_ops.js. */
 const SKC=(()=>{
 let on=false;try{const q=new URLSearchParams(location.search).get('chars');if(q==='new')localStorage.setItem('szChars','new');if(q==='old')localStorage.removeItem('szChars');on=localStorage.getItem('szChars')==='new'}catch(e){}
-const FILES={vet:'vet'};/* operator id -> chars/<file> */
+const FILES={vet:'vet'},OWN_SUIT={vet:true};/* skins whose model already has an exo suit skip the bolt-on frame */let EXO_FORCE=false;/* operator id -> chars/<file> */
 const AS={};let SKF=0;
 /* ---- small column-major matrix helpers (same layout as modelM) ---- */
 function mulTo(o,oi,a,ai,b,bi){for(let c=0;c<4;c++){const b0=b[bi+c*4],b1=b[bi+c*4+1],b2=b[bi+c*4+2],b3=b[bi+c*4+3];
@@ -134,6 +134,58 @@ function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','N
      for(let v=0;v<a.V;v++){if(DV[v]!==jk)continue;const d=sub(PV[v],C);if(Math.abs(dot(d,up))>.035||Math.abs(dot(d,sideV))>.03)continue;const b=dot(d,bk);if(b>bv){bv=b;best=PV[v]}}
      if(!best)continue;const pos=add(best,scl(bk,.022)),D=frame2(pos,nrm(add(scl(up,-1),scl(bk,.4))),bk);
      a.thr.push({j:jk,O:mul(inv4(W.slice(jk*16,jk*16+16)),D),kind:'vent',side:sd==='Left'?-1:1,surf:best})}}
+  /* bolt-on exo frame (for skins without a suit of their own): a spine column, a shoulder yoke between the back thrusters,
+     a hip frame, and struts down the outside of each thigh and shin with hubs at the knee and ankle. Every part is placed on
+     this body's own surface in the idle pose, then baked into the space of the bone it rides on, so it fits any Mixamo
+     character and moves rigidly with it. One mesh per bone: a handful of draws per player */
+  {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16),S=new Float32Array(a.nJ*16);sample(a,a.C.idle,0,q,t,true);fk(a,W,q,t);for(let j=0;j<a.nJ;j++)mulTo(S,j*16,W,j*16,a.ibm,j*16);
+   const PV=[],DV=[];for(let v=0;v<a.V;v++){let x=0,y=0,z=0,jd=0,wd=-1;for(let k=0;k<4;k++){const w=a.jw[v*4+k]/255;if(a.jw[v*4+k]>wd){wd=a.jw[v*4+k];jd=a.ji[v*4+k]}if(!w)continue;const m=a.ji[v*4+k]*16,P=a.pos;
+     x+=w*(S[m]*P[v*3]+S[m+4]*P[v*3+1]+S[m+8]*P[v*3+2]+S[m+12]);y+=w*(S[m+1]*P[v*3]+S[m+5]*P[v*3+1]+S[m+9]*P[v*3+2]+S[m+13]);z+=w*(S[m+2]*P[v*3]+S[m+6]*P[v*3+1]+S[m+10]*P[v*3+2]+S[m+14])}PV.push([x,y,z]);DV.push(jd)}
+   const jp=n=>v3(W,J[n]*16),has=n=>J[n]!=null;
+   /* furthest point of the given bones' surface in direction out, near P (within a slab across 'along') */
+   const surf=(P,out,along,bones,r=.04,lat=.07)=>{let best=null,bv=-1e9;for(let v=0;v<a.V;v++){if(!bones.includes(DV[v]))continue;const d=sub(PV[v],P);if(Math.abs(dot(d,along))>r)continue;const side=sub(d,add(scl(out,dot(d,out)),scl(along,dot(d,along))));if(len(side)>lat)continue;const b=dot(d,out);if(b>bv){bv=b;best=PV[v]}}return best||P};
+   /* part frame: columns X,Y,Z and origin. Y runs along the part, Z points away from the body */
+   const fr=(o,yv,zv)=>{yv=nrm(yv);zv=nrm(sub(zv,scl(yv,dot(zv,yv))));const xv=crs(yv,zv);return new Float32Array([...xv,0,...yv,0,...zv,0,...o,1])};
+   const G={};const put=(j,M,build)=>{const B=mul(inv4(W.slice(j*16,j*16+16)),M),arr=G[j]||(G[j]=[]),T=(x,y,z,w)=>[B[0]*x+B[4]*y+B[8]*z+B[12]*w,B[1]*x+B[5]*y+B[9]*z+B[13]*w,B[2]*x+B[6]*y+B[10]*z+B[14]*w];
+     build((P,N,c)=>{const p=T(P[0],P[1],P[2],1),n=nrm(T(N[0],N[1],N[2],0));arr.push(p[0],p[1],p[2],n[0],n[1],n[2],c[0],c[1],c[2],0)})};
+   const quadF=(V,a0,b0,c0,d0,n,c)=>{V(a0,n,c);V(b0,n,c);V(c0,n,c);V(a0,n,c);V(c0,n,c);V(d0,n,c)};
+   /* box centred at (cx,cy,cz) in the part frame, sizes sx,sy,sz; the face away from the body a shade lighter */
+   const bx=(cx,cy,cz,sx,sy,sz,c)=>V=>{const x0=cx-sx/2,x1=cx+sx/2,y0=cy-sy/2,y1=cy+sy/2,z0=cz-sz/2,z1=cz+sz/2,L=c.map(v=>Math.min(1,v*1.25)),D=c.map(v=>v*.8);
+     quadF(V,[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1],L);quadF(V,[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1],D);
+     quadF(V,[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[1,0,0],c);quadF(V,[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],[-1,0,0],c);
+     quadF(V,[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],[0,1,0],L);quadF(V,[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1],[0,-1,0],D)};
+   /* hub: a short cylinder pointing away from the body (along Z), with a lighter cap */
+   const hub=(r,h,c,cap,seg=12)=>V=>{for(let i=0;i<seg;i++){const a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2,P=(a,z)=>[Math.cos(a)*r,Math.sin(a)*r,z],N=a=>[Math.cos(a),Math.sin(a),0];
+     V(P(a0,0),N(a0),c);V(P(a1,0),N(a1),c);V(P(a1,h),N(a1),c);V(P(a0,0),N(a0),c);V(P(a1,h),N(a1),c);V(P(a0,h),N(a0),c);
+     V([0,0,h],[0,0,1],cap);V(P(a0,h),[0,0,1],cap);V(P(a1,h),[0,0,1],cap);V([0,0,h],[0,0,1],cap);V(P(a0,h*.5),[0,0,1],cap.map(v=>v*.6));V(P(a0,h),[0,0,1],cap)}};
+   const DK=[.13,.14,.16],GM=[.26,.28,.31],ST=[.45,.47,.5],GAP=.012;
+   const LA=jp('LeftArm'),RA=jp('RightArm'),acr=nrm(sub(RA,LA)),upT=nrm(sub(jp('Neck'),jp('Spine1'))),bk=nrm(crs(acr,upT));
+   /* spine column: a rail on the back from the hips to between the shoulders, a block at each spine joint */
+   const sp=['Hips','Spine','Spine1','Spine2','Neck'].filter(has),torso=['Hips','Spine','Spine1','Spine2'].filter(has).map(n=>J[n]);
+   const SP=sp.map((n,i)=>{const P=i===sp.length-1?add(jp(n),scl(upT,-.07)):jp(n);return add(surf(P,bk,upT,torso,.04,.025),scl(bk,GAP))});/* on the spine's own line, not off to one side */
+   for(let i=0;i<SP.length-1;i++){const A=SP[i],B=SP[i+1],Lg=len(sub(B,A)),M=fr(A,sub(B,A),bk),j=J[sp[i]];put(j,M,bx(0,Lg/2,.009,.036,Lg,.018,GM));put(j,M,bx(0,0,.016,.07,.035,.03,DK));put(j,M,bx(0,0,.033,.03,.02,.006,ST))}
+   /* shoulder yoke: across the back between the thrusters' mounts */
+   const pods=(a.thr||[]).filter(n=>n.kind==='pod');if(pods.length===2){const A=add(pods[0].surf,scl(bk,GAP)),B=add(pods[1].surf,scl(bk,GAP)),C=scl(add(A,B),.5),Lw=len(sub(B,A))+.06,M=fr(C,acr,bk);
+     put(J.Spine2,M,bx(0,0,.01,.03,Lw,.02,GM));put(J.Spine2,M,bx(0,0,.022,.09,.05,.024,DK))}
+   /* hips and legs: struts down the outside of each limb */
+   const hipsBack=add(surf(jp('Hips'),bk,upT,[J.Hips,J.Spine].filter(k=>k!=null)),scl(bk,GAP));put(J.Hips,fr(hipsBack,upT,bk),bx(0,0,.012,.15,.07,.024,GM));
+   for(const sd of['Left','Right']){if(!has(sd+'UpLeg')||!has(sd+'Leg')||!has(sd+'Foot'))continue;
+     const U=jp(sd+'UpLeg'),K=jp(sd+'Leg'),F=jp(sd+'Foot'),o0=scl(acr,sd==='Left'?-1:1);
+     const outOf=(dir)=>nrm(sub(o0,scl(dir,dot(o0,dir))));
+     const d1=nrm(sub(K,U)),d2=nrm(sub(F,K)),ou1=outOf(d1),ou2=outOf(d2),ouK=nrm(add(ou1,ou2));
+     const H=add(surf(add(U,scl(d1,.06)),ou1,d1,[J[sd+'UpLeg'],J.Hips]),scl(ou1,GAP)),Kt=add(surf(add(K,scl(d1,-.03)),ou1,d1,[J[sd+'UpLeg']]),scl(ou1,GAP)),
+       Ks=add(surf(add(K,scl(d2,.03)),ou2,d2,[J[sd+'Leg']]),scl(ou2,GAP)),A=add(surf(add(F,scl(d2,-.06)),ou2,d2,[J[sd+'Leg']]),scl(ou2,GAP));
+     const KH=scl(add(Kt,Ks),.5);
+     /* hip hub, joined to the hip plate by a belt bar */
+     put(J.Hips,fr(H,ou1,scl(d1,-1)),()=>{});put(J.Hips,fr(H,upT,ou1),hub(.036,.022,DK,ST));
+     {const Lb=len(sub(H,hipsBack)),M=fr(hipsBack,sub(H,hipsBack),bk);put(J.Hips,M,bx(0,Lb/2,.004,.026,Lb,.012,DK))}
+     /* thigh strut: hip to knee, on the thigh */
+     {const Lg=len(sub(KH,H)),M=fr(H,sub(KH,H),ou1);put(J[sd+'UpLeg'],M,bx(0,Lg/2,.008,.028,Lg-.05,.016,GM));put(J[sd+'UpLeg'],M,bx(0,Lg*.45,.018,.018,Lg*.5,.008,ST))}
+     /* knee hub and shin strut, on the shin; ankle hub */
+     put(J[sd+'Leg'],fr(KH,d2,ouK),hub(.04,.026,DK,ST));
+     {const Lg=len(sub(A,KH)),M=fr(KH,sub(A,KH),ou2);put(J[sd+'Leg'],M,bx(0,Lg/2,.008,.026,Lg-.05,.016,GM));put(J[sd+'Leg'],M,bx(0,Lg*.5,.018,.016,Lg*.45,.008,ST))}
+     put(J[sd+'Leg'],fr(A,d2,ou2),hub(.028,.02,DK,ST))}
+   a.exo=Object.entries(G).filter(([,v])=>v.length).map(([j,v])=>({j:+j,arr:new Float32Array(v)}))}
   /* foot locking: leg bone lengths and the ankle's height when standing */
   {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);sample(a,a.C.idle,0,q,t,true);fk(a,W,q,t);a.leg={};
    for(const sd of['Left','Right']){const U=v3(W,J[sd+'UpLeg']*16),K=v3(W,J[sd+'Leg']*16),F=v3(W,J[sd+'Foot']*16);a.leg[sd]={l1:len(sub(K,U)),l2:len(sub(F,K)),ank:F[1]}}}
@@ -393,7 +445,9 @@ function thrEmit(p,t,dt){const f=t.fire,I=thrI(f);if(I<=0||!THR_SPARKS)return;co
       t.sp.push({p:[z.pos[0]+R(-.02,.02),z.pos[1]+R(-.02,.02),z.pos[2]+R(-.02,.02)],v:[ex[0]*sp+pv[0]*.6+R(-.5,.5),ex[1]*sp+pv[1]*.12+R(-.5,.5),ex[2]*sp+pv[2]*.6+R(-.5,.5)],t:life,life,hot:i===0})}}}
 /* the hardware, plus glowing nozzles and jet cores while firing */
 let THR_MESH=null;
-function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
+function exoDraw(p,s,Mw){const a=s.a;if(!a.exo||(OWN_SUIT[a.f]&&!EXO_FORCE))return;const W1=s.W;
+  for(const g of a.exo){if(!g.vbo)g.vbo=mkVBO(g.arr);gl.uniformMatrix4fv(U.uM,false,mul(Mw,W1.subarray(g.j*16,g.j*16+16)));gl.uniform3fv(U.uTint,EXO_FORCE===2?[3,1.3,.3]:[1,1,1]);draw(g.vbo)}}
+function thrDraw(p,s,Mw){const a=s.a;exoDraw(p,s,Mw);if(!a.thr||!a.thr.length)return;s.Mw=Mw;
   if(!THR_MESH){const DARK=[.15,.165,.19],MID=[.26,.28,.31],RIM=[.36,.38,.42];
     /* turned parts: a profile of [y, radius, colour] points spun round the thruster's axis (Y), smooth-shaded.
        Thrust axis is -Y; the body is on the -Z side */
@@ -596,4 +650,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},set exo(v){EXO_FORCE=v===2?2:!!v},thrNozzles,thrGap,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
