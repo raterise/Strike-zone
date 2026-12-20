@@ -32,7 +32,7 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec3 vN,vC,vW;varying float vM;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform vec4 uFC[6];uniform float uWet,uNFd;uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
-uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ,uUl,uRain,uWTf;uniform vec4 uWB[3];uniform vec2 uWY[3];uniform vec3 uWC[3];uniform float uWN;uniform sampler2D uDec;
+uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ,uUl,uRain,uWTf;uniform vec4 uWB[3];uniform vec2 uWY[3];uniform vec3 uWC[3];uniform float uWN;uniform sampler2D uDec;uniform sampler2D uSkM;uniform vec4 uSkB;uniform float uSkOn;
 #ifdef PROPU
 uniform sampler2D uProp;
 #ifdef PROPU2
@@ -65,6 +65,15 @@ vec3 wpom(float u,float vt,float vn,float P,float D,float ty){vn=max(vn,.08);flo
   for(int i=0;i<9;i++){if(lay>=d)break;lay+=1./9.;x=u/P+k*lay;d=wprof(x,ty);}
   float e=.004,sl=(wprof(x+e,ty)-wprof(x-e,ty))/(2.*e)*D/P;return vec3(x*P,d,sl);}
 /* Ultra rain: rings spreading on standing water (2x2 neighbouring half-metre cells, one drop each per ~1.1 s); returns a normal tilt */
+/* Ultra (maps that ask for it, uSkOn): how open to the sky a point is, from the height mask of the colliders (rain's mask),
+   four taps 35 cm apart so the line under a roof edge is soft. 1 open, 0 under something */
+float skyOpenR(vec3 p,float r){if(uSkOn<.5)return 1.;float o=0.;for(int i=0;i<4;i++){vec2 d=vec2(i==0?r:i==1?-r:0.,i==2?r:i==3?-r:0.);vec2 q=(p.xz+d-uSkB.xy)*uSkB.zw;
+ if(q.x<0.||q.y<0.||q.x>1.||q.y>1.){o+=1.;continue;}o+=step(texture2D(uSkM,q).r*24.,p.y+.3);}return o*.25;}
+float skyOpen(vec3 p){return skyOpenR(p,.35);}
+/* Ultra: does a reflected ray from a puddle run into something (a wall, a pillar, the roof) within 13 m? Marched through the
+   same height mask in six growing steps. 1 = it sees a building, 0 = it sees sky */
+float skyHit(vec3 p,vec3 d){for(int i=1;i<=6;i++){float t=float(i*i)*.36;vec3 q=p+d*t;vec2 uv=(q.xz-uSkB.xy)*uSkB.zw;if(uv.x<0.||uv.y<0.||uv.x>1.||uv.y>1.)return 0.;
+ if(texture2D(uSkM,uv).r*24.>q.y)return 1.;}return 0.;}
 vec2 ripple(vec2 p,float t){vec2 g=vec2(0.);vec2 b=floor(p*2.);for(int j=0;j<2;j++)for(int i=0;i<2;i++){vec2 cc=b+vec2(float(i),float(j));float hh=h(cc);
   vec2 ctr=(cc+.2+.6*vec2(hh,h(cc+7.)))*.5;float ph=fract(t*.9+hh*7.);float r=ph*.2;vec2 d=p-ctr;float L=length(d);float w=sin((L-r)*110.)*(1.-ph)*(1.-smoothstep(0.,.035,abs(L-r)));g+=d/max(L,1e-3)*w;}return g*.3;}
 vec3 fogit(vec3 lit){vec3 v=normalize(vW-uCam);float sd=max(dot(v,uSun),0.);vec3 fc=mix(uFog,uHalo,pow(sd,5.)*.55);float dist=distance(vW,uCam);float f=1.-exp(-pow(dist*uFogD,1.6));float hf=(1.-exp(-dist*.022))*exp(-max(min(vW.y,uCam.y),0.)*.3)*uHF;f=1.-(1.-f)*(1.-hf);return mix(lit,fc,clamp(f,0.,.94));}
@@ -275,6 +284,27 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   else{vec2 q=uv*12.;vec2 g=fract(q)-.5;float l1=abs(g.x+g.y)<.12&&abs(g.x-g.y)<.42?1.:0.;vec2 g2=fract(q+.5)-.5;float l2=abs(g2.x-g2.y)<.12&&abs(g2.x+g2.y)<.42?1.:0.;float lz=max(l1,l2)*fq;
    float wear=smoothstep(.45,.9,fb(uv*1.3)),dust=smoothstep(.4,.8,fb(uv*.7+9.));c=mix(c*.8,vec3(.5,.49,.46),wear*.35*lz);c=mix(c,vec3(.45,.41,.35),dust*.4);c=mix(c,vec3(.3,.17,.09),smoothstep(.72,.9,fb(uv*2.6+2.))*.45);
    k=.88+.15*lz+.04*fine;bh=lz*.0025;rough=.45+.4*(1.-wear)+.1*dust;}}
+ else if(m>49.5&&m<50.5&&!vert){/* Ultra mall floor: 600 mm glazed porcelain tiles, dirty grout, cracked tiles and
+   tiles gone (rough screed), pale silt crusts with dark tide lines where water stood and dried, traffic wear, boot scuffs,
+   and after rain (uRain .5) damp patches and puddles in the dips */
+  vec2 p=vW.xz;float pf=length(fwidth(p));
+  vec2 tq=p/.6,ti=floor(tq),tf=fract(tq);float gw=.028;
+  float gr=1.-min(min(smoothstep(0.,gw,tf.x),smoothstep(1.,1.-gw,tf.x)),min(smoothstep(0.,gw,tf.y),smoothstep(1.,1.-gw,tf.y)));gr*=1.-smoothstep(.012,.04,pf);/* grout fades before it aliases */
+  float th=h(ti+.7),th2=h(ti+3.1);
+  c*=mix(.92,1.05,th);
+  float sp=fq2>0.?n2(p*55.):.5;c*=mix(1.,.9+.2*sp,fq2);
+  float traffic=smoothstep(.35,.75,fb(p*.05+2.));c=mix(c,c*vec3(.82,.8,.77),traffic*.5);
+  c=mix(c,vec3(.11,.1,.09),gr*.85);
+  float brk=step(.93,th2)*step(.4,fb(p*.08+11.));rough=mix(.3,.62,traffic);
+  if(brk>.5){if(h(ti+5.2)>.5){c=vec3(.36,.34,.31)*(.8+.3*fb(p*9.));rough=.95;bh-=.004;}
+   else{vec2 cd=normalize(vec2(h(ti+1.)-.5,h(ti+2.)-.5)+1e-3);float cl=1.-smoothstep(0.,.018,abs(dot(tf-.5,vec2(-cd.y,cd.x))));c=mix(c,vec3(.07),cl*.8*fq2);}}
+  float sl=fb(p*.12+30.),silt=smoothstep(.58,.66,sl),tide=smoothstep(.555,.58,sl)*(1.-smoothstep(.58,.605,sl));
+  c=mix(c,vec3(.55,.51,.44),silt*.45);c=mix(c,c*.58,tide*.7);rough=mix(rough,.85,silt);
+  c=mix(c,c*vec3(.62,.58,.52),smoothstep(.42,.8,fb(p*.33+8.))*.8);c*=.78+.3*fb(p*.045+17.);/* grime blotches; large water staining */
+  float sc2=n2(vec2(p.x*3.,p.y*.6)+n2(p*.5)*4.);c=mix(c,c*.76,smoothstep(.8,.9,sc2)*.4*fq2);
+  float so=skyOpen(vW),near=skyOpenR(vW,1.6),wr=min(1.,uRain*2.),pd=fb(p*.1+40.),dmp=max(near,smoothstep(.62,.72,pd+.25*near))*wr;/* open to the sky: wet all over, and damp running in a metre or two under the roof edge; elsewhere a few damp patches from leaks */c*=1.-.3*dmp;rough=mix(rough,.18,dmp);
+  float pw=smoothstep(.71-.14*so,.735-.14*so,pd)*wr;wet=max(wet,max(pw,dmp*.4));/* puddles: in the dips where it is open, now and then under a leak */
+  c*=.7;k=1.;bh-=gr*.0015;if(wet>0.){c=mix(c,c*.6,wet);rough=mix(rough,.04,wet);bh*=1.-wet;}}
  else if(m>37.5&&m<38.5&&!vert){/* Ultra yard ground: worn asphalt with patched repairs, sealed and open cracks, tyre tracks,
    oil spills, dust and grit, shallow puddles */
   vec2 p=vW.xz;vec3 V=normalize(uCam-vW);
@@ -400,7 +430,7 @@ if(uHF>0.&&em<.5&&m>17.5){float gx=m>18.5&&m<19.5?1.:m>20.5&&m<21.5?.9:m>23.5&&m
   float fr2=pow(1.-max(dot(n,v),0.),5.);lit+=uSunC*sh*sp3*d*gx*.9+mix(uFog,uHalo,.4)*fr2*gx*.45*occ+c*gx*.06*(1.-hemi*.5);}}
 if(rough>=0.&&em<.5){vec3 v=normalize(uCam-vW);float gl2=(1.-rough)*(1.-rough),pw=mix(6.,110.,gl2);float sp4=pow(max(dot(n,normalize(uSun+v)),0.),pw)*(pw+2.)/40.;
   float fr3=.04+.96*pow(1.-max(dot(n,v),0.),5.);lit+=uSunC*sh*d*sp4*gl2*fr3*1.4+mix(uFog,uHalo,.35)*fr3*gl2*.3*occ;}
-if(wet>0.){vec3 v=normalize(uCam-vW);vec2 rp=uRain>.5&&distance(uCam,vW)<25.?ripple(vW.xz,uWT2):vec2(0.);vec3 nw=normalize(vec3(rp.x,1.,rp.y));float frw=.02+.98*pow(1.-max(v.y,0.),5.);vec3 rd=reflect(-v,nw);vec3 sky=mix(uFog,uHalo,pow(max(dot(rd,uSun),0.),6.)*.6);
+if(wet>0.){vec3 v=normalize(uCam-vW);vec2 rp=uRain>.5&&distance(uCam,vW)<25.?ripple(vW.xz,uWT2):vec2(0.);vec3 nw=normalize(vec3(rp.x,1.,rp.y));float frw=.02+.98*pow(1.-max(v.y,0.),5.);vec3 rd=reflect(-v,nw);vec3 sky=mix(uFog,uHalo,pow(max(dot(rd,uSun),0.),6.)*.6);if(uSkOn>.5)sky=mix(sky,uAmb*vec3(.2,.2,.21),skyHit(vW+vec3(0.,.05,0.),rd));/* the walls and the roof mirrored in it */
  lit=mix(lit,sky*(.42+.38*occ),wet*clamp(frw*1.1+.06,0.,.85));lit+=uSunC*sh*pow(max(dot(rd,uSun),0.),300.)*6.*wet;}
 if(gdust>0.&&uUl>.5)lit=mix(lit,lit*vec3(1.04,1.,.94),(1.-occ)*.5);
 if(uHQ>.5&&em<.5&&!win){vec3 v=normalize(uCam-vW);float fr=pow(1.-max(dot(n,v),0.),4.);/* High: light bounced off the sunlit ground warms faces that look down or sideways; sky sheen at grazing angles */
@@ -445,7 +475,7 @@ if(uFireOn>.5&&uNF>.5){/* point lights: fires light what's around them (the firs
   if(wet){vec3 h=normalize(l+vv);float hx=dot(h,Tw),hy=dot(h,Bw),hz=max(dot(h,n),.05);float se=min((hx*hx*833.+hy*hy*16.7)/(hz*hz),30.);/* clamped: mediump overflows otherwise */rf+=uFC[i].rgb*uFL[i].w*exp(-se)/(1.+L*L*.01);}}
  lit+=c*fl;if(wet){lit*=1.-.25*wm;lit+=rf*(.3+.7*wm)*2.6+uFog*.5*wm*pow(1.-max(dot(n,vv),0.),4.);}}
 if(uLTOn>.5){vec2 q=clamp((vW.xz+n.xz*.6-uLTB.xy)*uLTB.zw,.002,.998);float lw=1./max(uLTN,2.);vec3 la=texture2D(uLT,vec2(q.x*lw,q.y)).rgb,lb=texture2D(uLT,vec2(lw+q.x*lw,q.y)).rgb,lc=mix(la,lb,smoothstep(2.6,3.9,vW.y));if(uLTN>3.5){lc=mix(lc,texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,smoothstep(6.,7.3,vW.y));lc=mix(lc,texture2D(uLT,vec2(3.*lw+q.x*lw,q.y)).rgb,smoothstep(9.4,10.7,vW.y));}else if(uLTN>2.5)lc=mix(texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,lc,smoothstep(-.7,-.25,vW.y));/* Ultra: the baked lamp light has no direction, so a wall beside a lamp lit up as if facing it; lamps hang high and point down, so walls take far less */
-if(uUl>.5)lc*=(.4+.6*max(n.y,0.))*(m>7.5&&m<8.5?0.:1.);/* the bake is for surfaces, not open water (it made bright pools on the harbour) */lit+=c*lc*4.*(.8+.2*max(n.y,0.))*mix(1.,occ,.5);}
+if(uUl>.5)lc*=(.4+.6*(max(n.y,0.)+(uSkOn>.5?.85*max(-n.y,0.):0.)))*(m>7.5&&m<8.5?0.:1.);/* the bake is for surfaces, not open water (it made bright pools on the harbour) */lit+=c*lc*4.*(.8+.2*max(n.y,0.))*mix(1.,occ,.5);}
 lit=mix(lit,c,max(em,uEm));
 if(uUl>.5&&em<.5){/* Ultra: filmic shoulder (bright concrete no longer clips flat white) and aerial perspective: colour drains into the haze with distance */
  lit=lit/(1.+max(lit-.62,0.)*1.15);/* a working port, not a postcard: a little darker, less saturated, a touch more contrast */lit*=.93;lit=mix(vec3(dot(lit,vec3(.3,.59,.11))),lit,.84);lit=clamp((lit-.42)*1.07+.42,0.,4.);float ds=distance(vW,uCam);lit=mix(lit,vec3(dot(lit,vec3(.3,.59,.11))),smoothstep(15.,90.,ds)*.28);lit=mix(lit,uFog*.92,smoothstep(12.,120.,ds)*.18);}
@@ -456,8 +486,8 @@ gl_FragColor=vec4(oc,1.);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
 const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
-const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uRain','uWTf','uWB','uWY','uWC','uWN','uDec','uProp','uProp2','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
-gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uDec,5);if(PROPU)gl.uniform1i(U.uProp,8);if(PROPU2)gl.uniform1i(U.uProp2,9);gl.uniform1f(U.uTex,0);
+const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uRain','uWTf','uWB','uWY','uWC','uWN','uDec','uSkM','uSkB','uSkOn','uProp','uProp2','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
+gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uDec,5);gl.uniform1i(U.uSkM,4);gl.uniform1f(U.uSkOn,0);if(PROPU)gl.uniform1i(U.uProp,8);if(PROPU2)gl.uniform1i(U.uProp2,9);gl.uniform1f(U.uTex,0);
 /* Map texture atlases (assets/tex/<map>_a.jpg colour detail, <map>_n.jpg normal + roughness). Loaded when a map that has them starts;
    until they arrive (or if they can't load) the map draws with its procedural surfaces as before. Units 6 and 7 are kept for them. */
 /* Per map: f = atlas file (tex/<f>_a.jpg, _n.jpg); r = rules [material, face, tile, metres per tile], first match wins (face: 0 any,

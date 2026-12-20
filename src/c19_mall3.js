@@ -17,8 +17,8 @@
    Heights: ground 0, car park deck 3.2, dock 1.2, balconies / ring / store upper floor 4.5, roof 9. */
 /* on High the floor stains become soft, textured patches (c18 hqMall); elsewhere they stay simple flats */
 let MALL_PATCH=[];const mPatch=(a,x0,z0,x1,z1,y,c)=>{if(typeof hqOn==='function'&&hqOn())MALL_PATCH.push({x:(x0+x1)/2,z:(z0+z1)/2,r:Math.max(Math.abs(x1-x0),Math.abs(z1-z0))/2,y,c});else flat(a,x0,z0,x1,z1,y,c)};
-function genMall3(){MALL_PATCH=[];MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
-  const K=protoKit(a,g,56,40),{X,Z,S,V,ST,SL,RAIL,ROOM,glow}=K,W=112,B=4.5,RF=9,CX=56,CZ=40;
+function genMall3(){const UL=gUltra();U_SEED=5353;MALL_PATCH=[];MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
+  const K=protoKit(a,g,56,40),{X,Z,S,V,ST,SL,RAIL,ROOM}=K,glow=UL?mallUGlow(a,g,K.glow,X,Z):K.glow,W=112,B=4.5,RF=9,CX=56,CZ=40;
   const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
   const S2=(x0,z0,x1,z1,y0,y1,c,ct)=>{S(x0,z0,x1,z1,y0,y1,c,ct);S(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
   const V2=(x0,z0,x1,z1,y0,y1,c,ct)=>{V(x0,z0,x1,z1,y0,y1,c,ct);V(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
@@ -71,7 +71,8 @@ function genMall3(){MALL_PATCH=[];MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=
 
   /* ---- ground ---- */
   flat(a,-260,-260,260,260,-.02,M2.out);flat(a,X(0),Z(0),X(W),Z(18),.005,C.asph);flat(a,X(0),Z(62),X(W),Z(80),.005,M2.dock);
-  flat(a,X(0),Z(18),X(W),Z(62),.006,FL);for(let x=10;x<102;x+=4)flat(a,X(x),Z(18),X(x+.06),Z(62),.01,FL2);for(let z=18;z<62;z+=4)flat(a,X(10),Z(z),X(102),Z(z+.06),.01,FL2);
+  {/* Ultra: the floor is its own material (50: tiles, silt, damp, puddles); its 4 m joint strips are drawn by the shader instead */const FLu=UL?FL.slice():FL;if(UL)MATMAP.set(FLu,50);
+  flat(a,X(0),Z(18),X(W),Z(62),.006,FLu);for(let x=10;x<102;x+=4)if(!UL)flat(a,X(x),Z(18),X(x+.06),Z(62),.01,FL2);for(let z=18;z<62;z+=4)if(!UL)flat(a,X(10),Z(z),X(102),Z(z+.06),.01,FL2);}
   for(let k=0;k<26;k++){const x=PR(12,100),z=PR(28,52);mPatch(a,X(x),Z(z),X(x+PR(1,3)),Z(z+PR(1,3)),.0145,DIRT)}
   /* parking bays: angled rows in the open lot */
   both(m=>{for(let k=0;k<4;k++){const x=3+k*4.2;strip(a,X(m(x)),Z(2.4),X(m(x+2.2)),Z(6.6),.1,.012,[.8,.8,.75]);strip(a,X(m(x)),Z(15.6),X(m(x+2.2)),Z(11.4),.1,.012,[.8,.8,.75])}});
