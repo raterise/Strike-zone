@@ -21,3 +21,8 @@ P90 reload animation (motion only, retargeted onto the P90 viewmodel; baked into
   "P90 Reload Animation" (https://skfb.ly/6WQZ6) by Stavich is licensed under Creative Commons
   Attribution-NonCommercial 4.0 (http://creativecommons.org/licenses/by-nc/4.0/).
   NOTE: NonCommercial. Remove or replace this clip before the game earns money (ads, paid items, sponsorship).
+
+VK-12 rifle model (weapon 'ar'): adapted from "Colt Carbines Models 723 & 727 [Free]" by Aperture Aerospace
+  https://sketchfab.com/3d-models/435266fe1942444cb74763164d8f1ab9
+  Licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: Model 727 and 30-round magazine only,
+  re-placed and rescaled for the game's viewmodel; the built-in carry-handle sights are used as the irons.

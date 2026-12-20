@@ -692,6 +692,32 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
           model.matrix.compose(p90Pos, p90Q, p90Scale);
         }
       }
+      if (gun.weapon === 'ar') {
+        // Room around the carry-handle aperture when aiming.
+        model.matrix.elements[14] -= .12 * pose.ads;
+      }
+      if (gun.authored && authoredRig?.sampleReload) {
+        // The glove file's own M4 reloads (Reload with a round chambered, Reload_Empty when dry), carried onto this rifle.
+        const rt = pose.reloadProgress;
+        if (!gun.packCal) gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length);
+        gun.authoredSample = rt > 0 ? authoredRig.sampleReload(pose.loaded ? 'Reload' : 'Reload_Empty', rt) : null;
+        const a = gun.authoredSample;
+        if (a) {
+          const ss = THREE.MathUtils.smoothstep, w = ss(rt, 0, .06) * (1 - ss(rt, .94, 1));
+          const generic = Math.sin(Math.PI * Math.min(1, rt));
+          model.matrix.multiply(p90Cant.makeRotationX(-.6 * generic));   // undo e_render's generic reload tilt
+          model.matrix.elements[13] += .1 * generic;
+          model.matrix.decompose(p90Pos, p90Q, p90Scale);
+          p90Sway.identity().slerp(a.gunQ, w);
+          p90Turn.copy(p90Q).invert().multiply(p90Sway).multiply(p90Q);
+          const c = gun.propRest;
+          model.matrix.multiply(p90Cant.makeTranslation(c.x, c.y, c.z)).multiply(p90Cant.makeRotationFromQuaternion(p90Turn))
+            .multiply(p90Cant.makeTranslation(-c.x, -c.y, -c.z));
+          model.matrix.elements[12] += p90Scale.x * a.gunP.x * w;
+          model.matrix.elements[13] += p90Scale.x * a.gunP.y * w;
+          model.matrix.elements[14] += p90Scale.x * a.gunP.z * w;
+        }
+      }
       if (gun.weapon === 'lmg' || gun.weapon === 'lmg2') {
         // Give the stock camera clearance while keeping the irons on the existing aim line.
         const reloadLift = .12 * Math.sin(Math.PI * pose.reloadProgress);
@@ -777,7 +803,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       scene.updateMatrixWorld(true);
       authoredRig.pose(model,supportWrist,gripWrist,previewProfile(gun),{
         progress:pose.reloadProgress,singleHand:gun.weapon==='rev', mode:gun.mode || gun.weapon,
-        grasp:gun.supportGrasp || 0,rightGrip:gun.right,supportAnchor:gun.left, p90:gun.p90, clipLeft:gun.clipSample?.h, clipFirst:gun.clip?.h[0], clipView:gun.root, clipT:pose.reloadProgress,
+        grasp:gun.supportGrasp || 0,rightGrip:gun.right,supportAnchor:gun.left, p90:gun.p90, authored:gun.authoredSample, clipLeft:gun.clipSample?.h, clipFirst:gun.clip?.h[0], clipView:gun.root, clipT:pose.reloadProgress,
         reloadProp:gun.reloadGrip || gun.shell || gun.magazine
       });
       asset.visible = false;

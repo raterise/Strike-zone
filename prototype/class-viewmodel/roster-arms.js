@@ -9,7 +9,8 @@ export function createRosterArms(THREE, {scene, authored}) {
   }
   const idle = authored.animations.find(clip => clip.name === 'Idle');
   const mixer = new THREE.AnimationMixer(armScene);
-  mixer.clipAction(idle).play();
+  const idleAction = mixer.clipAction(idle);
+  idleAction.play();
   mixer.update(0);
   armScene.updateMatrixWorld(true);
   const sourceCamera = armScene.getObjectByName('FPS_Camera');
@@ -144,7 +145,7 @@ export function createRosterArms(THREE, {scene, authored}) {
       gripPoint.add(prop.set(.021,.028,-.014).applyQuaternion(weaponQ));
       worldWrist.copy(gripPoint).sub(contactPoint.copy(data.pocket).applyQuaternion(targetQ));
       open=.10;
-    } else if (left && !options.clipLeft && options.progress > .12 && options.progress < .88 && options.reloadProp) {
+    } else if (left && !options.clipLeft && !options.authored && options.progress > .12 && options.progress < .88 && options.reloadProp) {
       options.reloadProp.getWorldPosition(prop);
       muzzleDirection.subVectors(prop,worldWrist);
       if (muzzleDirection.lengthSq()>.001) {
@@ -240,7 +241,138 @@ export function createRosterArms(THREE, {scene, authored}) {
     leftContact=null;
     placeArm(data);
   }
+  // ---- Authored M4 reloads (Reload / Reload_Empty in the glove file) carried onto another rifle ----
+  // The clips animate this same rig plus the pack's M4 (Main_j, Mag1_j). Each frame we pose the rig with the
+  // clip, read the left arm, fingers, magazine and gun relative to the pack's M4, map that onto our gun by its
+  // length and magazine-well position, then put the rig back on Idle for the usual fit.
+  const authoredClips = Object.fromEntries(authored.animations.filter(c => /^Reload/.test(c.name)).map(c => [c.name, mixer.clipAction(c)]));
+  const packGun = armScene.getObjectByName('Main_j'), packMag = armScene.getObjectByName('Mag1_j');
+  const packCam = armScene.getObjectByName('FPS_Camera');
+  let packCal = null;
+  function packPoints(name, inv) {
+    const out = [], v = new THREE.Vector3(), mesh = armScene.getObjectByName(name);
+    mesh.traverse(o => {
+      if (!o.isMesh) return;
+      const pos = o.geometry.attributes.position;
+      for (let i = 0; i < pos.count; i += 3) out.push(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv).clone());
+    });
+    return out;
+  }
+  function calibrate(ourAnchor, ourLength) {
+    armScene.updateMatrixWorld(true);
+    const inv = packGun.matrixWorld.clone().invert();
+    const gunPts = packPoints('Main', inv), magPts = packPoints('Mag1', inv);
+    const box = new THREE.Box3().setFromPoints(gunPts), magBox = new THREE.Box3().setFromPoints(magPts);
+    const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3()), magC = magBox.getCenter(new THREE.Vector3());
+    const axis = size.x > size.y && size.x > size.z ? 'x' : size.y > size.z ? 'y' : 'z';
+    const fwd = new THREE.Vector3(); fwd[axis] = 1;
+    // the muzzle is the end further from the magazine well
+    if (Math.abs(box.max[axis] - magC[axis]) < Math.abs(box.min[axis] - magC[axis])) fwd[axis] = -1;
+    const down = magC.clone().sub(centre); down[axis] = 0; down.normalize();
+    const upL = down.clone().negate(), back = fwd.clone().negate(), right = new THREE.Vector3().crossVectors(upL, back);
+    const basis = new THREE.Matrix4().makeBasis(right, upL, back);
+    const A = new THREE.Quaternion().setFromRotationMatrix(basis).invert();       // pack gun-local -> our gun-local
+    const top = magPts.reduce((best, p) => p.clone().sub(magC).dot(upL) > best.clone().sub(magC).dot(upL) ? p : best, magPts[0]);
+    const magTop = magC.clone().add(upL.clone().multiplyScalar(top.clone().sub(magC).dot(upL)));
+    packCal = {A, Am: new THREE.Matrix4().makeRotationFromQuaternion(A), magTop, S: ourLength / size[axis], anchor: ourAnchor.clone()};
+    return packCal;
+  }
+  const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
+  const authoredFirst = {};
+  function readPack(name) {
+    const inv = _m.copy(packGun.matrixWorld).invert();
+    const local = p => p.applyMatrix4(inv);
+    const ours = p => local(p).sub(packCal.magTop).applyQuaternion(packCal.A).multiplyScalar(packCal.S).add(packCal.anchor);
+    const camInv = _m2.copy(packCam.matrixWorld).invert();
+    const gunCam = new THREE.Matrix4().multiplyMatrices(camInv, packGun.matrixWorld);
+    const magLocal = new THREE.Matrix4().multiplyMatrices(inv, packMag.matrixWorld);
+    const handQ = packGun.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(profiles.Left.wrist.getWorldQuaternion(_q));
+    const handLocal = new THREE.Matrix4().multiplyMatrices(inv, profiles.Left.wrist.matrixWorld);
+    const fingersPos = armScene.getObjectByName('LeftHandMiddle1').getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+    const magPos = new THREE.Vector3().setFromMatrixPosition(magLocal);
+    return {
+      handLocal, handMag: fingersPos.distanceTo(magPos), magPos,
+      wrist: ours(profiles.Left.wrist.getWorldPosition(new THREE.Vector3())),
+      elbow: ours(profiles.Left.elbow.getWorldPosition(new THREE.Vector3())),
+      shoulder: ours(profiles.Left.upper.getWorldPosition(new THREE.Vector3())),
+      handQ: packCal.A.clone().multiply(handQ),
+      fingers: fingers.Left.map(j => j.bone.quaternion.clone()),
+      gunCam, magLocal
+    };
+  }
+  function sampleReload(name, t) {
+    const action = authoredClips[name];
+    if (!action || !packCal) return null;
+    const poseAt = u => { mixer.stopAllAction(); action.reset().play(); action.time = u * action.getClip().duration; mixer.update(0); armScene.updateMatrixWorld(true); return readPack(name); };
+    if (!authoredFirst[name]) {
+      const first = poseAt(0);
+      // The pack only pulls its magazine a few centimetres (its camera can't see below the gun). Find the grab
+      // (last moment before the magazine starts to move) and carry the magazine in the hand from there.
+      let grab = null;
+      for (let u = .01; u < .99; u += .01) {
+        const p = poseAt(u);
+        if (p.magPos.distanceTo(first.magPos) > .004) break;
+        grab = p;
+      }
+      first.magInHand = grab ? grab.handLocal.clone().invert().multiply(grab.magLocal) : null;
+      first.holdDist = grab ? grab.handMag : 0;
+      authoredFirst[name] = first;
+    }
+    mixer.stopAllAction(); action.reset().play();
+    action.time = Math.min(.999, Math.max(0, t)) * action.getClip().duration;
+    mixer.update(0); armScene.updateMatrixWorld(true);
+    const now = readPack(name), first = authoredFirst[name];
+    // gun sway since the clip's first frame, in camera (= view) axes, about the magazine-well top
+    const d = new THREE.Matrix4().multiplyMatrices(now.gunCam, first.gunCam.clone().invert());
+    const gunQ = new THREE.Quaternion().setFromRotationMatrix(d);
+    const topNow = packCal.magTop.clone().applyMatrix4(now.gunCam), topFirst = packCal.magTop.clone().applyMatrix4(first.gunCam);
+    const gunP = topNow.sub(topFirst).multiplyScalar(packCal.S);
+    // magazine: on its track while seated or in reach; carried in the hand while the hand is away
+    let magLocal = now.magLocal;
+    const pulled = now.magPos.distanceTo(first.magPos) > .003;
+    if (first.magInHand && pulled) {
+      const carry = THREE.MathUtils.smoothstep(now.handMag, first.holdDist + .015, first.holdDist + .06);
+      if (carry > 0) {
+        const held = new THREE.Matrix4().multiplyMatrices(now.handLocal, first.magInHand);
+        const a = new THREE.Vector3(), b = new THREE.Vector3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), sc = new THREE.Vector3();
+        now.magLocal.decompose(a, qa, sc); held.decompose(b, qb, sc);
+        magLocal = new THREE.Matrix4().compose(a.lerp(b, carry), qa.slerp(qb, carry), sc);
+      }
+    }
+    // magazine since the first frame, in our gun axes, about its top
+    const dm = new THREE.Matrix4().multiplyMatrices(magLocal, first.magLocal.clone().invert());
+    const magQ = packCal.A.clone().multiply(new THREE.Quaternion().setFromRotationMatrix(dm)).multiply(packCal.A.clone().invert());
+    const magP = packCal.magTop.clone().applyMatrix4(dm).sub(packCal.magTop).applyQuaternion(packCal.A).multiplyScalar(packCal.S);
+    mixer.stopAllAction(); idleAction.reset().play(); mixer.update(0); armScene.updateMatrixWorld(true);
+    return {gunQ, gunP, magQ, magP, wrist: now.wrist, elbow: now.elbow, shoulder: now.shoulder, handQ: now.handQ, fingers: now.fingers};
+  }
+  // Left arm from an authored sample, blended over the procedural support pose by w.
+  const savedWristA=new THREE.Vector3(), savedElbowA=new THREE.Vector3(), savedShoulderA=new THREE.Vector3(), savedTurnA=new THREE.Quaternion();
+  const savedFingersA=fingers.Left.map(()=>new THREE.Quaternion());
+  function blendAuthored(view,data,sample,w) {
+    if (w<=0) return;
+    savedWristA.copy(worldWrist); savedElbowA.copy(nextElbow); savedShoulderA.copy(shoulder); savedTurnA.copy(targetQ);
+    fingers.Left.forEach((joint,i)=>savedFingersA[i].copy(joint.bone.quaternion));
+    const {upper,elbow,wrist,l0,l1}=data;
+    upper.quaternion.copy(data.upperRest); elbow.quaternion.copy(data.elbowRest); wrist.quaternion.copy(data.wristRest);
+    view.localToWorld(worldWrist.copy(sample.wrist));
+    view.localToWorld(nextElbow.copy(sample.elbow));
+    view.localToWorld(shoulder.copy(sample.shoulder));
+    desired.subVectors(shoulder,nextElbow).setLength(l0);
+    nextElbow.sub(worldWrist).setLength(l1).add(worldWrist);
+    shoulder.copy(nextElbow).add(desired);
+    view.getWorldQuaternion(targetQ).multiply(sample.handQ);
+    worldWrist.lerpVectors(savedWristA,worldWrist,w);
+    nextElbow.lerpVectors(savedElbowA,nextElbow,w);
+    shoulder.lerpVectors(savedShoulderA,shoulder,w);
+    targetQ.copy(relQ.copy(savedTurnA).slerp(targetQ,w));
+    fingers.Left.forEach((joint,i)=>joint.bone.quaternion.copy(relQ.copy(savedFingersA[i]).slerp(sample.fingers[i],w)));
+    leftContact=null;
+    placeArm(data);
+  }
   return {
+    calibrateAuthored: calibrate,
+    sampleReload,
     poseClip(view,a,b,mix) {
       leftContact = null;
       fitClip(view,profiles.Left,'Left',a[0],b[0],mix);
@@ -258,7 +390,10 @@ export function createRosterArms(THREE, {scene, authored}) {
     },
     pose(model,left,right,profile,options) {
       fit(model,profiles.Left,left,'Left',profile,options);
-      if (options.clipLeft) {
+      if (options.authored) {
+        const t=options.clipT||0, ss=THREE.MathUtils.smoothstep;
+        blendAuthored(options.clipView,profiles.Left,options.authored,ss(t,0,.05)*(1-ss(t,.95,1)));
+      } else if (options.clipLeft) {
         const t=options.clipT||0, ss=THREE.MathUtils.smoothstep;
         blendClip(options.clipView,profiles.Left,options.clipLeft,ss(t,0,.05)*(1-ss(t,.95,1)),options.clipFirst);
       }

@@ -1,5 +1,6 @@
 // First-pass roster assets. Attachment combinations outside these base models use the legacy renderer.
 export const ROSTER_VIEWMODELS = Object.freeze({
+  ar: ['vk-12', 'magazine'],
   ar2: ['rake-7', 'magazine'],
   ar3: ['talon-4', 'magazine'],
   ar4: ['vandal', 'magazine'],
@@ -57,8 +58,11 @@ export function prepareRosterWeapon(THREE, root, weapon) {
   // The P90 asset carries its real top magazine; the glove takes it by the rear, where the release is.
   const p90 = weapon === 'smg4' && !!root.getObjectByName('P90_body');
   const clip = p90 ? root.userData.reloadClip : null;
+  const authored = root.userData.authoredReload === 'm4';
+  const bodyMesh = authored ? root.getObjectByName('Rifle_body') : null;
+  if (bodyMesh) bodyMesh.geometry.computeBoundingBox();
   return {
-    p90, clip,
+    p90, clip, authored, length: bodyMesh ? bodyMesh.geometry.boundingBox.max.z - bodyMesh.geometry.boundingBox.min.z : 0,
     weapon, root, mode, left, right: required('Grip_R'), elbowRight: required('Elbow_R'),
     elbowLeft: left ? required('Elbow_L') : null,
     sightY: sight?.getWorldPosition(new THREE.Vector3()).y ?? 0,
@@ -128,6 +132,12 @@ export function animateRosterWeapon(THREE, gun, pose, pointFor) {
   const t = pose.reloadProgress;
   const {mode, prop, pivot} = gun;
   if (!prop) return 0;
+  if (gun.authored) {
+    prop.position.copy(gun.propRest); prop.quaternion.copy(gun.propTurn); prop.visible = true; pivot.visible = true;
+    const a = gun.authoredSample;
+    if (a && t > 0) { prop.position.add(a.magP); prop.quaternion.premultiply(a.magQ); }
+    return 0;
+  }
   if (gun.p90) {
     if (t <= 0) { prop.position.copy(gun.propRest); prop.quaternion.copy(gun.propTurn); prop.visible = true; return 0; }
     return animateP90(THREE, gun, t);
