@@ -45,7 +45,7 @@ function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
       const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);
       gl.activeTexture(gl.TEXTURE0);Object.assign(AS[id],a,{ready:true})};img.src='chars/'+f+'_a.jpg'}).catch(e=>{console.warn('character model',id,e);AS[id]={ready:false,failed:true}})}
 /* clips by role (missing ones fall back sensibly); movement sets are 8 directions each, all one loop length per set */
-const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle',jumpUp:'jump up',jumpLoop:'jump loop',jumpDown:'jump down',jump2:'Rifle_Jump',thrStand:'Grenade_Throw',thrRun:'Run_And_Throw_Grenade',thrCrouch:'Throw_Grenade_1',thrProne:'Throw_Grenade',slide:'Running_Slide',crawlF:'Prone_Forward',crawlB:'Crawl_Backwards_In_Prone',pTurnL:'Prone_Left_Turn',pTurnR:'Prone_Right_Turn',pDie:'Prone_Death'};
+const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle',jumpUp:'jump up',jumpLoop:'jump loop',jumpDown:'jump down',jump2:'Rifle_Jump',thrStand:'Grenade_Throw',thrRun:'Run_And_Throw_Grenade',thrCrouch:'Throw_Grenade_1',thrProne:'Throw_Grenade',rlStand:'Reload_Stand',rlCrouch:'Reload_Crouch',slide:'Running_Slide',crawlF:'Prone_Forward',crawlB:'Crawl_Backwards_In_Prone',pTurnL:'Prone_Left_Turn',pTurnR:'Prone_Right_Turn',pDie:'Prone_Death'};
 const CRAWL={f:.245,b:.44};/* metres a second the crawl clips cover */
 /* dive: the lying pose starts tipped head-up by tilt (radians, ~60 degrees: launching out of the run) and is flat after flat seconds */
 const DIVE={tilt:.6,flat:.45,cam:.5};/* cam: seconds for the first-person camera to come down from standing height in a dive */
@@ -151,7 +151,13 @@ function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','N
   for(const c of[...a.D,a.DC].filter(Boolean)){const H=c.hips;let lo=1e9;for(let f=0;f<c.n;f++)lo=Math.min(lo,H[f*3+1]);const top=H[1];let f=0;while(f<c.n-1&&H[f*3+1]>lo+(top-lo)*.1)f++;c.rate=Math.max(1,Math.min(3.2,f/c.fps/DIE_DOWN))}
   a.up=new Uint8Array(a.nJ);for(let j=0;j<a.nJ;j++){let k=j;while(k>=0&&k!==J.Spine1)k=a.par[k];a.up[j]=k===J.Spine1?1:0}
   {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);for(const r of['thrStand','thrRun','thrCrouch','thrProne']){const c=a.C[r];if(!c)continue;let best=0,bv=-1e9,prev=null;
-    for(let f=0;f<c.n;f++){sample(a,c,f,q,t,false);fk(a,W,q,t);const h=v3(W,J.RightHand*16),b=v3(W,J.Spine2*16),z=h[2]-b[2];if(prev!=null&&prev-z>bv){bv=prev-z;best=f}prev=z}c.rel=best}}
+    for(let f=0;f<c.n;f++){sample(a,c,f,q,t,false);fk(a,W,q,t);const h=v3(W,J.RightHand*16),b=v3(W,J.Spine2*16),z=h[2]-b[2];if(prev!=null&&prev-z>bv){bv=prev-z;best=f}prev=z}c.rel=best}
+    /* reloads: the part of the clip where the left hand leaves its rest spot (relative to the chest) and comes back.
+       That stretch is what gets fitted to each gun's reload time */
+    for(const r of['rlStand','rlCrouch']){const c=a.C[r];if(!c)continue;const P=[];for(let f=0;f<c.n;f++){sample(a,c,f,q,t,false);fk(a,W,q,t);P.push(sub(v3(W,J.LeftHand*16),v3(W,J.Spine2*16)))}
+      const d=P.map(p=>Math.hypot(p[0]-P[0][0],p[1]-P[0][1],p[2]-P[0][2]));let i0=d.findIndex(v=>v>.05),i1=d.length-1;while(i1>0&&d[i1]<=.05)i1--;
+      if(i0<0){i0=0;i1=c.n-1}c.ra=Math.max(0,i0-4);c.rb=Math.min(c.n-1.001,i1+4)}
+    a.arm=new Uint8Array(a.nJ);for(const n in J)if(/Shoulder|Arm|Hand/.test(n))a.arm[J[n]]=1}
   const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);sample(a,a.C.idle,0,q,t,true);fk(a,W,q,t);
   const H=W.slice(J.RightHand*16,J.RightHand*16+16),hp=v3(W,J.RightHand*16),lp=v3(W,J.LeftHand*16);
   /* barrel straight along the aim (the idle pose faces -Z with no aim pitch): the line between the hands angles across the body
@@ -227,6 +233,11 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   if(typeof nades!=='undefined'&&!dead)for(const n of nades)if(n.from===p&&!n._skt&&n.kind!=='rocket'&&n.kind!=='bolt'){n._skt=1;s.thr=0;s.thrC=pn?C.thrProne:cr?C.thrCrouch:sp>3.5?C.thrRun:C.thrStand}
   if(s.thr>=0){s.thr+=dt;const L=THR_PRE+THR_POST;if(dead||!s.thrC||s.thr>L/THR_RATE)s.thr=-1;else{const c=s.thrC;sample(a,c,(c.rel/c.fps-THR_PRE+s.thr*THR_RATE)*c.fps,Q[0],Q[1],false);
     const w=Math.min(1,s.thr*14,(L/THR_RATE-s.thr)*7);for(let j=0;j<a.nJ;j++)if(a.up[j]){const o=j*4,sg=s.q[o]*Q[0][o]+s.q[o+1]*Q[0][o+1]+s.q[o+2]*Q[0][o+2]+s.q[o+3]*Q[0][o+3]<0?-1:1;for(let e=0;e<4;e++)s.q[o+e]+=(Q[0][o+e]*sg-s.q[o+e])*w}}}
+  /* reload: upper body plays the reload, stretched to this gun's reload time (cancelling a reload ends it). Crouched uses
+     the crouch reload; prone uses it on the arms only. Not during a throw */
+  {const r=!dead&&s.thr<0?rlOf(p):null,c=r?(cr||pn)&&C.rlCrouch?C.rlCrouch:C.rlStand:null;
+    if(c&&c.ra!=null){const u=Math.min(1,Math.max(0,1-r.left/r.dur)),w=Math.min(1,(r.dur-r.left)*7,r.left*7),M=pn?a.arm:a.up;sample(a,c,c.ra+u*(c.rb-c.ra),Q[0],Q[1],false);
+      for(let j=0;j<a.nJ;j++)if(M[j]){const o=j*4,sg=s.q[o]*Q[0][o]+s.q[o+1]*Q[0][o+1]+s.q[o+2]*Q[0][o+2]+s.q[o+3]*Q[0][o+3]<0?-1:1;for(let e=0;e<4;e++)s.q[o+e]+=(Q[0][o+e]*sg-s.q[o+e])*w}}}
   /* prone: stand -> kneel -> prone, then hold */
   /* dive to prone (no clip for it): straight into the lying pose, tipped head-up, flattening out by the landing.
      The game marks dives with diveT; online players: went prone while in the air and moving fast */
@@ -359,7 +370,10 @@ function thrTick(){if(!on||typeof players==='undefined')return;const now=perform
   /* first-person flash at the screen edges */
   if(thrFlash>0){if(!thrFlashEl){thrFlashEl=document.createElement('div');thrFlashEl.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 55%,rgba(110,190,255,.55) 100%);opacity:0';document.body.appendChild(thrFlashEl)}
     thrFlash=Math.max(0,thrFlash-dt/.28);thrFlashEl.style.opacity=(thrFlash*THR_FP).toFixed(3)}else if(thrFlashEl&&thrFlashEl.style.opacity!=='0')thrFlashEl.style.opacity='0'}
-let THR_FP=.35;/* first-person flash strength (0 = off) */
+let THR_FP=.35;
+/* how far through a reload a player is: your own and local bots from the gun itself, online players from what they send */
+function rlOf(p){if(p.remote){if(!(p.rlLeft>0))return null;const left=p.rlLeft-(T-p.rlAt);return left>0&&p.rlDur>0?{left,dur:p.rlDur}:null}
+  if(!p.w||typeof curW!=='function')return null;let c=null;try{c=curW(p)}catch(e){}if(!c||!(c.rl>0))return null;const W=WS(c);return W&&W.rl>0?{left:c.rl,dur:W.rl}:null}/* first-person flash strength (0 = off) */
 /* burst strength over its life: quick attack, short hold, fade */
 /* ignition: flares past full almost at once (a bang), settles, then dies away */
 const thrI=f=>{const u=(T-f.t0)/f.dur;return u<.06?u/.06*1.6:u<.2?1.6-(u-.06)/.14*.6:u<.4?1:Math.max(0,1-(u-.4)/.6)};
@@ -574,4 +588,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,SLIDE,DIVE,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
