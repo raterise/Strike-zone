@@ -142,7 +142,7 @@ async function vetArms(THREE, hand, authored, U, refresh) {
       cam.position.copy(t).addScaledVector(back, d); cam.up.copy(up); cam.lookAt(t); cam.updateMatrixWorld();
       const rt = new THREE.WebGLRenderTarget(W, H, {samples: 4}); rt.texture.colorSpace = THREE.SRGBColorSpace;
       const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha();
-      renderer.setRenderTarget(rt); renderer.setClearColor(0x3a4048, 1); renderer.clear(); renderer.render(scene, cam);
+      renderer.setRenderTarget(rt); renderer.setClearColor(0x3a4048, 1); renderer.clear(); globalThis.SZ_HANDLIFE?.apply(); renderer.render(scene, cam); globalThis.SZ_HANDLIFE?.restore();
       const px = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
       renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); rt.dispose();
       const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), im = g.createImageData(W, H);
