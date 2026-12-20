@@ -6143,8 +6143,8 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
       const A1=v3(W1,J[sd+'UpLeg']*16),K=v3(W1,J[sd+'Leg']*16),af=sub(F,A1),m=add(A1,scl(af,dot(sub(K,A1),af)/Math.max(1e-6,dot(af,af))));let kd=sub(K,m);kd=len(kd)<.01?[0,0,-1]:nrm(kd);
       ik[sd]={T,F,K,P:add(K,scl(kd,.4))}}
     /* hips drop when a planted foot is on a lower step, so the leg can reach it */
-    s.hd=(s.hd||0)+(Math.max(-.3,hdT)*STAIR_HIPS-(s.hd||0))*Math.min(1,dt*10)}
-  else{s.lk={Left:null,Right:null};s.hd=(s.hd||0)*(1-Math.min(1,dt*12))}
+    s.hd=(s.hd||0)+(Math.max(-.3,hdT)*STAIR_HIPS-(s.hd||0))*Math.min(1,dt*10);s.legsLow=hdT<-.02||s.hd<-.02}
+  else{s.lk={Left:null,Right:null};s.hd=(s.hd||0)*(1-Math.min(1,dt*12));s.legsLow=false}
   fkAim(W,ik);
   function fkAim(W,ik){fk(a,W,s.q,s.t,j=>{if(j===J.Hips&&s.dvA>.005)rotAx(W,j*16,[1,0,0],s.dvA);if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j)){if(tw)rotAx(W,j*16,[0,1,0],tw*.3);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.26)}else if(j===J.Neck){if(tw)rotAx(W,j*16,[0,1,0],tw*.1);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.12)}
     else if(ik&&(j===J.LeftUpLeg||j===J.RightUpLeg)){const sd=j===J.LeftUpLeg?'Left':'Right',c=ik[sd];if(!c)return;const L=a.leg[sd],A=v3(W,j*16),T=c.T;
@@ -6155,7 +6155,9 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
     else if(ik&&(j===J.LeftFoot||j===J.RightFoot)){const sd=j===J.LeftFoot?'Left':'Right';if(!ik[sd]||!s.W1)return;/* keep the foot's own angle from the animation */for(let e=0;e<12;e++)if(e%4!==3)W[j*16+e]=s.W1[j*16+e]}})}
   let G=mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO);if(s.thr>=0&&s.thr>.03&&s.thr<(THR_PRE+THR_POST)/THR_RATE-.08)G=null;if(dead&&s.deadT>.5)G=null;
   /* ground guard: lift the whole body if any part (or the gun's muzzle) would go under the floor */
-  let lo=0;const E=a.gnd,FJ=a.legJ;for(let i=0;i<E.length;i+=5){if(s.upr&&FJ.has(E[i]))continue;const m=E[i]*16;/* point is in bind-joint space: world = W x (point) since W x IBM x bind = W x local */
+  /* upright, the boots look after the ground themselves; knees and thighs too while a foot reaches down a step (else the
+     guard and the leg would push each other: the 'stairs' feedback loop) */
+  let lo=0;const E=a.gnd,FJ=s.legsLow?a.legJ:a.footJ;for(let i=0;i<E.length;i+=5){if(s.upr&&FJ.has(E[i]))continue;const m=E[i]*16;/* point is in bind-joint space: world = W x (point) since W x IBM x bind = W x local */
     const y=W[m+1]*E[i+1]+W[m+5]*E[i+2]+W[m+9]*E[i+3]+W[m+13]-E[i+4];if(y<lo){lo=y;s.dipBy=a.h.joints[E[i]]}}if(G){const g=Math.min(G[13]-.03,G[13]-G[9]*.55-.02);if(g<lo){lo=g;s.dipBy='gun'}}s.dip=-lo;s.lift=Math.max(-lo,(s.lift||0)-dt*.8);
   return G}
 /* bend the mesh: 4 influences per vertex, positions and normals into the vertex buffer */
