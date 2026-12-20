@@ -19,7 +19,7 @@ const MALLPAL={C:MC,M:M2};
 /* on High the floor stains become soft, textured patches (c18 hqMall); elsewhere they stay simple flats */
 let MALL_PATCH=[];const mPatch=(a,x0,z0,x1,z1,y,c)=>{if(typeof hqOn==='function'&&hqOn())MALL_PATCH.push({x:(x0+x1)/2,z:(z0+z1)/2,r:Math.max(Math.abs(x1-x0),Math.abs(z1-z0))/2,y,c});else flat(a,x0,z0,x1,z1,y,c)};
 function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[];MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
-  const K=protoKit(a,g,56,40),{X,Z,V,SL,ROOM}=K,glow=UL?mallUGlow(a,g,K.glow,X,Z):K.glow,PL=UL?mallUPal():MALLPAL,RAIL=UL?(x0,z0,x1,z1,y,h,c)=>K.RAIL(x0,z0,x1,z1,y,h,c===PL.C.trim?PL.C.rail:c):K.RAIL,NOV=()=>{},S=UL?(x0,z0,x1,z1,y0,y1,c,ct)=>{K.S(x0,z0,x1,z1,y0,y1,c,ct);if(c===PL.M.col&&y0===0)mallUCol(a,X(x0),Z(z0),X(x1),Z(z1),y1)}:K.S,ST=UL?(x0,z0,x1,z1,y0,y1,dir,c,ct)=>{K.ST(x0,z0,x1,z1,y0,y1,dir,c,ct);mallUStair(a,X(x0),X(x1),Z(z0),Z(z1),y0,y1,dir,z0===31&&y1===4.5)}:K.ST,SC=(x0,z0,x1,z1,y0,y1)=>solid([],X((x0+x1)/2),y0,Z((z0+z1)/2),x1-x0,y1-y0,z1-z0,PL.C.trim,PL.C.trim),UM=UL?(c,m)=>{const k=c.join()+'|'+m;if(!PL.U[k]){PL.U[k]=c.slice();MATMAP.set(PL.U[k],m)}return PL.U[k]}:c=>c,W=112,B=4.5,RF=9,CX=56,CZ=40;
+  const K=protoKit(a,g,56,40),{X,Z,V,SL,ROOM}=K,glow=UL?mallUGlow(a,g,K.glow,X,Z):K.glow,PL=UL?mallUPal():MALLPAL,RAIL=UL?(x0,z0,x1,z1,y,h,c)=>K.RAIL(x0,z0,x1,z1,y,h,c===PL.C.trim?PL.C.rail:c):K.RAIL,NOV=()=>{},S=UL?(x0,z0,x1,z1,y0,y1,c,ct)=>{if(c===PL.C.rack){SC(x0,z0,x1,z1,y0,y1);mallUShelf(a,X(x0),Z(z0),X(x1),Z(z1),y0,y1);return}K.S(x0,z0,x1,z1,y0,y1,c,ct);if(c===PL.M.col&&y0===0)mallUCol(a,X(x0),Z(z0),X(x1),Z(z1),y1)}:K.S,ST=UL?(x0,z0,x1,z1,y0,y1,dir,c,ct)=>{K.ST(x0,z0,x1,z1,y0,y1,dir,c,ct);mallUStair(a,X(x0),X(x1),Z(z0),Z(z1),y0,y1,dir,z0===31&&y1===4.5)}:K.ST,SC=(x0,z0,x1,z1,y0,y1)=>solid([],X((x0+x1)/2),y0,Z((z0+z1)/2),x1-x0,y1-y0,z1-z0,PL.C.trim,PL.C.trim),UM=UL?(c,m)=>{const k=c.join()+'|'+m;if(!PL.U[k]){PL.U[k]=c.slice();MATMAP.set(PL.U[k],m)}return PL.U[k]}:c=>c,W=112,B=4.5,RF=9,CX=56,CZ=40;
   const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
   const S2=(x0,z0,x1,z1,y0,y1,c,ct)=>{S(x0,z0,x1,z1,y0,y1,c,ct);S(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
   const V2=(x0,z0,x1,z1,y0,y1,c,ct)=>{V(x0,z0,x1,z1,y0,y1,c,ct);V(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
@@ -189,6 +189,9 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
     prismFaces(a,q.map(([x,z])=>[X(x),B-.3,Z(z)]),q.map(([x,z])=>[X(x),B-.008,Z(z)]),[C.trim,C.trim,C.trim,C.trim],C.floor)}/* 8 mm under the slabs that join it, so they never flicker */
   for(let z=26.9;z<53.1;z+=.5){const zc=z+.25,dz=zc-CZ;if(Math.abs(dz)>=13.1)continue;const xo=Math.sqrt(13.1*13.1-dz*dz);
     const iv=Math.abs(dz)<10?[[CX-xo,CX-Math.sqrt(100-dz*dz)],[CX+Math.sqrt(100-dz*dz),CX+xo]]:[[CX-xo,CX+xo]];for(const[p,q]of iv)if(q-p>.05)COLL.push({x0:X(p),x1:X(q),y0:B-.3,y1:B-.008,z0:Z(z),z1:Z(z+.5)})}
+  /* the south balcony ends square (x 46) where the ring curves away from it: the corner between the two was an open hole down to the
+     ground floor. Filled with slab (every preset) */
+  for(let z=48.4;z<49.99;z+=.2){const zb=Math.min(50,z+.2),xr=CX-Math.sqrt(13.1*13.1-(zb-CZ)*(zb-CZ))+.06;if(xr>46.02)S2(46,z,xr,zb,B-.29,B-.016,C.trim,C.floor)}
   /* columns under the ring all the way round, set against the atrium wall (or at the rim of an opening), with a
      bracket under the slab, so the ring is visibly held up */
   for(let k=0;k<16;k++){const t=(k+.5)/16*6.2832,[x,z]=P(12.65,t);if(Math.abs(x-48.5)<2&&z>32&&z<47||Math.abs(x-63.5)<2&&z>32&&z<47)continue;
@@ -244,8 +247,8 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   /* cars: under the decks, in the angled rows, burnt-out wrecks, the bus across the middle */
   const car=(x,z,ry,c)=>{rotSolid(UL?[]:a,X(x),0,Z(z),1.9,1.25,4.3,c,c.map(v=>v*.85),ry);if(UL)uCar(a,X(x),0,Z(z),ry,c,c===M2.burnt);else box(a,X(x),1.25,Z(z),1.6,.55,2.3,c===M2.burnt?[.06,.06,.06]:C.dark,null,ry)};
   both((m,f)=>{const s=f?-1:1;for(const[x,z,ry,c]of[[31,5.5,0,C.car3],[34.5,12,0,C.car1],[40.5,6,.1,C.car2],[5,4.6,.5,C.car1],[9.2,4.6,.5,M2.burnt],[13.4,4.6,.5,C.car3],[5,13.4,-.5,C.car2],[13.4,13.4,-.5,C.car1],[22.5,6,1.3,M2.burnt]])car(m(x),z,ry*s,c)});
-  S(50,7.2,62,9.8,0,2.9,UL?C.bus:M2.burnt,UL?C.bus:[.2,.19,.18]);if(UL)mallUBus(a,X,Z);for(let x=50.8;x<61.4;x+=1.4)V(x,7.15,x+.9,9.85,1.5,2.3,[.06,.06,.06]);for(const xx of[51.5,60.5])for(const z of[7.2,9.8])ncyl(a,[X(xx),.5,Z(z)],[X(xx),.5,Z(z)+(z<8?-.12:.12)],.5,.5,[.08,.08,.08],10);glow(56,.4,8.5,.6,[2.2,.9,.3]);
-  both(m=>{for(const[x,z]of[[12,9],[48.5,16]])beam(a,[X(m(x)),0,Z(z)],[X(m(x)),7,Z(z)],.12,[.4,.4,.42]);const x0=Math.min(m(2),m(6)),x1=Math.max(m(2),m(6));RAIL(x0,8.2,x1,8.35,0,1,[.6,.6,.62]);RAIL(x0,9.6,x1,9.75,0,1,[.6,.6,.62])});
+  if(UL){SC(50,7.2,62,9.8,0,2.9);mallUBus(a,X(50),Z(7.2),X(62),Z(9.8))}else S(50,7.2,62,9.8,0,2.9,M2.burnt,[.2,.19,.18]);for(let x=50.8;x<61.4;x+=1.4)if(!UL)V(x,7.15,x+.9,9.85,1.5,2.3,[.06,.06,.06]);for(const xx of[51.5,60.5])for(const z of[7.2,9.8])ncyl(a,[X(xx),.5,Z(z)],[X(xx),.5,Z(z)+(z<8?-.12:.12)],.5,.5,[.08,.08,.08],10);glow(56,.4,8.5,.6,[2.2,.9,.3]);
+  both(m=>{for(const[x,z]of[[12,9],[48.5,16]])beam(a,[X(m(x)),0,Z(z)],[X(m(x)),7,Z(z)],.12,[.4,.4,.42]);const x0=Math.min(m(2),m(6)),x1=Math.max(m(2),m(6));RAIL(x0,8.2,x1,8.35,0,1,UM([.6,.6,.62],41));RAIL(x0,9.6,x1,9.75,0,1,UM([.6,.6,.62],41))});
   for(let x=2;x<W;x+=PR(5,9))V(x,-3,x+PR(5,9),-.5,0,PR(5,12),C.far2||[.4,.39,.38]);
   V(-.6,-.6,W+.6,0,0,3,C.conc2);for(let x=0;x<W;x+=3)V(x,-.7,x+.15,-.6,3,3.4,[.4,.4,.42]);
   for(const[x0,x1]of[[-.6,0],[W,W+.6]])for(const[z0,z1]of[[0,28],[52,80]])V(x0,z0,x1,z1,0,3,C.conc2);
@@ -256,11 +259,12 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   for(let x=22;x<100;x+=6)if(!mg([[16,21.5],[51,56]]).some(([p,q])=>x+4>p&&x<q))V(x,61.6,x+4,61.7,.1,3.6,[.55,.53,.48]);
   both((m,f)=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
     for(const[x0,z1,c0]of[[19,78,[.75,.75,.73]],[38,76.5,[.6,.18,.14]]]){const c=UM(c0,46);S1(x0,66.4,x0+2.6,z1,1,3.8,c,UM(c0.map(v=>v*.9),46));for(const z of[z1-1.2,z1-2.6])for(const xx of[x0+.3,x0+2.3])ncyl(a,[X(m(xx))-.1,.5,Z(z)],[X(m(xx))+.1,.5,Z(z)],.5,.5,[.08,.08,.08],10);
-      S1(x0+.2,66.4,x0+2.4,66.9,0,1,[.2,.2,.2])}
-    S1(27,73,29.2,74.6,0,1.5,UM([.18,.32,.22],39),UM([.14,.26,.18],39));S1(31,77,32.6,78.6,0,1.3,UM([.5,.4,.25],6),UM([.55,.45,.3],6));S1(44,72.5,45.4,73.9,0,1.6,UM([.5,.4,.25],6),UM([.55,.45,.3],6));S1(45.4,72.5,46.6,73.7,0,.8,UM([.5,.4,.25],6),UM([.55,.45,.3],6));
-    S1(12,67,14,68.6,0,1.4,UM([.18,.32,.22],39),UM([.14,.26,.18],39))});
-  S(53.5,70,58.5,74,0,2.2,[.35,.4,.45],[.3,.34,.38]);V(54,69.9,58,70,1.2,2,[.6,.5,.24]);
-  V(0,80,W,80.4,0,3.2,[.45,.45,.46]);for(let x=.4;x<W;x+=3)V(x,79.94,x+.12,80.46,0,3.4,[.35,.35,.36]);
+      S1(x0+.2,66.4,x0+2.4,66.9,0,1,[.2,.2,.2]);if(UL)mallUTrailer(a,X(Math.min(m(x0),m(x0+2.6))),X(Math.max(m(x0),m(x0+2.6))),Z(66.4),Z(z1))}
+    S1(27,73,29.2,74.6,0,1.5,UM([.18,.32,.22],39),UM([.14,.26,.18],39));for(const[cx0,cz0,cx1,cz1,ch]of[[31,77,32.6,78.6,1.3],[44,72.5,45.4,73.9,1.6],[45.4,72.5,46.6,73.7,.8]]){if(UL){const p=Math.min(m(cx0),m(cx1)),q=Math.max(m(cx0),m(cx1));SC(p,cz0,q,cz1,0,ch);uCrate(a,X(p),0,Z(cz0),X(q),ch,Z(cz1))}else S1(cx0,cz0,cx1,cz1,0,ch,[.5,.4,.25],[.55,.45,.3])}
+    S1(12,67,14,68.6,0,1.4,UM([.18,.32,.22],39),UM([.14,.26,.18],39));
+    if(UL)for(const[sx0,sz0,sx1,sz1,sh]of[[27,73,29.2,74.6,1.5],[12,67,14,68.6,1.4]])mallUSkip(a,X(Math.min(m(sx0),m(sx1))),Z(sz0),X(Math.max(m(sx0),m(sx1))),Z(sz1),sh)});
+  S(53.5,70,58.5,74,0,2.2,UM([.35,.4,.45],35),UM([.3,.34,.38],35));V(54,69.9,58,70,1.2,2,[.6,.5,.24]);
+  V(0,80,W,80.4,0,3.2,UM([.45,.45,.46],44));for(let x=.4;x<W;x+=3)V(x,79.94,x+.12,80.46,0,3.4,[.35,.35,.36]);
   for(let x=2;x<W;x+=PR(6,10))V(x,81,x+PR(6,10),84,0,PR(6,11),C.far2||[.38,.37,.36]);
   /* lights */
   /* emergency lights fixed to the undersides of balconies, the ring, the store's upper floor and the corridor ceiling (top at 4.2) */

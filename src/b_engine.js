@@ -303,7 +303,8 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   c=mix(c,vec3(.55,.51,.44),silt*.45);c=mix(c,c*.58,tide*.7);rough=mix(rough,.85,silt);
   c=mix(c,c*vec3(.7,.66,.6),smoothstep(.45,.8,fb(p*.33+8.))*.6);c*=.86+.2*fb(p*.045+17.);/* grime blotches; large water staining */
   if(fq2>0.){float sc2=n2(vec2(p.x*3.,p.y*.6)+n2(p*.5)*4.);c=mix(c,c*.76,smoothstep(.8,.9,sc2)*.4*fq2);}
-  float so=skyOpen(vW),near=smoothstep(0.,.45,so),wr=min(1.,uRain*2.),pd=fb(p*.1+40.),dmp=max(near,smoothstep(.66,.76,pd)*.5)*wr;/* open to the sky: wet all over, and damp running in a metre or two under the roof edge; elsewhere a few damp patches from leaks */c*=1.-.2*dmp;rough=mix(rough,.18,dmp);
+  float so=skyOpen(vW),near=smoothstep(0.,.45,so),wr=min(1.,uRain*2.),pd=fb(p*.1+40.),dmp=max(near,smoothstep(.66,.76,pd)*.5)*wr;
+  if(so>.04){/* where the rain gets in, moss has taken the joints and is spreading over the tiles */float ms=so*smoothstep(.42,.68,fb(p*.45+9.));c=mix(c,vec3(.12,.17,.08)*(.7+.6*n2(p*21.)),ms*max(gr,smoothstep(.58,.8,fb(p*2.7+2.)))*.85);rough=mix(rough,.9,ms*.6);}/* open to the sky: wet all over, and damp running in a metre or two under the roof edge; elsewhere a few damp patches from leaks */c*=1.-.2*dmp;rough=mix(rough,.18,dmp);
   float pw=smoothstep(.58,.605,pd)*smoothstep(.45,.7,so)*wr;wet=max(wet,max(pw,dmp*.3));/* puddles: in the dips where it is open, now and then under a leak */
   if(so<.4){/* under a roof: what fell from the ceiling lies broken on the floor below the gaps */
    vec2 cq=p/.6,ci=floor(cq);float gn=step(.95,h(ci+2.3)*.45+.75*fb(ci*.11+1.));if(gn>.5){float fr=smoothstep(.5,.62,fb(p*4.+3.))*(1.-so*2.5);c=mix(c,vec3(.6,.58,.53)*(.8+.3*n2(p*30.)),fr*.9);rough=mix(rough,.95,fr);bh+=fr*.01*n2(p*9.);}}
@@ -474,9 +475,10 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    c=mix(mix(tile,vec3(.15,.15,.155)*(.6+.8*n2(q*1.7)),gone),vec3(.6,.6,.58)*(gone>.5?.6:1.),bar);bh=bar*.006-gone*.02;
    n=normalize(n+vec3((h(ci+4.)-.5)*.14,0.,(h(ci+7.)-.5)*.14)*(1.-bar)*(1.-trf));if(trf>.5)rough=.25;}
   else if(n.y>.7&&(m<37.5||m>38.5)&&(m<49.5||m>50.5)){/* everything else that faces up and is open to the sky is still wet; water stands on the flat slabs */
+   if(m>9.5&&m<10.5)c=vec3(.33,.325,.32)*(.8+.4*fb(vW.xz*.4));/* the top of a plastered block is bare screed, not wall finish */
    float so=skyOpen(vW);if(so>0.){c*=1.-.16*so;rough=mix(rough<0.?.9:rough,.25,so*.75);
     if(m<3.5&&n.y>.99){float pw=smoothstep(.6,.63,fb(vW.xz*.11+40.))*so;wet=max(wet,pw);if(pw>0.){c=mix(c,c*.6,pw);rough=mix(rough,.04,pw);bh*=1.-pw;}}}}}}
-if(uUl>.5&&uSkOn>.5&&m<.5&&em<.5&&c.g>c.r*1.1&&c.g>c.b*1.25){float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.62)*.72;}/* Ultra Mall: weeds and grass under a grey sky */
+if(uUl>.5&&uSkOn>.5&&(m<.5||(m>13.5&&m<14.5))&&em<.5&&c.g>c.r*1.05&&c.g>c.b*1.2){float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.5)*vec3(.62,.6,.5);}/* Ultra Mall: weeds and grass under a grey sky */
 #ifdef BUMP
 if(bh!=0.){float fd=1.-smoothstep(10.,30.,distance(vW,uCam));if(fd>0.){vec3 dpx=dFdx(vW),dpy=dFdy(vW);float hx=dFdx(bh)*fd*1.6,hy=dFdy(bh)*fd*1.6;vec3 r1=cross(dpy,n),r2=cross(n,dpx);float det=dot(dpx,r1);
  if(abs(det)>1e-9){vec3 gd=sign(det)*(hx*r1+hy*r2);n=normalize(abs(det)*n-gd);}}}
@@ -490,7 +492,7 @@ if(uUl>.5&&em<.5&&!win){/* Ultra: shadowed faces get a cooler sky fill and sunli
   low walls and the ground at their foot lose sky light (the sky is half hidden there) */
  float sk=(.5+.5*hemi)*mix(.62,1.,smoothstep(0.,2.2,vW.y)*(1.-.5*step(.7,n.y))+.5*step(.7,n.y));vec3 cool=mix(uAmb,dot(uAmb,vec3(.33))*vec3(.82,.92,1.12),.55);
  float sd=max(dot(n,normalize(vec3(uSun.x,1.3,uSun.z))),0.);/* the sky is brighter on the sun's side: folds and edges in shade still read */
- float ao2=1.;if(uSkOn>.5)ao2=mix(.5,1.,n.y<-.5?0.:skyOpen(vW+n*.6));/* Mall: under a roof only a little of the sky reaches a surface; the bake brings the rest in from the openings */
+ float ao2=1.;if(uSkOn>.5)ao2=mix(.4,1.,n.y<-.5?0.:skyOpen(vW+n*.6));/* Mall: under a roof only a little of the sky reaches a surface; the bake brings the rest in from the openings */
  lit=c*(cool*(.3+.5*sk+.32*sd)*occ*.95*ao2+uSunC*d*sh*mix(1.,occ,.4)*1.08);}
 
 if(uHF>0.&&em<.5){vec3 v=normalize(uCam-vW);float sp2=pow(max(dot(n,normalize(uSun+v)),0.),m>4.5&&m<5.5?18.:m>7.5&&m<13.5?120.:m>6.5&&m<13.5?40.:28.);lit+=uSunC*sh*sp2*d*step(rough,-.5)*(m>4.5&&m<5.5?.16:m>7.5&&m<13.5?1.2:m>6.5&&m<13.5?.35:.07);if(m>7.5&&m<13.5&&!win){vec3 v2=normalize(uCam-vW);lit+=uFog*.35*pow(1.-max(v2.y,0.),3.);}}
