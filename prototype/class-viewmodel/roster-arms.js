@@ -507,6 +507,7 @@ export function createRosterArms(THREE, {scene, authored}) {
     }
   }
   return {
+    root: armScene,
     calibrateAuthored: calibrate,
     rigScale: () => packGun.getWorldScale(_v).x,
     sampleReload,

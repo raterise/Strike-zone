@@ -1,6 +1,7 @@
 import {createSightAlignment} from './sight-alignment.js';
 import {createMuzzleBlast} from './muzzle-blast.js';
 import {createWardenViewmodel} from './warden-viewmodel.js';
+import {createKnifeViewmodel} from './knife-viewmodel.js';
 /* The preview build serves this module alongside the pinned Three.js modules. */
 import {createAuthoredBreacher} from './breacher-authored.js';
 import {createRosterArms} from './roster-arms.js';
@@ -48,7 +49,7 @@ function prepareGun(THREE, root, weapon, rootName) {
   };
 }
 
-export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, shotgun, scoped = {}, roster = {}, authoredHands, breacherReload, wardenAuthored}) {
+export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, shotgun, scoped = {}, roster = {}, authoredHands, breacherReload, wardenAuthored, knifeAuthored}) {
   const magazine = asset.getObjectByName('Magazine');
   const supportWrist = asset.getObjectByName('wrist_L');
   const supportGrip = asset.getObjectByName('Grip_L');
@@ -173,7 +174,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     pointerEvents: 'none', zIndex: '1', display: 'none'
   });
 
-  let renderer, scene, camera, model, flash, rightHandOccluder, authoredRig, authoredBreacher, authoredWarden, testState;
+  let renderer, scene, camera, model, flash, rightHandOccluder, authoredRig, authoredBreacher, authoredWarden, authoredKnife, testState;
   let armForearm, armSleeve, armElbow, armUpperArm, armCuff, straightSleeveGeometry, kestrelSleeveGeometry;
   let lost = false, disposed = false, visible = false;
   let width, height;
@@ -308,6 +309,11 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     if (wardenAuthored) {
       authoredWarden=createWardenViewmodel(THREE,{
         scene,source:wardenAuthored.source,motion:wardenAuthored.motion,arms:authoredRig,geometries,materials
+      });
+    }
+    if (knifeAuthored && authoredRig) {
+      authoredKnife=createKnifeViewmodel(THREE,{
+        scene,source:knifeAuthored.source,motion:knifeAuthored.motion,arms:authoredRig,geometries,materials
       });
     }
     if (breacherReload && optional.has('sg')) {
@@ -600,7 +606,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     if (disposed || lost) return false;
     const gun = optional.get(pose.weapon);
     const useWarden=pose.weapon==='rev'&&!!authoredWarden;
-    if (pose.weapon && pose.weapon !== 'ar' && !gun && !useWarden) return false;
+    const useKnife=pose.weapon==='kn'&&!!authoredKnife;
+    if (pose.weapon && pose.weapon !== 'ar' && !gun && !useWarden && !useKnife) return false;
 
     // Follow the world's render scale, including the lower-resolution graphics setting.
     const w = Math.max(1, worldCanvas.width);
@@ -619,11 +626,12 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     const useAuthored=pose.weapon==='sg'&&authoredBreacher;
     if (authoredBreacher) authoredBreacher.framing.visible=!!useAuthored;
     authoredWarden?.setVisible(useWarden);
-    model.visible=!useAuthored&&!useWarden;
+    authoredKnife?.setVisible(useKnife);
+    model.visible=!useAuthored&&!useWarden&&!useKnife;
     if (authoredRig) authoredRig.setVisible(!useAuthored);
-    if (useAuthored||useWarden) {
+    if (useAuthored||useWarden||useKnife) {
       if (useAuthored) gun.root.visible=true;
-      testState=(useWarden?authoredWarden:authoredBreacher).renderPose(pose,camera);
+      testState=(useKnife?authoredKnife:useWarden?authoredWarden:authoredBreacher).renderPose(pose,camera);
       renderer.render(scene,camera);
       if (lost || renderer.getContext().isContextLost()) {
         show(false);
@@ -853,7 +861,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   const muzzlePoint = new THREE.Vector3();
   const muzzleTurn = new THREE.Quaternion();
   const barrelAxis = new THREE.Vector3();
-  const muzzleNode = weapon => (weapon==='rev'&&authoredWarden ? authoredWarden.muzzle
+  const muzzleNode = weapon => (weapon==='kn'&&authoredKnife ? authoredKnife.muzzle : weapon==='rev'&&authoredWarden ? authoredWarden.muzzle
     : optional.get(weapon)?.root.getObjectByName('Muzzle')) || muzzle;
   return {
     render, hide: () => show(false), dispose, getState: () => testState,
@@ -861,7 +869,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     barrelDirection: weapon => barrelAxis.set(0,0,-1).applyQuaternion(muzzleNode(weapon).getWorldQuaternion(muzzleTurn)),
     hasSidearm: optional.has('pis'), hasHornet: optional.has('smg'), hasBreacher: optional.has('sg'), hasLongshot: optional.has('dmr'),
     hasScoped: id => SCOPED.has(id) && optional.has(id),
-    hasRoster: id => !!(id==='rev'&&authoredWarden)||!!optional.get(id)?.mode,
+    hasRoster: id => !!(id==='rev'&&authoredWarden)||!!(id==='kn'&&authoredKnife)||!!optional.get(id)?.mode,
     hasRosterMagazine: id => !!optional.get(id)?.lengths
   };
 }
