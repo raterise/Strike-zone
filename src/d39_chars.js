@@ -34,7 +34,7 @@ function parse(buf){const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x31435
 /* 1 for vertices mostly on the head (the balaclava and helmet): skins leave them their own colour */
 function headV(a,v){const h=a.J.Head;if(h==null)return 0;let w=0;for(let k=0;k<4;k++)if(a.ji[v*4+k]===h)w+=a.jw[v*4+k];return w>140?1:0}
 function gpuMesh(a){const m={V:a.V,n:a.idx.length};m.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,a.idx,gl.STATIC_DRAW);
-  const tpl=new Float32Array(a.V*10),jb=new Uint8Array(a.V*8);for(let v=0;v<a.V;v++){tpl.set(a.pos.subarray(v*3,v*3+3),v*10);tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3);tpl[v*10+6]=a.uv[v*2];tpl[v*10+7]=a.uv[v*2+1];tpl[v*10+8]=headV(a,v);tpl[v*10+9]=40;jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
+  const tpl=new Float32Array(a.V*10),jb=new Uint8Array(a.V*8);for(let v=0;v<a.V;v++){tpl.set(a.pos.subarray(v*3,v*3+3),v*10);tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3);tpl[v*10+6]=a.uv[v*2];tpl[v*10+7]=a.uv[v*2+1];tpl[v*10+8]=headV(a,v);tpl[v*10+9]=60;jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
   m.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.bufferData(gl.ARRAY_BUFFER,tpl,gl.STATIC_DRAW);m.jb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.jb);gl.bufferData(gl.ARRAY_BUFFER,jb,gl.STATIC_DRAW);return m}
 function loadLod(a,k){a.lod=a.lod||{};if(a.lod[k]!==undefined||!a.gpu)return;a.lod[k]=null;
   fetch('chars/'+a.f+'_'+k+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const m=parse(buf);if(m.nJ!==a.nJ)throw new Error('skeleton mismatch');a.lod[k]=gpuMesh(m)}).catch(e=>console.warn('character detail level',k,e))}
@@ -52,12 +52,12 @@ function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
   fetch('chars/'+f+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const a=parse(buf);
     a.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,a.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,a.idx,gl.STATIC_DRAW);a.n=a.idx.length;
     /* vertex template: position and normal are rewritten every frame; colour = atlas position, material 40 */
-    a.tpl=new Float32Array(a.V*10);for(let v=0;v<a.V;v++){a.tpl[v*10+6]=a.uv[v*2];a.tpl[v*10+7]=a.uv[v*2+1];a.tpl[v*10+8]=headV(a,v);a.tpl[v*10+9]=40}
+    a.tpl=new Float32Array(a.V*10);for(let v=0;v<a.V;v++){a.tpl[v*10+6]=a.uv[v*2];a.tpl[v*10+7]=a.uv[v*2+1];a.tpl[v*10+8]=headV(a,v);a.tpl[v*10+9]=60}
     /* graphics-card bending when the skeleton fits the shader's 24 bones: mesh uploaded once, bones sent per character */
     a.gpu=a.nJ<=24&&AJ>=0&&AW>=0;if(a.gpu){for(let v=0;v<a.V;v++){a.tpl.set(a.pos.subarray(v*3,v*3+3),v*10);a.tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3)}
       a.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,a.vb);gl.bufferData(gl.ARRAY_BUFFER,a.tpl,gl.STATIC_DRAW);const jb=new Uint8Array(a.V*8);for(let v=0;v<a.V;v++){jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
       a.jb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,a.jb);gl.bufferData(gl.ARRAY_BUFFER,jb,gl.STATIC_DRAW)}
-    setup(a);a.f=f;const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);a.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,a.tex);TEX5=a.tex;
+    setup(a);a.f=f;const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE0+CHU);a.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,a.tex);TEX5=a.tex;
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);
@@ -435,7 +435,7 @@ function hitTest(o,d,q,maxT){if(!on)return undefined;const s=ST.get(q);if(!s||!s
   /* the head wins any shot that touches it (the widened chest overlaps it), unless the body is clearly in front */
   if(head&&(!best||head.t<best.t+.3/dl))return head;return best}
 let FLASH_T=.05;const SWAP_T=.45,MELEE_T=.42;/* muzzle flash length (s) */
-let THR_FP=.35,TEX5=null;/* which atlas is on texture unit 5 right now */
+let THR_FP=.35,TEX5=null;/* which colour sheet is on the characters' texture unit (CHU) right now */
 /* how far through a reload a player is: your own and local bots from the gun itself, online players from what they send */
 function rlOf(p){if(p.remote){if(!(p.rlLeft>0))return null;const left=p.rlLeft-(T-p.rlAt);return left>0&&p.rlDur>0?{left,dur:p.rlDur}:null}
   if(!p.w||typeof curW!=='function')return null;let c=null;try{c=curW(p)}catch(e){}if(!c||!(c.rl>0))return null;const W=WS(c);return W&&W.rl>0?{left:c.rl,dur:W.rl}:null}/* first-person flash strength (0 = off) */
@@ -524,9 +524,9 @@ function skinFor(p){const sk=SKINS[p.skin]&&!SKINS[p.skin].team?SKINS[p.skin]:nu
 function setSkin(p){if(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)return;/* shadow pass: different shader, no colour */const sk=skinFor(p);if(!sk.p){gl.uniform1f(U.uSkOn,0);return}gl.uniform1f(U.uSkOn,1);gl.uniform1f(U.uSkG,sk.g);gl.uniform3fv(U.uSk0,sk.p[0]);gl.uniform3fv(U.uSk1,sk.p[1]);gl.uniform3fv(U.uSk2,sk.p[2])}
 function texFor(a,p){return a.tex}
 let FLATNM=null,NM_OFF=false;/* a flat 1x1 normal for while the bump sheet loads */
-function flatNm(){if(!FLATNM){gl.activeTexture(gl.TEXTURE4);FLATNM=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,FLATNM);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([128,128,0]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}return FLATNM}
-function loadTex(a,k){a.tx=a.tx||{};
-  if(a.tx[k]===undefined){a.tx[k]=null;const img=new Image();img.onload=()=>{const u=k==='nm'?gl.TEXTURE4:gl.TEXTURE5;gl.activeTexture(u);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);if(k!=='nm')TEX5=t;
+function flatNm(){if(!FLATNM){gl.activeTexture(gl.TEXTURE0+CHNU);FLATNM=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,FLATNM);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([128,128,0]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}return FLATNM}
+function loadTex(a,k){if(k==='nm'&&CHNU===CHU)return;/* no bump unit on this GPU */a.tx=a.tx||{};
+  if(a.tx[k]===undefined){a.tx[k]=null;const img=new Image();img.onload=()=>{const u=k==='nm'?gl.TEXTURE0+CHNU:gl.TEXTURE0+CHU;gl.activeTexture(u);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);if(k!=='nm')TEX5=t;
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);a.tx[k]=t};img.src='chars/'+a.f+'_'+k+'.jpg'}}
 /* third-person guns from the new weapon art (tools/chars/build_gun.py): chars/gun_<id>.szw + .jpg, loaded the first time
@@ -538,14 +538,14 @@ function gunArt(id){const cfg=GUN_ART[id];if(!cfg)return null;let g=GUNS[id];if(
   fetch('chars/gun_'+id+'.szw').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x31575a53)throw new Error('not a gun file');
     const jl=dv.getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,jl))),b0=8+jl,TY={'<f4':Float32Array,'<u2':Uint16Array},arr=d=>new TY[d[1]](buf,b0+d[0],d[2].reduce((x,y)=>x*y,1));
     const P=arr(h.pos),N=arr(h.nrm),UV=arr(h.uv),I=arr(h.idx),tpl=new Float32Array(h.verts*10);
-    for(let v=0;v<h.verts;v++){tpl.set(P.subarray(v*3,v*3+3),v*10);tpl.set(N.subarray(v*3,v*3+3),v*10+3);tpl[v*10+6]=UV[v*2];tpl[v*10+7]=UV[v*2+1];tpl[v*10+9]=40}
+    for(let v=0;v<h.verts;v++){tpl.set(P.subarray(v*3,v*3+3),v*10);tpl.set(N.subarray(v*3,v*3+3),v*10+3);tpl[v*10+6]=UV[v*2];tpl[v*10+7]=UV[v*2+1];tpl[v*10+9]=60}
     g.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,g.vb);gl.bufferData(gl.ARRAY_BUFFER,tpl,gl.STATIC_DRAW);g.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);
     g.n=I.length;g.pts=h.points||{};g.bounds=h.bounds;g.lg=g.pts.Grip_L||cfg.lgrip||null;
     /* models with a right-hand grip point: move it onto the hand (the hand sits at (-side,-up,+fwd) in the gun frame) */
     const gr=g.pts.Grip_R||[0,0,0],k=cfg.len&&h.bounds?cfg.len*1.12/(h.bounds[1][2]-h.bounds[0][2]):1;
     g.off=mul(modelM(-GRIP.side,-GRIP.up,GRIP.fwd,0,0),mul(new Float32Array([k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]),modelM(-gr[0],-gr[1],-gr[2],0,0)));
     if(!g.pts.Grip_R)g.off=mul(new Float32Array([k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]),new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]));/* no grip point: scale about the model's own origin, already at the grip */
-    const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);g.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
+    const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE0+CHU);g.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.activeTexture(gl.TEXTURE0);g.ready=true};img.src='chars/gun_'+id+'.jpg'})
   .catch(e=>{console.warn('third-person gun',id,e);GUN_ART[id]=null});return null}
 /* quaternion helpers for the drop arc: from/to a rotation matrix, and slerp */
@@ -572,13 +572,13 @@ function gunLift(w){const art=w&&!WS(w).akimbo?gunArt(w.id):null;
   if(!art||!art.bounds){/* old model: measured from its own geometry once */if(!w||!WEP[w.id])return .06;if(OLDLIFT[w.id]==null){try{const g=[];gunGeo(g,w.id);let mn=0;for(let i=0;i<g.length;i+=10)mn=Math.min(mn,g[i]);OLDLIFT[w.id]=-mn+.004}catch(e){OLDLIFT[w.id]=.06}}return OLDLIFT[w.id]}if(art.lift!=null)return art.lift;const[b0,b1]=art.bounds,O=art.off||I4;let mn=1e9;
   for(const x of[b0[0],b1[0]])for(const y of[b0[1],b1[1]])for(const z of[b0[2],b1[2]])mn=Math.min(mn,O[0]*x+O[4]*y+O[8]*z+O[12]);return art.lift=-mn+.004}
 function dropAnimating(key){for(const p of(typeof players!=='undefined'?players:[])){if(!p.dead||typeof dropKey!=='function'||dropKey(p)!==key)continue;const s=ST.get(p);return!!(s&&s.drop&&!s.drop.done)}return false}
-function drawGunArt(g,gw,shp){gl.uniformMatrix4fv(U.uM,false,g.off?mul(gw,g.off):gw);if(!shp){if(TEX5!==g.tex){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex}gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,flatNm());gl.activeTexture(gl.TEXTURE0);gl.uniform1f(U.uSkOn,0)}drawIdx(g.vb,g)}
+function drawGunArt(g,gw,shp){gl.uniformMatrix4fv(U.uM,false,g.off?mul(gw,g.off):gw);if(!shp){if(TEX5!==g.tex){gl.activeTexture(gl.TEXTURE0+CHU);gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex}if(CHNU!==CHU){gl.activeTexture(gl.TEXTURE0+CHNU);gl.bindTexture(gl.TEXTURE_2D,flatNm());gl.activeTexture(gl.TEXTURE0)}gl.uniform1f(U.uSkOn,0)}drawIdx(g.vb,g)}
 function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;const ce=typeof camE!=='undefined'&&camE,cd=ce?Math.hypot(p.x-ce[0],p.z-ce[2]):0,every=p===me||!s.G?1:cd>45?3:cd>25?2:1;s.ph=s.ph??Math.floor(Math.random()*6);
   if(s.f!==SKF&&(every===1||(SKF+s.ph)%every===0)){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
   /* bump sheet on unit 4 (the post-processing passes use that unit too, so it's bound every time) */
-  if(!(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,(!NM_OFF&&charQ().nm&&a.tx&&a.tx.nm)||flatNm());gl.activeTexture(gl.TEXTURE0)}setSkin(p);
-  const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;{const tx=texFor(a,p);if(tx!==TEX5){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,tx);gl.activeTexture(gl.TEXTURE0);TEX5=tx}}
+  if(CHNU!==CHU&&!(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)){gl.activeTexture(gl.TEXTURE0+CHNU);gl.bindTexture(gl.TEXTURE_2D,(!NM_OFF&&charQ().nm&&a.tx&&a.tx.nm)||flatNm());gl.activeTexture(gl.TEXTURE0)}setSkin(p);
+  const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;{const tx=texFor(a,p);if(tx!==TEX5){gl.activeTexture(gl.TEXTURE0+CHU);gl.bindTexture(gl.TEXTURE_2D,tx);gl.activeTexture(gl.TEXTURE0);TEX5=tx}}
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;const shp=typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM;if(hot)gl.uniform1f(U.uEm,1);if(!shp)gl.uniform1f(U.uHot,hot?1:0);
   const pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
   let Mw;if(pn&&!a.C.prone){const PR=mul(modelM(x-Math.sin(yaw)*-.85,y+.2,z-Math.cos(yaw)*-.85,yaw,-1.45,1),mul(modelM(0,0,0,-yaw,0,1),modelM(-x,-y,-z,0,0,1)));Mw=mul(PR,modelM(x,y,z,yaw,0))}

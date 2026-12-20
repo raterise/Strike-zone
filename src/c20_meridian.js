@@ -526,8 +526,8 @@ function genMeridian(){merSun(true);MAP=56;seed=5505;PS=5505;MAT=2;COLL=[];SPAWN
   /* bomb sites: the engine's bombSites() always builds its crate and sign at y 0; Meridian's B is on the bridge, so build them at each site's own deck */
   {SITES=[{n:'A',x:X(22),z:Z(10),y:0,r:3},{n:'B',x:X(66),z:Z(8),y:L3,r:3}];const LT={A:['.#.','#.#','###','#.#','#.#'],B:['##.','#.#','##.','#.#','##.']},sg=[];
     for(const st0 of SITES){const st={...st0,z:st0.z+(st0.n==='A'?2.2:-2.2)};/* crate and sign beside the site's centre, so the plant spot itself is open floor bots can reach */const y=st.y;MAT=6;solid(a,st.x,y,st.z,1.5,.95,1.1,PAL.wood,PAL.wood.map(v=>v*1.12));box(a,st.x+.2,y+.95,st.z,.9,.6,.8,[.3,.34,.24],[.36,.4,.28]);MAT=2;
-      const sx=st.x+1.4,sz=st.z-.9;beam(a,[sx,y,sz],[sx,y+2.6,sz],.08,PAL.metal);box(a,sx,y+1.55,sz,1.05,1.15,.05,[.12,.11,.1]);
-      LT[st.n].forEach((row,ri)=>[...row].forEach((ch,ci)=>{if(ch==='#')box(sg,sx-.3+ci*.3,y+2.4-ri*.2-.18,sz,.27,.17,.09,[2.2,1.4,.4])}))}
+      const sx=st.x+1.4,sz=st.z-.9;
+      LT[st.n].forEach((row,ri)=>[...row].forEach((ch,ci)=>{if(ch==='#'){box(sg,sx-.3+ci*.3,y+2.4-ri*.2-.18,sz,.27,.17,.09,[2.2,1.4,.4])}}))}
     siteMesh=mkVBO(sg);MAT=2}
   MAT=0;buildHills([{n:'BEACH CLUB',x:X(5.5),z:Z(5.5),w:9,d:6,y:0},{n:'MAIN SALON',x:X(24),z:Z(10),w:16,d:10,y:L2},{n:'SKY GYM',x:X(45),z:Z(10),w:8,d:10,y:L4},{n:'ENGINE ROOM',x:X(22),z:Z(10),w:12,d:5,y:0},{n:'BRIDGE',x:X(66),z:Z(10),w:14,d:10,y:L3}]);
   /* every rail or bulwark on the outside edge of the yacht (anything low within 0.6 m of open water) can't be climbed or vaulted, so no one goes overboard over it */

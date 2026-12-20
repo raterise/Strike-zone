@@ -22,7 +22,7 @@ function drsTick(rawMs){
   /* High chosen on a machine that can't hold it: once the resolution is already at its floor and frames are still slow
      for a few windows running, drop High's screen-space extras (occlusion and sun rays) for this session. They cost the
      same per pixel however low the resolution goes, and a GPU-bound browser also queues frames, which is felt as input lag. */
-  if(S.gfx==='high'&&typeof FXH!=='undefined'&&!FXH.lite){if(DRS.scale<=DRS.min+.001&&avg>22)DRS.slow=(DRS.slow||0)+1;else DRS.slow=0;
+  if(gHi()&&typeof FXH!=='undefined'&&!FXH.lite){if(DRS.scale<=DRS.min+.001&&avg>22)DRS.slow=(DRS.slow||0)+1;else DRS.slow=0;
     if(DRS.slow>=3){FXH.lite=true;DRS.slow=0;if(typeof msg==='function')msg('HIGH EFFECTS EASED OFF','Your computer was struggling on High - Medium will run smoother',4,true)}}
   if(avg>19&&now>DRS.cool&&DRS.scale>DRS.min+.001){
     /* a rise that failed straight away marks a ceiling: stay at the last good scale for two minutes */

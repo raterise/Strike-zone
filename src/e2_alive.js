@@ -106,7 +106,7 @@ function alInit(){const id=MAPID,lo=S.gfx==='low';ALS=1+[...id].reduce((s,c)=>s*
   /* loose paper in the streets */
   for(let i=0;i<(lo?12:24);i++){const p=alGround();if(p)AL.papers.push({m:alPick(AL.M.papers),x:p[0],y:.004,z:p[2],vx:0,vy:0,vz:0,ry:alR(0,6.28),rx:0,rz:0,fl:0,st:'rest'})}
   /* hanging signs on brackets */
-  if(id!=='forest'&&id!=='mall')for(let i=0;i<14&&AL.signs.length<(id==='neon'?6:5);i++){const w=alWallSpot(3.1);if(!w||!alFar([w.x,0,w.z],AL.signs.map(s=>[s.x,0,s.z]),7))continue;AL.signs.push({...w,ry:Math.atan2(-w.nx,-w.nz),th:0,om:0,m:alSignMesh(id)})}
+  /* not on Ultra's Stackyard: its buildings carry real signage instead of pixel-icon boards */if(id!=='forest'&&id!=='mall'&&!(gUltra()&&/^yard/.test(id)))for(let i=0;i<14&&AL.signs.length<(id==='neon'?6:5);i++){const w=alWallSpot(3.1);if(!w||!alFar([w.x,0,w.z],AL.signs.map(s=>[s.x,0,s.z]),7))continue;AL.signs.push({...w,ry:Math.atan2(-w.nx,-w.nz),th:0,om:0,m:alSignMesh(id)})}
   /* map pieces */
   if(id==='aegean'){for(let i=0;i<4;i++)AL.boats.push({m:alPick(AL.M.boats),x:alR(-70,70),z:alR(-160,-85),v:alR(.4,1.1)*(alRnd()<.5?1:-1),ph:alR(0,6),s:1.3});AL.boats.push({m:AL.M.ferry,x:-200,z:-330,v:2.2,ph:0,s:1,big:1});
     for(let i=0;i<14;i++)AL.spray.push({x:alR(-62,54),z:alR(-66,-62),ph:alR(0,8),p:alR(5,9)})}
@@ -221,7 +221,7 @@ function alParticles(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(
 /* ---------- hooks ---------- */
 /* ?alive=0 turns the moving extras off, for a straight before/after benchmark on the same machine */
 let ALIVE_ON=!/[?&]alive=0\b/.test(location.search);const ALWT=new Float32Array(2);
-{const _sw=setWorld;setWorld=function(vp,eye){_sw(vp,eye);AL.vp=vp;AL.eye=eye;const tm=(performance.now()/1000)%3600;ALWT[0]=tm;ALWT[1]=WIND[MAPID]||.4;gl.uniform2fv(U.uWT,ALWT);gl.uniform1f(U.uWT2,tm%64)}}
+{const _sw=setWorld;setWorld=function(vp,eye){_sw(vp,eye);AL.vp=vp;AL.eye=eye;const tm=(performance.now()/1000)%3600;ALWT[0]=tm;ALWT[1]=WIND[MAPID]||.4;gl.uniform2fv(U.uWT,ALWT);gl.uniform1f(U.uWT2,tm%64);if(U.uWTf)gl.uniform1f(U.uWTf,tm)}}
 {const _dd=drawDecals;drawDecals=function(){if(ALIVE_ON&&AL.key===staticMesh&&staticMesh)try{alDrawAll(camE||[0,0,0])}catch(e){console.warn('alive draw',e);ALIVE_ON=false}return _dd.apply(this,arguments)}}
 {const _pp=partPass;partPass=function(eye,yaw,pitch){_pp(eye,yaw,pitch);if(ALIVE_ON&&AL.key===staticMesh)try{alParticles(eye,yaw,pitch)}catch(e){console.warn('alive particles',e)}}}
 {const _r=render;render=function(){if(ALIVE_ON&&staticMesh){try{if(AL.key!==staticMesh)alInit();const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(AL.last||now))/1000));AL.last=now;AL.frame=(AL.frame|0)+1;alUpdate(dt)}catch(e){console.warn('alive',e);ALIVE_ON=false}}return _r.apply(this,arguments)}}

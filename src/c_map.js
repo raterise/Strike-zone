@@ -101,7 +101,7 @@ function roofBuilding(a,cx,cz,s){const H=ROOF_Y,c=PAL.conc,c2=PAL.conc2;MAT=2;
 /* ---------- bomb sites for Search & Destroy: a supply crate stack plus a letter sign (letters only drawn in that mode) ---------- */
 function bombSites(a,list){SITES=list||[{n:'A',x:30,z:26,y:0,r:4.2},{n:'B',x:-30,z:26,y:0,r:4.2}];const L={A:['.#.','#.#','###','#.#','#.#'],B:['##.','#.#','##.','#.#','##.']},g=[];
   for(const st of SITES){MAT=6;solid(a,st.x,0,st.z,1.5,.95,1.1,PAL.wood,PAL.wood.map(v=>v*1.12));box(a,st.x+.2,.95,st.z,.9,.6,.8,[.3,.34,.24],[.36,.4,.28]);MAT=2;
-    const sx=st.x+1.4,sz=st.z-.9;beam(a,[sx,0,sz],[sx,2.6,sz],.08,PAL.metal);box(a,sx,1.55,sz,1.05,1.15,.05,[.12,.11,.1]);
+    const sx=st.x+1.4,sz=st.z-.9;/* no board or post (removed): Search & Destroy still shows the lit site letter */
     L[st.n].forEach((row,ri)=>[...row].forEach((ch,ci)=>{if(ch==='#')box(g,sx-.3+ci*.3,2.4-ri*.2-.18,sz,.27,.17,.09,[2.2,1.4,.4])}))}
   siteMesh=mkVBO(g);MAT=2}
 /* ---------- hardpoint zones and their glowing outlines ---------- */

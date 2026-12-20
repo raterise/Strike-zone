@@ -229,8 +229,8 @@ function pvEnd(cv,ss=1){const g=cv.getContext('2d');g.imageSmoothingEnabled=true
    picture is drawn once (per map and canvas size) into a texture */
 let OPBG=null;
 function opSpot(){const inBox=(x,y,z)=>COLL.some(b=>x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&y>(b.y0??-9)&&y<b.y1);let best=null,bs=-1e9;
-  for(const sp of SPAWNS||[]){const P=[sp[0],sp[1]],l=Math.hypot(P[0],P[1])||1,d=[-P[0]/l,-P[1]/l],fy=floorAt(P[0],P[1],.3,40),cam=[P[0]+d[0]*4.1,P[1]+d[1]*4.1];
-    if(Math.abs(floorAt(cam[0],cam[1],.3,40)-fy)>.35)continue;let ok=true;for(let k=0;k<=10&&ok;k++){const t=k/10;if(inBox(cam[0]+(P[0]-cam[0])*t,fy+1.2,cam[1]+(P[1]-cam[1])*t))ok=false}if(!ok)continue;
+  for(const sp of SPAWNS||[]){const P=[sp[0],sp[1]],l=Math.hypot(P[0],P[1])||1,d=[-P[0]/l,-P[1]/l],fy=sp[2]!=null?sp[2]:floorAt(P[0],P[1],.3,1.5),cam=[P[0]+d[0]*4.1,P[1]+d[1]*4.1];if(inBox(P[0],fy+1,P[1])||inBox(cam[0],fy+1.15,cam[1]))continue;/* spawn's own floor, not the roof above it */
+    if(Math.abs(floorAt(cam[0],cam[1],.3,40)-fy)>.35)continue;let ok=true;for(let k=0;k<=10&&ok;k++){const t=k/10;for(const hy of[.3,1.2,1.9])if(inBox(cam[0]+(P[0]-cam[0])*t,fy+hy,cam[1]+(P[1]-cam[1])*t))ok=false}if(!ok)continue;
     let back=99;for(let r=1.2;r<16;r+=.4){if(inBox(P[0]-d[0]*r,fy+1.4,P[1]-d[1]*r)){back=r;break}}
     const sc=(back>=3&&back<=14?10:0)-Math.abs(back-6)*.3;if(sc>bs){bs=sc;best={P,fy,cam,d}}}
   return best}
@@ -259,6 +259,9 @@ function pvGun(id,att,w,h,ry,pitch,zm){const bb=gunBB(id)||{zf:-.75,zb:.35};cons
   const vp=mul(persp(.5,asp,.05,20),viewM(eye,Math.atan2(eye[0],eye[2]),pitch==null?-.08:pitch));setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uTint,[1.3,1.3,1.3]);
   const gm=mul(modelM(0,0,0,ry,0),modelM(0,.03+(WEP[id].melee?(id==='knux'?.12:.05):0),-cz,0,0));gl.uniformMatrix4fv(U.uM,false,gm);const cw={id,att:att||{}};draw(gunMeshFor(cw));const mm=magMeshFor(cw);if(mm)draw(mm);
   if(att)drawAtts({id,att,ws:deriveWS(id,att,[]),wsId:id},gm)}
+/* the preview operator is judged from the preview camera, not the menu's flyover camera (which can be 50+ m away and moving):
+   full detail, every frame animated, no detail-level fade */
+function pvChar(p,eye){const ce=camE;camE=eye;try{drawChar(p)}finally{camE=ce}}
 let snapCv=null;
 function lobbyPreview(){if(state!=='menu'&&state!=='over'||$('menu').hidden||!staticMesh)return;try{
   if(lobTab==='weapons'&&!$('wTab').hidden){
@@ -275,8 +278,8 @@ function lobbyPreview(){if(state!=='menu'&&state!=='over'||$('menu').hidden||!st
       gl.disable(gl.DEPTH_TEST);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bg.tex);gl.useProgram(FX.blur);gl.uniform1i(FX.blU.uT,0);gl.uniform2f(FX.blU.uD,0,0);fxQuad(FX.blur);
       gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);setWorld(bg.vp,bg.eye);gl.uniform1f(U.uDetail,0);
       gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(U.uMode,1);gl.uniform3fv(U.uPC,[0,0,0]);gl.uniformMatrix4fv(U.uM,false,modelM(bg.P[0],bg.fy,bg.P[1],0,0));draw(studio().sh);gl.uniform1f(U.uMode,0);gl.depthMask(true);gl.disable(gl.BLEND);
-      Object.assign(fake,{x:bg.P[0],y:bg.fy,z:bg.P[1],yaw:bg.face+opRot});drawChar(fake)}
+      Object.assign(fake,{x:bg.P[0],y:bg.fy,z:bg.P[1],yaw:bg.face+opRot});pvChar(fake,bg.eye)}
     else{const eye=[0,1.15,3.6];const vp=mul(persp(.62,w/h,.05,30),viewM(eye,0,-.04));
-      setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uAmb,[.24,.26,.3]);gl.uniform3fv(U.uSunC,[.82,.74,.64]);{const k=[-.55,.62,.56],l=Math.hypot(...k);gl.uniform3fv(U.uSun,k.map(v=>v/l))}drawStudio();drawChar(fake)}
+      setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uAmb,[.24,.26,.3]);gl.uniform3fv(U.uSunC,[.82,.74,.64]);{const k=[-.55,.62,.56],l=Math.hypot(...k);gl.uniform3fv(U.uSun,k.map(v=>v/l))}drawStudio();pvChar(fake,eye)}
     pvEnd(cv,ss);{/* vignette: the edges fall away into the dark */const g=cv.getContext('2d'),vg=g.createRadialGradient(w/2,h*.5,Math.min(w,h)*.3,w/2,h*.5,Math.max(w,h)*.72);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(4,8,12,.6)');g.fillStyle=vg;g.fillRect(0,0,w,h)}}
   }catch(e){console.warn('preview',e)}}

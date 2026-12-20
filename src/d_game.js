@@ -11,7 +11,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 if(!S.lowReset){if(S.gfx==='low'&&!S.gfxUser)S.gfx='medium';S.lowReset=1;save()}
 /* ================= Weapons ================= */
 const WEP={
-  ar:{n:'VK-12 RIFLE',dmg:25,dr:[[28,25],[48,21],[1e9,18]],hs:1.4,rps:10,mag:30,res:120,rl:2.1,hip:.035,ads:.006,rec:.022,auto:1,range:28,pel:1,zoom:1.35,spd:1},
+  ar:{n:'M4',dmg:25,dr:[[28,25],[48,21],[1e9,18]],hs:1.4,rps:10,mag:30,res:120,rl:2.1,hip:.035,ads:.006,rec:.022,auto:1,range:28,pel:1,zoom:1.35,spd:1},
   smg:{n:'HORNET SMG',dmg:25,dr:[[12,25],[24,20],[1e9,15]],hs:1.3,rps:14,mag:32,res:128,rl:1.8,hip:.04,ads:.012,rec:.016,auto:1,range:12,pel:1,zoom:1.2,spd:1.06},
   sg:{n:'BREACHER SHOTGUN',dmg:30,dr:[[7,30],[14,18],[22,10],[1e9,4]],hs:1.15,rps:1.25,mag:6,res:30,rl:3,hip:.075,ads:.06,rec:.06,auto:0,range:9,pel:8,zoom:1.12,spd:1},
   dmr:{n:'LONGSHOT DMR',dmg:100,dr:[[1e9,100]],hs:1,limb:.5,rps:1.5,mag:6,res:30,rl:2.6,hip:.09,ads:.0012,rec:.07,auto:0,range:60,pel:1,zoom:3.2,spd:.93},

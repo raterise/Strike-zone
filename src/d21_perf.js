@@ -39,7 +39,7 @@ PERF=(()=>{const h=location.hostname,q=new URLSearchParams(location.search);
     if(k==='Digit1'){P.scale=P.scale>.9?.75:P.scale>.6?.5:1;resize();say('render scale '+Math.round(P.scale*100)+'%')}
     else if(k==='Digit2'){P.noFx=!P.noFx;say('post-processing '+(P.noFx?'off':'on'))}
     else if(k==='Digit3'){P.noSky=!P.noSky;say('sky '+(P.noSky?'off':'on'))}
-    else if(k==='Digit4'){S.gfx=S.gfx==='high'?'medium':S.gfx==='medium'?'low':'high';resize();say('preset '+S.gfx+' (not saved)')}
+    else if(k==='Digit4'){S.gfx=S.gfx==='ultra'?'high':S.gfx==='high'?'medium':S.gfx==='medium'?'low':'ultra';resize();say('preset '+S.gfx+' (not saved)')}
     else if(k==='Digit5'){S.drs=S.drs===false?true:false;DRS.scale=1;resize();say('automatic resolution '+(S.drs===false?'off':'on')+' (not saved)')}
     else if(k==='Digit6'){P.noPrepass=!P.noPrepass;say('depth prepass '+(P.noPrepass?'off':'on'))}
     else if(k==='Digit7'){P.noCull=!P.noCull;say('map culling '+(P.noCull?'off':'on'))}
