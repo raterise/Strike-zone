@@ -69,10 +69,13 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   for(const z of[2,13.5])V(26.9,z-.6,45.1,z+.6,28,30.03,[.75,.5,.12]);for(const x of[27.5,44.5])V(x-.6,1.4,x+.6,14.1,29,30.06,[.75,.5,.12]);V(33,-14,39,16,30,32,[.7,.45,.1]);
   beam(a,[X(36),29.5,Z(6)],[X(36),9,Z(6)],.03,[.15,.15,.15]);}if(UL)uContainers(a,X(36)-1.22,Z(6)-6.06,X(36)+1.22,Z(6)+6.06,7.2,2.6,CC[1]);else box(a,X(36)-1.25,7.2,Z(6)-6,2.5,1.8,12,CC[1],CC[1].map(v=>v*.8));/* a container hanging off the spreader */
   both((m,f)=>{const T=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
-    if(UL){const xa=Math.min(m(4),m(6.4)),xb=Math.max(m(4),m(6.4));solid([],X((xa+xb)/2),0,Z((4+7.6)/2),xb-xa,1.6,7.6-4,[.5,.5,.5],[.5,.5,.5]);if(uPropReady('forklift')){/* the downloaded forklift at 1.45x (fits the collider's length), forks toward the water; our own smooth wheels */const s=1.45,cx=X((xa+xb)/2),oz=Z(7.6)-1.717*s;uPropPut(a,'forklift',s,Math.PI,cx,0,oz);
-      for(const[wx,wy,wz,wr,ww]of[[.49,.324,.343,.338,.178],[.4975,.248,-1.3135,.2605,.162]])for(const sd of[-1,1]){const px=cx-sd*wx*s,pz=oz-wz*s;uWheel(a,[px,wy*s,pz],[-sd,0,0],wr*s,ww*s,[.24,.24,.23])}}
-      else uForklift2(a,g,X(xa),Z(4)+.9,X(xb),Z(7.6))}
-    else{T(4,4,6.4,7.6,0,1.6,[.85,.6,.1],[.8,.55,.1]);V(Math.min(m(4.2),m(6.2)),4.2,Math.max(m(4.2),m(6.2)),5.4,1.6,3,[.2,.2,.2]);}/* forklift */
+    {/* forklift: collision fitted to the model on every preset; High and below draw those boxes, Ultra the model (or its own build) */
+      const xa=Math.min(m(4),m(6.4)),xb=Math.max(m(4),m(6.4)),s=1.45,cx=X((xa+xb)/2),oz=Z(7.6)-1.717*s,FY=[.8,.56,.12],FD=[.16,.16,.17];
+      fkBoxes(cx,oz,s).forEach(([bx0,bx1,by0,by1,bz0,bz1],i)=>solid(UL?[]:a,(bx0+bx1)/2,by0,(bz0+bz1)/2,bx1-bx0,by1-by0,bz1-bz0,i<4?FY:i===11?[.3,.3,.3]:FD,i<4?FY.map(v=>v*.9):FD));
+      if(!UL)for(const sd of[-1,1])box(a,cx+sd*.3*s,0,oz-1.4*s,.11*s,.08*s,1.2*s,[.3,.3,.3]);/* forks */
+      if(UL){if(uPropReady('forklift')){uPropPut(a,'forklift',s,Math.PI,cx,0,oz);
+        for(const[wx,wy,wz,wr,ww]of[[.49,.324,.343,.338,.178],[.4975,.248,-1.3135,.2605,.162]])for(const sd of[-1,1]){const px=cx-sd*wx*s,pz=oz-wz*s;uWheel(a,[px,wy*s,pz],[-sd,0,0],wr*s,ww*s,[.24,.24,.23])}}
+      else uForklift2(a,g,X(xa),Z(4)+.9,X(xb),Z(7.6))}}/* forklift */
     for(const[x,z]of[[30,5.5],[33,11]]){const xa=Math.min(m(x),m(x+1.3)),xb=Math.max(m(x),m(x+1.3));CRATE(xa,z,xb,z+1.3,0,1.1)}});
   /* ======== separators: two-high stacks between the lanes ======== */
   {const cA=CC[ci++%CC.length],cB=CC[ci++%CC.length];/* the north separators: the west box of the bottom tier is open, cut through both long walls (a way between the quay and the stacks) */

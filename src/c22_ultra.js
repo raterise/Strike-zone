@@ -382,3 +382,11 @@ function uWheel(a,c,ax,r,w,rimC){const SEG=40,up=Math.abs(ax[1])<.9?[0,1,0]:[1,0
   for(let k=0;k<6;k++){const an=k/6*6.2832;uCyl(a,pt(an,R3*1.25,fo-dz),pt(an,R3*1.25,fo-dz+.03),.016,[.22,.22,.2],33,8,true)}
   ring(R1,-fo,R2*.9,-fo+.02,RC.map(v=>v*.5),30,0,-1)}
 uPropLoad('forklift');
+/* the forklift's collision, fitted to the model (every preset): chassis with the wheels, counterweight and engine cover, the seat,
+   the dashboard, the four guard posts, the guard roof, the two mast uprights and the carriage plate. Gaps between posts,
+   uprights and under the roof stay open, so you can shoot (and see) through the cab and the mast. The forks lie flat on the
+   ground (12 cm, stepped over like other low clutter). Model units (forks toward +z), placed with uPropPut's transform. */
+const FK_BOXES=[[-.58,.58,0,.72,-1.717,.70],[-.58,.58,.72,1.09,-1.717,-.35],[-.16,.35,1.09,1.5,-1.03,-.75],[-.48,.48,.72,1.16,-.04,.28],
+  [.40,.52,.72,2.1,-1.1,-.95],[-.52,-.40,.72,2.1,-1.1,-.95],[.40,.52,.72,2.1,.22,.39],[-.52,-.40,.72,2.1,.22,.39],[-.47,.47,1.93,2.11,-1.13,-.06],
+  [.245,.345,.1,2.02,.58,.73],[-.345,-.245,.1,2.02,.58,.73],[-.588,.588,.09,.97,.797,.866]];
+function fkBoxes(cx,oz,s){return FK_BOXES.map(([x0,x1,y0,y1,z0,z1])=>[cx-x1*s,cx-x0*s,y0*s,y1*s,oz-z1*s,oz-z0*s])}
