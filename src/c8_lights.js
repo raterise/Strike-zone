@@ -46,7 +46,7 @@ function signArt(_b,arr,x,y,z,sx,sy,sz,c,ry){const thinX=sx<=sz,co=Math.cos(ry||
 
 let LIGHTS=[],LTEX=null,LAMP_BOOST=1;const LT_CELL=.5;
 function lightsRecord(fn){return function(){LIGHTS=[];const rec=[],_b=box;
-  const signs=!!(ENVS[MAPID]||{}).signs,panels=[];SIGN_N=0;
+  const signs=!!(typeof envOf==='function'?envOf(MAPID):(ENVS[MAPID]||{})).signs,panels=[];SIGN_N=0;
   let flatK=0;box=function(a,x,y,z,sx,sy,sz,c,ct,ry){
     /* thin flat light strips (floor lines, stair edges, ceiling lights) are often laid at the same height where they cross:
        step each one 1.5 mm so no two glowing faces share a plane (they'd flicker) */
@@ -64,8 +64,8 @@ function lightsRecord(fn){return function(){LIGHTS=[];const rec=[],_b=box;
         panels.push([x,y,z,Math.max(sx,sz),sx<=sz?1:0]);return signArt(_b,a,x,y,z,sx,sy,sz,c,ry)}}
     return _b.apply(this,arguments)};
   const _mk=mkVBO;let G=null;mkVBO=function(arr){G=arr;return _mk(arr)};
-  try{fn.apply(this,arguments);if(G&&(ENVS[MAPID]||{}).spawnLamps){spawnLamps(G);gl.deleteBuffer(glowMesh.b);glowMesh=_mk(G)}}finally{box=_b;mkVBO=_mk}
-  const E=ENVS[MAPID]||{},K=E.lightK||1;
+  try{fn.apply(this,arguments);if(G&&(typeof envOf==='function'?envOf(MAPID):(ENVS[MAPID]||{})).spawnLamps){spawnLamps(G);gl.deleteBuffer(glowMesh.b);glowMesh=_mk(G)}}finally{box=_b;mkVBO=_mk}
+  const E=typeof envOf==='function'?envOf(MAPID):(ENVS[MAPID]||{}),K=E.lightK||1;
   if(E.lightK!==0)for(const[x,y,z,sx,sy,sz,c,bo]of rec){const len=Math.max(sx,sz),along=sx>=sz?0:2,n=Math.max(1,Math.round(len/3)),seg=len/n,area=len*Math.max(sy,Math.min(sx,sz),.1);
     const k=K*(bo||1)*Math.min(.8,.18+area*.22)/n**.35,cy=y+sy/2,lu=(c[0]+c[1]+c[2])/3,cd=c.map(v=>v*.7+lu*.3);
     for(let i=0;i<n;i++){const o=-len/2+seg*(i+.5);LIGHTS.push({p:[along===0?x+o:x,cy,along===2?z+o:z],c:cd.map(v=>v*k),r:Math.min(7.5,4.5+Math.sqrt(area)*1.3)})}}
@@ -77,7 +77,7 @@ function spawnLamps(g){const done=[];let k=0;LAMP_BOOST=12;
     if(!best)continue;const[b,cx,cz]=best,c=k++%2?NEON.v:NEON.c;
     if(cx===b.x0||cx===b.x1){const x=cx+(cx===b.x0?-.06:.06),z=Math.max(b.z0+1.6,Math.min(cz,b.z1-1.6));if(b.z1-b.z0>=3.2)box(g,x,2.7,z,.08,.16,3,c)}
     else{const z=cz+(cz===b.z0?-.06:.06),x=Math.max(b.x0+1.6,Math.min(cx,b.x1-1.6));if(b.x1-b.x0>=3.2)box(g,x,2.7,z,3,.16,.08,c)}}LAMP_BOOST=1}
-function lightBake(){const t0=performance.now();if(LTEX){gl.deleteTexture(LTEX.t);LTEX=null}const E=ENVS[MAPID]||{},bo=E.bounce||0;if(!LIGHTS.length&&!bo)return;
+function lightBake(){const t0=performance.now();if(LTEX){gl.deleteTexture(LTEX.t);LTEX=null}const E=typeof envOf==='function'?envOf(MAPID):(ENVS[MAPID]||{}),bo=E.bounce||0;if(!LIGHTS.length&&!bo)return;
   let x0=1e9,z0=1e9,x1=-1e9,z1=-1e9;
   if(bo)for(const b of COLL){if(b.x1-b.x0>60||b.z1-b.z0>60)continue;x0=Math.min(x0,b.x0);x1=Math.max(x1,b.x1);z0=Math.min(z0,b.z0);z1=Math.max(z1,b.z1)}
   for(const l of LIGHTS){x0=Math.min(x0,l.p[0]-l.r);x1=Math.max(x1,l.p[0]+l.r);z0=Math.min(z0,l.p[2]-l.r);z1=Math.max(z1,l.p[2]+l.r)}

@@ -8,7 +8,7 @@ mkdir dist
 cp index.html dist/
 # surface texture atlases for maps that use them (see tools/tex)
 mkdir -p dist/tex
-cp tex/*.jpg dist/tex/
+cp tex/*.jpg tex/*.png tex/*.bin dist/tex/
 case "${VERCEL_ENV:-}" in
 preview|production)
   mkdir -p dist/viewmodel
