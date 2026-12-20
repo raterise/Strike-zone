@@ -79,6 +79,19 @@ for o, m in ((body, material('VK-12 body', 'Mod_727_Mod_727')), (mag, material('
     o.data.materials.clear(); o.data.materials.append(m)
     for p in o.data.polygons: p.material_index = 0
 
+# --- front sight tower a touch smaller (it blocked too much of the target): above the handguard, the post and
+# its ears are scaled down toward the tower's base, height and width tapering in so the base stays attached ---
+FS_BASE, FS_TOP, FS_SCALE = .100, .166, .80
+# the rear aperture doesn't move: its aim height comes from the post before it is shortened
+rear_aim_y = max((v.co for v in body.data.vertices if abs(v.co.x) < .0035 and -.70 < v.co.z < -.45 and v.co.y > BORE_Y + .04),
+                 key=lambda c: c.y).y - .002
+for v in body.data.vertices:
+    c = v.co
+    if -.61 < c.z < -.54 and c.y > FS_BASE:
+        t = min(1, (c.y - FS_BASE) / (FS_TOP - FS_BASE))
+        c.y = FS_BASE + (c.y - FS_BASE) * FS_SCALE
+        c.x *= 1 - (1 - FS_SCALE) * t
+
 # --- sights: front post tip and the rear aperture on the same line, parallel to the bore ---
 bv = [v.co for v in body.data.vertices]
 rear_z = (R @ BONES['Bip_Rear_Sight'] * s + shift).z
@@ -99,12 +112,13 @@ vm = empty('Viewmodel'); root = empty('VK12', parent=vm)
 body.parent = root
 # tuned in game: the front point a touch low and the rear a touch high pitch the rifle so the post tip sits in the
 # middle of the aperture with just the tops of the front-sight ears showing
-empty('Sight', (0, aim_y + .003, rear_z), root)
+empty('Sight', (0, rear_aim_y + .003, rear_z), root)
 empty('SightFront', (0, aim_y - .009, post.z), root)
 empty('Muzzle', (0, BORE_Y, MUZZLE_Z), root)
 # hands and elbows as on the old Kestrel
 empty('Grip_R', (.012, -.092, .133), root); empty('Elbow_R', (.205, -.304, .545), root)
-empty('Grip_L', (0, 0.0, -.40), root)   # palm under the handguard (the old Kestrel's was a vertical grip); empty('Elbow_L', (-.251, -.321, .183), root)
+empty('Grip_L', (0, 0.0, -.40), root)   # palm under the handguard (the old Kestrel's was a vertical grip)
+empty('Elbow_L', (-.251, -.321, .183), root)
 
 # magazine: rig at the top of the magazine well, the body hangs from it
 mv = [v.co for v in mag.data.vertices]
