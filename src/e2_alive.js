@@ -221,7 +221,7 @@ function alParticles(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(
 /* ---------- hooks ---------- */
 /* ?alive=0 turns the moving extras off, for a straight before/after benchmark on the same machine */
 let ALIVE_ON=!/[?&]alive=0\b/.test(location.search);const ALWT=new Float32Array(2);
-{const _sw=setWorld;setWorld=function(vp,eye){_sw(vp,eye);AL.vp=vp;AL.eye=eye;const tm=(performance.now()/1000)%3600;ALWT[0]=tm;ALWT[1]=WIND[MAPID]||.4;gl.uniform2fv(U.uWT,ALWT);gl.uniform1f(U.uWT2,tm%64)}}
+{const _sw=setWorld;setWorld=function(vp,eye){_sw(vp,eye);AL.vp=vp;AL.eye=eye;const tm=(performance.now()/1000)%3600;ALWT[0]=tm;ALWT[1]=WIND[MAPID]||.4;gl.uniform2fv(U.uWT,ALWT);gl.uniform1f(U.uWT2,tm%64);if(U.uWTf)gl.uniform1f(U.uWTf,tm)}}
 {const _dd=drawDecals;drawDecals=function(){if(ALIVE_ON&&AL.key===staticMesh&&staticMesh)try{alDrawAll(camE||[0,0,0])}catch(e){console.warn('alive draw',e);ALIVE_ON=false}return _dd.apply(this,arguments)}}
 {const _pp=partPass;partPass=function(eye,yaw,pitch){_pp(eye,yaw,pitch);if(ALIVE_ON&&AL.key===staticMesh)try{alParticles(eye,yaw,pitch)}catch(e){console.warn('alive particles',e)}}}
 {const _r=render;render=function(){if(ALIVE_ON&&staticMesh){try{if(AL.key!==staticMesh)alInit();const now=performance.now(),dt=Math.min(.05,Math.max(0,(now-(AL.last||now))/1000));AL.last=now;AL.frame=(AL.frame|0)+1;alUpdate(dt)}catch(e){console.warn('alive',e);ALIVE_ON=false}}return _r.apply(this,arguments)}}
