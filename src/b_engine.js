@@ -127,7 +127,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float road=vert?(1.-smoothstep(0.,1.4,vW.y))*(.6+.4*fb(uv*1.3)):0.;float film=.18+.12*fb(uv*.25+3.);
   c=mix(c,vec3(.42,.38,.32),film*(crn?.6:1.));c=mix(c,c*vec3(.55,.52,.48),wash*.6);c=mix(c,vec3(.48,.42,.34),clamp(road*.55+dustTop,0.,.85));
   c=mix(c,vec3(.34,.17,.08),clamp(spot*.75+drip*.55,0.,1.));c=mix(c,mix(vec3(.55,.5,.42),vec3(.3,.15,.07),step(.5,fb(uv*5.))),chip*.7);c=mix(c,vec3(.2,.17,.13),dirt*.45);
-  k=.94+.08*fine;rough=clamp(.5+.3*big+.5*(spot+chip+dirt*.5+dustTop+road*.5),0.,.97);bh=(fb(uv*.6)-.5)*.02*fq2+chip*.004*fq+fq*fine*.001;}
+  k=.94+.08*fine;rough=clamp(.64+.25*big+.5*(spot+chip+dirt*.5+dustTop+road*.5),0.,.97);bh=(fb(uv*.6)-.5)*.02*fq2+chip*.004*fq+fq*fine*.001;}
  else if(m>34.5&&m<35.5){/* Ultra portacabin: painted steel cladding in 1.2 m panels with pressed ribs, seams, grime running down from the top and
    splashed up from the ground, a little rust at the foot; the roofs are galvanised sheet */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;
@@ -154,7 +154,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   if(vert){vec2 pq=fract(vec2(uv.x/1.2,uv.y/1.25));float seam=1.-min(min(smoothstep(0.,.01,pq.x),smoothstep(1.,.99,pq.x)),min(smoothstep(0.,.012,pq.y),smoothstep(1.,.988,pq.y)));
    float weep=smoothstep(.55,.85,n2(vec2(uv.x*6.,2.)))*smoothstep(.2,.9,fract(-uv.y/1.25))*(.4+.6*n2(vec2(uv.x*14.,uv.y*.6)));
    float low=1.-smoothstep(0.,1.2,mod(vW.y,2.8));float rs=smoothstep(.62,.82,fb(uv*2.2+4.))*(.4+.6*low);float sc=smoothstep(.7,.9,n2(uv*vec2(5.,1.2)))*(1.-smoothstep(.3,1.2,mod(vW.y,2.8)));
-   c=mix(c*vec3(.82,.88,.84),vec3(.3,.18,.1),clamp(rs*.8+weep*.5,0.,1.));c=mix(c,vec3(.25,.23,.2),low*.45*(.6+.4*fb(uv*1.5)));c=mix(c,vec3(.48,.46,.42),sc*.4);
+   c=mix(c*vec3(.86,.86,.86),vec3(.3,.18,.1),clamp(rs*.8+weep*.5,0.,1.));c=mix(c,vec3(.25,.23,.2),low*.45*(.6+.4*fb(uv*1.5)));c=mix(c,vec3(.48,.46,.42),sc*.4);
    k=(.9+.1*fb(uv*.5)+.04*fine)*(1.-.35*seam);bh=(1.-seam)*.004+rs*.002+fq*fine*.001;rough=.55+.35*rs;}
   else{vec2 q=uv*12.;vec2 g=fract(q)-.5;float l1=abs(g.x+g.y)<.12&&abs(g.x-g.y)<.42?1.:0.;vec2 g2=fract(q+.5)-.5;float l2=abs(g2.x-g2.y)<.12&&abs(g2.x+g2.y)<.42?1.:0.;float lz=max(l1,l2)*fq;
    float wear=smoothstep(.45,.9,fb(uv*1.3)),dust=smoothstep(.4,.8,fb(uv*.7+9.));c=mix(c*.8,vec3(.5,.49,.46),wear*.35*lz);c=mix(c,vec3(.45,.41,.35),dust*.4);c=mix(c,vec3(.3,.17,.09),smoothstep(.72,.9,fb(uv*2.6+2.))*.45);

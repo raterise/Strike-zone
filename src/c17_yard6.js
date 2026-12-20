@@ -37,7 +37,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   const CARC=[[.45,.2,.16],[.32,.33,.35],[.5,.42,.25],[.25,.28,.3],[.4,.36,.32]];
   const CC=[[.62,.2,.14],[.16,.32,.55],[.2,.42,.3],[.75,.45,.12],[.45,.45,.48],[.55,.52,.45]];let ci=0;for(const c of CC)MATMAP.set(c,5);/* container sides read as corrugated steel (and take the corrugated texture on High) */
   /* a container stack: solid, with ribs along the long sides, door bars on the ends and a seam between tiers */
-  const PM=UL?[.38,.4,.38]:P.metal;if(UL)MATMAP.set(PM,39);/* Ultra: landings, slabs, parapets in painted structural steel */
+  const PM=UL?[.36,.36,.37]:P.metal;if(UL)MATMAP.set(PM,39);/* Ultra: landings, slabs, parapets in painted structural steel */
   const RAIL=UL?(x0,z0,x1,z1,y,h,c)=>{const y1=y+(h||1);if(x1-x0<.01||z1-z0<.01||y1-y<.01)return;solid([],X((x0+x1)/2),y,Z((z0+z1)/2),x1-x0,y1-y,z1-z0,c,c);uParapet(a,Math.min(X(x0),X(x1)),Math.min(Z(z0),Z(z1)),Math.max(X(x0),X(x1)),Math.max(Z(z0),Z(z1)),y,y1-y,PM)}:K.RAIL;
   const CONT=(x0,z0,x1,z1,y0,h,cc)=>{const c=cc||CC[ci++%CC.length];
     if(UL){/* Ultra: the same collider, drawn as real containers */solid([],X((x0+x1)/2),y0,Z((z0+z1)/2),x1-x0,h,z1-z0,c,c);uContainers(a,X(x0),Z(z0),X(x1),Z(z1),y0,h,c);return}
@@ -147,4 +147,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   MAT=0;buildHills([{n:'TOWER',x:X(36),z:Z(29),w:10,d:10,y:C1},{n:'QUAY',x:X(36),z:Z(8),w:9,d:9,y:0},{n:'WAREHOUSE',x:X(36),z:Z(53),w:8,d:5,y:3},{n:'WEST OFFICE',x:X(14.5),z:Z(27.2),w:8,d:4,y:0},{n:'EAST OFFICE',x:X(57.5),z:Z(27.2),w:8,d:4,y:0}]);
   mountLamps(a,LAMPS);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 PROTO_MAPS.yard6=genYard6;
-{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.yard6)ENVS.yard6=ENVS.def}}
+{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.yard6)ENVS.yard6=ENVS.def;
+  /* Ultra: an overcast evening. A low grey deck, the sun only a faint glow behind it (weak, soft shadows), cool even skylight,
+     the floodlights on and pooling warm light; no sun shafts */
+  if(!ENVS.yard6_u)ENVS.yard6_u={sky:[.44,.47,.52],fog:[.43,.45,.49],sun:[.4,.38,.35],amb:[.6,.63,.7],fd:.0085,zen:[.3,.33,.38],halo:[.62,.6,.56],cloud:2,bloom:.1,lightK:2.6,shaft:0}}}

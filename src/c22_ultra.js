@@ -51,7 +51,7 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
       const pts=[];for(let u=ub0;u<ue-1e-4;u+=pitch)for(let q=0;q<4;q++){const[du,dd]=PROF[q];if(u+du<ue)pts.push([u+du,dd])}pts.push([ue,0]);WP[side]={pts,w0,dir,out};
       /* segment normals in world space */
       const segN=(A,Bp)=>{const p=P(A[0],0,w0+dir*A[1]),q=P(Bp[0],0,w0+dir*Bp[1]);const t=[q[0]-p[0],0,q[2]-p[2]];let n=[-t[2],0,t[0]];const l=Math.hypot(n[0],n[2])||1;n=[n[0]/l,0,n[2]/l];if(n[0]*out[0]+n[2]*out[2]<0)n=[-n[0],0,-n[2]];return n};
-      const E=.007,V=(p,n,c2)=>a.push(p[0],p[1],p[2],n[0],n[1],n[2],c2[0],c2[1],c2[2],M);
+      const E=.022,V=(p,n,c2)=>a.push(p[0],p[1],p[2],n[0],n[1],n[2],c2[0],c2[1],c2[2],M);
       const strip=(A,Bp,nA,nB)=>{if(Bp[0]-A[0]<1e-5)return;const sh=x=>.84+.16*(1-x/.036),cA=c.map(v=>v*sh(A[1])),cB=c.map(v=>v*sh(Bp[1]));
         const p0=P(A[0],ya,w0+dir*A[1]),p1=P(Bp[0],ya,w0+dir*Bp[1]),p2=P(Bp[0],yz,w0+dir*Bp[1]),p3=P(A[0],yz,w0+dir*A[1]);
         const g=[(p1[1]-p0[1])*(p3[2]-p0[2])-(p1[2]-p0[2])*(p3[1]-p0[1]),(p1[2]-p0[2])*(p3[0]-p0[0])-(p1[0]-p0[0])*(p3[2]-p0[2]),(p1[0]-p0[0])*(p3[1]-p0[1])-(p1[1]-p0[1])*(p3[0]-p0[0])];
@@ -140,7 +140,8 @@ function uCrate(a,x0,y0,z0,x1,y1,z1){const M=6,cw=UW.map(v=>v*uR(.9,1.15));uBox(
     for(let y=y0+.04;y<y1-.05;y+=ph+g)R(u0+.02,u1-.02,y,Math.min(y+ph,y1-.04),.022,.04,cw.map(v=>v*uR(.85,1.12)));
     for(const[ua,ub]of[[u0,u0+.08],[u1-.08,u1]])R(ua,ub,y0,y1,0,.022,UWD);for(const[ya,yb]of[[y0,y0+.08],[y1-.08,y1]])R(u0+.08,u1-.08,ya,yb,0,.022,UWD);
     /* the brace: a plank from corner to corner, drawn as a few short steps so it stays a box */
-    const n=8;for(let k=0;k<n;k++){const ua=u0+.08+(u1-u0-.16)*k/n,ub=u0+.08+(u1-u0-.16)*(k+1)/n,ya=y0+.08+(y1-y0-.16)*k/n;R(ua,ub,ya,ya+.1,0,.02,UWD.map(v=>v*1.05))}}
+    {const ua=u0+.08,ub=u1-.08,ya=y0+.08,yb=y1-.08,d=fixed-inw*.004,P3=(u,y)=>onX?[d,y,u]:[u,y,d],o=onX?[-inw,0,0]:[0,0,-inw],hw=.05,L2=Math.hypot(ub-ua,yb-ya),nu=-(yb-ya)/L2*hw,ny=(ub-ua)/L2*hw;
+      uFace(a,P3(ua+nu,ya+ny),P3(ua-nu,ya-ny),P3(ub-nu,yb-ny),P3(ub+nu,yb+ny),o,UWD.map(v=>v*1.08),6)}}
   for(let x=x0+.02;x<x1-.03;x+=ph+g)uBox(a,x,y1-.03,z0+.02,Math.min(x+ph,x1-.02),y1,z1-.02,cw.map(v=>v*uR(.85,1.12)),M,'b')}
 /* an oil drum: rolled body, two rolling hoops, top rim and bungs */
 function uDrum(a,x,y,z,c,tip){const r=.29,h=.88,M=30;uCyl(a,[x,y,z],[x,y+h,z],r,c,M,16,true);for(const yy of[.3,.6])uCyl(a,[x,y+h*yy-.015,z],[x,y+h*yy+.015,z],r+.012,c.map(v=>v*.9),M,16);
