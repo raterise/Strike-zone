@@ -547,6 +547,17 @@ function gunArt(id){const cfg=GUN_ART[id];if(!cfg)return null;let g=GUNS[id];if(
     const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);g.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.activeTexture(gl.TEXTURE0);g.ready=true};img.src='chars/gun_'+id+'.jpg'})
   .catch(e=>{console.warn('third-person gun',id,e);GUN_ART[id]=null});return null}
+/* quaternion helpers for the drop arc: from/to a rotation matrix, and slerp */
+function mq(M){const t=M[0]+M[5]+M[10];let x,y,z,w;if(t>0){const s=.5/Math.sqrt(t+1);w=.25/s;x=(M[6]-M[9])*s;y=(M[8]-M[2])*s;z=(M[1]-M[4])*s}
+  else if(M[0]>M[5]&&M[0]>M[10]){const s=2*Math.sqrt(1+M[0]-M[5]-M[10]);w=(M[6]-M[9])/s;x=.25*s;y=(M[4]+M[1])/s;z=(M[8]+M[2])/s}
+  else if(M[5]>M[10]){const s=2*Math.sqrt(1+M[5]-M[0]-M[10]);w=(M[8]-M[2])/s;x=(M[4]+M[1])/s;y=.25*s;z=(M[9]+M[6])/s}else{const s=2*Math.sqrt(1+M[10]-M[0]-M[5]);w=(M[1]-M[4])/s;x=(M[8]+M[2])/s;y=(M[9]+M[6])/s;z=.25*s}
+  const l=Math.hypot(x,y,z,w)||1;return[x/l,y/l,z/l,w/l]}
+function qsl(a,b,t){let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];if(d<0){b=b.map(v=>-v);d=-d}if(d>.9995){const r=a.map((v,i)=>v+(b[i]-v)*t),l=Math.hypot(...r);return r.map(v=>v/l)}
+  const th=Math.acos(d),s0=Math.sin((1-t)*th)/Math.sin(th),s1=Math.sin(t*th)/Math.sin(th);return a.map((v,i)=>v*s0+b[i]*s1)}
+function qm(M,[x,y,z,w]){M[0]=1-2*(y*y+z*z);M[1]=2*(x*y+z*w);M[2]=2*(x*z-y*w);M[3]=0;M[4]=2*(x*y-z*w);M[5]=1-2*(x*x+z*z);M[6]=2*(y*z+x*w);M[7]=0;M[8]=2*(x*z+y*w);M[9]=2*(y*z-x*w);M[10]=1-2*(x*x+y*y);M[11]=0}
+/* any gun at a world matrix: the new art where there is some, else the old model (used for weapon drops) */
+function drawGunAt(w,M){const art=WS(w).akimbo?null:gunArt(w.id);gl.uniform3fv(U.uTint,[1,1,1]);if(art){drawGunArt(art,M,false);return}gl.uniformMatrix4fv(U.uM,false,M);draw(gunMeshFor(w));const mm=magMeshFor(w);if(mm)draw(mm);drawAtts(w,M)}
+function dropAnimating(key){for(const p of(typeof players!=='undefined'?players:[])){if(!p.dead||typeof dropKey!=='function'||dropKey(p)!==key)continue;const s=ST.get(p);return!!(s&&s.drop&&!s.drop.done)}return false}
 function drawGunArt(g,gw,shp){gl.uniformMatrix4fv(U.uM,false,g.off?mul(gw,g.off):gw);if(!shp){if(TEX5!==g.tex){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex}gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,flatNm());gl.activeTexture(gl.TEXTURE0);gl.uniform1f(U.uSkOn,0)}drawIdx(g.vb,g)}
 function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;const ce=typeof camE!=='undefined'&&camE,cd=ce?Math.hypot(p.x-ce[0],p.z-ce[2]):0,every=p===me||!s.G?1:cd>45?3:cd>25?2:1;s.ph=s.ph??Math.floor(Math.random()*6);
@@ -571,8 +582,13 @@ function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(
   /* death: the gun leaves the hands a moment in and tumbles to the floor (world space), until respawn */
   if(!dead){s.drop=null;if(G){s.lastGW=mul(Mw,G);s.lastW=curW(p)}}else if(!s.drop&&s.deadT>.22&&s.lastGW){const M0=s.lastGW,yv=s.by??p.yaw;
     s.drop={M:new Float32Array(M0),v:[(p.vx||0)*.5-Math.sin(yv)*1.2,1.4,(p.vz||0)*.5-Math.cos(yv)*1.2],ax:nrm([Math.random()-.5,.3,Math.random()-.5]),av:7,w:s.lastW,t0:performance.now(),rest:false}}
-  if(s.drop&&dead){const D=s.drop,now=performance.now(),ddt=Math.min(.05,(now-(D.t1||now))/1000);D.t1=now;
-    if(!D.rest&&ddt>0){D.v[1]-=9.8*ddt;const M=D.M;M[12]+=D.v[0]*ddt;M[13]+=D.v[1]*ddt;M[14]+=D.v[2]*ddt;rotAx(M,0,D.ax,D.av*ddt);
+  /* with a weapon drop for this player (d42_drops.js): the tumble arcs onto the drop's spot and hands over to it */
+  if(s.drop&&dead&&!s.drop.arc&&typeof dropOf==='function'){const dd=dropOf(p);if(dd){s.drop.arc={dd,M0:new Float32Array(s.drop.M),t0:performance.now()}}}
+  if(s.drop&&dead&&s.drop.arc){const A=s.drop.arc,u=Math.min(1,(performance.now()-A.t0)/550),e=u*u*(3-2*u),T1=dropMatrix(A.dd),M=new Float32Array(16);
+    const q0=mq(A.M0),q1=mq(T1),q=qsl(q0,q1,e);qm(M,q);M[12]=A.M0[12]+(T1[12]-A.M0[12])*e;M[13]=A.M0[13]+(T1[13]-A.M0[13])*e+Math.sin(u*Math.PI)*.35;M[14]=A.M0[14]+(T1[14]-A.M0[14])*e;M[15]=1;
+    s.drop.M=M;if(u>=1){s.drop.done=true;A.dd.anim=false}}
+  if(s.drop&&dead&&!(s.drop.arc&&s.drop.done)){const D=s.drop,now=performance.now(),ddt=Math.min(.05,(now-(D.t1||now))/1000);D.t1=now;
+    if(!D.rest&&ddt>0&&!D.arc){D.v[1]-=9.8*ddt;const M=D.M;M[12]+=D.v[0]*ddt;M[13]+=D.v[1]*ddt;M[14]+=D.v[2]*ddt;rotAx(M,0,D.ax,D.av*ddt);
       const fy=typeof floorAt==='function'?floorAt(M[12],M[14],.2,M[13]+.5):0;if(M[13]<fy+.05){M[13]=fy+.05;D.v=[D.v[0]*.35,-D.v[1]*.2,D.v[2]*.35];D.av*=.4;if(Math.abs(D.v[1])<.3&&Math.hypot(D.v[0],D.v[2])<.2)D.rest=true}}
     const dw=D.w,dart=dw&&!WS(dw).akimbo?gunArt(dw.id):null;if(dart)drawGunArt(dart,D.M,shp);else if(dw){gl.uniformMatrix4fv(U.uM,false,D.M);draw(gunMeshFor(dw));const mm=magMeshFor(dw);if(mm)draw(mm)}}
   if(G&&!shp&&s.flashT!=null&&T-s.flashT<FLASH_T&&THR_MESH){const w=curW(p),art=WS(w).akimbo?null:gunArt(w.id),mz=art&&art.pts.Muzzle?art.pts.Muzzle:[0,.02,-.72],B=mul(mul(Mw,G),art&&art.off&&art.pts.Muzzle?art.off:I4),
@@ -711,4 +727,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,drawGunAt,dropAnimating,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();

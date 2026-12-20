@@ -33,6 +33,10 @@ function netRecv(m){
   case 'b':if(!NET.host&&NET.inMatch)netBotState(m);break;
   case 'g':if(!NET.host&&NET.inMatch)netGameState(m);break;
   case 'h':if(NET.host&&NET.inMatch)hostHit(m);break;
+  /* weapon drops (d42_drops.js): host places them, clients ask to swap, host confirms */
+  case 'wd':if(!NET.host&&NET.inMatch&&typeof dropSet==='function')dropSet(m);break;
+  case 'wr':if(NET.host&&NET.inMatch&&typeof dropReq==='function')dropReq(m);break;
+  case 'wp':if(!NET.host&&NET.inMatch&&typeof dropApply==='function')dropApply(m);break;
   case 'hp':if(m.i===NET.id&&me&&!me.dead){const from=byNid(m.f);if(m.hp<me.hp){dmgT=.5;if(from)dmgDir.push({a:Math.atan2(from.x-me.x,from.z-me.z),t:1.2});sfx('hurt')}me.hp=m.hp;me.lastHit=T}break;
   case 'k':if(!NET.host&&NET.inMatch){const q=byNid(m.v),f=byNid(m.k);if(q&&!q.dead){q.hp=0;STREAK_DMG=m.sk||null;KILL_MELEE=!!m.ml;killFx(q,f,!!m.hs);KILL_MELEE=false;STREAK_DMG=null}}break;
   case 'ks':if(NET.inMatch)ksNet(m);break;

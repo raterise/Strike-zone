@@ -4997,6 +4997,10 @@ function netRecv(m){
   case 'b':if(!NET.host&&NET.inMatch)netBotState(m);break;
   case 'g':if(!NET.host&&NET.inMatch)netGameState(m);break;
   case 'h':if(NET.host&&NET.inMatch)hostHit(m);break;
+  /* weapon drops (d42_drops.js): host places them, clients ask to swap, host confirms */
+  case 'wd':if(!NET.host&&NET.inMatch&&typeof dropSet==='function')dropSet(m);break;
+  case 'wr':if(NET.host&&NET.inMatch&&typeof dropReq==='function')dropReq(m);break;
+  case 'wp':if(!NET.host&&NET.inMatch&&typeof dropApply==='function')dropApply(m);break;
   case 'hp':if(m.i===NET.id&&me&&!me.dead){const from=byNid(m.f);if(m.hp<me.hp){dmgT=.5;if(from)dmgDir.push({a:Math.atan2(from.x-me.x,from.z-me.z),t:1.2});sfx('hurt')}me.hp=m.hp;me.lastHit=T}break;
   case 'k':if(!NET.host&&NET.inMatch){const q=byNid(m.v),f=byNid(m.k);if(q&&!q.dead){q.hp=0;STREAK_DMG=m.sk||null;KILL_MELEE=!!m.ml;killFx(q,f,!!m.hs);KILL_MELEE=false;STREAK_DMG=null}}break;
   case 'ks':if(NET.inMatch)ksNet(m);break;
@@ -6494,6 +6498,17 @@ function gunArt(id){const cfg=GUN_ART[id];if(!cfg)return null;let g=GUNS[id];if(
     const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);g.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.activeTexture(gl.TEXTURE0);g.ready=true};img.src='chars/gun_'+id+'.jpg'})
   .catch(e=>{console.warn('third-person gun',id,e);GUN_ART[id]=null});return null}
+/* quaternion helpers for the drop arc: from/to a rotation matrix, and slerp */
+function mq(M){const t=M[0]+M[5]+M[10];let x,y,z,w;if(t>0){const s=.5/Math.sqrt(t+1);w=.25/s;x=(M[6]-M[9])*s;y=(M[8]-M[2])*s;z=(M[1]-M[4])*s}
+  else if(M[0]>M[5]&&M[0]>M[10]){const s=2*Math.sqrt(1+M[0]-M[5]-M[10]);w=(M[6]-M[9])/s;x=.25*s;y=(M[4]+M[1])/s;z=(M[8]+M[2])/s}
+  else if(M[5]>M[10]){const s=2*Math.sqrt(1+M[5]-M[0]-M[10]);w=(M[8]-M[2])/s;x=(M[4]+M[1])/s;y=.25*s;z=(M[9]+M[6])/s}else{const s=2*Math.sqrt(1+M[10]-M[0]-M[5]);w=(M[1]-M[4])/s;x=(M[8]+M[2])/s;y=(M[9]+M[6])/s;z=.25*s}
+  const l=Math.hypot(x,y,z,w)||1;return[x/l,y/l,z/l,w/l]}
+function qsl(a,b,t){let d=a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3];if(d<0){b=b.map(v=>-v);d=-d}if(d>.9995){const r=a.map((v,i)=>v+(b[i]-v)*t),l=Math.hypot(...r);return r.map(v=>v/l)}
+  const th=Math.acos(d),s0=Math.sin((1-t)*th)/Math.sin(th),s1=Math.sin(t*th)/Math.sin(th);return a.map((v,i)=>v*s0+b[i]*s1)}
+function qm(M,[x,y,z,w]){M[0]=1-2*(y*y+z*z);M[1]=2*(x*y+z*w);M[2]=2*(x*z-y*w);M[3]=0;M[4]=2*(x*y-z*w);M[5]=1-2*(x*x+z*z);M[6]=2*(y*z+x*w);M[7]=0;M[8]=2*(x*z+y*w);M[9]=2*(y*z-x*w);M[10]=1-2*(x*x+y*y);M[11]=0}
+/* any gun at a world matrix: the new art where there is some, else the old model (used for weapon drops) */
+function drawGunAt(w,M){const art=WS(w).akimbo?null:gunArt(w.id);gl.uniform3fv(U.uTint,[1,1,1]);if(art){drawGunArt(art,M,false);return}gl.uniformMatrix4fv(U.uM,false,M);draw(gunMeshFor(w));const mm=magMeshFor(w);if(mm)draw(mm);drawAtts(w,M)}
+function dropAnimating(key){for(const p of(typeof players!=='undefined'?players:[])){if(!p.dead||typeof dropKey!=='function'||dropKey(p)!==key)continue;const s=ST.get(p);return!!(s&&s.drop&&!s.drop.done)}return false}
 function drawGunArt(g,gw,shp){gl.uniformMatrix4fv(U.uM,false,g.off?mul(gw,g.off):gw);if(!shp){if(TEX5!==g.tex){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex}gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,flatNm());gl.activeTexture(gl.TEXTURE0);gl.uniform1f(U.uSkOn,0)}drawIdx(g.vb,g)}
 function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;const ce=typeof camE!=='undefined'&&camE,cd=ce?Math.hypot(p.x-ce[0],p.z-ce[2]):0,every=p===me||!s.G?1:cd>45?3:cd>25?2:1;s.ph=s.ph??Math.floor(Math.random()*6);
@@ -6518,8 +6533,13 @@ function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(
   /* death: the gun leaves the hands a moment in and tumbles to the floor (world space), until respawn */
   if(!dead){s.drop=null;if(G){s.lastGW=mul(Mw,G);s.lastW=curW(p)}}else if(!s.drop&&s.deadT>.22&&s.lastGW){const M0=s.lastGW,yv=s.by??p.yaw;
     s.drop={M:new Float32Array(M0),v:[(p.vx||0)*.5-Math.sin(yv)*1.2,1.4,(p.vz||0)*.5-Math.cos(yv)*1.2],ax:nrm([Math.random()-.5,.3,Math.random()-.5]),av:7,w:s.lastW,t0:performance.now(),rest:false}}
-  if(s.drop&&dead){const D=s.drop,now=performance.now(),ddt=Math.min(.05,(now-(D.t1||now))/1000);D.t1=now;
-    if(!D.rest&&ddt>0){D.v[1]-=9.8*ddt;const M=D.M;M[12]+=D.v[0]*ddt;M[13]+=D.v[1]*ddt;M[14]+=D.v[2]*ddt;rotAx(M,0,D.ax,D.av*ddt);
+  /* with a weapon drop for this player (d42_drops.js): the tumble arcs onto the drop's spot and hands over to it */
+  if(s.drop&&dead&&!s.drop.arc&&typeof dropOf==='function'){const dd=dropOf(p);if(dd){s.drop.arc={dd,M0:new Float32Array(s.drop.M),t0:performance.now()}}}
+  if(s.drop&&dead&&s.drop.arc){const A=s.drop.arc,u=Math.min(1,(performance.now()-A.t0)/550),e=u*u*(3-2*u),T1=dropMatrix(A.dd),M=new Float32Array(16);
+    const q0=mq(A.M0),q1=mq(T1),q=qsl(q0,q1,e);qm(M,q);M[12]=A.M0[12]+(T1[12]-A.M0[12])*e;M[13]=A.M0[13]+(T1[13]-A.M0[13])*e+Math.sin(u*Math.PI)*.35;M[14]=A.M0[14]+(T1[14]-A.M0[14])*e;M[15]=1;
+    s.drop.M=M;if(u>=1){s.drop.done=true;A.dd.anim=false}}
+  if(s.drop&&dead&&!(s.drop.arc&&s.drop.done)){const D=s.drop,now=performance.now(),ddt=Math.min(.05,(now-(D.t1||now))/1000);D.t1=now;
+    if(!D.rest&&ddt>0&&!D.arc){D.v[1]-=9.8*ddt;const M=D.M;M[12]+=D.v[0]*ddt;M[13]+=D.v[1]*ddt;M[14]+=D.v[2]*ddt;rotAx(M,0,D.ax,D.av*ddt);
       const fy=typeof floorAt==='function'?floorAt(M[12],M[14],.2,M[13]+.5):0;if(M[13]<fy+.05){M[13]=fy+.05;D.v=[D.v[0]*.35,-D.v[1]*.2,D.v[2]*.35];D.av*=.4;if(Math.abs(D.v[1])<.3&&Math.hypot(D.v[0],D.v[2])<.2)D.rest=true}}
     const dw=D.w,dart=dw&&!WS(dw).akimbo?gunArt(dw.id):null;if(dart)drawGunArt(dart,D.M,shp);else if(dw){gl.uniformMatrix4fv(U.uM,false,D.M);draw(gunMeshFor(dw));const mm=magMeshFor(dw);if(mm)draw(mm)}}
   if(G&&!shp&&s.flashT!=null&&T-s.flashT<FLASH_T&&THR_MESH){const w=curW(p),art=WS(w).akimbo?null:gunArt(w.id),mz=art&&art.pts.Muzzle?art.pts.Muzzle:[0,.02,-.72],B=mul(mul(Mw,G),art&&art.off&&art.pts.Muzzle?art.off:I4),
@@ -6658,7 +6678,7 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,drawGunAt,dropAnimating,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
 /* The Kestrel viewmodel defaults on for the production aliases and is opt-in on previews. */
 let threeViewmodel = null;
 async function initThreeViewmodel() {
@@ -10483,6 +10503,48 @@ const HUD_CSS=`
 #over h1,#over h2{font-family:'Chakra Petch',Arial,sans-serif}
 `;
 {const st=document.createElement('style');st.textContent=HUD_CSS;document.head.appendChild(st)}
+/* ================= Weapon drops =================
+   When a player dies, the gun in their hands drops to the floor and anyone can swap it for the one they're holding
+   (the use key, E by default). One dropped gun per player at most: it stays until that player dies again, when their new
+   gun replaces it. Picking one up leaves your old gun in its place (still counted as theirs).
+   Online, the host decides: it places each drop and confirms each swap, so everyone sees the same guns in the same spots.
+   Off in Gunfight and Gun Game (fixed loadouts). */
+const DROPS=new Map();let dropLastT=0,dropRound=null,dropActWas=false,dropReqT=-9;
+const dropsOn=()=>typeof MODE!=='undefined'&&!MODE.gf&&!MODE.gun&&state==='play';
+const dropAuth=()=>!(NET.on&&NET.inMatch)||NET.host;
+const dropKey=q=>q.nid!=null?'n'+q.nid:'p'+players.indexOf(q);
+const dropName=id=>{const n=(WEP[id]&&WEP[id].n)||id;return n.replace(/^[A-Z0-9-]+ /,s=>s).toUpperCase()};
+/* where a dead player's gun comes to rest: a little in front of them, on the floor */
+function dropSpot(q){const f=dirOf(q.yaw||0,0),x=q.x+f[0]*.75,z=q.z+f[2]*.75,y=floorAt(x,z,.25,(q.y||0)+.6);return[x,y,z]}
+function dropOf(q){return DROPS.get(dropKey(q))}
+function dropSet(m){DROPS.set(m.o,{key:m.o,w:{id:m.id,att:attFromCode(m.ac),mag:m.mg,res:m.rs},x:m.x,y:m.y,z:m.z,yaw:m.yw,born:T})}
+/* a death: the authority places the drop (replacing that player's last one) and tells everyone */
+{const _k=killFx;killFx=function(q,from,hs){const r=_k.apply(this,arguments);try{if(dropsOn()&&dropAuth()&&q&&q.w){const c=curW(q);
+    if(c&&WEP[c.id]&&!WS(c).melee&&!WEP[c.id].streak){const[x,y,z]=dropSpot(q),m={t:'wd',o:dropKey(q),id:c.id,ac:attCode(c),mg:Math.max(0,c.mag|0),rs:Math.max(0,c.res|0),x:+x.toFixed(2),y:+y.toFixed(2),z:+z.toFixed(2),yw:+((q.yaw||0)+(Math.random()-.5)*.8).toFixed(2)};
+      dropSet(m);if(NET.on&&NET.host&&NET.inMatch)netSend(m)}}}catch(e){console.warn('weapon drop',e)}return r}}
+/* a swap: the picker gets the drop's gun, the drop gets the picker's old one */
+function dropSwap(p,key,give){const d=DROPS.get(key);if(!d)return null;const c=curW(p),old={id:c.id,att:Object.assign({},c.att||{}),mag:c.mag|0,res:c.res|0};
+  const nw=mkWepL(give.id,give.att||{},p.perks||[]);nw.mag=give.mag;nw.res=give.res;p.w[p.wi]=nw;d.w=old;d.born=T;return old}
+function dropApply(m){/* host's confirmation, on every client */const d=DROPS.get(m.o);if(!d)return;const p=byNid(m.by);
+  if(p===me)dropSwap(me,m.o,{id:m.gid,att:attFromCode(m.gac),mag:m.gmg,res:m.grs});else{d.w={id:m.pid,att:attFromCode(m.pac),mag:m.pmg,res:m.prs};d.born=T}if(p&&p!==me&&p.w&&p.w[0])p.w[0].id=m.gid}
+function dropReq(m){/* host: a client asks to swap; only if the drop still holds the gun they saw */const d=DROPS.get(m.o),p=byNid(m.by);if(!d||!p||p.dead||d.w.id!==m.want)return;
+  if(Math.hypot(p.x-d.x,p.z-d.z)>2.6)return;const give=d.w;d.w={id:m.id,att:attFromCode(m.ac),mag:m.mg,res:m.rs};d.born=T;
+  netSend({t:'wp',o:m.o,by:m.by,gid:give.id,gac:attCode(give),gmg:give.mag,grs:give.res,pid:m.id,pac:m.ac,pmg:m.mg,prs:m.rs})}
+function dropNear(){if(!me||me.dead||me.drone||me.msl)return null;let best=null,bd=1.8;for(const d of DROPS.values()){if(T-d.born<.6&&d.anim!==false)continue;const h=Math.hypot(me.x-d.x,me.z-d.z);if(h<bd&&Math.abs(me.y-d.y)<1.6){bd=h;best=d}}return best}
+/* the use key is shared with planting/defusing and care packages: only a pickup when none of those apply */
+function dropBusy(){if(typeof crateNear==='function'&&crateNear())return true;if(MODE.snd&&snd.bomb){const B=snd.bomb;if(B.carrier===me&&SITES.some(s=>Math.hypot(me.x-s.x,me.z-s.z)<s.r))return true;if(B.planted&&Math.hypot(me.x-B.x,me.z-B.z)<1.7)return true}return false}
+function dropTick(){/* matches (the clock starts again) and Search & Destroy rounds start fresh */const rd=MODE.snd&&typeof snd!=='undefined'?snd.round:null;if(T<dropLastT-.5||rd!==dropRound){DROPS.clear();dropRound=rd}dropLastT=T;if(!dropsOn()){dropActWas=false;return}
+  const act=K('act');if(act&&!dropActWas){const d=dropNear();if(d&&!dropBusy()&&T-dropReqT>.4){dropReqT=T;const c=curW(me);
+      if(dropAuth()){const old=dropSwap(me,d.key,d.w);if(old&&NET.on&&NET.host&&NET.inMatch)netSend({t:'wp',o:d.key,by:me.nid,gid:me.w[me.wi].id,gac:attCode(me.w[me.wi]),gmg:me.w[me.wi].mag,grs:me.w[me.wi].res,pid:old.id,pac:attCode(old),pmg:old.mag,prs:old.res});sfx('swap')}
+      else{netSend({t:'wr',o:d.key,by:me.nid,want:d.w.id,id:c.id,ac:attCode(c),mg:c.mag|0,rs:c.res|0});sfx('swap')}}}
+  dropActWas=act}
+{const _sh=streakHint;streakHint=function(){const h=_sh();if(h||!dropsOn())return h;const d=dropNear();return d&&!dropBusy()?`${keyName(B('act'))} · SWAP FOR ${dropName(d.w.id)}`:''}}
+/* drawing: each drop lies on its side on the floor; a fresh one is left to the dying player's tumble for a moment */
+function dropMatrix(d){const c=Math.cos(d.yaw),s=Math.sin(d.yaw);return new Float32Array([0,1,0,0,-c,0,s,0,s,0,c,0,d.x,d.y+.045,d.z,1])}
+{const _wp=worldPass;worldPass=function(){_wp.apply(this,arguments);if(!DROPS.size||state!=='play')return;try{for(const d of DROPS.values()){
+    if(d.anim!==false&&T-d.born<.7&&typeof SKC!=='undefined'&&SKC.on&&SKC.dropAnimating&&SKC.dropAnimating(d.key))continue;
+    if(typeof SKC!=='undefined'&&SKC.on&&SKC.drawGunAt)SKC.drawGunAt(d.w,dropMatrix(d));else{const M=dropMatrix(d);gl.uniformMatrix4fv(U.uM,false,M);gl.uniform3fv(U.uTint,[1,1,1]);draw(gunMeshFor(d.w));const mm=magMeshFor(d.w);if(mm)draw(mm);drawAtts(d.w,M)}}}catch(e){console.warn('drops draw',e)}}}
+{const _r=render;render=function(){try{dropTick()}catch(e){}return _r.apply(this,arguments)}}
 /* ================= Audio ================= */
 let ac=null,master,nbuf;
 function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=(S.vol==null?80:S.vol)/100;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;/* the 2.2 s reverb is built here, on the first click, instead of on the first gunshot */audioFx()}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
