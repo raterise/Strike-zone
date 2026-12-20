@@ -30,6 +30,20 @@ function parse(buf){const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x31435
   const a={h,nJ:h.joints.length,J:{},par:h.parent,root:new Float32Array(h.root),pos:arr(h.pos),nrm:arr(h.nrm),uv:arr(h.uv),ji:arr(h.ji),jw:arr(h.jw),idx:arr(h.idx),
     rt:arr(h.rest_t),rr:arr(h.rest_r),ibm:arr(h.ibm),clips:h.clips.map(c=>({name:c.name,n:c.frames,fps:c.fps,rot:arr(c.rot),hips:arr(c.hips),drift:c.drift||[0,0,0]})),V:h.verts};
   h.joints.forEach((n,i)=>a.J[n]=i);return a}
+/* detail levels: chars/<file>_h.szc (full mesh, close up) and _l.szc (far away), mesh only; the main file is the middle level */
+function gpuMesh(a){const m={V:a.V,n:a.idx.length};m.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,a.idx,gl.STATIC_DRAW);
+  const tpl=new Float32Array(a.V*10),jb=new Uint8Array(a.V*8);for(let v=0;v<a.V;v++){tpl.set(a.pos.subarray(v*3,v*3+3),v*10);tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3);tpl[v*10+6]=a.uv[v*2];tpl[v*10+7]=a.uv[v*2+1];tpl[v*10+9]=40;jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
+  m.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.bufferData(gl.ARRAY_BUFFER,tpl,gl.STATIC_DRAW);m.jb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.jb);gl.bufferData(gl.ARRAY_BUFFER,jb,gl.STATIC_DRAW);return m}
+function loadLod(a,k){a.lod=a.lod||{};if(a.lod[k]!==undefined||!a.gpu)return;a.lod[k]=null;
+  fetch('chars/'+a.f+'_'+k+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const m=parse(buf);if(m.nJ!==a.nJ)throw new Error('skeleton mismatch');a.lod[k]=gpuMesh(m)}).catch(e=>console.warn('character detail level',k,e))}
+/* character detail (Settings > Graphics, its own setting): high = full mesh close up, bump and shine; medium = no full mesh;
+   low = far mesh beyond 6 m, flat shading */
+const CQ={high:{h:12,m:40,nm:1},medium:{h:0,m:25,nm:1},low:{h:0,m:6,nm:0}};
+function charQ(){return CQ[typeof S!=='undefined'&&S.charQ]||CQ.high}
+function lodFor(a,p,shadow){const q=charQ();if(q.h)loadLod(a,'h');loadLod(a,'l');const L=a.lod||{};
+  const e=typeof camE!=='undefined'&&camE?camE:[p.x,p.y,p.z],d=Math.hypot(p.x-e[0],(p.y||0)-e[1],p.z-e[2]);
+  if(shadow)return d<q.m||!L.l?a:L.l;/* shadows never need the full mesh */
+  if(d<q.h&&L.h)return L.h;if(d<q.m||!L.l)return a;return L.l}
 function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
   fetch('chars/'+f+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const a=parse(buf);
     a.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,a.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,a.idx,gl.STATIC_DRAW);a.n=a.idx.length;
@@ -459,7 +473,7 @@ function skinFor(p){const sk=SKINS[p.skin]&&!SKINS[p.skin].team?SKINS[p.skin]:nu
 function setSkin(p){if(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)return;/* shadow pass: different shader, no colour */const sk=skinFor(p);if(!sk.p){gl.uniform1f(U.uSkOn,0);return}gl.uniform1f(U.uSkOn,1);gl.uniform1f(U.uSkG,sk.g);gl.uniform3fv(U.uSk0,sk.p[0]);gl.uniform3fv(U.uSk1,sk.p[1]);gl.uniform3fv(U.uSk2,sk.p[2])}
 function texFor(a,p){return a.tex}
 let FLATNM=null,NM_OFF=false;/* a flat 1x1 normal for while the bump sheet loads */
-function flatNm(){if(!FLATNM){gl.activeTexture(gl.TEXTURE4);FLATNM=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,FLATNM);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([128,128,255]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}return FLATNM}
+function flatNm(){if(!FLATNM){gl.activeTexture(gl.TEXTURE4);FLATNM=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,FLATNM);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([128,128,0]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}return FLATNM}
 function loadTex(a,k){a.tx=a.tx||{};
   if(a.tx[k]===undefined){a.tx[k]=null;const img=new Image();img.onload=()=>{const u=k==='nm'?gl.TEXTURE4:gl.TEXTURE5;gl.activeTexture(u);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);if(k!=='nm')TEX5=t;
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -467,7 +481,7 @@ function loadTex(a,k){a.tx=a.tx||{};
 function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
   /* bump sheet on unit 4 (the post-processing passes use that unit too, so it's bound every time) */
-  if(!(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,(!NM_OFF&&a.tx&&a.tx.nm)||flatNm());gl.activeTexture(gl.TEXTURE0)}setSkin(p);
+  if(!(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,(!NM_OFF&&charQ().nm&&a.tx&&a.tx.nm)||flatNm());gl.activeTexture(gl.TEXTURE0)}setSkin(p);
   const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;{const tx=texFor(a,p);if(tx!==TEX5){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,tx);gl.activeTexture(gl.TEXTURE0);TEX5=tx}}
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;const shp=typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM;if(hot)gl.uniform1f(U.uEm,1);if(!shp)gl.uniform1f(U.uHot,hot?1:0);
   const pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
@@ -475,9 +489,9 @@ function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(
   else{/* lying down near a wall: slide the drawn body clear (eased, so it doesn't jump) */
     const lying=s.wp>.5||(dead&&s.deadT>.4)||s.dv>=0;const want=lying?wallShift(p,a,s,G,yaw,s.lift||0):0;s.ws=(s.ws||0)+(want-(s.ws||0))*Math.min(1,(1/60)*12);
     Mw=modelM(x-Math.sin(yaw)*s.ws,(s.ys??y)+(s.lift||0)+(s.hd||0),z-Math.cos(yaw)*s.ws,yaw,0)}
-  gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu)drawGPU(a,s);else drawIdx(s.vb,a);thrDraw(p,s,Mw);gl.uniform3fv(U.uTint,W1);
+  gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu){const m=lodFor(a,p,shp);m.jb?drawGPU(m,s):drawGPU(a,s)}else drawIdx(s.vb,a);thrDraw(p,s,Mw);gl.uniform3fv(U.uTint,W1);
   if(!BAND){const b=[];box(b,0,-.035,0,.115,.07,.115,[1,1,1]);BAND=mkVBO(b)}
-  gl.uniform3fv(U.uTint,pr>1?p.col.map(v=>v*pr):p.col);for(const sd of['Right','Left']){gl.uniformMatrix4fv(U.uM,false,bandM(Mw,s,sd));draw(BAND)}gl.uniform3fv(U.uTint,W1);
+  /* (team-colour arm bands removed: teams now have their own camo) */
   if(G){const gw=mul(Mw,G),w=curW(p);gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(w));draw(magMeshFor(w));drawAtts(w,gw);
     if(WS(w).akimbo){const gw2=mul(gw,modelM(-.27,0,.02,0,0));gl.uniformMatrix4fv(U.uM,false,gw2);draw(gunMeshFor(w));const mm2=magMeshFor(w);if(mm2)draw(mm2)}}
   return true}
@@ -610,4 +624,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,lodFor,set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();

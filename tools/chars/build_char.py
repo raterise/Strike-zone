@@ -161,6 +161,10 @@ def main():
     if '--atlas' in sys.argv: AW, AH = map(int, sys.argv[sys.argv.index('--atlas') + 1].split('x'))
     if '--slot' in sys.argv: SLOT = int(sys.argv[sys.argv.index('--slot') + 1])
     # --normals mat=file.png,mat2=file2.png: tangent-space normal maps, packed into a second sheet (OUT_NAME_nm.jpg) with the same layout
+    # --diffuse mat=file.png: use this colour map for a material instead of the model's own (e.g. with details painted out)
+    diffuse = dict(kv.split('=', 1) for kv in sys.argv[sys.argv.index('--diffuse') + 1].split(',')) if '--diffuse' in sys.argv else {}
+    # --mesh-only: just the mesh (a detail level for an existing character): no clips, sheets left alone
+    mesh_only = '--mesh-only' in sys.argv
     normals = dict(kv.split('=', 1) for kv in sys.argv[sys.argv.index('--normals') + 1].split(',')) if '--normals' in sys.argv else {}
     extra = [a for a in sys.argv[sys.argv.index('--clips') + 1:] if not a.startswith('--')][:999] if '--clips' in sys.argv else []
     target = int(sys.argv[sys.argv.index('--target') + 1]) if '--target' in sys.argv else None  # total triangles to aim for
@@ -204,7 +208,7 @@ def main():
             if mn in skip: continue
             if mn not in mapper:
                 if 'baseColorTexture' in pbr:
-                    img = g.image(j['textures'][pbr['baseColorTexture']['index']]['source'])
+                    img = Image.open(diffuse[mn]).convert('RGB') if mn in diffuse else g.image(j['textures'][pbr['baseColorTexture']['index']]['source'])
                     f = pbr.get('baseColorFactor', [1, 1, 1, 1])
                     if f[:3] != [1, 1, 1]: img = Image.fromarray((np.asarray(img) * np.array(f[:3])).clip(0, 255).astype(np.uint8))
                     if mn not in TILES:  # unknown material names: 1024 slots in order
@@ -265,8 +269,8 @@ def main():
 
     rest_t = np.array([j['nodes'][n].get('translation', [0, 0, 0]) for n in jnode], np.float32)
     rest_r = np.array([j['nodes'][n].get('rotation', [0, 0, 0, 1]) for n in jnode], np.float32)
-    clips = clips_from(g, jn, rest_t)
-    for path in extra:
+    clips = [] if mesh_only else clips_from(g, jn, rest_t)
+    for path in ([] if mesh_only else extra):
         if path.endswith('.json'): clips += clips_from_json(path, jn, rest_t, rest_r); continue
         nm = os.path.splitext(os.path.basename(path))[0]
         for c_ in clips_from(GLB(path), jn, rest_t): clips.append((nm,) + c_[1:])
@@ -284,12 +288,12 @@ def main():
     os.makedirs(os.path.join(ROOT, 'chars'), exist_ok=True)
     out = os.path.join(ROOT, 'chars', name + '.szc')
     open(out, 'wb').write(b'SZC1' + struct.pack('<I', len(js)) + js + bytes(blob))
-    atlas.save(os.path.join(ROOT, 'chars', name + '_a.jpg'), quality=88)
+    if not mesh_only: atlas.save(os.path.join(ROOT, 'chars', name + '_a.jpg'), quality=88)
     # bump sheet at half size (fine detail holds up well; a quarter of the download)
-    if natlas is not None: natlas.resize((AW // 2, AH // 2), Image.LANCZOS).save(os.path.join(ROOT, 'chars', name + '_nm.jpg'), quality=90)
+    if natlas is not None and not mesh_only: natlas.resize((AW // 2, AH // 2), Image.LANCZOS).save(os.path.join(ROOT, 'chars', name + '_nm.jpg'), quality=90)
     print('\n'.join(report))
     print(f'{base} verts, {len(IDX)//3} tris, {len(jn)} joints, clips {[c["name"] for c in hdr["clips"]]}')
-    print(f'{out}: {os.path.getsize(out)//1024} KB, atlas {os.path.getsize(os.path.join(ROOT, "chars", name + "_a.jpg"))//1024} KB')
+    print(f'{out}: {os.path.getsize(out)//1024} KB' + ('' if mesh_only else f', atlas {os.path.getsize(os.path.join(ROOT, "chars", name + "_a.jpg"))//1024} KB'))
 
 
 if __name__ == '__main__':

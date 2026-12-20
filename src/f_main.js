@@ -302,7 +302,7 @@ function mapPreviewsBuild(){const cur=MAPID;for(const id of Object.keys(MAPS)){g
     g.strokeStyle='rgba(79,214,232,.7)';g.lineWidth=2;if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.stroke()}else g.strokeRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);mapImgs[id]=c.toDataURL()}
   genMap(cur||MAP_ALIAS[S.map||'ashfall']||S.map)}
 function nextBtn(fn){const b=document.createElement('button');b.className='nextb';b.textContent=menuStep===1?'DEPLOY ›':'NEXT ›';b.onclick=e=>{e.stopPropagation();fn()};return b}
-function graphicsChips(){chips('gfx',[['high','High detail'],['medium','Medium'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()})}
+function graphicsChips(){chips('gfx',[['high','High detail'],['medium','Medium'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()});if(S.charQ==null)S.charQ='high';if($('charQRow'))$('charQRow').hidden=!(typeof SKC!=='undefined'&&SKC.on);if($('charQ'))chips('charQ',[['high','High'],['medium','Medium'],['low','Low (faster)']],'charQ')}
 /* the PLAY tab: 0 = home (three ways to play), 1 = custom match (maps beside mode and bots) */
 const STEP_EL=['stepH','stepC'];function goStep(n){n=Math.max(0,Math.min(n,1));menuStep=n;const play=typeof lobTab==='undefined'||lobTab==='play';if($('ltabs'))$('menu').classList.toggle('cmp',!play);
   for(const id of ['stepH','stepC','step2'])$(id).hidden=!play||id!==STEP_EL[n];$('mBack').hidden=n===0;
