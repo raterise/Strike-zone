@@ -755,16 +755,17 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  else if(m>34.5&&m<35.5){/* Ultra portacabin: painted steel cladding in 1.2 m panels with pressed ribs, seams, grime running down from the top and
    splashed up from the ground, a little rust at the foot; the roofs are galvanised sheet */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;
-  if(vert){/* Ultra: box-profile ribs pressed into the panels, traced with parallax (no extra triangles) */float rdep=0.;{vec3 T=normalize(vec3(-n.z,0.,n.x));vec3 V=normalize(uCam-vW);float dc=distance(vW,uCam);
-    float u0=dot(vW,T),aa=smoothstep(.12,.4,fwidth(u0)/.3);if(dc<16.){vec3 ph=wpom(u0,dot(V,T),dot(V,n),.3,.014,0.);uv.x=ph.x;rdep=ph.y;n=normalize(n+T*ph.z*.45*(1.-aa)*(1.-smoothstep(10.,16.,dc)));an=abs(n);}else rdep=wprof(u0/.3,0.);rdep=mix(rdep,.4,aa);}
-   float px=fract(uv.x/1.2),sy=fract(vW.y/2.8);float seam=1.-min(smoothstep(0.,.008,px),smoothstep(1.,.992,px));float rib=smoothstep(.0,.02,abs(fract(uv.x/1.2*4.)-.5)-.44);
-   float hs=1.-min(smoothstep(0.,.02,sy),smoothstep(1.,.985,sy));float grime=smoothstep(.45,.95,n2(vec2(uv.x*3.,vW.y*.35)))*smoothstep(.4,1.,sy)*.5+(1.-smoothstep(0.,.5,vW.y))*.45*(.6+.4*fb(uv*2.));
-   float rs=smoothstep(.7,.85,fb(uv*3.))*(1.-smoothstep(.05,.35,vW.y));
-   /* site cabins are filthy: a film of dirt over the paint, dark runs from every roof edge and window sill down the ribs, mud splashed up the base */
-   float rc=floor(uv.x/.3),hr=h(vec2(rc,2.9));float yt=vW.y<2.8?2.75:5.55;float run=step(.45,hr)*smoothstep(yt-.3-1.8*hr,yt-.1-.9*hr,vW.y)*step(vW.y,yt)*(.55+.45*n2(vec2(uv.x*14.,vW.y*.8)));
-   float film=.78+.14*fb(uv*vec2(.7,.35));float mudH=.25+.3*fb(vec2(uv.x*2.2,3.));float mud=1.-smoothstep(mudH-.05,mudH+.02,vW.y);
-   c*=film;c=mix(c,c*vec3(.72,.7,.66),clamp(grime,0.,1.));c=mix(c,c*vec3(.5,.49,.47),run*.7);c=mix(c,vec3(.26,.23,.19),mud*.75);c=mix(c,vec3(.4,.22,.12),rs*.7);
-   k=(.96+.03*fb(uv*.4)+.02*fine)*(1.-.4*max(seam,hs))*(1.-.18*rdep);bh=0.;rough=.82+.1*grime;}
+  if(vert){/* Ultra site-cabin walls: flat steel-faced panels 1.2 m wide (no corrugation), each a touch oil-canned, joined by recessed cover strips;
+   a storey band at each floor; paint filmed with dirt, dark runs from the roof edge and the sills, mud up the base, a little rust at the foot */
+   vec3 T=normalize(vec3(-n.z,0.,n.x));float u0=dot(vW,T);float pid=floor(u0/1.2),px=fract(u0/1.2),hp=h(vec2(pid,4.1));
+   float jw=.012/1.2,jd=min(px,1.-px);float joint=1.-smoothstep(jw*.6,jw*1.6,jd);float jedge=smoothstep(jw*1.6,jw*2.6,jd)*(1.-smoothstep(jw*2.6,jw*4.,jd));
+   float sy=fract(vW.y/2.8);float hs=1.-min(smoothstep(0.,.02,sy),smoothstep(1.,.985,sy));
+   float can=(n2(vec2(u0*1.4,vW.y*.9)+pid*5.)-.5);n=normalize(n+T*(can*.06+(px<.5?.25:-.25)*jedge*fq));an=abs(n);
+   float rc=floor(u0/.45),hr=h(vec2(rc,2.9));float yt=vW.y<2.8?2.72:5.5;float run=step(.5,hr)*smoothstep(yt-.25-1.6*hr,yt-.1-.8*hr,vW.y)*step(vW.y,yt)*(.5+.5*n2(vec2(u0*16.,vW.y*.7)));
+   float film=.8+.12*fb(uv*vec2(.6,.3))+.06*(hp-.5);float mudH=.22+.28*fb(vec2(uv.x*2.2,3.));float mud=1.-smoothstep(mudH-.05,mudH+.02,vW.y);
+   float rs=smoothstep(.72,.86,fb(uv*3.))*(1.-smoothstep(.05,.3,vW.y));float spot=smoothstep(.8,.84,n2(uv*vec2(9.,7.)+pid))*.5;
+   c*=film;c=mix(c,c*vec3(.55,.54,.51),run*.65);c=mix(c,vec3(.27,.24,.2),mud*.7);c=mix(c,vec3(.4,.22,.12),rs*.6);
+   k=(1.-.55*max(joint,hs))*(.98+.02*fine);bh=0.;rough=.78+.12*run;}
   else{float rb=sin(uv.x*25.);c=mix(c,vec3(.62,.63,.62),.7);k=.9+.06*rb+.08*fb(uv*.8);bh=rb*.005*fq2;rough=.5;}}
  else if(m>35.5&&m<36.5){/* Ultra chequer plate: raised diagonal lozenges, scuffed bright where boots go */vec2 q=uv*12.;vec2 g=fract(q)-.5;float l1=abs(g.x+g.y)<.12&&abs(g.x-g.y)<.42?1.:0.;vec2 g2=fract(q+.5)-.5;float l2=abs(g2.x-g2.y)<.12&&abs(g2.x+g2.y)<.42?1.:0.;float lz=max(l1,l2)*fq;
   float wear=smoothstep(.4,.9,fb(uv*1.5));c=mix(c,vec3(.5,.5,.5),wear*.4*lz);c=mix(c,vec3(.32,.18,.1),smoothstep(.7,.9,fb(uv*3.+2.))*.4);k=.9+.18*lz+.04*fine;bh=lz*.0025;rough=.35+.4*(1.-wear);}
@@ -3424,7 +3425,7 @@ genAshfall6=lightsRecord(genAshfall6);PROTO_MAPS.ashfall6=genAshfall6;
    Stacks two containers high (5.2 m) are walls; single containers (2.6 m) are places to stand, reached by stairs. */
 function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[],UL=gUltra();U_SEED=4711;if(UL)uDecLoad();
   /* the site offices and gate booths are portacabins: on Ultra they get painted steel cladding (material 35) instead of the concrete texture */
-  const PCAB=UL?[.5,.49,.45]:[.85,.82,.72];if(UL)MATMAP.set(PCAB,35);
+  const PCAB=UL?[.58,.57,.53]:[.85,.82,.72];if(UL)MATMAP.set(PCAB,35);
   const K=protoKit(a,g,36,29),{X,Z,S,V,SL,ROOM,glow}=K,ST=UL?(x0,z0,x1,z1,y0,y1,dir)=>{stairRun([],K.X(x0),K.X(x1),K.Z(z0),K.Z(z1),y0,y1,dir,P.metal,P.metal);uStair(a,K.X(x0),K.X(x1),K.Z(z0),K.Z(z1),y0,y1,dir)}:K.ST,W=72,D=58,P=PAL,C1=2.6,C2=5.2;
   const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
   const S2=(x0,z0,x1,z1,y0,y1,c,ct)=>{S(x0,z0,x1,z1,y0,y1,c,ct);S(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
@@ -3508,7 +3509,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     const dL=[[de,27.2,2.6,0,2.4],['s',m(14),2.6,0,2.4]],dU=[[de,27.2,3.4,3.6,1.2],['n',m(17.5),2.4,2.8,2.4],['s',m(13),3,3.6,1.2]];
     ROOM(o0,25,o1,29.4,0,2.8,dL,PCAB,.2);ROOM(o0,25,o1,29.4,2.8,5.6,dU,PCAB,.2);
     if(UL){/* Ultra: two stacked site cabins with steel frames, framed doors and windows, the office's name, AC units, a pipe and a dish */
-      const FC=[.22,.23,.24];uFrames(a,X,Z,o0,25,o1,29.4,0,dL,.2,FC);uFrames(a,X,Z,o0,25,o1,29.4,2.8,dU,.2,FC);uCabinFrame(a,X,Z,o0,25,o1,29.4,0,2.8);uCabinFrame(a,X,Z,o0,25,o1,29.4,2.8,5.6);
+      const FC=[.22,.23,.24];uFrames(a,X,Z,o0,25,o1,29.4,0,dL,.2,FC);uFrames(a,X,Z,o0,25,o1,29.4,0,dU,.2,FC);/* door heights in dU are already absolute */uCabinFrame(a,X,Z,o0,25,o1,29.4,0,2.8);uCabinFrame(a,X,Z,o0,25,o1,29.4,2.8,5.6);
       uSign(a,[X((o0+o1)/2),4.75,Z(25)-.03],[0,0,-1],3.2,.42,UDEC.R.sign(f?1:0),[.1,.2,.38],0);
       uSign(a,[X(m(14)+(f?-2.1:2.1)),1.55,Z(29.4)+.03],[0,0,1],1.5,.22,UDEC.R.sign(4),[.82,.82,.78],1);uSign(a,[X(m(14)+(f?-2.1:2.1)),1.2,Z(29.4)+.03],[0,0,1],1.5,.22,UDEC.R.sign(5),[.85,.7,.1],1);
       uAC(a,X(m(11.6)),1.9,Z(25)-.03,[0,0,-1]);uAC(a,X(m(15.2)),4.6,Z(25)-.03,[0,0,-1]);
@@ -3523,7 +3524,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];const[b0,b1]=R(1,3.4);if(UL)solid([],X((b0+b1)/2),0,Z(19.5),b1-b0,2.6,3,PCAB,PM);else S(b0,18,b1,21,0,2.6,PCAB,PM);
     if(UL){/* the gate house (Ultra): a glazed security booth on a concrete plinth — dark clad base, glazing round all four sides with mullions,
       a clad fascia, an overhanging flat roof, a door on the yard end, its gate number over the barrier-side window */
-      const A=X(b0),B=X(b1),C=Z(18),E=Z(21),xo=f?-1:1,LO=[.34,.36,.38],UP=[.5,.49,.46],FR=[.17,.18,.19],GL=[.1,.12,.14];MATMAP.set(LO,35);MATMAP.set(UP,35);
+      const A=X(b0),B=X(b1),C=Z(18),E=Z(21),xo=f?-1:1,LO=[.34,.36,.38],UP=[.58,.57,.53],FR=[.17,.18,.19],GL=[.1,.12,.14];MATMAP.set(LO,35);MATMAP.set(UP,35);
       uBox(a,A-.06,0,C-.06,B+.06,.24,E+.06,[.44,.43,.4],0);uBox(a,A,.24,C,B,.95,E,LO,35,'b');uBox(a,A,2.12,C,B,2.6,E,UP,35,'b');
       uBox(a,A-.03,.93,C-.03,B+.03,.99,E+.03,FR,39);uBox(a,A-.02,2.1,C-.02,B+.02,2.15,E+.02,FR,39);
       uBox(a,A+.002,.99,C+.002,B-.002,2.1,E-.002,GL,45,'tb');
@@ -3593,7 +3594,9 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   if(UL){solid([],X((32+40)/2),0,Z((57+57.7)/2),40-32,1.3,57.7-57,[.5,.5,.5],[.5,.5,.5]);uBox(a,X(32.4),0,Z(57.02),X(39.6),1.1,Z(57.68),[.3,.3,.31],33,'b');for(let x=32.6;x<39.5;x+=1.2)uWrapped(a,X(x),0,Z(57.05),X(x+1.05),1.28,Z(57.65))}else S(32,57,40,57.7,0,1.3,[.85,.6,.1],[.8,.55,.1]);/* a forklift parked under it, back to the wall */
 
   /* ======== graphics: stencils, lights, clutter ======== */
-  const LAMPS=[];for(const[x,z]of[[18,12.5],[54,12.5],[36,29],[15,27],[57,27],[16,52],[56,52],[36,53]]){const y=z<20?3.4:z>45?6.6:3.2;if(UL)uLamp(a,g,X(x),y,Z(z));else glow(x,y,z,.35,[2.3,2.1,1.6]);LAMPS.push([X(x),y,Z(z),.35])}
+  const LAMPS=[];for(const[x0,z0]of[[18,12.5],[54,12.5],[36,29],[15,27],[57,27],[16,52],[56,52],[36,53]]){let x=x0,z=z0,y=z<20?3.4:z>45?6.6:3.2;
+    /* Ultra: these three sat inside a cabin or the tower box and lit the walls from within; mount them on the outside instead */
+    if(UL&&z0===29){z=27.62;y=4.7}if(UL&&z0===27){x=x0<36?11:61;z=24.8;y=5.3}if(UL)uLamp(a,g,X(x),y,Z(z));else glow(x,y,z,.35,[2.3,2.1,1.6]);LAMPS.push([X(x),y,Z(z),.35])}
   for(const x of[8,24,36,48,64]){if(UL)uPole(a,g,X(x),Z(1),7.6,Math.PI/2);else{glow(x,8,1,.5,[2.4,2,1.4]);LAMPS.push([X(x),8,Z(1),.5])}}
   if(UL)for(const[x,z]of[[.3,22],[.3,40],[W-.3,22],[W-.3,40],[22,45.6],[50,45.6]]){/* floodlights on the fence and the warehouse front */uLamp(a,g,X(x),4.6,Z(z),1);LAMPS.push([X(x),4.6,Z(z),.5])}
   for(let k=0;k<90;k++){const x=PR(1,71),z=PR(1,57),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5)||!(y<.05||Math.abs(y-C1)<.05))continue;{const s1=PR(.12,.35),s2=PR(.04,.12),s3=PR(.12,.35),c=[P.wood,P.metal,P.rust,[.75,.45,.12]][k%4],ry=PR(0,3);if(UL)uDebris(a,X(x),y,Z(z),k%5,ry);else box(a,X(x),y,Z(z),s1,s2,s3,c,null,ry)}}
