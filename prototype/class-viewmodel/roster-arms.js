@@ -511,6 +511,44 @@ export function createRosterArms(THREE, {scene, authored}) {
     calibrateAuthored: calibrate,
     rigScale: () => packGun.getWorldScale(_v).x,
     sampleReload,
+    // The pack's right hand on the M4 pistol grip (Idle, first frame), for holding other things the same way:
+    // finger rotations, and the grip's centre and line in the palm frame (origin wrist; axes middle finger,
+    // index->pinky across, normal), in palm widths (index knuckle to little-finger knuckle).
+    rightGrip() {
+      mixer.stopAllAction(); idleAction.reset().play(); mixer.update(0); armScene.updateMatrixWorld(true);
+      const g=n=>armScene.getObjectByName('RightHand'+n).getWorldPosition(new THREE.Vector3());
+      const w=g(''), i1=g('Index1'), p1=g('Pinky1'), m1=g('Middle1');
+      const mid=m1.clone().sub(w).normalize(), across=i1.clone().sub(p1);
+      const width=across.length(); across.addScaledVector(mid,-across.dot(mid)).normalize();
+      const cross=new THREE.Vector3().crossVectors(mid,across);
+      const toPalm=v=>{ const d=v.clone().sub(w); return new THREE.Vector3(d.dot(mid),d.dot(across),d.dot(cross)).divideScalar(width); };
+      // grip vertices: the gun mesh within a palm width of where the fingers close
+      const wrap=['Index','Middle','Ring','Pinky'].flatMap(d=>[1,2,3].map(j=>g(d+j)));
+      const centre0=wrap.reduce((a,b)=>a.add(b),new THREE.Vector3()).divideScalar(wrap.length);
+      const main=armScene.getObjectByName('Main'); main.updateMatrixWorld(true);
+      const pos=main.geometry.attributes.position, v=new THREE.Vector3(), pts=[];
+      for (let i=0;i<pos.count;i++) { v.fromBufferAttribute(pos,i).applyMatrix4(main.matrixWorld); if (v.distanceTo(centre0)<.75*width) pts.push(v.clone()); }
+      const c=pts.reduce((a,b)=>a.add(b),new THREE.Vector3()).divideScalar(Math.max(1,pts.length));
+      // principal axis by power iteration on the covariance
+      const C=[0,0,0,0,0,0,0,0,0];
+      for (const p of pts) { const d=[p.x-c.x,p.y-c.y,p.z-c.z]; for (let r=0;r<3;r++) for (let k=0;k<3;k++) C[r*3+k]+=d[r]*d[k]; }
+      let a=across.clone();
+      for (let it=0;it<40;it++) { a=new THREE.Vector3(C[0]*a.x+C[1]*a.y+C[2]*a.z,C[3]*a.x+C[4]*a.y+C[5]*a.z,C[6]*a.x+C[7]*a.y+C[8]*a.z).normalize(); }
+      if (a.dot(across)<0) a.negate();
+      // front of the grip: toward the fingers' middle joints, square to the line
+      const front=g('Middle2').sub(c); front.addScaledVector(a,-front.dot(a)).normalize();
+      const out={
+        count:pts.length, width,
+        centre:toPalm(c), axis:new THREE.Vector3(a.dot(mid),a.dot(across),a.dot(cross)),
+        front:new THREE.Vector3(front.dot(mid),front.dot(across),front.dot(cross)),
+        fingers:fingers.Right.map(j=>j.bone.quaternion.clone()),
+        open:fingers.Right.map(j=>j.open.clone()),
+        joints:Object.fromEntries(['Thumb','Index','Middle','Ring','Pinky'].flatMap(d=>[1,2,3,4].map(j=>[d+j,toPalm(g(d+j)).toArray()])))
+      };
+      return out;
+    },
+    // Right fingers set to given local rotations (same order as rightGrip().fingers).
+    setRightFingers(qs) { fingers.Right.forEach((j,i)=>j.bone.quaternion.copy(qs[i])); profiles.Right.wrist.updateMatrixWorld(true); },
     poseClip(view,a,b,mix) {
       leftContact = null;
       fitClip(view,profiles.Left,'Left',a[0],b[0],mix);
