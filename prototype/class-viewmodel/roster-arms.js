@@ -100,9 +100,11 @@ export function createRosterArms(THREE, {scene, authored}) {
     const pistolMagazine = options.mode==='pistol-magazine';
     const carry = left && (options.mode==='cassette' || options.mode==='drum' || pistolMagazine) && options.grasp>0;
     if (carry) {
-      const cassette=options.mode==='cassette';
-      desired.set(1,pistolMagazine?.45:cassette?-.24:.20,pistolMagazine?-.20:cassette?-.28:-.27);
-      handTurn(data,desired,cassette?-.52:.30,relQ);
+      const cassette=options.mode==='cassette', p90=!!options.p90;
+      // P90: the glove comes over the top, fingers across the magazine's rear and the palm down.
+      if (p90) desired.set(1,-.3,-.3);
+      else desired.set(1,pistolMagazine?.45:cassette?-.24:.20,pistolMagazine?-.20:cassette?-.28:-.27);
+      handTurn(data,desired,p90?-1.57:cassette?-.52:.30,relQ);
       targetQ.copy(weaponQ).multiply(rotation).slerp(relQ,options.grasp);
       options.reloadProp.getWorldPosition(gripPoint);
       const anchor=cassette?data.pinch:data.palm;
@@ -115,7 +117,12 @@ export function createRosterArms(THREE, {scene, authored}) {
       }
       worldWrist.copy(gripPoint).sub(contactPoint).lerp(idleWrist,1-options.grasp);
       const moveAround=Math.sin(Math.PI*options.grasp);
-      worldWrist.add(prop.set(cassette?-.23:-.10,cassette?.015:-.05,0).applyQuaternion(weaponQ).multiplyScalar(moveAround));
+      worldWrist.add(prop.set(p90?-.12:cassette?-.23:-.10,p90?.06:cassette?.015:-.05,0).applyQuaternion(weaponQ).multiplyScalar(moveAround));
+      if (p90) {
+        const t=options.progress, ss=THREE.MathUtils.smoothstep;
+        const hop=ss(t,.72,.76)*(1-ss(t,.78,.81));
+        worldWrist.add(prop.set(0,.05*hop,.015*hop).applyQuaternion(weaponQ));
+      }
       leftContact=anchor;
       open=cassette ? -.12*options.grasp : .10*options.grasp;
     } else if (left && options.mode==='sg' && options.progress>0) {
@@ -157,6 +164,10 @@ export function createRosterArms(THREE, {scene, authored}) {
     // A gun profile may swing the support forearm (leftElbow) and upper arm (leftShoulder) to keep the elbow off screen.
     const elbowDir=left&&profile?.leftElbow, shoulderDir=left&&profile?.leftShoulder;
     if (elbowDir) nextElbow.fromArray(elbowDir); else nextElbow.set(left?-.30:.40,-.94,.61);
+    if (left && options.p90 && options.grasp>0) {
+      // Reaching over the P90 from the left: the forearm runs in from the side, not up the middle.
+      nextElbow.normalize().lerp(desired.set(-.70,-.35,.62).normalize(),options.grasp);
+    }
     nextElbow.setLength(l1).add(worldWrist);
     if (shoulderDir) shoulder.fromArray(shoulderDir); else shoulder.set(left?-.48:.44,-.70,.66);
     shoulder.setLength(l0).add(nextElbow);

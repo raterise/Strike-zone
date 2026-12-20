@@ -528,6 +528,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   function pointFor(node, target = new THREE.Vector3()) {
     return model.worldToLocal(node.getWorldPosition(target));
   }
+  const p90Cant = new THREE.Matrix4(), p90Euler = new THREE.Euler();
   function poseRoster(gun, pose) {
     const take = animateRosterWeapon(THREE, gun, pose, pointFor);
     const support = gun.left || take > 0;
@@ -674,6 +675,20 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       if (gun.weapon === 'smg4') {
         // Pull the ADS model forward to leave room around the rear sight in the frame.
         model.matrix.elements[14] -= .105 * pose.ads;
+        if (gun.p90 && pose.reloadProgress > 0) {
+          // Cant the gun toward the support hand and lift the muzzle so the top magazine is in view.
+          const rt = pose.reloadProgress, ss = THREE.MathUtils.smoothstep;
+          const k = ss(rt, 0, .14) * (1 - ss(rt, .84, 1));
+          const jolt = Math.sin(Math.PI * ss(rt, .78, .83));
+          const tip = .24 * ss(rt, .20, .32) * (1 - ss(rt, .44, .58));
+          // e_render adds a generic reload pitch (rl*.6) and dip (rl*.1) to every gun; undo it here.
+          const generic = Math.sin(Math.PI * Math.min(1, rt));
+          p90Cant.makeRotationFromEuler(p90Euler.set(.10 * k + tip + .03 * jolt - .6 * generic, .08 * k, .16 * k));
+          model.matrix.multiply(p90Cant);
+          model.matrix.elements[12] -= .03 * k;
+          model.matrix.elements[13] += .012 * k - .006 * jolt + .1 * generic;
+          model.matrix.elements[14] -= .14 * k;
+        }
       }
       if (gun.weapon === 'lmg' || gun.weapon === 'lmg2') {
         // Give the stock camera clearance while keeping the irons on the existing aim line.
@@ -760,7 +775,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       scene.updateMatrixWorld(true);
       authoredRig.pose(model,supportWrist,gripWrist,previewProfile(gun),{
         progress:pose.reloadProgress,singleHand:gun.weapon==='rev', mode:gun.mode || gun.weapon,
-        grasp:gun.supportGrasp || 0,rightGrip:gun.right,supportAnchor:gun.left,
+        grasp:gun.supportGrasp || 0,rightGrip:gun.right,supportAnchor:gun.left, p90:gun.p90,
         reloadProp:gun.reloadGrip || gun.shell || gun.magazine
       });
       asset.visible = false;

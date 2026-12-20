@@ -54,7 +54,11 @@ export function prepareRosterWeapon(THREE, root, weapon) {
   if (sight) required('SightFront');
   const muzzle = sight && root.userData.flash !== null ? required('Muzzle') : null;
   if (mode === 'melee') required('SwingPivot');
+  // The P90 asset carries its real top magazine; the glove takes it by the rear, where the release is.
+  const p90 = weapon === 'smg4' && !!root.getObjectByName('P90_body');
+  if (p90) reloadGrip.position.set(-.040, .026, .205);
   return {
+    p90,
     weapon, root, mode, left, right: required('Grip_R'), elbowRight: required('Elbow_R'),
     elbowLeft: left ? required('Elbow_L') : null,
     sightY: sight?.getWorldPosition(new THREE.Vector3()).y ?? 0,
@@ -87,12 +91,51 @@ const EXCHANGE_PATHS = {
   ]
 };
 
+// P90 top magazine: tip the rear up about the front lug, draw it back off the
+// receiver and away; the new one hooks in nose first and the rear is pressed down.
+let p90Temp = null;
+function animateP90(THREE, gun, t) {
+  const s = THREE.MathUtils.smoothstep, {prop} = gun;
+  if (!p90Temp) p90Temp = {pivot: new THREE.Vector3(0, -.029, -.27), turned: new THREE.Vector3(),
+    q: new THREE.Quaternion(), x: new THREE.Vector3(1, 0, 0), z: new THREE.Vector3(0, 0, 1)};
+  const {pivot, turned, q, x, z} = p90Temp;
+  // Timing follows a real P90 reload: grip from the left, rear up and out over the
+  // top-left, new magazine in nose first and slid forward, then a palm slap seats it.
+  let lift = 0, back = 0, up = 0, side = 0, roll = 0;
+  if (t < .50) {
+    lift = .30 * s(t, .20, .30);
+    back = .10 * s(t, .26, .38);
+    up = .03 * s(t, .26, .38);
+    const away = s(t, .34, .48);
+    side = -.40 * away; up += .22 * away; back += .04 * away; roll = .6 * away;
+  } else {
+    const come = 1 - s(t, .56, .66);
+    side = -.40 * come; up = .22 * come; roll = .6 * come;
+    back = .04 * come + .07 * (1 - s(t, .63, .71));
+    up += .015 * (1 - s(t, .66, .72));
+    lift = .16 * (1 - s(t, .70, .74)) + .05 * (1 - s(t, .77, .81));
+    up -= .004 * Math.sin(Math.PI * s(t, .78, .82));
+  }
+  // Rotating about the front-bottom lug: negative pitch raises the rear (+z).
+  q.setFromAxisAngle(x, -lift).premultiply(p90Temp.q2 || (p90Temp.q2 = new THREE.Quaternion()).setFromAxisAngle(z, roll));
+  turned.copy(pivot).applyQuaternion(q);
+  prop.quaternion.copy(gun.propTurn).multiply(q);
+  prop.position.copy(gun.propRest).add(pivot).sub(turned);
+  prop.position.x += side; prop.position.y += up; prop.position.z += back;
+  prop.visible = t < .48 || t >= .56;
+  return s(t, .02, .12) * (1 - s(t, .84, .95));
+}
+
 // The game owns all ammo and reload timing. These transforms are entirely visual.
 export function animateRosterWeapon(THREE, gun, pose, pointFor) {
   const smooth = THREE.MathUtils.smoothstep;
   const t = pose.reloadProgress;
   const {mode, prop, pivot} = gun;
   if (!prop) return 0;
+  if (gun.p90) {
+    if (t <= 0) { prop.position.copy(gun.propRest); prop.quaternion.copy(gun.propTurn); prop.visible = true; return 0; }
+    return animateP90(THREE, gun, t);
+  }
   const open = smooth(t, .04, .24) * (1 - smooth(t, .78, .96));
   const take = smooth(t, .03, .21) * (1 - smooth(t, .78, .95));
   prop.position.copy(gun.propRest);
