@@ -71,7 +71,7 @@ function lobbyInit(){if($('ltabs'))return;
   const menu=$('menu');
   const wt=document.createElement('div');wt.id='wTab';wt.className='ltab';wt.hidden=true;menu.querySelector('.mfoot').parentNode.insertBefore(wt,menu.querySelector('.mfoot'));
   const ot=document.createElement('div');ot.id='oTab';ot.className='ltab';ot.hidden=true;
-  ot.innerHTML=`<div class="ol" id="oList"></div><div class="om"><canvas id="oCv" width="560" height="620"></canvas><div class="oinfo"><h2 id="oName"></h2><p id="oDesc"></p><button class="big" id="oUse">EQUIP</button><p class="whint">drag to turn · placeholder models</p></div></div>`;
+  ot.innerHTML=`<div class="ol" id="oList"></div><div class="om"><canvas id="oCv" width="560" height="620"></canvas><div class="oinfo"><h2 id="oName"></h2><p id="oDesc"></p><div class="oskins" id="oSkins"></div><button class="big" id="oUse">EQUIP</button><p class="whint">drag to turn · placeholder models</p></div></div>`;
   menu.querySelector('.mfoot').parentNode.insertBefore(ot,menu.querySelector('.mfoot'));
   const oc=$('oCv');oc.onpointerdown=e=>{wDrag={x:e.clientX,r:opRot};oc.setPointerCapture(e.pointerId)};oc.onpointermove=e=>{if(wDrag)opRot=wDrag.r+(e.clientX-wDrag.x)*.012};oc.onpointerup=()=>wDrag=null;
   $('oUse').onclick=()=>{S.op=opSel;save();sfx('swap');renderOps()};
@@ -210,8 +210,12 @@ function wClick(e){const P=wPage(),a=e.target.closest('[data-a]');
   if(P.pg==='att'){const o=e.target.closest('.aopt[data-v]');if(!o||o.classList.contains('off'))return;const C=wEditable();if(!C)return;const v=o.dataset.v,G=smithG(C,P),A=G.att;const clash=G.sec?null:akimboClash(A,P.slot,v);if(v)A[P.slot]=v;else delete A[P.slot];save();renderMenu();wBack();if(clash)setTimeout(()=>wToast(clash),0)}}
 
 /* ---------- OPERATORS ---------- */
+let skSel=null;/* skin highlighted in the operators tab */
 function renderOps(){$('oList').innerHTML=OP_IDS.map(id=>`<button class="orow ${id===opSel?'on':''}" data-op="${id}"><b>${OPS[id].n}</b>${id===S.op?'<i>EQUIPPED</i>':''}</button>`).join('');
   $('oList').onclick=e=>{const b=e.target.closest('[data-op]');if(!b)return;opSel=b.dataset.op;sfx('swap');renderOps()};
+  {const has=typeof SKC!=='undefined'&&SKC.on&&opSel==='vet',el=$('oSkins');el.hidden=!has;if(has){skSel=skSel||S.skin||'urban';
+    el.innerHTML='<b>SKIN</b>'+SKC.SKIN_IDS.map(k=>`<button class="osk ${k===skSel?'on':''}" data-sk="${k}" style="--sw:url(chars/vet_${SKC.SKINS[k].t}.jpg)"><i></i><span>${SKC.SKINS[k].n}</span><em>${(S.skin||'urban')===k?'EQUIPPED':SKC.SKINS[k].r}</em></button>`).join('');
+    el.onclick=e=>{const b=e.target.closest('[data-sk]');if(!b)return;skSel=b.dataset.sk;if(S.skin!==skSel||!S.skin){S.skin=skSel;save()}sfx('swap');renderOps()}}}
   $('oName').textContent=OPS[opSel].n;$('oDesc').textContent=OP_DESC[opSel]||'';$('oUse').textContent=S.op===opSel?'EQUIPPED':'EQUIP';$('oUse').disabled=S.op===opSel}
 
 /* ---------- live 3D previews and card pictures, drawn before the main render each frame ---------- */
@@ -233,5 +237,5 @@ function lobbyPreview(){if(state!=='menu'&&state!=='over'||$('menu').hidden||!st
       img.src=SNAP[k]}
     const cv=$('wCv');if(cv){const w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;const G=wPrevGun();if(!wDrag)wRot+=.004;pvBegin(w,h);if(G)pvGun(G.id,G.att,w,h,wRot);pvEnd(cv)}}
   if(lobTab==='operators'&&!$('oTab').hidden){const cv=$('oCv'),w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;if(!wDrag)opRot+=.006;pvBegin(w,h);const eye=[0,1.15,3.6];const vp=mul(persp(.62,w/h,.05,30),viewM(eye,0,-.04));
-    setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uAmb,[.3,.3,.32]);gl.uniform3fv(U.uSunC,[.95,.8,.65]);const fake={x:0,y:0,z:0,yaw:Math.PI+opRot,vx:0,vz:0,pitch:0,col:[1,.69,.18],dead:false,crouch:false,prot:0,op:opSel,w:[{id:'ar',att:{}}],wi:0};drawChar(fake);pvEnd(cv)}
+    setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uAmb,[.3,.3,.32]);gl.uniform3fv(U.uSunC,[.95,.8,.65]);const fake={skin:opSel==='vet'?(skSel||S.skin):undefined,x:0,y:0,z:0,yaw:Math.PI+opRot,vx:0,vz:0,pitch:0,col:[1,.69,.18],dead:false,crouch:false,prot:0,op:opSel,w:[{id:'ar',att:{}}],wi:0};drawChar(fake);pvEnd(cv)}
   }catch(e){console.warn('preview',e)}}

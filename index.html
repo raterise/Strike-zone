@@ -200,6 +200,10 @@ svg.ic.big{width:66px;height:70px;margin:auto auto 6px}svg.ic.tile.big{height:66
 .wop{text-align:left;font:inherit;color:var(--txt);border:1px solid var(--line);border-radius:6px;background:rgba(255,255,255,.04);padding:9px 11px;cursor:pointer}.wop b{display:block;font:400 18px/1 'Black Ops One',var(--fn)}.wop span{display:block;margin-top:5px;font-size:13px;line-height:1.25;color:var(--dim)}
 .wop:hover{border-color:rgba(255,255,255,.3)}.wop.on{border-color:var(--y);background:rgba(255,176,46,.1)}.wop.on b{color:var(--y)}.wop.off{opacity:.38;cursor:default}.wro{margin:4px 0;color:var(--dim)}
 .om{position:relative;display:grid;grid-template-columns:minmax(0,520px) 1fr;gap:20px;align-items:center;min-height:0}.om canvas{border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 230px);width:auto;max-width:100%}
+.oskins{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}.oskins[hidden]{display:none}.oskins>b{width:100%;font-size:13px;letter-spacing:2px;color:var(--dim);font-weight:700}
+.osk{display:flex;flex-direction:column;align-items:center;gap:3px;width:96px;padding:6px 4px;background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:4px;color:var(--txt);cursor:pointer;font:inherit}
+.osk i{width:78px;height:46px;background:var(--sw) 18% 9%/1100% no-repeat;border:1px solid rgba(255,255,255,.15)}.osk span{font-size:13px;white-space:nowrap}.osk em{font-style:normal;font-size:10px;letter-spacing:1px;color:var(--dim)}
+.osk:hover{border-color:rgba(255,255,255,.35)}.osk.on{border-color:var(--y)}.osk.on em{color:var(--y)}#menu.ng .osk{border-radius:0;border-color:#1f2c38}#menu.ng .osk.on{border-color:#4fd6e8}#menu.ng .osk.on em{color:#4fd6e8}
 .oinfo h2{margin:0;font:400 64px/1 'Black Ops One',var(--fn);color:var(--y)}.oinfo p{color:var(--dim);font-size:18px}.oinfo .whint{position:static}.oinfo .big{margin:10px 0}
 /* class cards */
 .clg{grid-template-columns:repeat(4,minmax(0,1fr))!important}.mc.clc{min-height:0!important;padding:14px 16px 14px!important}.mc.clc.on{padding-bottom:62px!important}.clc h3{margin:6px 0 8px!important;font-size:26px!important}
@@ -5035,7 +5039,7 @@ function hostReplaceLeaver(p){players=players.filter(q=>q!==p);NET.roster=NET.ro
 function becomeHost(){pop('YOU ARE NOW THE HOST','#ffb02e');for(const p of players){if(p.isBot){p.bot=true;p.remote=false;p.ai.path=null;p.ai.tgt=null;if(!p.w||!p.w[0])p.w=[mkWep(p.prim||'ar'),mkWep('pis'),mkWep('kn')]}}}
 /* ---------- per-frame networking ---------- */
 function netTick(dt){if(!NET.on||!NET.inMatch||state!=='play')return;NET.sendT-=dt;NET.pingT=(NET.pingT||0)-dt;if(NET.pingT<=0&&!NET.host){NET.pingT=2;netSend({t:'pi',i:me.nid,ts:performance.now()})}NET.botT-=dt;NET.gT-=dt;
-  if(NET.sendT<=0&&me){NET.sendT=1/15;const c=curW(me);netSend({t:'p',i:me.nid,L:me.L,pg:NET.ping||0,sc:me.score||0,at:attCode(me.w&&me.w[0]),at2:attCode(me.w&&me.w[1]),pk:(me.perks||[]).join(','),op:S.op||'soldier',s:[r2(me.x),r2(me.y),r2(me.z),r2(me.yaw),r2(me.pitch),me.prone?2:me.crouch?1:0,c.id,me.dead?1:0,me.sprint?1:0,r2(adsK),r2(c.rl>0?c.rl:0)],sh:takeShots(me.nid)})}
+  if(NET.sendT<=0&&me){NET.sendT=1/15;const c=curW(me);netSend({t:'p',i:me.nid,L:me.L,pg:NET.ping||0,sc:me.score||0,at:attCode(me.w&&me.w[0]),at2:attCode(me.w&&me.w[1]),pk:(me.perks||[]).join(','),sk:S.skin||'',op:S.op||'soldier',s:[r2(me.x),r2(me.y),r2(me.z),r2(me.yaw),r2(me.pitch),me.prone?2:me.crouch?1:0,c.id,me.dead?1:0,me.sprint?1:0,r2(adsK),r2(c.rl>0?c.rl:0)],sh:takeShots(me.nid)})}
   if(NET.host){if(NET.botT<=0){NET.botT=1/12;const B=players.filter(p=>p.isBot).map(p=>[p.nid,r2(p.x),r2(p.y),r2(p.z),r2(p.yaw),r2(p.pitch),p.crouch?1:0,curW(p).id,p.dead?1:0,r2(curW(p).rl>0?curW(p).rl:0)]);netSend({t:'b',b:B,sh:takeShots(null)})}
     if(NET.gT<=0){NET.gT=.25;netSend({t:'g',g:gameState()})}}
   for(const p of players)if(p.remote)interp(p)}
@@ -5045,7 +5049,7 @@ function playShots(sh){if(!sh)return;for(const[n,ax,ay,az,bx,by,bz,qt]of sh){con
 /* reloads: the sender says how long is left; a bigger number than we'd expect means a new reload (its full length) */
 function netRl(p,rl){if(rl>0){const now=p.rlLeft>0?p.rlLeft-(T-p.rlAt):0;if(!(now>0)||rl>now+.3)p.rlDur=rl;p.rlLeft=rl;p.rlAt=T}else p.rlLeft=0}
 function pushSnap(p,s){const now=performance.now();p.snaps.push({t:now,x:s[0],y:s[1],z:s[2],yaw:s[3],pitch:s[4]});if(p.snaps.length>12)p.snaps.shift();p.crouch=!!s[5];p.prone=s[5]===2;if(p.w&&p.w[0]&&WEP[s[6]]){p.wi=0;p.w[0].id=s[6]}}
-function netPlayerState(m){if(!NET.inMatch)return;const p=byNid(m.i);if(!p||p===me)return;p.ping=m.pg;p.lastMsg=performance.now();if(m.sc!=null)p.score=m.sc;if(m.op)p.op=m.op;if(m.at2!=null&&p.w&&p.w[1]&&m.at2!==p.atc2){p.atc2=m.at2;p.w[1].att=attFromCode(m.at2);p.w[1].ws=deriveWS(p.w[1].id,p.w[1].att,[]);p.w[1].wsId=p.w[1].id}if(m.at!=null&&p.w&&p.w[0]&&m.at!==p.atc){p.atc=m.at;p.w[0].att=attFromCode(m.at);p.w[0].ws=deriveWS(p.w[0].id,p.w[0].att,[]);p.w[0].wsId=p.w[0].id}if(m.pk!=null){p.perks=m.pk?m.pk.split(','):[];p.ghost=p.perks.includes('ghost');p.cold=p.perks.includes('cold');p.silent=p.perks.includes('silence')}
+function netPlayerState(m){if(!NET.inMatch)return;const p=byNid(m.i);if(!p||p===me)return;p.ping=m.pg;p.lastMsg=performance.now();if(m.sc!=null)p.score=m.sc;if(m.op)p.op=m.op;p.skin=m.sk||undefined;if(m.at2!=null&&p.w&&p.w[1]&&m.at2!==p.atc2){p.atc2=m.at2;p.w[1].att=attFromCode(m.at2);p.w[1].ws=deriveWS(p.w[1].id,p.w[1].att,[]);p.w[1].wsId=p.w[1].id}if(m.at!=null&&p.w&&p.w[0]&&m.at!==p.atc){p.atc=m.at;p.w[0].att=attFromCode(m.at);p.w[0].ws=deriveWS(p.w[0].id,p.w[0].att,[]);p.w[0].wsId=p.w[0].id}if(m.pk!=null){p.perks=m.pk?m.pk.split(','):[];p.ghost=p.perks.includes('ghost');p.cold=p.perks.includes('cold');p.silent=p.perks.includes('silence')}
   if(m.L>p.L){p.L=m.L;if(p.dead||NET.host){p.dead=false;p.hp=100;p.snaps=[];p.prot=MODE.snd?0:T+SPAWN_PROT}}if(m.sh&&m.sh.length)p.prot=0;if(!p.dead){pushSnap(p,m.s);netRl(p,m.s[10])}playShots(m.sh)}
 function netBotState(m){for(const b of m.b){const p=byNid(b[0]);if(!p)continue;const dead=!!b[8];if(p.dead&&!dead){p.snaps=[];p.prot=MODE.snd?0:T+SPAWN_PROT}p.dead=dead;if(!dead){p.hp=100;pushSnap(p,b.slice(1));netRl(p,b[9])}}playShots(m.sh)}
 /* render remote players ~110 ms in the past, blending between the two snapshots around that time */
@@ -5958,7 +5962,7 @@ function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);
-      gl.activeTexture(gl.TEXTURE0);Object.assign(AS[id],a,{ready:true});loadB(AS[id])};img.src='chars/'+f+'_a.jpg'}).catch(e=>{console.warn('character model',id,e);AS[id]={ready:false,failed:true}})}
+      gl.activeTexture(gl.TEXTURE0);Object.assign(AS[id],a,{ready:true});loadTex(AS[id],'b')};img.src='chars/'+f+'_a.jpg'}).catch(e=>{console.warn('character model',id,e);AS[id]={ready:false,failed:true}})}
 /* clips by role (missing ones fall back sensibly); movement sets are 8 directions each, all one loop length per set */
 const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle',jumpUp:'jump up',jumpLoop:'jump loop',jumpDown:'jump down',jump2:'Rifle_Jump',thrStand:'Grenade_Throw',thrRun:'Run_And_Throw_Grenade',thrCrouch:'Throw_Grenade_1',thrProne:'Throw_Grenade',rlStand:'Reload_Stand',rlCrouch:'Reload_Crouch',slide:'Running_Slide',crawlF:'Prone_Forward',crawlB:'Crawl_Backwards_In_Prone',pTurnL:'Prone_Left_Turn',pTurnR:'Prone_Right_Turn',pDie:'Prone_Death'};
 const CRAWL={f:.245,b:.44};/* metres a second the crawl clips cover */
@@ -6359,15 +6363,17 @@ function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
     gl.uniformMatrix4fv(U.uM,false,new Float32Array([x[0]*w,x[1]*w,x[2]*w,0,y[0]*L,y[1]*L,y[2]*L,0,z[0]*w,z[1]*w,z[2]*w,0,q.p[0],q.p[1],q.p[2],1]));
     gl.uniform3fv(U.uTint,(q.hot?THR.core:THR.col).map(v=>v*(.35+.65*k)));draw(THR_MESH.core)}}
 /* draws operator p if it has a skinned model; returns false to fall back to the box-built one */
-/* team colours: in team modes the second team wears the same suit in desert camo (chars/<file>_b.jpg, made from the
-   main atlas), loaded the first time it's needed. Free-for-all: everyone in the default */
-function texFor(a,p){if(!(typeof MODE!=='undefined'&&MODE.team&&p.team===1))return a.tex;loadB(a);return a.texB||a.tex}
-/* loaded with the main atlas, so nobody is ever briefly drawn in the other team's colours */
-function loadB(a){
-  if(a.texB===undefined){a.texB=null;const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);TEX5=t;
+/* skins: recoloured atlases of the same model (chars/<file>_<t>.jpg). A player's equipped skin shows in every mode;
+   anyone without one wears their team's default (team two: Dune), and free-for-all defaults to Urban Grey.
+   Textures load the first time a skin is seen; Dune loads with the model so team colours are never late */
+const SKINS={urban:{n:'Urban Grey',t:'a',r:'Common'},dune:{n:'Dune',t:'b',r:'Common'},woodland:{n:'Woodland',t:'w',r:'Common'},arctic:{n:'Arctic',t:'s',r:'Common'},night:{n:'Night Ops',t:'n',r:'Common'}};
+const SKIN_IDS=Object.keys(SKINS);
+function texFor(a,p){const sk=SKINS[p.skin];const k=sk?sk.t:(typeof MODE!=='undefined'&&MODE.team&&p.team===1)?'b':'a';if(k==='a')return a.tex;loadTex(a,k);return a.tx[k]||a.tex}
+function loadTex(a,k){a.tx=a.tx||{};
+  if(a.tx[k]===undefined){a.tx[k]=null;const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);TEX5=t;
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
-    const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);a.texB=t};img.src='chars/'+a.f+'_b.jpg'}}
-function drawSkinned(p){if(!on)return false;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
+    const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);a.tx[k]=t};img.src='chars/'+a.f+'_'+k+'.jpg'}}
+function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKINS[S.skin]?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
   const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;{const tx=texFor(a,p);if(tx!==TEX5){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,tx);gl.activeTexture(gl.TEXTURE0);TEX5=tx}}
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);
@@ -6511,7 +6517,7 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
 /* The Kestrel viewmodel defaults on for the production aliases and is opt-in on previews. */
 let threeViewmodel = null;
 async function initThreeViewmodel() {
@@ -7442,7 +7448,7 @@ function lobbyInit(){if($('ltabs'))return;
   const menu=$('menu');
   const wt=document.createElement('div');wt.id='wTab';wt.className='ltab';wt.hidden=true;menu.querySelector('.mfoot').parentNode.insertBefore(wt,menu.querySelector('.mfoot'));
   const ot=document.createElement('div');ot.id='oTab';ot.className='ltab';ot.hidden=true;
-  ot.innerHTML=`<div class="ol" id="oList"></div><div class="om"><canvas id="oCv" width="560" height="620"></canvas><div class="oinfo"><h2 id="oName"></h2><p id="oDesc"></p><button class="big" id="oUse">EQUIP</button><p class="whint">drag to turn · placeholder models</p></div></div>`;
+  ot.innerHTML=`<div class="ol" id="oList"></div><div class="om"><canvas id="oCv" width="560" height="620"></canvas><div class="oinfo"><h2 id="oName"></h2><p id="oDesc"></p><div class="oskins" id="oSkins"></div><button class="big" id="oUse">EQUIP</button><p class="whint">drag to turn · placeholder models</p></div></div>`;
   menu.querySelector('.mfoot').parentNode.insertBefore(ot,menu.querySelector('.mfoot'));
   const oc=$('oCv');oc.onpointerdown=e=>{wDrag={x:e.clientX,r:opRot};oc.setPointerCapture(e.pointerId)};oc.onpointermove=e=>{if(wDrag)opRot=wDrag.r+(e.clientX-wDrag.x)*.012};oc.onpointerup=()=>wDrag=null;
   $('oUse').onclick=()=>{S.op=opSel;save();sfx('swap');renderOps()};
@@ -7581,8 +7587,12 @@ function wClick(e){const P=wPage(),a=e.target.closest('[data-a]');
   if(P.pg==='att'){const o=e.target.closest('.aopt[data-v]');if(!o||o.classList.contains('off'))return;const C=wEditable();if(!C)return;const v=o.dataset.v,G=smithG(C,P),A=G.att;const clash=G.sec?null:akimboClash(A,P.slot,v);if(v)A[P.slot]=v;else delete A[P.slot];save();renderMenu();wBack();if(clash)setTimeout(()=>wToast(clash),0)}}
 
 /* ---------- OPERATORS ---------- */
+let skSel=null;/* skin highlighted in the operators tab */
 function renderOps(){$('oList').innerHTML=OP_IDS.map(id=>`<button class="orow ${id===opSel?'on':''}" data-op="${id}"><b>${OPS[id].n}</b>${id===S.op?'<i>EQUIPPED</i>':''}</button>`).join('');
   $('oList').onclick=e=>{const b=e.target.closest('[data-op]');if(!b)return;opSel=b.dataset.op;sfx('swap');renderOps()};
+  {const has=typeof SKC!=='undefined'&&SKC.on&&opSel==='vet',el=$('oSkins');el.hidden=!has;if(has){skSel=skSel||S.skin||'urban';
+    el.innerHTML='<b>SKIN</b>'+SKC.SKIN_IDS.map(k=>`<button class="osk ${k===skSel?'on':''}" data-sk="${k}" style="--sw:url(chars/vet_${SKC.SKINS[k].t}.jpg)"><i></i><span>${SKC.SKINS[k].n}</span><em>${(S.skin||'urban')===k?'EQUIPPED':SKC.SKINS[k].r}</em></button>`).join('');
+    el.onclick=e=>{const b=e.target.closest('[data-sk]');if(!b)return;skSel=b.dataset.sk;if(S.skin!==skSel||!S.skin){S.skin=skSel;save()}sfx('swap');renderOps()}}}
   $('oName').textContent=OPS[opSel].n;$('oDesc').textContent=OP_DESC[opSel]||'';$('oUse').textContent=S.op===opSel?'EQUIPPED':'EQUIP';$('oUse').disabled=S.op===opSel}
 
 /* ---------- live 3D previews and card pictures, drawn before the main render each frame ---------- */
@@ -7604,7 +7614,7 @@ function lobbyPreview(){if(state!=='menu'&&state!=='over'||$('menu').hidden||!st
       img.src=SNAP[k]}
     const cv=$('wCv');if(cv){const w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;const G=wPrevGun();if(!wDrag)wRot+=.004;pvBegin(w,h);if(G)pvGun(G.id,G.att,w,h,wRot);pvEnd(cv)}}
   if(lobTab==='operators'&&!$('oTab').hidden){const cv=$('oCv'),w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;if(!wDrag)opRot+=.006;pvBegin(w,h);const eye=[0,1.15,3.6];const vp=mul(persp(.62,w/h,.05,30),viewM(eye,0,-.04));
-    setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uAmb,[.3,.3,.32]);gl.uniform3fv(U.uSunC,[.95,.8,.65]);const fake={x:0,y:0,z:0,yaw:Math.PI+opRot,vx:0,vz:0,pitch:0,col:[1,.69,.18],dead:false,crouch:false,prot:0,op:opSel,w:[{id:'ar',att:{}}],wi:0};drawChar(fake);pvEnd(cv)}
+    setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uAmb,[.3,.3,.32]);gl.uniform3fv(U.uSunC,[.95,.8,.65]);const fake={skin:opSel==='vet'?(skSel||S.skin):undefined,x:0,y:0,z:0,yaw:Math.PI+opRot,vx:0,vz:0,pitch:0,col:[1,.69,.18],dead:false,crouch:false,prot:0,op:opSel,w:[{id:'ar',att:{}}],wi:0};drawChar(fake);pvEnd(cv)}
   }catch(e){console.warn('preview',e)}}
 /* ================= Sound pass: layered gunfire with room reverb, and generative music ================= */
 let rvbIn=null,musG=null,mus={trk:null,next:0,step:0,bar:0,fade:0};
