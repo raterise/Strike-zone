@@ -39,11 +39,11 @@ function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
     a.gpu=a.nJ<=24&&AJ>=0&&AW>=0;if(a.gpu){for(let v=0;v<a.V;v++){a.tpl.set(a.pos.subarray(v*3,v*3+3),v*10);a.tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3)}
       a.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,a.vb);gl.bufferData(gl.ARRAY_BUFFER,a.tpl,gl.STATIC_DRAW);const jb=new Uint8Array(a.V*8);for(let v=0;v<a.V;v++){jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
       a.jb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,a.jb);gl.bufferData(gl.ARRAY_BUFFER,jb,gl.STATIC_DRAW)}
-    setup(a);const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);a.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,a.tex);
+    setup(a);a.f=f;const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);a.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,a.tex);TEX5=a.tex;
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
       const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);
-      gl.activeTexture(gl.TEXTURE0);Object.assign(AS[id],a,{ready:true})};img.src='chars/'+f+'_a.jpg'}).catch(e=>{console.warn('character model',id,e);AS[id]={ready:false,failed:true}})}
+      gl.activeTexture(gl.TEXTURE0);Object.assign(AS[id],a,{ready:true});loadB(AS[id])};img.src='chars/'+f+'_a.jpg'}).catch(e=>{console.warn('character model',id,e);AS[id]={ready:false,failed:true}})}
 /* clips by role (missing ones fall back sensibly); movement sets are 8 directions each, all one loop length per set */
 const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle',jumpUp:'jump up',jumpLoop:'jump loop',jumpDown:'jump down',jump2:'Rifle_Jump',thrStand:'Grenade_Throw',thrRun:'Run_And_Throw_Grenade',thrCrouch:'Throw_Grenade_1',thrProne:'Throw_Grenade',rlStand:'Reload_Stand',rlCrouch:'Reload_Crouch',slide:'Running_Slide',crawlF:'Prone_Forward',crawlB:'Crawl_Backwards_In_Prone',pTurnL:'Prone_Left_Turn',pTurnR:'Prone_Right_Turn',pDie:'Prone_Death'};
 const CRAWL={f:.245,b:.44};/* metres a second the crawl clips cover */
@@ -370,7 +370,7 @@ function thrTick(){if(!on||typeof players==='undefined')return;const now=perform
   /* first-person flash at the screen edges */
   if(thrFlash>0){if(!thrFlashEl){thrFlashEl=document.createElement('div');thrFlashEl.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 55%,rgba(110,190,255,.55) 100%);opacity:0';document.body.appendChild(thrFlashEl)}
     thrFlash=Math.max(0,thrFlash-dt/.28);thrFlashEl.style.opacity=(thrFlash*THR_FP).toFixed(3)}else if(thrFlashEl&&thrFlashEl.style.opacity!=='0')thrFlashEl.style.opacity='0'}
-let THR_FP=.35;
+let THR_FP=.35,TEX5=null;/* which atlas is on texture unit 5 right now */
 /* how far through a reload a player is: your own and local bots from the gun itself, online players from what they send */
 function rlOf(p){if(p.remote){if(!(p.rlLeft>0))return null;const left=p.rlLeft-(T-p.rlAt);return left>0&&p.rlDur>0?{left,dur:p.rlDur}:null}
   if(!p.w||typeof curW!=='function')return null;let c=null;try{c=curW(p)}catch(e){}if(!c||!(c.rl>0))return null;const W=WS(c);return W&&W.rl>0?{left:c.rl,dur:W.rl}:null}/* first-person flash strength (0 = off) */
@@ -444,9 +444,17 @@ function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
     gl.uniformMatrix4fv(U.uM,false,new Float32Array([x[0]*w,x[1]*w,x[2]*w,0,y[0]*L,y[1]*L,y[2]*L,0,z[0]*w,z[1]*w,z[2]*w,0,q.p[0],q.p[1],q.p[2],1]));
     gl.uniform3fv(U.uTint,(q.hot?THR.core:THR.col).map(v=>v*(.35+.65*k)));draw(THR_MESH.core)}}
 /* draws operator p if it has a skinned model; returns false to fall back to the box-built one */
+/* team colours: in team modes the second team wears the same suit in desert camo (chars/<file>_b.jpg, made from the
+   main atlas), loaded the first time it's needed. Free-for-all: everyone in the default */
+function texFor(a,p){if(!(typeof MODE!=='undefined'&&MODE.team&&p.team===1))return a.tex;loadB(a);return a.texB||a.tex}
+/* loaded with the main atlas, so nobody is ever briefly drawn in the other team's colours */
+function loadB(a){
+  if(a.texB===undefined){a.texB=null;const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);TEX5=t;
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);a.texB=t};img.src='chars/'+a.f+'_b.jpg'}}
 function drawSkinned(p){if(!on)return false;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
-  const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;
+  const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;{const tx=texFor(a,p);if(tx!==TEX5){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,tx);gl.activeTexture(gl.TEXTURE0);TEX5=tx}}
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);
   const pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
   let Mw;if(pn&&!a.C.prone){const PR=mul(modelM(x-Math.sin(yaw)*-.85,y+.2,z-Math.cos(yaw)*-.85,yaw,-1.45,1),mul(modelM(0,0,0,-yaw,0,1),modelM(-x,-y,-z,0,0,1)));Mw=mul(PR,modelM(x,y,z,yaw,0))}
