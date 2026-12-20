@@ -107,7 +107,28 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
 /* far away (beyond the fence, on the ship): one box with the corrugation in the shader only; container paint material */
 function uContainerFar(a,x0,z0,x1,z1,y0,y1,c){const t=uR(.86,1.08);uBox(a,x0,y0,z0,x1,y1,z1,c.map(v=>v*t),46,'b',c.map(v=>v*t*1.05))}
 /* ---------- Ultra rain: light drizzle as streaks in a box that travels with the eye, hidden under anything with a roof (a height mask of the map's colliders) ---------- */
-var WATERB=null,SHIPP=null;/* Ultra water: boxes it reflects and foams against [x0,z0,x1,z1,y0,y1,r,g,b] (set by the map) */
+var WATERB=null;
+/* Ultra ship hull: lofted from stations along its length (t 0 stern .. 1 bow) and points up each section (f 0 keel .. 1 deck).
+   Half-breadth: flat bottom and a tight bilge in the midbody, the waterline narrowing to a fine entrance at the bow while the topsides flare out
+   over it, the run aft cut up under a transom. The keel rises in the run and the forefoot; the deck has sheer and a raised forecastle. Returns its shape. */
+function uHull(a,x0,x1,zc,BM,yk,yd0,col){const NS=44,F=[0,.025,.06,.11,.18,.3,.45,.6,.75,.88,1],ss=(e0,e1,x)=>{const t=Math.min(1,Math.max(0,(x-e0)/(e1-e0)));return t*t*(3-2*t)};
+  const yd=t=>yd0+.2*Math.pow(Math.abs(2*t-1),2.4)+1.3*ss(.8,.86,t)+.35*ss(.1,.05,t),ykt=t=>yk+3.4*Math.pow(Math.max(0,1-t/.16),2)+2.6*Math.pow(Math.max(0,(t-.9)/.1),1.6);
+  const wl=t=>{let w=1;if(t>.68)w=1-Math.pow((t-.68)/.32,1.5)*.985;if(t<.16)w=1-.32*Math.pow(1-t/.16,1.4);return w},dk=t=>{let w=1;if(t>.74)w=1-Math.pow((t-.74)/.26,2.2)*.96;if(t<.04)w=.9+.1*t/.04;return Math.max(w,wl(t))};
+  const hb=(t,f)=>{/* half-breadth at height fraction f */const w=wl(t),d=dk(t),bot=w*(t>.68||t<.16?Math.max(.05,.8-2.5*Math.max(t-.68,.16-t)):.82);
+    const r=f<.06?bot+(w-bot)*Math.sqrt(f/.06):f<.45?w:w+(d-w)*ss(.45,1,f);return r*BM/2};
+  const P=(i,k,s)=>{const t=i/NS,f=F[k],y0=ykt(t),y1=yd(t);/* the stem rakes forward and the counter overhangs aft as they rise */return[x0+(x1-x0)*t+f*f*3.2*ss(.9,1,t)-f*f*1.8*ss(.08,0,t),y0+(y1-y0)*f,zc+s*hb(t,f)]};
+  const tri=(p,q,r)=>{const u=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],v=[r[0]-p[0],r[1]-p[1],r[2]-p[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];const L=Math.hypot(...n)||1;n=n.map(x=>x/L);
+    for(const w of[p,q,r])a.push(w[0],w[1],w[2],n[0],n[1],n[2],col[0],col[1],col[2],47)};
+  /* smooth shading: per-vertex normals from the grid, so the hull reads as one curved skin */
+  const VN=(i,k,s)=>{const a1=P(Math.min(NS,i+1),k,s),a0=P(Math.max(0,i-1),k,s),b1=P(i,Math.min(F.length-1,k+1),s),b0=P(i,Math.max(0,k-1),s);const u=[a1[0]-a0[0],a1[1]-a0[1],a1[2]-a0[2]],v=[b1[0]-b0[0],b1[1]-b0[1],b1[2]-b0[2]];
+    let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(s<0)n=n.map(x=>-x);const L=Math.hypot(...n)||1;return n.map(x=>x/L)};
+  const tv=(A,B,C)=>{for(const[w,n]of[A,B,C])a.push(w[0],w[1],w[2],n[0],n[1],n[2],col[0],col[1],col[2],47)};
+  for(const s of[1,-1])for(let i=0;i<NS;i++)for(let k=0;k<F.length-1;k++){const p00=[P(i,k,s),VN(i,k,s)],p10=[P(i+1,k,s),VN(i+1,k,s)],p01=[P(i,k+1,s),VN(i,k+1,s)],p11=[P(i+1,k+1,s),VN(i+1,k+1,s)];
+    if(s>0){tv(p00,p01,p11);tv(p00,p11,p10)}else{tv(p00,p11,p01);tv(p00,p10,p11)}}
+  /* the deck (dark steel), the transom, a bulwark rail line */
+  const DC=[.22,.21,.2];for(let i=0;i<NS;i++){const A=P(i,F.length-1,1),B=P(i+1,F.length-1,1),C=P(i+1,F.length-1,-1),D=P(i,F.length-1,-1);for(let[p,q,r]of[[A,D,C],[A,C,B]]){const u=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],v=[r[0]-p[0],r[1]-p[1],r[2]-p[2]];let n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];if(n[1]<0){n=n.map(x=>-x);[q,r]=[r,q]}const L=Math.hypot(...n);for(const w of[p,q,r])a.push(w[0],w[1],w[2],n[0]/L,n[1]/L,n[2]/L,DC[0],DC[1],DC[2],39)}}
+  for(let k=0;k<F.length-1;k++){const p=P(0,k,1),q=P(0,k+1,1),r=P(0,k+1,-1),o=P(0,k,-1);tri(p,r,q);tri(p,o,r)}
+  return{hb:(t,f)=>hb(t,f),yd}}/* Ultra water: boxes it reflects and foams against [x0,z0,x1,z1,y0,y1,r,g,b] (set by the map) */
 const RAIN={p:null,b:null,n:0,mk:null,mb:null,map:null};
 function rainInit(){if(RAIN.p)return;const vs=`attribute vec4 aR;attribute float aE;uniform mat4 uVP;uniform vec3 uEye;uniform float uT;varying vec3 vP;varying float vA;
 void main(){float B=26.,H=16.;vec3 p;p.x=uEye.x+(fract(aR.x-uEye.x/B)-.5)*B;p.z=uEye.z+(fract(aR.y-uEye.z/B)-.5)*B;float sp=7.+2.5*aR.w;p.y=uEye.y-H*.45+fract(aR.z-uT*sp/H)*H;
@@ -215,8 +236,8 @@ function uStair(a,x0,x1,z0,z1,y0,y1,dir){const n=Math.max(1,Math.round((y1-y0)/.
       uFace(a,P(sa,yt(sa),tw),P(sb,yt(sb),tw),P(sb,yt(sb),ti),P(sa,yt(sa),ti),[0,1,0],GV.map(v=>v*1.05),41);uFace(a,P(sa,y0,ti),P(sb,y0,ti),P(sb,yt(sb),ti),P(sa,yt(sa),ti),out.map(v=>-v),GV.map(v=>v*.7),41)}
     const f0=P(0,0,0),f1=P(-1,0,0);uFace(a,P(0,y0,tw),P(0,y0,ti),P(0,yt(0),ti),P(0,yt(0),tw),[f1[0]-f0[0],0,f1[2]-f0[2]],GV,41)}
   /* handrails on the side plates: posts, a top rail and a knee rail following the climb */
-  for(const t of[.03,Wd-.03]){const pts=[];const nP=Math.max(2,Math.round((L-.2)/1.2)+1);for(let i=0;i<nP;i++){const s=.15+(L-.3)*i/(nP-1);pts.push([s,yt(s)]);uCyl(a,P(s,yt(s),t),P(s,yt(s)+1,t),.022,YL,37,8)}
-    for(let i=0;i<pts.length-1;i++)for(const h of[1,.5])uCyl(a,P(pts[i][0],pts[i][1]+h,t),P(pts[i+1][0],pts[i+1][1]+h,t),.022,YL,37,8)}}
+  for(const t of[.03,Wd-.03]){const pts=[];const nP=Math.max(2,Math.round((L-.2)/1.2)+1);for(let i=0;i<nP;i++){const s=.15+(L-.3)*i/(nP-1);pts.push([s,yt(s)]);uCyl(a,P(s,yt(s),t),P(s,yt(s)+1,t),.022,YL,49,8)}
+    for(let i=0;i<pts.length-1;i++)for(const h of[1,.5])uCyl(a,P(pts[i][0],pts[i][1]+h,t),P(pts[i+1][0],pts[i+1][1]+h,t),.022,YL,49,8)}}
 /* ---------- Stackyard's ship-to-shore crane (Ultra) ----------
    The four 1.2 m legs are the collider (unchanged). Everything else is high overhead or out over the water: portal and sill
    girders, K-bracing, the boom (two box girders running 48 m out over the water and back over the yard), the A-frame apex with
@@ -412,7 +433,7 @@ function uWheel(a,c,ax,r,w,rimC){const SEG=40,up=Math.abs(ax[1])<.9?[0,1,0]:[1,0
   for(let k=0;k<6;k++){const an=k/6*6.2832;uCyl(a,pt(an,R3*1.25,fo-dz),pt(an,R3*1.25,fo-dz+.03),.016,[.22,.22,.2],33,8,true)}
   ring(R1,-fo,R2*.9,-fo+.02,RC.map(v=>v*.5),30,0,-1)}
 /* textured props: fetched at start-up only for players already on Ultra (and by the first Ultra map otherwise), not for every preset */
-setTimeout(()=>{try{if(gUltra()){uPropLoad('forklift');uPropLoad('ship',9)}}catch(e){}},0);/* after the saved settings have loaded */
+setTimeout(()=>{try{if(gUltra())uPropLoad('forklift')}catch(e){}},0);/* after the saved settings have loaded */
 /* the forklift's collision, fitted to the model (every preset): chassis with the wheels, counterweight and engine cover, the seat,
    the dashboard, the four guard posts, the guard roof, the two mast uprights and the carriage plate. Gaps between posts,
    uprights and under the roof stay open, so you can shoot (and see) through the cab and the mast. The forks lie flat on the

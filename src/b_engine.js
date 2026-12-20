@@ -181,6 +181,8 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  else if(m>33.5&&m<34.5){/* Ultra stretch wrap over cartons: the boxes' joints show through the milky film, which wrinkles round and catches the light */
   vec2 bq=fract(vec2(uv.x*1.9,vW.y*2.4));float seam=1.-min(min(smoothstep(0.,.04,bq.x),smoothstep(1.,.96,bq.x)),min(smoothstep(0.,.05,bq.y),smoothstep(1.,.95,bq.y)));
   float wr=n2(vec2(uv.x*3.,vW.y*38.))*.6+n2(vec2(uv.x*9.,vW.y*90.))*.4;c=mix(c*(1.-.4*seam),vec3(.8,.82,.84),.12+.12*wr);k=.92;rough=.22+.25*wr;bh=wr*.004*fq2+seam*.003;}
+ else if(m>48.5&&m<49.5){/* Ultra painted handrail tube: plain satin paint, scuffed bare at hand height, no streak pattern (the crane paint's world-space
+   streaks ran across sloped rails as diagonal lines) */vec3 Tp=abs(n);float sp=n2(vW.xz*3.+vW.y*2.);c*=.92+.12*sp;c=mix(c,vec3(.3,.29,.27),smoothstep(.72,.8,n2(vW.xz*9.+vW.y*7.))*.45);k=1.;bh=0.;rough=.5+.2*sp;}
  else if(m>46.5&&m<47.5){/* Ultra ship's hull: welded plate in 2.4 m strakes and 9.6 m butts, frames showing through as faint ribs; red antifouling under the
    boot-top with a weed line at the water; rust weeping from the deck edge and the scuppers, fender and tug scrapes down to primer */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;
@@ -191,7 +193,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    float scr=smoothstep(.68,.74,n2(vec2(uv.x*.35,yw*5.)))*smoothstep(1.4,2.,yw)*(1.-smoothstep(3.6,4.6,yw))*fq2;
    c*=.9+.15*n2(uv*vec2(.2,.6));if(boot>.5){c=vec3(.33,.1,.08)*(.85+.25*fb(uv*vec2(.8,2.)));}
    c=mix(c,vec3(.14,.17,.1),weed*.85);c=mix(c,vec3(.3,.15,.07),clamp(weep*.6+stail*.8,0.,1.));c=mix(c,vec3(.36,.16,.1),scr*.7);c=mix(c,vec3(.02,.02,.02),scup);
-   k=(1.-.4*seam*fq2)*(1.-.05*fr*(1.-boot));rough=.6+.2*weep;bh=0.;}
+   k=(1.-.4*seam*fq2)*(1.-.05*fr*(1.-boot));rough=.86;bh=0.;}
   else{c=c*.8;k=.9+.1*fb(uv*.5);rough=.8;}}
  else if(m>45.5&&m<46.5){/* Ultra out-of-reach containers: ISO corrugation shaded from the profile (no geometry, no trace), top and bottom rails,
    each box its own fade of paint, rust and grime; roofs dark and dented */
@@ -367,7 +369,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float ws=smoothstep(.7,.95,n2(vec2(uv.x*2.,vW.y*.25+5.)))*smoothstep(.3,1.,fract(vW.y*.08+h(vec2(floor(uv.x*2.),5.))));k*=1.-.12*ws*fq2;}
  if(vert&&m<9.5)k*=mix(.58,1.,smoothstep(0.,1.5,vW.y));
  c*=k;
- if(uUl>.5&&!win&&(m<30.5||m>32.5)&&m!=31.&&m!=35.&&m!=46.&&m!=47.){/* Ultra grit layer on everything: millimetre speckle and pitting (sharp where the textures go soft up
+ if(uUl>.5&&!win&&(m<30.5||m>32.5)&&m!=31.&&m!=35.&&m!=46.&&m!=47.&&m!=49.){/* Ultra grit layer on everything: millimetre speckle and pitting (sharp where the textures go soft up
    close), smudged grime in blotches, dirt rising up every wall from the ground, and soot gathering under ledges */
   float d1=n2(vW.xz*41.+vW.y*37.),d2=n2(uv*97.+3.),bl=fb(uv*.37+vW.y*.21+5.);
   c*=mix(1.,.84+.24*d1,fq2)*mix(1.,.9+.14*d2,fq);c=mix(c,c*vec3(.74,.69,.62),smoothstep(.42,.78,bl)*.5);
