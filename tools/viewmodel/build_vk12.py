@@ -99,8 +99,8 @@ vm = empty('Viewmodel'); root = empty('VK12', parent=vm)
 body.parent = root
 # tuned in game: the front point a touch low and the rear a touch high pitch the rifle so the post tip sits in the
 # middle of the aperture with just the tops of the front-sight ears showing
-empty('Sight', (0, aim_y + .0045, rear_z), root)
-empty('SightFront', (0, aim_y - .0125, post.z), root)
+empty('Sight', (0, aim_y + .003, rear_z), root)
+empty('SightFront', (0, aim_y - .009, post.z), root)
 empty('Muzzle', (0, BORE_Y, MUZZLE_Z), root)
 # hands and elbows as on the old Kestrel
 empty('Grip_R', (.012, -.092, .133), root); empty('Elbow_R', (.205, -.304, .545), root)

@@ -569,6 +569,10 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       const fit = scopedFit[gun.weapon];
       return {leftRotation: fit.turn, rightRotation: breacherGripTurn, leftElbow: fit.forearm, leftShoulder: fit.upperArm};
     }
+    if (gun.weapon === 'ar') {
+      // VK-12: the pack's M4 handguard grip sits a little out and down on the 727's rounder handguard.
+      return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn, supportOffset: [-.012, -.02, 0]};
+    }
     return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn};
   }
 

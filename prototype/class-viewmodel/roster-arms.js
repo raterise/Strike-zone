@@ -163,7 +163,7 @@ export function createRosterArms(THREE, {scene, authored}) {
     }
     // Place the shoulder and elbow below the view before solving to the wrist.
     // A gun profile may swing the support forearm (leftElbow) and upper arm (leftShoulder) to keep the elbow off screen.
-    const elbowDir=left&&profile?.leftElbow, shoulderDir=left&&profile?.leftShoulder;
+    const elbowDir=left?profile?.leftElbow:profile?.rightElbow, shoulderDir=left?profile?.leftShoulder:profile?.rightShoulder;
     if (elbowDir) nextElbow.fromArray(elbowDir); else nextElbow.set(left?-.30:.40,-.94,.61);
     if (left && options.p90 && options.grasp>0) {
       // Reaching over the P90 from the left: the forearm runs in from the side, not up the middle.
@@ -286,12 +286,20 @@ export function createRosterArms(THREE, {scene, authored}) {
     const camInv = _m2.copy(packCam.matrixWorld).invert();
     const gunCam = new THREE.Matrix4().multiplyMatrices(camInv, packGun.matrixWorld);
     const magLocal = new THREE.Matrix4().multiplyMatrices(inv, packMag.matrixWorld);
-    const handQ = packGun.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(profiles.Left.wrist.getWorldQuaternion(_q));
+    const gunQinv = packGun.getWorldQuaternion(new THREE.Quaternion()).invert();
+    const handQ = gunQinv.clone().multiply(profiles.Left.wrist.getWorldQuaternion(_q));
+    const right = {
+      wrist: ours(profiles.Right.wrist.getWorldPosition(new THREE.Vector3())),
+      elbow: ours(profiles.Right.elbow.getWorldPosition(new THREE.Vector3())),
+      shoulder: ours(profiles.Right.upper.getWorldPosition(new THREE.Vector3())),
+      handQ: packCal.A.clone().multiply(gunQinv.clone().multiply(profiles.Right.wrist.getWorldQuaternion(_q))),
+      fingers: fingers.Right.map(j => j.bone.quaternion.clone())
+    };
     const handLocal = new THREE.Matrix4().multiplyMatrices(inv, profiles.Left.wrist.matrixWorld);
     const fingersPos = armScene.getObjectByName('LeftHandMiddle1').getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
     const magPos = new THREE.Vector3().setFromMatrixPosition(magLocal);
     return {
-      handLocal, handMag: fingersPos.distanceTo(magPos), magPos,
+      handLocal, handMag: fingersPos.distanceTo(magPos), magPos, right,
       wrist: ours(profiles.Left.wrist.getWorldPosition(new THREE.Vector3())),
       elbow: ours(profiles.Left.elbow.getWorldPosition(new THREE.Vector3())),
       shoulder: ours(profiles.Left.upper.getWorldPosition(new THREE.Vector3())),
@@ -344,19 +352,19 @@ export function createRosterArms(THREE, {scene, authored}) {
     const magQ = packCal.A.clone().multiply(new THREE.Quaternion().setFromRotationMatrix(dm)).multiply(packCal.A.clone().invert());
     const magP = packCal.magTop.clone().applyMatrix4(dm).sub(packCal.magTop).applyQuaternion(packCal.A).multiplyScalar(packCal.S);
     mixer.stopAllAction(); idleAction.reset().play(); mixer.update(0); armScene.updateMatrixWorld(true);
-    return {gunQ, gunP, magQ, magP, wrist: now.wrist, elbow: now.elbow, shoulder: now.shoulder, handQ: now.handQ, fingers: now.fingers};
+    return {gunQ, gunP, magQ, magP, wrist: now.wrist, elbow: now.elbow, shoulder: now.shoulder, handQ: now.handQ, fingers: now.fingers, right: now.right};
   }
   // Left arm from an authored sample, blended over the procedural support pose by w.
   const savedWristA=new THREE.Vector3(), savedElbowA=new THREE.Vector3(), savedShoulderA=new THREE.Vector3(), savedTurnA=new THREE.Quaternion();
   const savedFingersA=fingers.Left.map(()=>new THREE.Quaternion());
-  function blendAuthored(view,data,sample,w) {
+  function blendAuthored(view,data,sample,w,offset,ow,side='Left') {
     if (w<=0) return;
     savedWristA.copy(worldWrist); savedElbowA.copy(nextElbow); savedShoulderA.copy(shoulder); savedTurnA.copy(targetQ);
-    fingers.Left.forEach((joint,i)=>savedFingersA[i].copy(joint.bone.quaternion));
+    fingers[side].forEach((joint,i)=>savedFingersA[i].copy(joint.bone.quaternion));
     const {upper,elbow,wrist,l0,l1}=data;
     upper.quaternion.copy(data.upperRest); elbow.quaternion.copy(data.elbowRest); wrist.quaternion.copy(data.wristRest);
-    view.localToWorld(worldWrist.copy(sample.wrist));
-    view.localToWorld(nextElbow.copy(sample.elbow));
+    view.localToWorld(worldWrist.copy(sample.wrist).add(prop.fromArray(offset||[0,0,0]).multiplyScalar(ow||0)));
+    view.localToWorld(nextElbow.copy(sample.elbow).add(prop.fromArray(offset||[0,0,0]).multiplyScalar(ow||0)));
     view.localToWorld(shoulder.copy(sample.shoulder));
     desired.subVectors(shoulder,nextElbow).setLength(l0);
     nextElbow.sub(worldWrist).setLength(l1).add(worldWrist);
@@ -366,8 +374,8 @@ export function createRosterArms(THREE, {scene, authored}) {
     nextElbow.lerpVectors(savedElbowA,nextElbow,w);
     shoulder.lerpVectors(savedShoulderA,shoulder,w);
     targetQ.copy(relQ.copy(savedTurnA).slerp(targetQ,w));
-    fingers.Left.forEach((joint,i)=>joint.bone.quaternion.copy(relQ.copy(savedFingersA[i]).slerp(sample.fingers[i],w)));
-    leftContact=null;
+    fingers[side].forEach((joint,i)=>joint.bone.quaternion.copy(relQ.copy(savedFingersA[i]).slerp(sample.fingers[i],w)));
+    if (side==='Left') leftContact=null;
     placeArm(data);
   }
   return {
@@ -392,12 +400,16 @@ export function createRosterArms(THREE, {scene, authored}) {
       fit(model,profiles.Left,left,'Left',profile,options);
       if (options.authored) {
         // the clips start and end on the pack's idle grip, which is also used between reloads
-        blendAuthored(options.clipView,profiles.Left,options.authored,1);
+        // a per-gun nudge for the resting grip, faded out while the clip's hands work
+        const t=options.clipT||0, ss=THREE.MathUtils.smoothstep, o=profile?.supportOffset;
+        const ow=o ? 1-ss(t,.02,.12)*(1-ss(t,.88,.98)) : 0;
+        blendAuthored(options.clipView,profiles.Left,options.authored,1,o,ow);
       } else if (options.clipLeft) {
         const t=options.clipT||0, ss=THREE.MathUtils.smoothstep;
         blendClip(options.clipView,profiles.Left,options.clipLeft,ss(t,0,.05)*(1-ss(t,.95,1)),options.clipFirst);
       }
       fit(model,profiles.Right,right,'Right',profile,options);
+      if (options.authored?.right) blendAuthored(options.clipView,profiles.Right,options.authored.right,1,null,0,'Right');
     },
     contact(camera) {
       const wrist=profiles.Left.wrist;
