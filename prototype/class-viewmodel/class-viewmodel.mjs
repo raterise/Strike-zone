@@ -570,8 +570,9 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       return {leftRotation: fit.turn, rightRotation: breacherGripTurn, leftElbow: fit.forearm, leftShoulder: fit.upperArm};
     }
     if (gun.weapon === 'ar') {
-      // VK-12: at glove scale the M4 pack's handguard grip fits the 727 as authored.
-      return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn};
+      // VK-12: the pack's support hand sits 0.05 lower with the fingers opened so no part of it is inside the 727's
+      // handguard (measured: index fingertip just touching, the rest clear).
+      return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn, supportFix: [0, -.05, 0], supportOpen: .85};
     }
     return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn};
   }
@@ -699,16 +700,18 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       if (gun.weapon === 'ar') {
         // Room around the carry-handle aperture when aiming; at the hip, hold the rifle closer so both
         // forearms run out of frame instead of ending on screen.
-        const h = [.22, .09, -.03];   // closer, higher and a touch left at the hip (tuned: elbows land well below the frame)
+        const h = [.14, .07, -.03];   // closer, higher and a touch left at the hip (measured: left elbow below the frame)
         model.matrix.elements[14] += h[0] * (1 - pose.ads) - .12 * pose.ads;
         model.matrix.elements[13] += h[1] * (1 - pose.ads);
         model.matrix.elements[12] += (h[2] || 0) * (1 - pose.ads);
         if (gun.authored && authoredRig?.calibrateAuthored) {
           // Draw the rifle at the gloves' scale (the old Kestrel frame is ~1.44x real against these hands), shrunk
           // about the firing grip, so the M4 pack's grips and reloads fit it as authored.
-          if (!gun.packCal) gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length);
+          if (!gun.packCal) gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length, gun.bodyPoints);
           model.matrix.decompose(p90Pos, p90Q, p90Scale);
-          const k = authoredRig.rigScale() / (gun.packCal.S * p90Scale.x), g = gun.right.position;
+          // glove scale x 1.4: at exactly glove scale the gloves read too big against the rifle
+          const GUN_UP = 1.4;
+          const k = GUN_UP * authoredRig.rigScale() / (gun.packCal.S * p90Scale.x), g = gun.right.position;
           model.matrix.multiply(p90Cant.makeTranslation(g.x, g.y, g.z)).multiply(p90Cant.makeScale(k, k, k))
             .multiply(p90Cant.makeTranslation(-g.x, -g.y, -g.z));
         }
@@ -716,7 +719,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       if (gun.authored && authoredRig?.sampleReload) {
         // The glove file's own M4 reloads (Reload with a round chambered, Reload_Empty when dry), carried onto this rifle.
         const rt = pose.reloadProgress;
-        if (!gun.packCal) gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length);
+        if (!gun.packCal) gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length, gun.bodyPoints);
         // Outside reloads the support hand holds the pack's own idle grip (the clips' first frame).
         gun.authoredSample = rt > 0 ? authoredRig.sampleReload(pose.loaded ? 'Reload' : 'Reload_Empty', rt)
           : (gun.authoredIdle ||= authoredRig.sampleReload('Reload', 0));
@@ -833,6 +836,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
         const moving=gun.pivot;
         testState={
           weapon:gun.weapon, progress:pose.reloadProgress, reloadRounds:pose.reloadRounds,
+          inside: gun.authoredSample?.support ? authoredRig.supportInside(gun.root, gun.authoredSample.support.centre, gun.authoredSample.support.radius) : null,
+          supportFix: gun.authoredSample?.support ? {fix: gun.authoredSample.support.fix.toArray().map(v=>+v.toFixed(4)), ratio: +gun.authoredSample.support.ratio.toFixed(3), radius: +gun.authoredSample.support.radius.toFixed(4), theirR: +gun.authoredSample.support.theirR.toFixed(3), theirPalmR: +gun.authoredSample.support.theirPalmR.toFixed(3)} : null,
           palm:authoredRig.palm?.(gun.root), clipPalm:gun.clipSample ? (() => {
             const q=new THREE.Quaternion().fromArray(gun.clipSample.h,9);
             return {mid:new THREE.Vector3(1,0,0).applyQuaternion(q).toArray().map(v=>+v.toFixed(2)),

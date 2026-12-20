@@ -61,8 +61,13 @@ export function prepareRosterWeapon(THREE, root, weapon) {
   const authored = root.userData.authoredReload === 'm4';
   const bodyMesh = authored ? root.getObjectByName('Rifle_body') : null;
   if (bodyMesh) bodyMesh.geometry.computeBoundingBox();
+  const bodyPoints = [];
+  if (bodyMesh) {
+    const pos = bodyMesh.geometry.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i += 2) bodyPoints.push(v.fromBufferAttribute(pos, i).clone());
+  }
   return {
-    p90, clip, authored, length: bodyMesh ? bodyMesh.geometry.boundingBox.max.z - bodyMesh.geometry.boundingBox.min.z : 0,
+    p90, clip, authored, bodyPoints, length: bodyMesh ? bodyMesh.geometry.boundingBox.max.z - bodyMesh.geometry.boundingBox.min.z : 0,
     weapon, root, mode, left, right: required('Grip_R'), elbowRight: required('Elbow_R'),
     elbowLeft: left ? required('Elbow_L') : null,
     sightY: sight?.getWorldPosition(new THREE.Vector3()).y ?? 0,

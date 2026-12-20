@@ -258,7 +258,7 @@ export function createRosterArms(THREE, {scene, authored}) {
     });
     return out;
   }
-  function calibrate(ourAnchor, ourLength) {
+  function calibrate(ourAnchor, ourLength, ourPts) {
     armScene.updateMatrixWorld(true);
     const inv = packGun.matrixWorld.clone().invert();
     const gunPts = packPoints('Main', inv), magPts = packPoints('Mag1', inv);
@@ -274,8 +274,36 @@ export function createRosterArms(THREE, {scene, authored}) {
     const A = new THREE.Quaternion().setFromRotationMatrix(basis).invert();       // pack gun-local -> our gun-local
     const top = magPts.reduce((best, p) => p.clone().sub(magC).dot(upL) > best.clone().sub(magC).dot(upL) ? p : best, magPts[0]);
     const magTop = magC.clone().add(upL.clone().multiplyScalar(top.clone().sub(magC).dot(upL)));
-    packCal = {A, Am: new THREE.Matrix4().makeRotationFromQuaternion(A), magTop, S: ourLength / size[axis], anchor: ourAnchor.clone()};
+    packCal = {A, Am: new THREE.Matrix4().makeRotationFromQuaternion(A), magTop, S: ourLength / size[axis], anchor: ourAnchor.clone(),
+      gunPts, fwd, upL, right, ourPts};
     return packCal;
+  }
+  // Bore axis from a slice at the muzzle (centred on the bore); handguard radius as a high percentile of the
+  // distances from that axis near the palm, so swivels and sights don't skew it.
+  function boreAndRadius(points, axisOf, uOf, vOf, muzzleAlong, palmAlong, half) {
+    let u0=Infinity,u1=-Infinity,v0=Infinity,v1=-Infinity;
+    for (const p of points) if (Math.abs(axisOf(p)-muzzleAlong)<half) {
+      const u=uOf(p), v=vOf(p); if(u<u0)u0=u; if(u>u1)u1=u; if(v<v0)v0=v; if(v>v1)v1=v;
+    }
+    const cu=(u0+u1)/2, cv=(v0+v1)/2, d=[];
+    for (const p of points) if (Math.abs(axisOf(p)-palmAlong)<half) d.push(Math.hypot(uOf(p)-cu, vOf(p)-cv));
+    d.sort((x,y)=>x-y);
+    return {cu, cv, r: d.length ? d[Math.floor(d.length*.85)] : 0, n: d.length};
+  }
+  function supportFixFor(first) {
+    const c = packCal; if (!c.ourPts?.length) return null;
+    const along = p=>p.dot(c.fwd);
+    let tipT=-Infinity; for (const p of c.gunPts) tipT=Math.max(tipT, along(p));
+    const theirs = boreAndRadius(c.gunPts, along, p=>p.dot(c.right), p=>p.dot(c.upL), tipT-1, along(first.palmPack), 1.5);
+    const palmOurs = first.palmPack.clone().sub(c.magTop).applyQuaternion(c.A).multiplyScalar(c.S).add(c.anchor);
+    let tipO=Infinity; for (const p of c.ourPts) tipO=Math.min(tipO, p.z);
+    const ours = boreAndRadius(c.ourPts, p=>p.z, p=>p.x, p=>p.y, tipO+c.S, palmOurs.z, 1.5*c.S);
+    if (!theirs.r || !ours.r) return null;
+    const k = ours.r / theirs.r;
+    const du = first.palmPack.dot(c.right) - theirs.cu, dv = first.palmPack.dot(c.upL) - theirs.cv;
+    const want = new THREE.Vector3(ours.cu + du*k, ours.cv + dv*k, palmOurs.z);
+    return {fix: want.sub(palmOurs), ratio: k / c.S, centre: new THREE.Vector3(ours.cu, ours.cv, palmOurs.z), radius: ours.r,
+      theirR: theirs.r, theirPalmR: Math.hypot(du, dv)};
   }
   const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
   const authoredFirst = {};
@@ -297,9 +325,10 @@ export function createRosterArms(THREE, {scene, authored}) {
     };
     const handLocal = new THREE.Matrix4().multiplyMatrices(inv, profiles.Left.wrist.matrixWorld);
     const fingersPos = armScene.getObjectByName('LeftHandMiddle1').getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+    const palmPack = profiles.Left.wrist.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv).lerp(fingersPos, .5);
     const magPos = new THREE.Vector3().setFromMatrixPosition(magLocal);
     return {
-      handLocal, handMag: fingersPos.distanceTo(magPos), magPos, right,
+      handLocal, handMag: fingersPos.distanceTo(magPos), magPos, right, palmPack,
       wrist: ours(profiles.Left.wrist.getWorldPosition(new THREE.Vector3())),
       elbow: ours(profiles.Left.elbow.getWorldPosition(new THREE.Vector3())),
       shoulder: ours(profiles.Left.upper.getWorldPosition(new THREE.Vector3())),
@@ -324,6 +353,7 @@ export function createRosterArms(THREE, {scene, authored}) {
       }
       first.magInHand = grab ? grab.handLocal.clone().invert().multiply(grab.magLocal) : null;
       first.holdDist = grab ? grab.handMag : 0;
+      first.support = supportFixFor(first);
       authoredFirst[name] = first;
     }
     mixer.stopAllAction(); action.reset().play();
@@ -352,7 +382,8 @@ export function createRosterArms(THREE, {scene, authored}) {
     const magQ = packCal.A.clone().multiply(new THREE.Quaternion().setFromRotationMatrix(dm)).multiply(packCal.A.clone().invert());
     const magP = packCal.magTop.clone().applyMatrix4(dm).sub(packCal.magTop).applyQuaternion(packCal.A).multiplyScalar(packCal.S);
     mixer.stopAllAction(); idleAction.reset().play(); mixer.update(0); armScene.updateMatrixWorld(true);
-    return {gunQ, gunP, magQ, magP, wrist: now.wrist, elbow: now.elbow, shoulder: now.shoulder, handQ: now.handQ, fingers: now.fingers, right: now.right};
+    return {gunQ, gunP, magQ, magP, wrist: now.wrist, elbow: now.elbow, shoulder: now.shoulder, handQ: now.handQ, fingers: now.fingers, right: now.right,
+      support: first.support};
   }
   // Left arm from an authored sample, blended over the procedural support pose by w.
   const savedWristA=new THREE.Vector3(), savedElbowA=new THREE.Vector3(), savedShoulderA=new THREE.Vector3(), savedTurnA=new THREE.Quaternion();
@@ -388,6 +419,15 @@ export function createRosterArms(THREE, {scene, authored}) {
       fitClip(view,profiles.Right,'Right',a[1],b[1],mix);
     },
     setVisible: visible => { mount.visible=visible; },
+    // Debug: how far support-hand points sit inside the handguard (positive = inside), in gun units.
+    supportInside(view, centre, radius) {
+      const inv=view.matrixWorld.clone().invert(), out={};
+      for (const n of ['LeftHand','LeftHandIndex1','LeftHandIndex3','LeftHandMiddle2','LeftHandMiddle3','LeftHandRing3','LeftHandPinky3','LeftHandThumb3']) {
+        const p=armScene.getObjectByName(n).getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+        out[n]=+(radius-Math.hypot(p.x-centre.x,p.y-centre.y)).toFixed(4);
+      }
+      return out;
+    },
     // Debug: the left palm basis (middle finger, palm normal) in a node's local frame.
     palm(view) {
       const g=n=>armScene.getObjectByName(n).getWorldPosition(new THREE.Vector3());
@@ -402,9 +442,15 @@ export function createRosterArms(THREE, {scene, authored}) {
       if (options.authored) {
         // the clips start and end on the pack's idle grip, which is also used between reloads
         // a per-gun nudge for the resting grip, faded out while the clip's hands work
-        const t=options.clipT||0, ss=THREE.MathUtils.smoothstep, o=profile?.supportOffset;
-        const ow=o ? 1-ss(t,.02,.12)*(1-ss(t,.88,.98)) : 0;
-        blendAuthored(options.clipView,profiles.Left,options.authored,1,o,ow);
+        const t=options.clipT||0, ss=THREE.MathUtils.smoothstep;
+        const rest=1-ss(t,.02,.12)*(1-ss(t,.88,.98));
+        blendAuthored(options.clipView,profiles.Left,options.authored,1,profile?.supportFix||null,rest);
+        // the 727's handguard is bigger than the pack M4's: open the support fingers so they don't pass through it
+        if (profile?.supportOpen) {
+          const open=profile.supportOpen*rest;
+          fingers.Left.forEach(j=>{ if (j.digit!=='Thumb') j.bone.quaternion.slerp(j.open,open); });
+          profiles.Left.wrist.updateMatrixWorld(true);
+        }
       } else if (options.clipLeft) {
         const t=options.clipT||0, ss=THREE.MathUtils.smoothstep;
         blendClip(options.clipView,profiles.Left,options.clipLeft,ss(t,0,.05)*(1-ss(t,.95,1)),options.clipFirst);
