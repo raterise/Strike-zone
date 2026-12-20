@@ -16,3 +16,8 @@ P90 model: adapted from "P90" by Rotuma
   https://sketchfab.com/3d-models/82d8b9f1e02b48f9b012698dcfa3352b
   Licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: rail red dot removed, magazine split
   for the reload, original iron sights added, re-placed for the game's viewmodel.
+
+P90 reload animation (motion only, retargeted onto the P90 viewmodel; baked into szd-p90.glb extras "reloadClip")
+  "P90 Reload Animation" (https://skfb.ly/6WQZ6) by Stavich is licensed under Creative Commons
+  Attribution-NonCommercial 4.0 (http://creativecommons.org/licenses/by-nc/4.0/).
+  NOTE: NonCommercial. Remove or replace this clip before the game earns money (ads, paid items, sponsorship).
