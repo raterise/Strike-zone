@@ -1,5 +1,6 @@
 // First-pass roster assets. Attachment combinations outside these base models use the legacy renderer.
 export const ROSTER_VIEWMODELS = Object.freeze({
+  ar: ['vk-12', 'magazine'],
   ar2: ['rake-7', 'magazine'],
   ar3: ['talon-4', 'magazine'],
   ar4: ['vandal', 'magazine'],
@@ -54,7 +55,19 @@ export function prepareRosterWeapon(THREE, root, weapon) {
   if (sight) required('SightFront');
   const muzzle = sight && root.userData.flash !== null ? required('Muzzle') : null;
   if (mode === 'melee') required('SwingPivot');
+  // The P90 asset carries its real top magazine; the glove takes it by the rear, where the release is.
+  const p90 = weapon === 'smg4' && !!root.getObjectByName('P90_body');
+  const clip = p90 ? root.userData.reloadClip : null;
+  const authored = root.userData.authoredReload === 'm4';
+  const bodyMesh = authored ? root.getObjectByName('Rifle_body') : null;
+  if (bodyMesh) bodyMesh.geometry.computeBoundingBox();
+  const bodyPoints = [];
+  if (bodyMesh) {
+    const pos = bodyMesh.geometry.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < pos.count; i += 2) bodyPoints.push(v.fromBufferAttribute(pos, i).clone());
+  }
   return {
+    p90, clip, authored, bodyPoints, length: bodyMesh ? bodyMesh.geometry.boundingBox.max.z - bodyMesh.geometry.boundingBox.min.z : 0,
     weapon, root, mode, left, right: required('Grip_R'), elbowRight: required('Elbow_R'),
     elbowLeft: left ? required('Elbow_L') : null,
     sightY: sight?.getWorldPosition(new THREE.Vector3()).y ?? 0,
@@ -87,12 +100,53 @@ const EXCHANGE_PATHS = {
   ]
 };
 
+// P90: a keyframed reload (baked from P90Reload.fbx by tools/viewmodel/bake_p90_reload.py)
+// carried in the model's extras. Tracks are relative to our gun: g gun sway, m magazine, h left arm.
+export function sampleP90Clip(THREE, clip, t, out) {
+  const n = clip.frames.length, frame = 1 + Math.min(1, Math.max(0, t)) * (clip.frames[n - 1] - 1);
+  let i = 0;
+  while (i < n - 2 && clip.frames[i + 1] <= frame) i++;
+  const k = Math.min(1, Math.max(0, (frame - clip.frames[i]) / (clip.frames[i + 1] - clip.frames[i])));
+  const mix = (track, quatAt, size) => {
+    const a = track[i], b = track[i + 1], r = new Array(size);
+    for (let j = 0; j < size; j++) r[j] = a[j] + (b[j] - a[j]) * k;
+    if (quatAt >= 0) {
+      out.qa.fromArray(a, quatAt).slerp(out.qb.fromArray(b, quatAt), k);
+      r[quatAt] = out.qa.x; r[quatAt + 1] = out.qa.y; r[quatAt + 2] = out.qa.z; r[quatAt + 3] = out.qa.w;
+    }
+    return r;
+  };
+  out.g = mix(clip.g, 0, 7); out.m = mix(clip.m, 3, 7); out.h = mix(clip.h, 9, 18); out.v = mix(clip.v, 0, 7);
+  return out;
+}
+
+function animateP90(THREE, gun, t) {
+  const {prop} = gun;
+  prop.position.copy(gun.propRest); prop.quaternion.copy(gun.propTurn); prop.visible = true;
+  const sample = gun.clipSample;
+  if (!sample || t <= 0) return 0;
+  const m = sample.m;
+  prop.position.x += m[0]; prop.position.y += m[1]; prop.position.z += m[2];
+  prop.quaternion.premultiply(sample.qa.fromArray(m, 3));
+  return 0;
+}
+
 // The game owns all ammo and reload timing. These transforms are entirely visual.
 export function animateRosterWeapon(THREE, gun, pose, pointFor) {
   const smooth = THREE.MathUtils.smoothstep;
   const t = pose.reloadProgress;
   const {mode, prop, pivot} = gun;
   if (!prop) return 0;
+  if (gun.authored) {
+    prop.position.copy(gun.propRest); prop.quaternion.copy(gun.propTurn); prop.visible = true; pivot.visible = true;
+    const a = gun.authoredSample;
+    if (a && t > 0) { prop.position.add(a.magP); prop.quaternion.premultiply(a.magQ); }
+    return 0;
+  }
+  if (gun.p90) {
+    if (t <= 0) { prop.position.copy(gun.propRest); prop.quaternion.copy(gun.propTurn); prop.visible = true; return 0; }
+    return animateP90(THREE, gun, t);
+  }
   const open = smooth(t, .04, .24) * (1 - smooth(t, .78, .96));
   const take = smooth(t, .03, .21) * (1 - smooth(t, .78, .95));
   prop.position.copy(gun.propRest);

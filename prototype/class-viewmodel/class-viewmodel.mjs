@@ -4,7 +4,7 @@ import {createWardenViewmodel} from './warden-viewmodel.js';
 /* The preview build serves this module alongside the pinned Three.js modules. */
 import {createAuthoredBreacher} from './breacher-authored.js';
 import {createRosterArms} from './roster-arms.js';
-import {ROSTER_VIEWMODELS, animateRosterWeapon, prepareRosterWeapon} from './roster-viewmodels.js';
+import {ROSTER_VIEWMODELS, animateRosterWeapon, prepareRosterWeapon, sampleP90Clip} from './roster-viewmodels.js';
 export {ROSTER_VIEWMODELS};
 /* The optional gun-space assets share the overlay, canvas and lights with the rifle.
    Each is validated on its own: a missing or malformed asset only turns that weapon's Three.js path off. */
@@ -528,6 +528,11 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   function pointFor(node, target = new THREE.Vector3()) {
     return model.worldToLocal(node.getWorldPosition(target));
   }
+  const p90Cant = new THREE.Matrix4(), p90Pos = new THREE.Vector3(), p90Scale = new THREE.Vector3();
+  const p90Q = new THREE.Quaternion(), p90Turn = new THREE.Quaternion(), p90Sway = new THREE.Quaternion();
+  const p90Sample = {qa: new THREE.Quaternion(), qb: new THREE.Quaternion()};
+  const P90_MAG = new THREE.Vector3(0, .048, -.026), p90Target = new THREE.Vector3();
+  const P90_VIEW = new THREE.Vector3(0, 0, 0);   // framing offset on top of the clip's eye-relative pose
   function poseRoster(gun, pose) {
     const take = animateRosterWeapon(THREE, gun, pose, pointFor);
     const support = gun.left || take > 0;
@@ -564,6 +569,12 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       const fit = scopedFit[gun.weapon];
       return {leftRotation: fit.turn, rightRotation: breacherGripTurn, leftElbow: fit.forearm, leftShoulder: fit.upperArm};
     }
+    if (gun.weapon === 'ar') {
+      // VK-12: the support hand is fitted to the 727's handguard (palm against its underside, fingers curled until
+      // they touch its side) and the forearm is angled toward the camera so it leaves the frame.
+      return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn,
+        supportGrip: {pad: .012, margin: .004, wristRoll: 8}, elbowPull: {dir: [-.25, -.75, .6], w: .9}};
+    }
     return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn};
   }
 
@@ -573,7 +584,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     const rear = gun.root.getObjectByName('Sight');
     const front = gun.root.getObjectByName('SightFront');
     if (!rear || !front) continue;
-    if (gun.weapon === 'smg4') {
+    if (gun.weapon === 'smg4' && gun.root.getObjectByName('SightGlow')) {
       const glow = gun.root.getObjectByName('SightGlow');
       glow.geometry.computeBoundingBox();
       const frontPost = new THREE.Object3D();
@@ -674,6 +685,46 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       if (gun.weapon === 'smg4') {
         // Pull the ADS model forward to leave room around the rear sight in the frame.
         model.matrix.elements[14] -= .105 * pose.ads;
+        const rt = pose.reloadProgress;
+        gun.clipSample = gun.clip && rt > 0 ? sampleP90Clip(THREE, gun.clip, rt, p90Sample) : null;
+        if (gun.clipSample) {
+          // The clip was animated for a camera at the character's eyes: blend from our hip pose
+          // into the clip's eye-relative gun pose, and back out at the end.
+          const ss = THREE.MathUtils.smoothstep, w = ss(rt, 0, .08) * (1 - ss(rt, .92, 1)), v = gun.clipSample.v;
+          model.matrix.decompose(p90Pos, p90Q, p90Scale);
+          const m = p90Scale.x;
+          p90Pos.lerp(p90Target.set(v[4] * m + P90_VIEW.x, v[5] * m + P90_VIEW.y, v[6] * m + P90_VIEW.z), w);
+          p90Q.slerp(p90Sway.fromArray(v, 0), w);
+          model.matrix.compose(p90Pos, p90Q, p90Scale);
+        }
+      }
+      if (gun.weapon === 'ar') {
+        // Room around the carry-handle aperture when aiming.
+        model.matrix.elements[14] -= .12 * pose.ads;
+      }
+      if (gun.authored && authoredRig?.sampleReload) {
+        // The glove file's own M4 reloads (Reload with a round chambered, Reload_Empty when dry), carried onto this rifle.
+        const rt = pose.reloadProgress;
+        if (!gun.packCal) gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length, gun.bodyPoints);
+        // Outside reloads the support hand holds the pack's own idle grip (the clips' first frame).
+        gun.authoredSample = rt > 0 ? authoredRig.sampleReload(pose.loaded ? 'Reload' : 'Reload_Empty', rt)
+          : (gun.authoredIdle ||= authoredRig.sampleReload('Reload', 0));
+        const a = gun.authoredSample;
+        if (a) {
+          const ss = THREE.MathUtils.smoothstep, w = ss(rt, 0, .06) * (1 - ss(rt, .94, 1));
+          const generic = Math.sin(Math.PI * Math.min(1, rt));
+          model.matrix.multiply(p90Cant.makeRotationX(-.6 * generic));   // undo e_render's generic reload tilt
+          model.matrix.elements[13] += .1 * generic;
+          model.matrix.decompose(p90Pos, p90Q, p90Scale);
+          p90Sway.identity().slerp(a.gunQ, w);
+          p90Turn.copy(p90Q).invert().multiply(p90Sway).multiply(p90Q);
+          const c = gun.propRest;
+          model.matrix.multiply(p90Cant.makeTranslation(c.x, c.y, c.z)).multiply(p90Cant.makeRotationFromQuaternion(p90Turn))
+            .multiply(p90Cant.makeTranslation(-c.x, -c.y, -c.z));
+          model.matrix.elements[12] += p90Scale.x * a.gunP.x * w;
+          model.matrix.elements[13] += p90Scale.x * a.gunP.y * w;
+          model.matrix.elements[14] += p90Scale.x * a.gunP.z * w;
+        }
       }
       if (gun.weapon === 'lmg' || gun.weapon === 'lmg2') {
         // Give the stock camera clearance while keeping the irons on the existing aim line.
@@ -760,7 +811,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       scene.updateMatrixWorld(true);
       authoredRig.pose(model,supportWrist,gripWrist,previewProfile(gun),{
         progress:pose.reloadProgress,singleHand:gun.weapon==='rev', mode:gun.mode || gun.weapon,
-        grasp:gun.supportGrasp || 0,rightGrip:gun.right,supportAnchor:gun.left,
+        grasp:gun.supportGrasp || 0,rightGrip:gun.right,supportAnchor:gun.left, p90:gun.p90, authored:gun.authoredSample, clipLeft:gun.clipSample?.h, clipFirst:gun.clip?.h[0], clipView:gun.root, clipT:pose.reloadProgress,
         reloadProp:gun.reloadGrip || gun.shell || gun.magazine
       });
       asset.visible = false;
@@ -771,6 +822,13 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
         const moving=gun.pivot;
         testState={
           weapon:gun.weapon, progress:pose.reloadProgress, reloadRounds:pose.reloadRounds,
+          inside: gun.authored ? authoredRig.supportInside(gun.root) : null,
+          supportFix: gun.authoredSample?.support ? {fix: gun.authoredSample.support.fix.toArray().map(v=>+v.toFixed(4)), ratio: +gun.authoredSample.support.ratio.toFixed(3), radius: +gun.authoredSample.support.radius.toFixed(4), theirR: +gun.authoredSample.support.theirR.toFixed(3), theirPalmR: +gun.authoredSample.support.theirPalmR.toFixed(3)} : null,
+          palm:authoredRig.palm?.(gun.root), clipPalm:gun.clipSample ? (() => {
+            const q=new THREE.Quaternion().fromArray(gun.clipSample.h,9);
+            return {mid:new THREE.Vector3(1,0,0).applyQuaternion(q).toArray().map(v=>+v.toFixed(2)),
+              normal:new THREE.Vector3(0,0,1).applyQuaternion(q).toArray().map(v=>+v.toFixed(2))};
+          })() : null,
           propVisible:prop?.visible, propPosition:prop?.getWorldPosition(new THREE.Vector3()).toArray(),
           moving: moving?.quaternion.toArray(), elbows:authoredRig.elbows(camera),
           support:authoredRig.contact(camera), propScreen:prop ? (() => {

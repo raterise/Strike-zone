@@ -5283,7 +5283,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 if(!S.lowReset){if(S.gfx==='low'&&!S.gfxUser)S.gfx='medium';S.lowReset=1;save()}
 /* ================= Weapons ================= */
 const WEP={
-  ar:{n:'VK-12 RIFLE',dmg:25,dr:[[28,25],[48,21],[1e9,18]],hs:1.4,rps:10,mag:30,res:120,rl:2.1,hip:.035,ads:.006,rec:.022,auto:1,range:28,pel:1,zoom:1.35,spd:1},
+  ar:{n:'M4',dmg:25,dr:[[28,25],[48,21],[1e9,18]],hs:1.4,rps:10,mag:30,res:120,rl:2.1,hip:.035,ads:.006,rec:.022,auto:1,range:28,pel:1,zoom:1.35,spd:1},
   smg:{n:'HORNET SMG',dmg:25,dr:[[12,25],[24,20],[1e9,15]],hs:1.3,rps:14,mag:32,res:128,rl:1.8,hip:.04,ads:.012,rec:.016,auto:1,range:12,pel:1,zoom:1.2,spd:1.06},
   sg:{n:'BREACHER SHOTGUN',dmg:30,dr:[[7,30],[14,18],[22,10],[1e9,4]],hs:1.15,rps:1.25,mag:6,res:30,rl:3,hip:.075,ads:.06,rec:.06,auto:0,range:9,pel:8,zoom:1.12,spd:1},
   dmr:{n:'LONGSHOT DMR',dmg:100,dr:[[1e9,100]],hs:1,limb:.5,rps:1.5,mag:6,res:30,rl:2.6,hip:.09,ads:.0012,rec:.07,auto:0,range:60,pel:1,zoom:3.2,spd:.93},
@@ -6834,12 +6834,20 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
   }
 }
 /* Class viewmodel overlay (Three.js) for weapons migrated from the six-weapon art preview.
-   So far: the Halberd .50 (snp2), on live, preview links and local.
+   So far: the Halberd .50 (snp2), the P90 (smg4) and the M4 (ar, Colt 727) on live, preview links and local.
+   The P90 and M4 hand over to the legacy gun when an attachment they don't model is on.
    ?viewmodel=legacy turns it off. Other weapons go through e1_viewmodel.js unchanged.
    Art: Halberd adapted from "Barrett M82 .50 Cal Sniper Rifle" by Farsit, CC BY 4.0; gloves and arm rig from the
    BarcodeGames M4 FPS Weapon Animations Pack, CC BY 4.0 (see viewmodel/CREDITS.txt). */
 let classViewmodel = null, classPreview = null;
 const CLASS_VIEWMODEL_WEAPONS = ['snp2'];
+const ROSTER_WEAPONS = ['smg4', 'ar'];   // P90 and M4: on the class overlay when their models load
+const PREVIEW_ROSTER = [];              // guns on preview links and local only until approved
+// Roster guns have no modelled attachments yet: with anything but these, the legacy gun (which has them) is drawn.
+const ROSTER_ATTACHMENTS_OK = new Set(['mag:ext', 'mag:fast', 'optic:iron']);
+function rosterAttachmentsOk(id, keys) {
+  return !(ROSTER_WEAPONS.includes(id) || PREVIEW_ROSTER.includes(id)) || keys.every(key => ROSTER_ATTACHMENTS_OK.has(key));
+}
 async function initClassViewmodel() {
   const host = location.hostname;
   const local = host === 'localhost' || host === '127.0.0.1';
@@ -6854,13 +6862,22 @@ async function initClassViewmodel() {
       import('./viewmodel/loaders/GLTFLoader.js')
     ]);
     const loader = new GLTFLoader();
-    const [rig, hands, halberd] = await Promise.all([
+    const [rig, hands, halberd, p90, vk12] = await Promise.all([
       loader.loadAsync('./viewmodel/szd-kestrel-v7.glb'),
       loader.loadAsync('./viewmodel/M4_Viewmodel.glb'),
-      loader.loadAsync('./viewmodel/szd-halberd-50.glb')
+      loader.loadAsync('./viewmodel/szd-halberd-50.glb'),
+      loader.loadAsync('./viewmodel/szd-p90.glb').catch(error => { console.warn('P90 viewmodel unavailable', error); return null; }),
+      loader.loadAsync('./viewmodel/szd-vk12.glb').catch(error => { console.warn('M4 viewmodel unavailable', error); return null; })
     ]);
-    const previewModels = {snp2: halberd.scene.clone(true)};   // the overlay takes ownership of the original
-    const overlay = createViewmodelProbe({THREE, worldCanvas: C, asset: rig.scene, scoped: {snp2: halberd.scene}, authoredHands: hands});
+    // the overlay takes ownership of the originals; the loadout previews get clones
+    const previewModels = {snp2: halberd.scene.clone(true), ...(p90 ? {smg4: p90.scene.clone(true)} : {}),
+      ...(vk12 ? {ar: vk12.scene.clone(true)} : {})};
+    const overlay = createViewmodelProbe({THREE, worldCanvas: C, asset: rig.scene, scoped: {snp2: halberd.scene},
+      roster: {...(p90 ? {smg4: p90.scene} : {}), ...(vk12 ? {ar: vk12.scene} : {})}, authoredHands: hands});
+    if (p90 && overlay.hasRoster('smg4')) CLASS_VIEWMODEL_WEAPONS.push('smg4');
+    else delete previewModels.smg4;
+    if (vk12 && overlay.hasRoster('ar')) CLASS_VIEWMODEL_WEAPONS.push('ar');
+    else delete previewModels.ar;
     if (!overlay.hasScoped('snp2')) throw new Error('Halberd viewmodel did not load');
     classViewmodel = overlay;
     try { classPreview = createClassPreview(THREE, previewModels); }
@@ -6874,7 +6891,8 @@ async function initClassViewmodel() {
   const legacyRender = renderThreeViewmodel;
   // e_render.js calls renderThreeViewmodel(c, scoped, gm, aspect, mo, hasMag, lh, flashing).
   renderThreeViewmodel = function (weapon, scoped, matrix, aspect, ...rest) {
-    if (!classViewmodel || !CLASS_VIEWMODEL_WEAPONS.includes(weapon.id)) {   // killcams too: me is the killer's view
+    const attachments = Object.keys(weapon.att || {}).filter(slot => attOn(weapon, slot)).map(slot => slot + ':' + attOn(weapon, slot));
+    if (!classViewmodel || !CLASS_VIEWMODEL_WEAPONS.includes(weapon.id) || !rosterAttachmentsOk(weapon.id, attachments)) {   // killcams too
       classViewmodel?.hide();
       return legacyRender(weapon, scoped, matrix, aspect, ...rest);
     }
@@ -6895,7 +6913,7 @@ async function initClassViewmodel() {
         motion: {bobX: Math.sin(bob) * bobAmount, bobY: Math.abs(Math.cos(bob)) * bobAmount, sprint: me.sprintK || 0,
           recoil, roll: 0, stridePhase: bob, strideAmount: me.ground ? Math.min(1, speed / 4) : 0},
         ads: adsK, legacySightY: sight.y, legacyAimZ: sight.ez || -.6,
-        attachments: Object.keys(weapon.att || {}).filter(slot => attOn(weapon, slot)).map(slot => slot + ':' + attOn(weapon, slot))
+        attachments
       });
       const mp = drawn && classViewmodel.muzzlePosition(weapon.id);
       if (mp) { classMuzzle = [mp.x, mp.y, mp.z]; classMuzzleAt = performance.now(); }
@@ -6957,7 +6975,8 @@ function createClassPreview(THREE, models) {
   const legacyGun = pvGun, legacyEnd = pvEnd;
   let pending = null;
   pvGun = function (id, att, w, h, ry, pitch, zoom) {
-    if (classPreview?.has(id)) {
+    const keys = Object.entries(att || {}).filter(([, v]) => v).map(([slot, v]) => slot + ':' + v);
+    if (classPreview?.has(id) && rosterAttachmentsOk(id, keys)) {
       try { pending = classPreview.draw(id, att, w, h, ry, pitch, zoom); if (pending) return; }
       catch (error) { console.warn('Class weapon preview stopped', error); classPreview = null; }
     }
@@ -6977,9 +6996,10 @@ const HEAVY_SHOTS = new WeakSet();
 {
   const legacyMuzzle = muzzleWorld;
   muzzleWorld = function (left) {
-    const w = me && curW(me), heavy = !!(classViewmodel && w && CLASS_VIEWMODEL_WEAPONS.includes(w.id) && !left);
+    const w = me && curW(me), fromOverlay = !!(classViewmodel && w && CLASS_VIEWMODEL_WEAPONS.includes(w.id) && !left);
+    const heavy = fromOverlay && w.id === 'snp2';   // the .50 gets the heavy round and vapour trail
     let out = null;
-    if (heavy && classMuzzle && performance.now() - classMuzzleAt < 250 && projV) {
+    if (fromOverlay && classMuzzle && performance.now() - classMuzzleAt < 250 && projV) {
       // Overlay camera space -> world: match the overlay's 60 degree projection to the world camera's.
       const fit = (1 / projV[5]) / Math.tan(Math.PI / 6), V = viewM(camE, camY, camP), [x, y, z] = classMuzzle;
       const cx = x * fit, cy = y * fit;
@@ -7601,7 +7621,7 @@ Object.assign(WEP,{
   lmg:{n:'BULWARK LMG',dmg:28,dr:[[35,28],[60,24],[1e9,20]],hs:1.3,rps:11,mag:100,res:200,rl:5.2,hip:.05,ads:.008,rec:.02,auto:1,range:35,pel:1,zoom:1.4,spd:.86,adsMul:.72},
   lmg2:{n:'HAILSTORM LMG',base:'lmg',dmg:24,dr:[[30,24],[50,20],[1e9,17]],hs:1.3,rps:14,mag:75,res:150,rl:4.2,hip:.045,ads:.009,rec:.019,auto:1,range:30,pel:1,zoom:1.38,spd:.9,adsMul:.8},
   ar4:{n:'VANDAL RIFLE',base:'ar',dmg:34,dr:[[25,34],[45,28],[1e9,22]],hs:1.4,rps:9,mag:30,res:120,rl:2.4,hip:.038,ads:.007,rec:.032,auto:1,range:25,pel:1,zoom:1.35,spd:.97},
-  smg4:{n:'STINGER SMG',base:'smg',dmg:18,dr:[[10,18],[20,15],[1e9,12]],hs:1.3,rps:15,mag:50,res:150,rl:3,hip:.03,ads:.012,rec:.012,auto:1,range:10,pel:1,zoom:1.25,spd:1.02},
+  smg4:{n:'P90',base:'smg',dmg:18,dr:[[10,18],[20,15],[1e9,12]],hs:1.3,rps:15,mag:50,res:150,rl:3,hip:.03,ads:.012,rec:.012,auto:1,range:10,pel:1,zoom:1.25,spd:1.02},
   xbow:{n:'NIGHTSHADE CROSSBOW',dmg:85,dr:[[1e9,85]],hs:2,rps:1.1,mag:1,res:12,rl:1.4,hip:.06,ads:.002,rec:.03,auto:0,range:60,pel:1,zoom:3.2,spd:.97,quiet:1,proj:'bolt',pspd:75},
   rpg:{n:'WARHAMMER LAUNCHER',dmg:150,dr:[[1e9,150]],hs:1,rps:1,mag:1,res:2,rl:3.2,hip:.03,ads:.004,rec:.09,auto:0,range:80,pel:1,zoom:1.3,spd:.92,proj:'rocket',pspd:46}});
 CLS.lmg='lmg';CLS.xbow='snp';CLS.rpg='sec';
@@ -9368,7 +9388,7 @@ const POOL=[
   {n:'VANDAL',p:{id:'ar4',att:{muzzle:'brake',under:'angled'}},s:{id:'bpis',att:{}},l:'molotov',t:'flash'},
   {n:'RUN & GUN',p:{id:'smg',att:{optic:'reflex',stock:'light'}},s:{id:'pis',att:{}},l:'semtex',t:'flash'},
   {n:'MAULER',p:{id:'smg3',att:{under:'grip'}},s:{id:'rev',att:{}},l:'frag',t:'stun'},
-  {n:'STINGER',p:{id:'smg4',att:{optic:'holo'}},s:{id:'mpis',att:{}},l:'knife',t:'smoke'},
+  {n:'P90',p:{id:'smg4',att:{optic:'holo'}},s:{id:'mpis',att:{}},l:'knife',t:'smoke'},
   {n:'BREACHER',p:{id:'sg',att:{}},s:{id:'pis',att:{}},l:'frag',t:'flash'},
   {n:'DOUBLE TAP',p:{id:'sg3',att:{}},s:{id:'rev',att:{}},l:'molotov',t:'stun'},
   {n:'MARKSMAN',p:{id:'dmr2',att:{}},s:{id:'mpis',att:{}},l:'semtex',t:'smoke'},

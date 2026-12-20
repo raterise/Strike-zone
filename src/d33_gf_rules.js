@@ -16,7 +16,7 @@ const POOL=[
   {n:'VANDAL',p:{id:'ar4',att:{muzzle:'brake',under:'angled'}},s:{id:'bpis',att:{}},l:'molotov',t:'flash'},
   {n:'RUN & GUN',p:{id:'smg',att:{optic:'reflex',stock:'light'}},s:{id:'pis',att:{}},l:'semtex',t:'flash'},
   {n:'MAULER',p:{id:'smg3',att:{under:'grip'}},s:{id:'rev',att:{}},l:'frag',t:'stun'},
-  {n:'STINGER',p:{id:'smg4',att:{optic:'holo'}},s:{id:'mpis',att:{}},l:'knife',t:'smoke'},
+  {n:'P90',p:{id:'smg4',att:{optic:'holo'}},s:{id:'mpis',att:{}},l:'knife',t:'smoke'},
   {n:'BREACHER',p:{id:'sg',att:{}},s:{id:'pis',att:{}},l:'frag',t:'flash'},
   {n:'DOUBLE TAP',p:{id:'sg3',att:{}},s:{id:'rev',att:{}},l:'molotov',t:'stun'},
   {n:'MARKSMAN',p:{id:'dmr2',att:{}},s:{id:'mpis',att:{}},l:'semtex',t:'smoke'},
