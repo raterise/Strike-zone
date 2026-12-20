@@ -27,7 +27,7 @@ function mallUGlow(a,g,glow0,X,Z){const W=112,on=(x,z,k)=>{const q=Math.min(x,W-
    haze; the daylight bounce carries the interior. wet: the ground is wet but it is not raining */
 {const pe=protoEnvs;protoEnvs=function(){pe();
   if(!ENVS.mall_u)ENVS.mall_u={sky:[.56,.59,.62],zen:[.38,.42,.47],fog:[.5,.52,.54],sun:[.38,.37,.35],amb:[1.02,1.04,1.08],fd:.006,halo:[.66,.66,.64],
-    cloud:2,bloom:.1,bounce:2.7,bounceBase:.2,lightK:.9,shaft:0,wet:.5,skym:1}}}
+    cloud:2,bloom:.1,bounce:1.5,bounceBase:.45,lightK:.9,shaft:0,wet:.5,skym:1}}}
 
 /* Ultra palette: the same colours as MC / M2, with the surfaces that get their own Ultra material as separate arrays
    (materials go by array identity). Made once. 50 tiled floor, 38 asphalt, 45 glass, 53 balustrade, 54 far buildings */
@@ -271,8 +271,26 @@ function mallUService(a,g,X,Z){const W=112,both=f=>{f(x=>x,1);f(x=>W-x,-1)},FR=[
     for(const[zz]of[[23],[54.4]]){const xw=X(m(52.3)),n=[sg,0,0];mallSign(a,[xw+sg*.002,2.05,Z(zz)],n,1.8,.42,10,[.12,.14,.16],0);const cz=Z(zz);
       uBox(a,Math.min(xw,xw+sg*.035),.95,cz-.9,Math.max(xw,xw+sg*.035),2.03,cz+.9,[.6,.6,.57],20);for(let j=0;j<7;j++)uDecal(a,[xw+sg*.036,1.85-j*.12,cz+(j%2?.2:-.25)*1],null,[0,1,0],n,1.0+((j*37)%5)*.1,.04,UDEC.R.line(),1)}})}
 /* Ultra's weeds on Mall: clumps of many narrow, bent blades (the shared tuft is a few broad spikes); same colours, so the wind still finds the tips */
-{const t0=hqTuft;hqTuft=function(a,x,y,z,s,cols){if(!(gUltra()&&MAPID==='mall'))return t0.apply(this,arguments);const n=15+Math.floor(hr()*10);
+const MALL_SOIL=[.7,.67,.62];MATMAP.set(MALL_SOIL,58);
+{const t0=hqTuft;hqTuft=function(a,x,y,z,s,cols){if(!(gUltra()&&MAPID==='mall'))return t0.apply(this,arguments);
+  {const q=mallSoilCell(a,x,y,z);if(!q)return;x=q[0];y=q[1];z=q[2]}
+  const n=15+Math.floor(hr()*10);
   for(let i=0;i<n;i++){const an=hr()*6.28,r0=hR(0,.08),lean=hR(.03,.2)*s,h=hR(.09,.3)*s,w=hR(.005,.011),c=hPick(cols),cm=hsh(c,.8),cb=hsh(c,.5),dr=hR(.75,1);
     const ox=x+Math.cos(an)*r0,oz=z+Math.sin(an)*r0,px=Math.cos(an+1.57),pz=Math.sin(an+1.57),mx2=ox+Math.cos(an)*lean*.35,mz=oz+Math.sin(an)*lean*.35,tx=ox+Math.cos(an)*lean,tz=oz+Math.sin(an)*lean,nx=Math.cos(an)*.35,nz=Math.sin(an)*.35;
     const V=[[ox-px*w,y,oz-pz*w,cb],[ox+px*w,y,oz+pz*w,cb],[mx2-px*w*.6,y+h*.6,mz-pz*w*.6,cm],[mx2+px*w*.6,y+h*.6,mz+pz*w*.6,cm],[tx,y+h*dr,tz,c]];
     for(const o of[[0,1,3],[0,3,2],[2,3,4]])for(const j of o){const v=V[j];a.push(v[0],v[1],v[2],nx,.94,nz,v[3][0],v[3][1],v[3][2],0)}}}}
+
+/* Ultra Mall: weeds and ferns only grow out of a smashed floor tile indoors. The tile under the plant is drawn broken through to the soil
+   (material 58), once, and the plant is moved to stand in the hole. No whole tile under it (an edge, a step, something in the way): no
+   plant. Outside the building (asphalt, concrete) plants stay where they are: they come up through the cracks */
+function mallSoilCell(a,x,y,z){if(Math.abs(x)>46||Math.abs(z)>22)return[x,y,z];
+  const cx=Math.floor(x/.6)*.6+.3,cz=Math.floor(z/.6)*.6+.3;for(const[dx,dz]of[[-.29,-.29],[.29,-.29],[.29,.29],[-.29,.29],[0,0]])if(Math.abs(floorAt(cx+dx,cz+dz,.02,y+.05)-y)>.06)return null;
+  if(blockedAt(cx,cz,.3,y+.05,y+.6))return null;/* about one tile in three that a plant picks is actually broken: clumps, not a bed */if(Math.abs(Math.sin(cx*12.9898+cz*78.233)*43758.5453)%1>.3)return null;const yy=Math.max(y,.006)+.004,S=a.__mc||(a.__mc=new Set()),k=Math.round(cx*10)+':'+Math.round(cz*10)+':'+Math.round(y*10);
+  if(!S.has(k)){S.add(k);const c=MALL_SOIL,P=[[cx-.3,cz-.3],[cx-.3,cz+.3],[cx+.3,cz+.3],[cx+.3,cz-.3]];for(const j of[0,1,2,0,2,3])a.push(P[j][0],yy,P[j][1],0,1,0,c[0],c[1],c[2],58)}
+  return[cx+hR(-.05,.05),yy,cz+hR(-.05,.05)]}
+{const f0=hqFern;hqFern=function(a,x,y,z,s){if(!(gUltra()&&MAPID==='mall'))return f0.apply(this,arguments);const q=mallSoilCell(a,x,y,z);if(!q)return;return f0.call(this,a,q[0],q[1],q[2],s)}}
+/* and no dark blot painted under them */
+{const b0=hqBlob;hqBlob=function(a,x,y,z,r,c){if(gUltra()&&MAPID==='mall'&&typeof DK!=='undefined'&&c===DK.pud)return;return b0.apply(this,arguments)}}
+
+/* Ultra Mall: the ivy is darker and duller under this sky, and there is a little less of it */
+{const i0=hqIvy;const MALL_IVY=[[.12,.17,.09],[.15,.2,.1],[.1,.14,.08]];hqIvy=function(a,fam,where,n,hr2,cols){if(gUltra()&&MAPID==='mall'){cols=cols||MALL_IVY;n=Math.round(n*.7)}return i0.call(this,a,fam,where,n,hr2,cols)}}
