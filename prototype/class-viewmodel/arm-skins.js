@@ -7,9 +7,11 @@
    then the same palette recolour the third-person model uses (b_engine.js, uSkOn block), with the palette from SKC.fpSkin(),
    so Woodland, Arctic, Night Ops and the team defaults match the body other players see.
    Sleeve vs hand comes from the skinning weights: anything driven by the arm and forearm bones is sleeve.
-   That dressing is the fallback. The real arms are the Veteran's own (vetArms below): his forearms, exo hardware and gloves cut
-   from his model by tools/chars/build_fparms.py (chars/vet_fp.sza, .jpg, _nm.jpg) and bound to this rig's skeleton, so every
-   first-person animation and grip drives them. They replace the authored arms as soon as they load.
+   The hands and gloves stay the rig's own, dressed this way: every grip and reload was posed around them.
+   The forearms are the Veteran's own (vetArms below): his sleeves and arm armour cut from his model by
+   tools/chars/build_fparms.py (chars/vet_fp.sza, .jpg, _nm.jpg), fitted to this rig's arms and bound to its skeleton, so every
+   first-person animation drives them. Once they load, the rig's bare forearm is cut away (uHideArm) and the sleeve tucks into
+   the glove cuff. Until then, or if they fail, the painted sleeve above shows.
    Off with ?chars=old (SKC.on false): the arms stay as authored. */
 const ARM_BONE = /^(Left|Right)(Arm|ForeArm)$/;
 const RECOLOUR = `
@@ -33,7 +35,7 @@ export function dressArms(THREE, meshes) {
   const U = {
     uSkOn: {value: 0}, uSkG: {value: 1},
     uSk0: {value: new THREE.Vector3()}, uSk1: {value: new THREE.Vector3()}, uSk2: {value: new THREE.Vector3()},
-    uSleeve: {value: sleeve}, uSleeveK: {value: new THREE.Vector2(5, 5)}
+    uSleeve: {value: sleeve}, uSleeveK: {value: new THREE.Vector2(5, 5)}, uHideArm: {value: 0}
   };
   let lastFrame = -1;
   const refresh = () => {
@@ -61,8 +63,9 @@ export function dressArms(THREE, meshes) {
       if (hand) {
         sh.vertexShader = 'attribute float aArm;\nvarying float vArm;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvArm = aArm;');
       }
-      sh.fragmentShader = (hand ? 'varying float vArm;\nuniform sampler2D uSleeve; uniform vec2 uSleeveK;\n' : '') + RECOLOUR + '\n' +
-        sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+      sh.fragmentShader = (hand ? 'varying float vArm;\nuniform sampler2D uSleeve; uniform vec2 uSleeveK; uniform float uHideArm;\n' : '') + RECOLOUR + '\n' +
+        sh.fragmentShader.replace('#include <map_fragment>', `${hand ? 'if (uHideArm > .5 && vArm > .5) discard;   // the Veteran\'s own sleeve is drawn here instead' : ''}
+#include <map_fragment>
 {
   vec3 s = pow(max(diffuseColor.rgb, 0.), vec3(1. / 2.2));       // back to the colour sheet's own values
   float Ls = dot(s, vec3(1. / 3.));
@@ -117,9 +120,34 @@ async function vetArms(THREE, hand, authored, U, refresh) {
   m.customProgramCacheKey = () => 'szArmV';
   const mesh = new THREE.SkinnedMesh(g, m);
   mesh.name = 'VeteranArms'; mesh.frustumCulled = false;
-  mesh.onBeforeRender = refresh;
+  let ctx = null;
+  mesh.onBeforeRender = (renderer, scene, camera) => { refresh(); ctx = {renderer, scene, camera}; };
   hand.parent.add(mesh);
   mesh.bind(hand.skeleton, hand.bindMatrix);
-  for (const a of authored) a.visible = false;
+  U.uHideArm.value = 1;   // the rig's hands and gloves stay; only their bare forearm makes way
+  // dev: SZ_FPARMS.use('authored') / use('vet') flips between the rig's own arms and these, to compare poses
+  // and SZ_FPARMS.shot(yaw, pitch, zoom) renders the current first-person pose from an orbiting camera (a PNG data URL), to check
+  // hands against the gun from the side
+  globalThis.SZ_FPARMS = {mesh, use: w => { mesh.visible = w !== 'authored'; U.uHideArm.value = w === 'authored' ? 0 : 1; },
+    shot(yaw = 0, pitch = 0, zoom = 1, W = 640, H = 480, at = 'Right') {
+      if (!ctx) return null;
+      const {renderer, scene, camera} = ctx, bone = n => hand.skeleton.bones.find(b => b.name === n);
+      const t = new THREE.Vector3();
+      if (at === 'both') t.addVectors(bone('RightHand').getWorldPosition(new THREE.Vector3()), bone('LeftHand').getWorldPosition(new THREE.Vector3())).multiplyScalar(.5);
+      else bone(at + 'Hand').getWorldPosition(t);
+      const cam = new THREE.PerspectiveCamera(30, W / H, .01, 20);
+      const back = camera.getWorldPosition(new THREE.Vector3()).sub(t), d = back.length() * 1.6 / zoom;
+      const q = camera.getWorldQuaternion(new THREE.Quaternion()), up = new THREE.Vector3(0, 1, 0).applyQuaternion(q), right = new THREE.Vector3(1, 0, 0).applyQuaternion(q);
+      back.normalize().applyAxisAngle(up, yaw); back.applyAxisAngle(right, -pitch);
+      cam.position.copy(t).addScaledVector(back, d); cam.up.copy(up); cam.lookAt(t); cam.updateMatrixWorld();
+      const rt = new THREE.WebGLRenderTarget(W, H, {samples: 4}); rt.texture.colorSpace = THREE.SRGBColorSpace;
+      const prevT = renderer.getRenderTarget(), prevC = renderer.getClearColor(new THREE.Color()), prevA = renderer.getClearAlpha();
+      renderer.setRenderTarget(rt); renderer.setClearColor(0x3a4048, 1); renderer.clear(); renderer.render(scene, cam);
+      const px = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(rt, 0, 0, W, H, px);
+      renderer.setRenderTarget(prevT); renderer.setClearColor(prevC, prevA); rt.dispose();
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'), im = g.createImageData(W, H);
+      for (let y = 0; y < H; y++) im.data.set(px.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
+      g.putImageData(im, 0, 0); return cv.toDataURL('image/png');
+    }};
   return mesh;
 }

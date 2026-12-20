@@ -3,7 +3,9 @@
   python3 -I tools/chars/build_fparms.py CHARACTER.glb FP_RIG.glb OUT_NAME --diffuse mat=png,... --normals mat=png,...
 
 The first-person overlay (prototype/class-viewmodel) animates an arm rig from the M4 pack (bones LeftArm, LeftForeArm, LeftHand,
-LeftHandIndex1..4 and so on). This takes the forearms, gloves and the lower half of the upper arms from a Mixamo character
+LeftHandIndex1..4 and so on). This takes the forearms (sleeves and arm armour, from just above the elbow to the wrist) from a
+Mixamo character. The hands stay the rig's own, dressed in the character's colours (arm-skins.js): every grip was posed around
+them, and a different hand shape clips the guns and kinks the wrist. The sleeve narrows into the rig's glove cuff
 and moves every vertex into that rig's rest pose: each vertex rides with the bones it is weighted to, keeping its offset from
 the bone in the bone's own frame (along the bone, across the palm), scaled to the rig's bone lengths. The result binds straight
 onto the rig's skeleton, so every existing first-person animation, grip and reload drives it unchanged.
@@ -25,7 +27,13 @@ _spec = iu.spec_from_file_location('build_char', os.path.join(HERE, 'build_char.
 _argv = sys.argv; sys.argv = [sys.argv[0]]; bc = iu.module_from_spec(_spec); _spec.loader.exec_module(bc); sys.argv = _argv
 
 DIGITS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']
-KEEP_UPPER = .6   # share of the upper arm kept, measured from the elbow
+WRIST = .97   # forearm cloth kept up to here (share of its length); the rig's glove cuff starts about .93
+WRIST_HARD = .84   # forearm armour stops here, so no plate edge pokes out past the cuff
+ELBOW_HARD = .14   # and starts here
+ELBOW_CLOTH = -.06   # sleeve cloth starts here (share of the forearm below the elbow)
+CLOTH_OUT = 1.1   # sleeve cloth further out than this times the rig arm's surface is pulled in to it
+STICK_OUT = 1.2   # armour further from the bone than this times the rig arm's own surface (straps, loops) is dropped
+CUT = .12   # kept above the elbow, as a share of the forearm (the rig's own arms reach about .17)
 
 
 def rig(g):
@@ -68,7 +76,7 @@ def frames(W):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('src'); ap.add_argument('fprig'); ap.add_argument('out')
+    ap.add_argument('src'); ap.add_argument('fprig'); ap.add_argument('out'); ap.add_argument('--rig-mesh', default='Hand_Mesh'); ap.add_argument('--cloth', default='Ch15_body', help='material of the sleeve cloth (armour is everything else)')
     ap.add_argument('--diffuse', default=''); ap.add_argument('--normals', default='')
     ap.add_argument('--density', type=float, default=.75, help='sheet pixels per source texel'); ap.add_argument('--width', type=int, default=2048)
     a = ap.parse_args()
@@ -81,9 +89,82 @@ def main():
     S, F = frames(SW), frames(FW)
     keepset = set(chain('Left') + chain('Right'))
 
+    # the rig's own arms (the mesh its animations and grips were made for): shape and skin weights to fit to
+    fnode = [n for n in fg.j['nodes'] if n.get('name') == a.rig_mesh][0]; AP, AJ, AW = [], [], []
+    for pr in fg.j['meshes'][fnode['mesh']]['primitives']:
+        at = pr['attributes']; AP.append(fg.acc(at['POSITION']).astype(np.float64)); AJ.append(fg.acc(at['JOINTS_0']).astype(int)); AW.append(fg.acc(at['WEIGHTS_0']).astype(np.float64))
+    AP, AJ, AW = np.concatenate(AP), np.concatenate(AJ), np.concatenate(AW)
+    adom = np.array([fn[AJ[v][np.argmax(AW[v])]] for v in range(len(AP))])
+
+    NB = lambda b: 5 if b.endswith('ForeArm') else 3 if b.endswith('Hand') else 1   # slices along the bone
+
+    def extents(Pts, dom, names_ok, fr, fr_of):
+        """per bone, per slice along it: half-size across the bone (across the palm, and the other way) and where the
+        middle of the part sits off the bone (10th-90th percentile)"""
+        out = {}
+        for b in names_ok:
+            sel = dom == b
+            if sel.sum() < 6: continue
+            o, R, L = fr[b]; rel = (Pts[sel] - o) @ R; t = rel[:, 0] / L; nb = NB(b); sl = []
+            for k in range(nb):
+                a0, a1 = (k / nb, (k + 1) / nb) if nb > 1 else (-9, 9)
+                m = (t >= a0 - .05) & (t <= a1 + .05)
+                if m.sum() < 6: continue
+                lo, hi = np.percentile(rel[m, 1:], 10, axis=0), np.percentile(rel[m, 1:], 90, axis=0)
+                sl.append(((a0 + a1) / 2 if nb > 1 else .5, (hi - lo) / 2, (hi + lo) / 2))
+            if sl: out[b] = sl
+        return out
+
+    A_ext = extents(AP, adom, keepset, F, None)
+
     P_all, N_all, UV_all, J_all, Wt_all, I_all, parts = [], [], [], [], [], [], []
     base = 0
     mesh = j['meshes'][[n for n in j['nodes'] if 'mesh' in n][0]['mesh']]
+    VP, Vd = [], []
+    for prim in mesh['primitives']:
+        at = prim['attributes']; pp = g.acc(at['POSITION']).astype(np.float64); jj = g.acc(at['JOINTS_0']).astype(int); ww = g.acc(at['WEIGHTS_0'])
+        VP.append(pp); Vd.append(np.array([sn[jj[v][np.argmax(ww[v])]] for v in range(len(pp))]))
+    V_ext = extents(np.concatenate(VP), np.concatenate(Vd), keepset, S, None)
+    # sleeves sit a little proud of the bare arm they replace; hands and fingers match it exactly so grips don't clip
+    PROUD = lambda b: 1.0 if b.endswith('ForeArm') or b.endswith('Arm') else 1.0 if b.endswith('Hand') else .96
+    XS, XO = {}, {}   # per bone: list of (slice centre along the bone, scale across, offset across)
+    for b in keepset:
+        if b not in A_ext or b not in V_ext: continue
+        out = []
+        for (ta, ha, ma) in A_ext[b]:
+            tv, hv, mv = min(V_ext[b], key=lambda e: abs(e[0] - ta))
+            r = np.clip(ha / np.maximum(hv, 1e-9), .004, .02)
+            # palms: width and thickness fitted separately; arms and fingers evenly, so armour and finger shapes aren't warped
+            r = (r if b.endswith('Hand') else np.full(2, np.sqrt(r[0] * r[1]))) * PROUD(b)
+            out.append((ta, r, np.clip(ma - mv * r, -.03, .03)))
+        if len(out) > 2:   # smooth the slices (hardware makes single slices noisy) and keep them near the bone's middle value
+            med = np.median([r for _, r, _ in out], axis=0)
+            rs = [np.clip(np.mean([out[max(0, k - 1)][1], out[k][1], out[min(len(out) - 1, k + 1)][1]], axis=0), med * .85, med * 1.15) for k in range(len(out))]
+            os_ = [np.mean([out[max(0, k - 1)][2], out[k][2], out[min(len(out) - 1, k + 1)][2]], axis=0) for k in range(len(out))]
+            out = [(out[k][0], rs[k], os_[k]) for k in range(len(out))]
+        XS[b] = out
+    for sd in ('Left', 'Right'):   # the rig's arms barely reach the upper arm: it takes the forearm's elbow-end fit
+        if sd + 'ForeArm' in XS: XS[sd + 'Arm'] = [XS[sd + 'ForeArm'][0]]
+    for b in keepset:   # bones without enough vertices of their own: their parent's fit
+        if b not in XS:
+            par = b[:-1] + str(int(b[-1]) - 1) if b[-1].isdigit() and b[-1] != '1' else ('Left' if b.startswith('Left') else 'Right') + 'Hand'
+            XS[b] = [(.5, XS[par][-1][1], np.zeros(2))] if par in XS else [(.5, np.array([.01, .01]), np.zeros(2))]
+
+    def fit(b, t):
+        """scale and offset across bone b at fraction t along it, blended between slices; the forearm narrows over its last
+        stretch so the sleeve tucks inside the glove cuff"""
+        r, o = fit0(b, t)
+        if b.endswith('ForeArm') and t > .78: r = r * (1 - .14 * min(1, (t - .78) / .17))
+        return r, o
+
+    def fit0(b, t):
+        sl = XS[b]
+        if len(sl) == 1 or t <= sl[0][0]: return sl[0][1], sl[0][2]
+        if t >= sl[-1][0]: return sl[-1][1], sl[-1][2]
+        for (t0, r0, o0), (t1, r1, o1) in zip(sl, sl[1:]):
+            if t0 <= t <= t1: k = (t - t0) / (t1 - t0); return r0 + (r1 - r0) * k, o0 + (o1 - o0) * k
+    for b in ('RightForeArm', 'RightHand'):
+        print(b, 'slices (t, scale x100, offset cm):', [(round(t, 2), np.round(r * 100, 2).tolist(), np.round(o * 100, 1).tolist()) for t, r, o in XS[b]], file=sys.stderr)
     for prim in mesh['primitives']:
         mat = j['materials'][prim['material']]['name']; at = prim['attributes']
         pos = g.acc(at['POSITION']).astype(np.float64); nor = g.acc(at['NORMAL']).astype(np.float64)
@@ -100,21 +181,53 @@ def main():
                     wsum += we[v, k]; side = 'Left' if nm.startswith('Left') else 'Right'
                     if not nm.endswith('Arm') or nm.endswith('ForeArm'): low += we[v, k]
             if wsum < .5: continue
-            if low < .05:  # upper arm: keep only the part next to the elbow
-                o, R, L = S[side + 'Arm']
-                if np.dot(pos[v] - o, R[:, 0]) < L * (1 - KEEP_UPPER): continue
+            hw = sum(we[v, k] for k in range(4) if we[v, k] > 0 and sn[jo[v, k]].startswith(side + 'Hand'))
+            if hw >= .5: continue                                   # hands: the rig's own (see arm-skins.js)
+            o, R, L = S[side + 'ForeArm']; ta = np.dot(pos[v] - o, R[:, 0])
+            if ta < -CUT * L: continue                              # the rig's arms stop just above the elbow: so do these
+            if ta > (WRIST if mat == a.cloth else WRIST_HARD) * L: continue   # and under the rig's glove cuff (armour stops sooner)
+            if mat != a.cloth and ta < ELBOW_HARD * L: continue     # no elbow armour: it balloons when the elbow bends
+            if mat == a.cloth and ta < ELBOW_CLOTH * L: continue   # the sleeve bunches at the elbow: start just below it
             keep[v] = True; tw = 0.
             for k in range(4):
                 if we[v, k] <= 0: continue
                 nm = sn[jo[v, k]]
                 if nm not in keepset: nm = side + 'Arm'   # shoulder and spine weights ride with the upper arm
                 o, R, L = S[nm]; fo, fR, fL = F[nm]
-                sc = fL / L if L > 1e-6 else 1.
-                rel = R.T @ (pos[v] - o) * sc              # offset in the bone's frame, scaled to the rig's bone length
+                rel = R.T @ (pos[v] - o)                    # offset in the bone's frame:
+                xs, xo = fit(nm, rel[0] / L if L > 1e-6 else .5)
+                rel = rel * np.array([fL / L if L > 1e-6 else .01, xs[0], xs[1]])  # along: the rig's bone length; across: the rig arm's shape here
+                rel[1:] += xo
                 newP[v] += we[v, k] * (fo + fR @ rel)
                 newN[v] += we[v, k] * (fR @ (R.T @ nor[v]))
                 bj[v, k] = fn.index(nm); bw[v, k] = we[v, k]; tw += we[v, k]
             newP[v] /= max(tw, 1e-9); bw[v] /= max(tw, 1e-9)
+            # against the rig arm's outline at this point along the forearm: armour standing well proud (straps, loops) is
+            # dropped; cloth folds standing proud are pulled in to just outside it
+            fo, fR, fL = F[side + 'ForeArm']; q = fR.T @ (newP[v] - fo); t_ = q[0] / fL
+            sl = min(A_ext[side + 'ForeArm'], key=lambda e: abs(e[0] - t_)); off = (q[1:] - sl[2]) / np.maximum(sl[1], 1e-6); nrm_ = np.linalg.norm(off)
+            if mat != a.cloth and nrm_ > STICK_OUT: keep[v] = False
+            elif mat == a.cloth and nrm_ > CLOTH_OUT:
+                q[1:] = sl[2] + off * (CLOTH_OUT / nrm_) * sl[1]; newP[v] = fo + fR @ q
+        # skin weights from the rig's own arms at the wrist and forearm, where the first-person animations twist and bend
+        # hardest: each vertex takes the blended weights of its nearest rig-arm vertices on the same arm (fingers keep their own)
+        from scipy.spatial import cKDTree
+        if not hasattr(main, 'trees'):
+            main.trees = {}
+            for sd in ('Left', 'Right'):
+                m = np.char.startswith(adom.astype(str), sd) & np.isin(adom, [sd + 'ForeArm', sd + 'Hand', sd + 'Arm'])
+                main.trees[sd] = (cKDTree(AP[m]), AJ[m], AW[m])
+        for v in np.where(keep)[0]:
+            dn = sn[jo[v][np.argmax(we[v])]]
+            if not (dn.endswith('ForeArm') or dn.endswith('Hand') or dn.endswith('Arm') or dn.endswith('Shoulder')): continue
+            sd = 'Left' if 'Left' in dn else 'Right'; tr, tj, tw_ = main.trees[sd]
+            d, ii = tr.query(newP[v], k=6); wq = 1 / np.maximum(d, 1e-4) ** 2; acc = {}
+            for q, wqq in zip(ii, wq):
+                for k in range(4):
+                    if tw_[q, k] > 0: acc[tj[q, k]] = acc.get(tj[q, k], 0) + wqq * tw_[q, k]
+            top = sorted(acc.items(), key=lambda kv: -kv[1])[:4]; tot = sum(x for _, x in top)
+            bj[v] = 0; bw[v] = 0
+            for k, (jb, x) in enumerate(top): bj[v, k] = jb; bw[v, k] = x / tot
         tri = idx[keep[idx].all(1)]
         used = np.unique(tri)
         if not len(used): continue
