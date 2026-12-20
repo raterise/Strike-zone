@@ -107,9 +107,11 @@ def clips_from(g, joint_names, rest_t):
     return out
 
 
-def in_place(hips):
-    """Remove forward/sideways travel (the game moves the player); keep height so falls and crouches still drop."""
+def in_place(hips, drift_out=None):
+    """Remove forward/sideways travel (the game moves the player); keep height so falls and crouches still drop.
+    drift_out (a list) receives the travel removed per loop, so the game can rebuild the original travel for distance matching."""
     hips = hips.copy(); d = hips[-1] - hips[0]; hips[:, 0] -= np.linspace(0, 1, len(hips)) * d[0]; hips[:, 2] -= np.linspace(0, 1, len(hips)) * d[2]
+    if drift_out is not None: drift_out[:] = [float(d[0]), 0.0, float(d[2])]
     return hips
 
 
@@ -131,7 +133,7 @@ def clips_from_json(path, joint_names, rest_t, rest_r):
         if t:
             ti = np.array(t['times']); v = np.array(t['values']).reshape(-1, 3) * (rest_t[hi][1] / c['hipsRestY'] if c.get('hipsRestY') else 1)
             hips = np.stack([np.interp(ts, ti, v[:, k]) for k in range(3)], 1).astype(np.float32)
-        out.append((c['name'], nf, rot, in_place(hips)))
+        dr = [0, 0, 0]; hp = in_place(hips, dr); out.append((c['name'], nf, rot, hp, dr))
     return out
 
 
@@ -266,8 +268,8 @@ def main():
     put('pos', P.astype(np.float32)); put('nrm', N.astype(np.float32)); put('uv', UV.astype(np.float32))
     put('ji', JI.astype(np.uint8)); put('jw', (JW * 255 + .5).astype(np.uint8)); put('idx', IDX.astype(np.uint16))
     put('rest_t', rest_t); put('rest_r', rest_r); put('ibm', ibm.transpose(0, 2, 1).astype(np.float32))
-    for nm, nf, rot, hips in clips:
-        c = {'name': nm, 'frames': nf, 'fps': FPS}; put('rot', (rot * 32767).round().astype(np.int16), c); put('hips', hips.astype(np.float32), c); hdr['clips'].append(c)
+    for cl in clips:
+        nm, nf, rot, hips = cl[:4]; c = {'name': nm, 'frames': nf, 'fps': FPS, 'drift': cl[4] if len(cl) > 4 else [0, 0, 0]}; put('rot', (rot * 32767).round().astype(np.int16), c); put('hips', hips.astype(np.float32), c); hdr['clips'].append(c)
     js = json.dumps(hdr).encode(); js += b' ' * (-len(js) % 4)
     os.makedirs(os.path.join(ROOT, 'chars'), exist_ok=True)
     out = os.path.join(ROOT, 'chars', name + '.szc')
