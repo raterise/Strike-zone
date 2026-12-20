@@ -91,7 +91,15 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   RAIL(30,22.85,34.8,23,C1,1,PM);RAIL(37.2,22.85,42,23,C1,1,PM);RAIL(30,35,34.8,35.15,C1,1,PM);RAIL(37.2,35,42,35.15,C1,1,PM);
   /* site offices: portacabins stacked two high, stair up the outside to the top one */
   both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))],de=f?'w':'e',dw=f?'e':'w';const[o0,o1]=R(10,19);
-    ROOM(o0,25,o1,29.4,0,2.8,[[de,27.2,2.6,0,2.4],['s',m(14),2.6,0,2.4]],PCAB,.2);ROOM(o0,25,o1,29.4,2.8,5.6,[[de,27.2,3.4,3.6,1.2],['n',m(17.5),2.4,2.8,2.4],['s',m(13),3,3.6,1.2]],PCAB,.2);
+    const dL=[[de,27.2,2.6,0,2.4],['s',m(14),2.6,0,2.4]],dU=[[de,27.2,3.4,3.6,1.2],['n',m(17.5),2.4,2.8,2.4],['s',m(13),3,3.6,1.2]];
+    ROOM(o0,25,o1,29.4,0,2.8,dL,PCAB,.2);ROOM(o0,25,o1,29.4,2.8,5.6,dU,PCAB,.2);
+    if(UL){/* Ultra: two stacked site cabins with steel frames, framed doors and windows, the office's name, AC units, a pipe and a dish */
+      const FC=[.22,.23,.24];uFrames(a,X,Z,o0,25,o1,29.4,0,dL,.2,FC);uFrames(a,X,Z,o0,25,o1,29.4,2.8,dU,.2,FC);uCabinFrame(a,X,Z,o0,25,o1,29.4,0,2.8);uCabinFrame(a,X,Z,o0,25,o1,29.4,2.8,5.6);
+      uSign(a,[X((o0+o1)/2),4.75,Z(25)-.03],[0,0,-1],3.2,.42,UDEC.R.sign(f?1:0),[.1,.2,.38],0);
+      uSign(a,[X(m(14)+(f?-2.1:2.1)),1.55,Z(29.4)+.03],[0,0,1],1.5,.22,UDEC.R.sign(4),[.82,.82,.78],1);uSign(a,[X(m(14)+(f?-2.1:2.1)),1.2,Z(29.4)+.03],[0,0,1],1.5,.22,UDEC.R.sign(5),[.85,.7,.1],1);
+      uAC(a,X(m(11.6)),1.9,Z(25)-.03,[0,0,-1]);uAC(a,X(m(15.2)),4.6,Z(25)-.03,[0,0,-1]);
+      const dx=X(m(10.15));uCyl(a,[dx,5.75,Z(25)-.12],[dx,.15,Z(25)-.12],.05,[.3,.3,.3],33,8);uBox(a,dx-.1,5.62,Z(25)-.25,dx+.1,5.74,Z(25)-.02,[.3,.3,.3],33);
+      const rx=X(m(12)),rz=Z(28.4);uCyl(a,[rx,5.8,rz],[rx,6.5,rz],.025,[.5,.5,.5],33,6);uCyl(a,[rx,6.45,rz],[rx+(f?.25:-.25),6.75,rz-.25],.35,[.75,.75,.73],30,16,true,.02);uCyl(a,[X(m(17)),5.8,Z(26)],[X(m(17)),7.6,Z(26)],.012,[.2,.2,.2],33,5)}
     S(o0,25,o1,29.4,2.6,2.8,PM,[.6,.58,.52]);S(o0,25,o1,29.4,5.6,5.8,PM,PM);
     const[s0,s1]=R(11,16.2);ST(s0,22.4,s1,24.8,0,2.8,de,PM,PM);const[l0,l1]=R(16.2,19);S(l0,22.4,l1,25,2.55,2.8,PM,PM);RAIL(l0,22.25,l1,22.4,2.8,1,PM);
     const[c0,c1]=R(10.6,12.4);S(c0,28,c1,29.1,0,.9,P.wood,P.wood);const[d0,d1]=R(10.6,13.2);S(d0,28.2,d1,29.2,2.8,3.55,P.wood,P.wood);
@@ -99,11 +107,25 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
 
   /* ======== the spawns: the yard gates ======== */
   both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];const[b0,b1]=R(1,3.4);S(b0,18,b1,21,0,2.6,PCAB,PM);
+    if(UL){/* the gate house: cabin frame, a band of windows round three sides, its gate number */uCabinFrame(a,X,Z,b0,18,b1,21,0,2.6);const G=[.08,.1,.12],xin=f?X(b0)-.012:X(b1)+.012,xo=f?-1:1;
+      uBox(a,Math.min(xin,xin+xo*.012),1.0,Z(18.35),Math.max(xin,xin+xo*.012),1.95,Z(20.65),G,0);for(const zz of[Z(18)-.012,Z(21)])uBox(a,X(b0+.4),1.0,zz,X(b1-.4),1.95,zz+.012,G,0);
+      uSign(a,[f?X(b0)-.03:X(b1)+.03,2.15,Z(19.5)],[xo,0,0],1.4,.32,UDEC.R.gate(f?2:1),[.1,.2,.38],0)}
     S(Math.min(m(3.3),m(3.9)),21.4,Math.max(m(3.3),m(3.9)),22,0,1.2,PCAB,PM);beam(a,[X(m(3.6)),1,Z(22)],[X(m(3.6)),1,Z(32)],.08,[.85,.2,.15]);for(const z of[33,38])V(m(3.5)-.1,z,m(3.5)+.1,z+.1,0,1,PM)});
   for(const[x0,x1]of[[-1.5,0],[W,W+1.5]]){S(x0,0,x1,D,0,5.2,P.metal,P.metal);for(let z=0;z<D;z+=2.4)V(x0===-1.5?0:W-.05,z,x0===-1.5?.05:W,z+.1,0,5.2,[.3,.3,.32])}/* yard fence */
 
   /* ======== SOUTH LANE: the warehouse ======== */
-  ROOM(8,46,64,58,0,7,[['n',16,4,0,3.4],['n',26,4,0,3.4],['n',36,6,0,3.6],['n',46,4,0,3.4],['n',56,4,0,3.4],['w',52,3.6,0,3],['e',52,3.6,0,3]],[.55,.56,.58],.3);
+  const WD=[['n',16,4,0,3.4],['n',26,4,0,3.4],['n',36,6,0,3.6],['n',46,4,0,3.4],['n',56,4,0,3.4],['w',52,3.6,0,3],['e',52,3.6,0,3]],WHC=UL?[.4,.44,.48]:[.55,.56,.58];if(UL)MATMAP.set(WHC,43);
+  ROOM(8,46,64,58,0,7,WD,WHC,.3);
+  if(UL){/* Ultra: a clad portal-frame warehouse. Framed openings, roller-shutter drums and guide rails over the loading bays with their numbers,
+    the building's name, fire exits, a gutter along the eaves and downpipes */
+    uFrames(a,X,Z,8,46,64,58,0,WD,.3,[.24,.25,.26]);let bay=1;
+    for(const[side,cc,w,db,dh]of WD){if(side==='n'){const hd=db+dh,zf=Z(46);uBox(a,X(cc-w/2-.15),hd+.04,zf-.42,X(cc+w/2+.15),hd+.52,zf,[.32,.33,.34],39);
+        for(const s2 of[-1,1])uBox(a,X(cc+s2*(w/2+.02))-(s2<0?.1:0),.0,zf-.1,X(cc+s2*(w/2+.02))+(s2>0?.1:0),hd+.04,zf,[.7,.55,.12],37,'b');
+        uSign(a,[X(cc-.35),hd+.66,zf-.03],[0,0,-1],2.1,.3,UDEC.R.sign(3),[.12,.2,.36],0);uSign(a,[X(cc+1.0),hd+.62,zf-.03],[0,0,-1],.38,.38,UDEC.R.digit(bay++),[.86,.66,.12],1)}
+      else{const xf=side==='w'?X(8)-.03:X(64)+.03;uSign(a,[xf,db+dh+.18,Z(cc)],[side==='w'?-1:1,0,0],1.3,.28,UDEC.R.sign(7),[.1,.45,.22],0)}}
+    uSign(a,[X(36),5.5,Z(46)-.03],[0,0,-1],7.5,.95,UDEC.R.sign(2),[.12,.2,.36],0);
+    uBox(a,X(8)-.2,6.82,Z(46)-.24,X(64)+.2,7.02,Z(46),[.34,.35,.36],39);uBox(a,X(8)-.2,6.82,Z(58),X(64)+.2,7.02,Z(58)+.24,[.34,.35,.36],39);
+    for(const x of[11,21,31,41,51,61])for(const[zz,zo]of[[Z(46)-.12,-1],[Z(58)+.12,1]]){uCyl(a,[X(x),6.85,zz],[X(x),.18,zz],.055,[.34,.35,.36],39,8);uCyl(a,[X(x),.18,zz],[X(x),.06,zz+zo*.18],.055,[.34,.35,.36],39,8,true)}}
   S(8,46,64,58,7,7.3,[.5,.5,.52],[.45,.46,.48]);for(let x=12;x<62;x+=8)V(x,46.3,x+3,57.7,6.9,7,[.75,.78,.8]);/* skylights */
   /* pallet racks with gaps, stacked goods on them */
   both(m=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];for(const[x0,x1]of[[10.5,15],[18,23]])for(const z of[49.2,54.4]){const[r0,r1]=R(x0,x1);S(r0,z,r1,z+1.1,0,.15,PM);S(r0,z,r1,z+1.1,1.3,1.42,PM);S(r0,z,r1,z+1.1,2.6,2.72,PM);

@@ -142,6 +142,18 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  else if(m>33.5&&m<34.5){/* Ultra stretch wrap over cartons: the boxes' joints show through the milky film, which wrinkles round and catches the light */
   vec2 bq=fract(vec2(uv.x*1.9,vW.y*2.4));float seam=1.-min(min(smoothstep(0.,.04,bq.x),smoothstep(1.,.96,bq.x)),min(smoothstep(0.,.05,bq.y),smoothstep(1.,.95,bq.y)));
   float wr=n2(vec2(uv.x*3.,vW.y*38.))*.6+n2(vec2(uv.x*9.,vW.y*90.))*.4;c=mix(c*(1.-.4*seam),vec3(.8,.82,.84),.12+.12*wr);k=.92;rough=.22+.25*wr;bh=wr*.004*fq2+seam*.003;}
+ else if(m>42.5&&m<43.5){/* Ultra warehouse skin: profiled steel cladding (trapezoid ribs every 333 mm, sheet laps, fixing rows,
+   dirt washed down from the eaves) above a precast concrete plinth with its panel joints */
+  vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;
+  if(vert&&vW.y<1.25){vec2 pj=vec2(fract(uv.x/3.),vW.y);float jt=1.-min(smoothstep(0.,.006,pj.x),smoothstep(1.,.994,pj.x));float cap=smoothstep(1.17,1.2,vW.y);
+   c=vec3(.5,.49,.46)*(.86+.2*fb(uv*1.4))*(1.-.4*jt);c=mix(c,c*vec3(.7,.66,.6),(1.-smoothstep(0.,.5,vW.y))*.6+smoothstep(.6,.9,fb(vec2(uv.x*2.,vW.y*.6)))*.3);c=mix(c,vec3(.36,.37,.37),cap*.8);
+   k=.97+.05*fine;bh=(1.-jt)*.004+cap*.01+fq*fine*.001;rough=.9;}
+  else if(vert){float rx=fract(uv.x/.333);float tr=smoothstep(.0,.06,rx)*smoothstep(.36,.3,rx);float slope=(smoothstep(0.,.06,rx)-smoothstep(.3,.36,rx));
+   float lap=1.-smoothstep(0.,.01,abs(fract((vW.y-1.25)/3.6)-.002));float fix=step(.92,1.-abs(fract(vW.y/1.8)-.5)*2.)*step(.6,rx)*step(rx,.68);
+   float wash=smoothstep(.45,.85,n2(vec2(uv.x*1.3,4.)))*smoothstep(1.2,6.8,vW.y)*(.5+.5*n2(vec2(uv.x*6.,vW.y*.4)));float rs=smoothstep(.75,.9,fb(uv*2.5+3.))*(1.-smoothstep(1.2,2.4,vW.y));
+   c=mix(c,c*vec3(.62,.6,.56),wash*.6);c=mix(c,vec3(.36,.22,.12),rs*.6);c*=1.-.35*lap;c=mix(c,vec3(.2,.17,.14),fix*.7);
+   k=(.88+.12*tr)*(.97+.04*fine);bh=tr*.03*fq2+lap*.003;rough=.55+.3*wash;}
+  else{k=.9+.08*fb(uv*.5);rough=.7;}}
  else if(m>40.5&&m<41.5){/* Ultra galvanised steel: dull zinc with faint spangle, white oxide bloom and dark water marks where it stays wet, grime low down */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;vec2 sp=uv*9.;vec2 si=floor(sp+.5*n2(sp*.3));float spg=h(si);float bloom=smoothstep(.55,.8,fb(uv*1.1+2.));float mark=smoothstep(.6,.75,fb(uv*2.3+8.))*(1.-smoothstep(.62,.75,fb(uv*2.3+8.3)));
   c=c*(.93+.1*spg);c=mix(c,vec3(.72,.73,.71),bloom*.35);c=mix(c,c*.6,mark*.8);c=mix(c,c*vec3(.62,.58,.52),(1.-smoothstep(0.,.9,vW.y))*.6);k=.97+.04*fine;rough=.45+.3*bloom+.1*spg;bh=fq*fine*.0006;}
@@ -257,7 +269,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float ws=smoothstep(.7,.95,n2(vec2(uv.x*2.,vW.y*.25+5.)))*smoothstep(.3,1.,fract(vW.y*.08+h(vec2(floor(uv.x*2.),5.))));k*=1.-.12*ws*fq2;}
  if(vert&&m<9.5)k*=mix(.58,1.,smoothstep(0.,1.5,vW.y));
  c*=k;
- if(uUl>.5&&!win&&(m<30.5||m>32.5)&&m!=31.){/* Ultra grit layer on everything: millimetre speckle and pitting (sharp where the textures go soft up
+ if(uUl>.5&&!win&&(m<30.5||m>32.5)&&m!=31.&&m!=35.){/* Ultra grit layer on everything: millimetre speckle and pitting (sharp where the textures go soft up
    close), smudged grime in blotches, dirt rising up every wall from the ground, and soot gathering under ledges */
   float d1=n2(vW.xz*41.+vW.y*37.),d2=n2(uv*97.+3.),bl=fb(uv*.37+vW.y*.21+5.);
   c*=mix(1.,.84+.24*d1,fq2)*mix(1.,.9+.14*d2,fq);c=mix(c,c*vec3(.74,.69,.62),smoothstep(.42,.78,bl)*.5);

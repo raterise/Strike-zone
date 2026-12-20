@@ -70,7 +70,7 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
           for(let i=0;i<pts.length-1;i++){let[ua,da]=pts[i],[ub,db]=pts[i+1];if(ub<=us||ua>=uE||ub-ua<1e-5)continue;const ca=Math.max(ua,us),cb=Math.min(ub,uE),dA=da+(db-da)*(ca-ua)/(ub-ua),dB=da+(db-da)*(cb-ua)/(ub-ua);
             const p0=P(ca,y0d,ww+dir*(dA-e)),p1=P(cb,y0d,ww+dir*(dB-e)),p2=P(cb,y1d,ww+dir*(dB-e)),p3=P(ca,y1d,ww+dir*(dA-e));
             const t=[p1[0]-p0[0],0,p1[2]-p0[2]];let n=[-t[2],0,t[0]];const l=Math.hypot(n[0],n[2])||1;n=[n[0]/l,0,n[2]/l];if(n[0]*out[0]+n[2]*out[2]<0)n=[-n[0],0,-n[2]];
-            const VV=(p,u2,v2)=>a.push(p[0],p[1],p[2],n[0],n[1],n[2],u2,v2,pz,31),va=(ry+rh)/1024,vb=ry/1024;
+            const VV=(p,u2,v2)=>a.push(p[0],p[1],p[2],n[0],n[1],n[2],u2,v2,pz,31),va=(ry+rh)/2048,vb=ry/2048;
             const g=[(p1[1]-p0[1])*(p3[2]-p0[2])-(p1[2]-p0[2])*(p3[1]-p0[1]),0,(p1[0]-p0[0])*(p3[1]-p0[1])-(p1[1]-p0[1])*(p3[0]-p0[0])];g[0]=(p1[1]-p0[1])*(p3[2]-p0[2])-(p1[2]-p0[2])*(p3[1]-p0[1]);
             const gg=[(p1[1]-p0[1])*(p3[2]-p0[2])-(p1[2]-p0[2])*(p3[1]-p0[1]),(p1[2]-p0[2])*(p3[0]-p0[0])-(p1[0]-p0[0])*(p3[2]-p0[2]),(p1[0]-p0[0])*(p3[1]-p0[1])-(p1[1]-p0[1])*(p3[0]-p0[0])];
             if(gg[0]*n[0]+gg[2]*n[2]>=0){VV(p0,tu(ca),va);VV(p1,tu(cb),va);VV(p2,tu(cb),vb);VV(p0,tu(ca),va);VV(p2,tu(cb),vb);VV(p3,tu(ca),vb)}else{VV(p0,tu(ca),va);VV(p2,tu(cb),vb);VV(p1,tu(cb),va);VV(p0,tu(ca),va);VV(p3,tu(ca),vb);VV(p2,tu(cb),vb)}}};
@@ -81,7 +81,7 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
         const doors=(k+t+end+(c0[0]>.5?1:0))%2===0,segs=[];
         if(doors){for(let q=pw;q<W-pw-1e-4;q+=.2){const mid=Math.min(q+.1,W-pw),q2=Math.min(q+.2,W-pw);segs.push([q,mid,0,0],[mid,q2,.012,.012])}}
         else{for(let q=pw;q<W-pw-1e-4;q+=.22)for(const[a0,d0,a1,d1]of[[0,0,.08,0],[.08,0,.11,.03],[.11,.03,.19,.03],[.19,.03,.22,0]])segs.push([q+a0,Math.min(q+a1,W-pw),d0,d1])}
-        const tu=v=>{const f2=(v-ws)/w;return(rx+rw*(flip?1-f2:f2))/2048},va=(ry+rh)/1024,vb=ry/1024;
+        const tu=v=>{const f2=(v-ws)/w;return(rx+rw*(flip?1-f2:f2))/2048},va=(ry+rh)/2048,vb=ry/2048;
         for(const[sa,sb,da,db]of segs){if(sb<=ws||sa>=we||sb-sa<1e-5)continue;const ca=Math.max(sa,ws),cb=Math.min(sb,we),dA=da+(db-da)*(ca-sa)/(sb-sa),dB=da+(db-da)*(cb-sa)/(sb-sa);
           const p0=P(ue+dir*(dA-e),y0d,ca),p1=P(ue+dir*(dB-e),y0d,cb),p2=P(ue+dir*(dB-e),y1d,cb),p3=P(ue+dir*(dA-e),y1d,ca);
           const tt=[p1[0]-p0[0],0,p1[2]-p0[2]];let n=[-tt[2],0,tt[0]];const l=Math.hypot(n[0],n[2])||1;n=[n[0]/l,0,n[2]/l];if(n[0]*out[0]+n[2]*out[2]<0)n=[-n[0],0,-n[2]];
@@ -108,7 +108,7 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
 function uContainerFar(a,x0,z0,x1,z1,y0,y1,c){const t=uR(.86,1.08);uBox(a,x0,y0,z0,x1,y1,z1,c.map(v=>v*t),30,'b',c.map(v=>v*t*1.05))}
 /* ---------- decals (Ultra): stencils cut out of tex/decals_u.png (tools/tex/gen_decals.py) ---------- */
 const UDEC={t:null,want:false,R:{logo:i=>[i*512,0,512,256],code:i=>[(i%4)*512,256+Math.floor(i/4)*128,512,128],plate:i=>[i*512,512,512,128],
-  stripes:()=>[0,640,512,128],line:()=>[1074,692,280,24],clear:()=>[512,640,512,128],arrow:()=>[1024,640,512,128],nosmoke:()=>[1536,640,512,128],bay:i=>[i*256,768,256,256]}};
+  stripes:()=>[0,640,512,128],line:()=>[1074,692,280,24],clear:()=>[512,640,512,128],arrow:()=>[1024,640,512,128],nosmoke:()=>[1536,640,512,128],bay:i=>[i*256,768,256,256],sign:i=>[(i%2)*1024,1024+Math.floor(i/2)*128,1024,128],digit:i=>[(i-1)*128,1536,128,128],gate:i=>[1024+(i-1)*512,1536,512,128]}};
 function uDecLoad(){if(UDEC.t||UDEC.want)return;UDEC.want=true;const img=new Image();img.onload=()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,t);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,gl.LUMINANCE,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -117,7 +117,7 @@ function uDecLoad(){if(UDEC.t||UDEC.want)return;UDEC.want=true;const img=new Ima
   gl.activeTexture(gl.TEXTURE0);UDEC.t=t};img.onerror=()=>{UDEC.want=false};img.src='tex/decals_u.png'}
 /* a decal quad: centre o, unit right r and up u (in the surface), size w x h metres, atlas rect, paint 0 white 1 black 2 yellow 3 red.
    n = the surface normal; it sits 3 mm proud */
-function uDecal(a,o,r,u,n,w,h,rect,paint){/* right = the viewer's right when facing the surface (the r argument is ignored) */r=[-(n[1]*u[2]-n[2]*u[1]),-(n[2]*u[0]-n[0]*u[2]),-(n[0]*u[1]-n[1]*u[0])];const[x,y,rw,rh]=rect,u0=x/2048,v0=y/1024,u1=(x+rw)/2048,v1=(y+rh)/1024,pz=paint*.25,e=.003;
+function uDecal(a,o,r,u,n,w,h,rect,paint){/* right = the viewer's right when facing the surface (the r argument is ignored) */r=[-(n[1]*u[2]-n[2]*u[1]),-(n[2]*u[0]-n[0]*u[2]),-(n[0]*u[1]-n[1]*u[0])];const[x,y,rw,rh]=rect,u0=x/2048,v0=y/2048,u1=(x+rw)/2048,v1=(y+rh)/2048,pz=paint*.25,e=.003;
   const P=(i,j)=>[o[0]+r[0]*i*w/2+u[0]*j*h/2+n[0]*e,o[1]+r[1]*i*w/2+u[1]*j*h/2+n[1]*e,o[2]+r[2]*i*w/2+u[2]*j*h/2+n[2]*e];
   const V=(i,j)=>{const p=P(i,j);a.push(p[0],p[1],p[2],n[0],n[1],n[2],i<0?u0:u1,j<0?v1:v0,pz,31)};
   const g=[r[1]*u[2]-r[2]*u[1],r[2]*u[0]-r[0]*u[2],r[0]*u[1]-r[1]*u[0]];
@@ -391,3 +391,25 @@ const FK_BOXES=[[-.58,.58,0,.72,-1.717,.70],[-.58,.58,.72,1.09,-1.717,-.35],[-.1
   [.40,.52,.72,2.1,-1.1,-.95],[-.52,-.40,.72,2.1,-1.1,-.95],[.40,.52,.72,2.1,.22,.39],[-.52,-.40,.72,2.1,.22,.39],[-.47,.47,1.93,2.11,-1.13,-.06],
   [.245,.345,.1,2.02,.58,.73],[-.345,-.245,.1,2.02,.58,.73],[-.588,.588,.09,.97,.797,.866]];
 function fkBoxes(cx,oz,s){return FK_BOXES.map(([x0,x1,y0,y1,z0,z1])=>[cx-x1*s,cx-x0*s,y0*s,y1*s,oz-z1*s,oz-z0*s])}
+/* ---------- buildings (Ultra) ---------- */
+/* a sign: a backing plate on a wall (o = point on the wall face, n = outward normal), w x h metres, text from the decal atlas */
+function uSign(a,o,n,w,h,rect,back,paint,dy){const t=.025,rgt=[-n[2],0,n[0]],cx=o[0]+n[0]*t/2,cz=o[2]+n[2]*t/2;
+  const p=(su,sy,sn)=>[o[0]+rgt[0]*su+n[0]*sn,o[1]+(dy||0)+sy,o[2]+rgt[2]*su+n[2]*sn];const q0=p(-w/2,0,0),q1=p(w/2,h,t);
+  uBox(a,Math.min(q0[0],q1[0]),q0[1],Math.min(q0[2],q1[2]),Math.max(q0[0],q1[0]),q1[1],Math.max(q0[2],q1[2]),back,30);
+  uDecal(a,[o[0]+n[0]*(t+.001),o[1]+(dy||0)+h/2,o[2]+n[2]*(t+.001)],null,[0,1,0],n,w*.92,h*.72,rect,paint)}
+/* frames round the openings of a ROOM (plan helpers X,Z; same arguments as ROOM): an architrave on both faces of the wall and a sill
+   under windows. They stand 3 cm proud of the wall and never narrow the opening */
+function uFrames(a,X,Z,x0,z0,x1,z1,y0,doors,t,col){const fw=.09,pr=.03;
+  for(const[side,cc,w,db,dh]of doors){const along=side==='n'||side==='s',y1=y0+db,y2=y0+db+dh;
+    for(const face of[0,1]){/* face 0 = outside, 1 = inside */
+      const wallOut=side==='n'?z0:side==='s'?z1:side==='w'?x0:x1,dirOut=side==='n'||side==='w'?-1:1,inner=wallOut-dirOut*t,fpos=face?inner:wallOut,fd=face?-dirOut:dirOut;
+      const BB=(u0,u1,ya,yb)=>{const a0=fpos-fd*.004,a1=fpos+fd*pr;if(along)uBox(a,X(u0),ya,Math.min(Z(a0),Z(a1)),X(u1),yb,Math.max(Z(a0),Z(a1)),col,30);else uBox(a,Math.min(X(a0),X(a1)),ya,Z(u0),Math.max(X(a0),X(a1)),yb,Z(u1),col,30)};
+      const L=cc-w/2,R=cc+w/2;BB(L-fw,L,y1,y2+fw);BB(R,R+fw,y1,y2+fw);BB(L-fw,R+fw,y2,y2+fw);if(db>.05){BB(L-fw,R+fw,y1-.06,y1);}}}}
+/* a site cabin's steel frame: corner posts and top/bottom rails standing 2 cm proud of the cladding (plan box, one storey) */
+function uCabinFrame(a,X,Z,x0,z0,x1,z1,y0,y1,col){const e=.02,c=col||[.24,.25,.26],A=X(x0)-e,B=X(x1)+e,C=Z(z0)-e,D=Z(z1)+e,s=.14;
+  for(const[xa,xb]of[[A,A+s],[B-s,B]])for(const[za,zb]of[[C,C+s],[D-s,D]])uBox(a,xa,y0,za,xb,y1,zb,c,39,'b');
+  for(const[ya,yb]of[[y0,y0+.16],[y1-.14,y1]]){uBox(a,A,ya,C,B,yb,C+.06,c,39);uBox(a,A,ya,D-.06,B,yb,D,c,39);uBox(a,A,ya,C,A+.06,yb,D,c,39);uBox(a,B-.06,ya,C,B,yb,D,c,39)}}
+/* a split air-conditioner on a wall: casing, fan grille, a pipe run down the wall */
+function uAC(a,x,y,z,n){const r=[-n[2],0,n[0]],P=(u,v,w)=>[x+r[0]*u+n[0]*w,y+v,z+r[2]*u+n[2]*w],B=(p,q,c,m)=>uBox(a,Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.min(p[2],q[2]),Math.max(p[0],q[0]),Math.max(p[1],q[1]),Math.max(p[2],q[2]),c,m);
+  B(P(-.42,0,0),P(.42,.6,.32),[.7,.7,.68],30);uCyl(a,P(-.1,.3,.322),P(-.1,.3,.33),.22,[.12,.12,.12],33,16,true);for(let k=-3;k<=3;k++)B(P(-.32,.3+k*.055,.33),P(.12,.3+k*.055+.012,.338),[.5,.5,.5],33);
+  for(const u of[-.12,.12])B(P(u-.03,-.04,.02),P(u+.03,0,.3),[.3,.3,.3],33);uCyl(a,P(.32,.05,.06),P(.32,-y+.2,.06),.03,[.8,.8,.78],30,6)}

@@ -5,7 +5,7 @@ All company names are invented. Rectangles (x, y, w, h in px) must match UDEC in
 Usage: python3 tools/tex/gen_decals.py"""
 import os
 from PIL import Image, ImageDraw, ImageFont
-W, H = 2048, 1024
+W, H = 2048, 2048
 F = '/usr/share/fonts/truetype/google-fonts/ofl/'
 anton = lambda s: ImageFont.truetype(F + 'anton/Anton-Regular.ttf', s)
 mono = lambda s: ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf', s)
@@ -64,6 +64,14 @@ centred('NO SMOKING', black, 1536, 640, 512, 128, 90)
 # row F: ground bay stencils, 256 x 256
 for i, t in enumerate(['A1', 'A2', 'A3', 'B1', 'B2', 'B3', '20', '40']):
     centred(t, anton, i * 256, 768, 256, 256, 230, 18)
+# rows G-H (y 1024-1536): sign text, 1024 x 128 each, two columns
+SIGNS = ['GATE OPERATIONS', 'TERMINAL CONTROL', 'WAREHOUSE 3', 'LOADING BAY', 'AUTHORISED PERSONNEL ONLY', 'HI-VIS AND HARD HATS', 'NO ENTRY', 'FIRE EXIT']
+for i, t in enumerate(SIGNS):
+    x, y = (i % 2) * 1024, 1024 + (i // 2) * 128
+    centred(t, black, x, y, 1024, 128, 96, 14)
+# row I (y 1536-1664): digits 1-8, 128 x 128, then GATE 1 / GATE 2 (512 x 128 each)
+for i in range(8): centred(str(i + 1), anton, i * 128, 1536, 128, 128, 120, 8)
+for i, t in enumerate(['GATE 1', 'GATE 2']): centred(t, black, 1024 + i * 512, 1536, 512, 128, 96, 12)
 # leave the edges of every cell black so mip levels don't bleed between neighbours
 out = os.path.join(os.path.dirname(__file__), '..', '..', 'tex', 'decals_u.png')
 im.save(out); print('wrote', os.path.normpath(out), os.path.getsize(out), 'bytes')

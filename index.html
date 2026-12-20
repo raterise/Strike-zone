@@ -760,6 +760,18 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  else if(m>33.5&&m<34.5){/* Ultra stretch wrap over cartons: the boxes' joints show through the milky film, which wrinkles round and catches the light */
   vec2 bq=fract(vec2(uv.x*1.9,vW.y*2.4));float seam=1.-min(min(smoothstep(0.,.04,bq.x),smoothstep(1.,.96,bq.x)),min(smoothstep(0.,.05,bq.y),smoothstep(1.,.95,bq.y)));
   float wr=n2(vec2(uv.x*3.,vW.y*38.))*.6+n2(vec2(uv.x*9.,vW.y*90.))*.4;c=mix(c*(1.-.4*seam),vec3(.8,.82,.84),.12+.12*wr);k=.92;rough=.22+.25*wr;bh=wr*.004*fq2+seam*.003;}
+ else if(m>42.5&&m<43.5){/* Ultra warehouse skin: profiled steel cladding (trapezoid ribs every 333 mm, sheet laps, fixing rows,
+   dirt washed down from the eaves) above a precast concrete plinth with its panel joints */
+  vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;
+  if(vert&&vW.y<1.25){vec2 pj=vec2(fract(uv.x/3.),vW.y);float jt=1.-min(smoothstep(0.,.006,pj.x),smoothstep(1.,.994,pj.x));float cap=smoothstep(1.17,1.2,vW.y);
+   c=vec3(.5,.49,.46)*(.86+.2*fb(uv*1.4))*(1.-.4*jt);c=mix(c,c*vec3(.7,.66,.6),(1.-smoothstep(0.,.5,vW.y))*.6+smoothstep(.6,.9,fb(vec2(uv.x*2.,vW.y*.6)))*.3);c=mix(c,vec3(.36,.37,.37),cap*.8);
+   k=.97+.05*fine;bh=(1.-jt)*.004+cap*.01+fq*fine*.001;rough=.9;}
+  else if(vert){float rx=fract(uv.x/.333);float tr=smoothstep(.0,.06,rx)*smoothstep(.36,.3,rx);float slope=(smoothstep(0.,.06,rx)-smoothstep(.3,.36,rx));
+   float lap=1.-smoothstep(0.,.01,abs(fract((vW.y-1.25)/3.6)-.002));float fix=step(.92,1.-abs(fract(vW.y/1.8)-.5)*2.)*step(.6,rx)*step(rx,.68);
+   float wash=smoothstep(.45,.85,n2(vec2(uv.x*1.3,4.)))*smoothstep(1.2,6.8,vW.y)*(.5+.5*n2(vec2(uv.x*6.,vW.y*.4)));float rs=smoothstep(.75,.9,fb(uv*2.5+3.))*(1.-smoothstep(1.2,2.4,vW.y));
+   c=mix(c,c*vec3(.62,.6,.56),wash*.6);c=mix(c,vec3(.36,.22,.12),rs*.6);c*=1.-.35*lap;c=mix(c,vec3(.2,.17,.14),fix*.7);
+   k=(.88+.12*tr)*(.97+.04*fine);bh=tr*.03*fq2+lap*.003;rough=.55+.3*wash;}
+  else{k=.9+.08*fb(uv*.5);rough=.7;}}
  else if(m>40.5&&m<41.5){/* Ultra galvanised steel: dull zinc with faint spangle, white oxide bloom and dark water marks where it stays wet, grime low down */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;vec2 sp=uv*9.;vec2 si=floor(sp+.5*n2(sp*.3));float spg=h(si);float bloom=smoothstep(.55,.8,fb(uv*1.1+2.));float mark=smoothstep(.6,.75,fb(uv*2.3+8.))*(1.-smoothstep(.62,.75,fb(uv*2.3+8.3)));
   c=c*(.93+.1*spg);c=mix(c,vec3(.72,.73,.71),bloom*.35);c=mix(c,c*.6,mark*.8);c=mix(c,c*vec3(.62,.58,.52),(1.-smoothstep(0.,.9,vW.y))*.6);k=.97+.04*fine;rough=.45+.3*bloom+.1*spg;bh=fq*fine*.0006;}
@@ -875,7 +887,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float ws=smoothstep(.7,.95,n2(vec2(uv.x*2.,vW.y*.25+5.)))*smoothstep(.3,1.,fract(vW.y*.08+h(vec2(floor(uv.x*2.),5.))));k*=1.-.12*ws*fq2;}
  if(vert&&m<9.5)k*=mix(.58,1.,smoothstep(0.,1.5,vW.y));
  c*=k;
- if(uUl>.5&&!win&&(m<30.5||m>32.5)&&m!=31.){/* Ultra grit layer on everything: millimetre speckle and pitting (sharp where the textures go soft up
+ if(uUl>.5&&!win&&(m<30.5||m>32.5)&&m!=31.&&m!=35.){/* Ultra grit layer on everything: millimetre speckle and pitting (sharp where the textures go soft up
    close), smudged grime in blotches, dirt rising up every wall from the ground, and soot gathering under ledges */
   float d1=n2(vW.xz*41.+vW.y*37.),d2=n2(uv*97.+3.),bl=fb(uv*.37+vW.y*.21+5.);
   c*=mix(1.,.84+.24*d1,fq2)*mix(1.,.9+.14*d2,fq);c=mix(c,c*vec3(.74,.69,.62),smoothstep(.42,.78,bl)*.5);
@@ -3443,7 +3455,15 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   RAIL(30,22.85,34.8,23,C1,1,PM);RAIL(37.2,22.85,42,23,C1,1,PM);RAIL(30,35,34.8,35.15,C1,1,PM);RAIL(37.2,35,42,35.15,C1,1,PM);
   /* site offices: portacabins stacked two high, stair up the outside to the top one */
   both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))],de=f?'w':'e',dw=f?'e':'w';const[o0,o1]=R(10,19);
-    ROOM(o0,25,o1,29.4,0,2.8,[[de,27.2,2.6,0,2.4],['s',m(14),2.6,0,2.4]],PCAB,.2);ROOM(o0,25,o1,29.4,2.8,5.6,[[de,27.2,3.4,3.6,1.2],['n',m(17.5),2.4,2.8,2.4],['s',m(13),3,3.6,1.2]],PCAB,.2);
+    const dL=[[de,27.2,2.6,0,2.4],['s',m(14),2.6,0,2.4]],dU=[[de,27.2,3.4,3.6,1.2],['n',m(17.5),2.4,2.8,2.4],['s',m(13),3,3.6,1.2]];
+    ROOM(o0,25,o1,29.4,0,2.8,dL,PCAB,.2);ROOM(o0,25,o1,29.4,2.8,5.6,dU,PCAB,.2);
+    if(UL){/* Ultra: two stacked site cabins with steel frames, framed doors and windows, the office's name, AC units, a pipe and a dish */
+      const FC=[.22,.23,.24];uFrames(a,X,Z,o0,25,o1,29.4,0,dL,.2,FC);uFrames(a,X,Z,o0,25,o1,29.4,2.8,dU,.2,FC);uCabinFrame(a,X,Z,o0,25,o1,29.4,0,2.8);uCabinFrame(a,X,Z,o0,25,o1,29.4,2.8,5.6);
+      uSign(a,[X((o0+o1)/2),4.75,Z(25)-.03],[0,0,-1],3.2,.42,UDEC.R.sign(f?1:0),[.1,.2,.38],0);
+      uSign(a,[X(m(14)+(f?-2.1:2.1)),1.55,Z(29.4)+.03],[0,0,1],1.5,.22,UDEC.R.sign(4),[.82,.82,.78],1);uSign(a,[X(m(14)+(f?-2.1:2.1)),1.2,Z(29.4)+.03],[0,0,1],1.5,.22,UDEC.R.sign(5),[.85,.7,.1],1);
+      uAC(a,X(m(11.6)),1.9,Z(25)-.03,[0,0,-1]);uAC(a,X(m(15.2)),4.6,Z(25)-.03,[0,0,-1]);
+      const dx=X(m(10.15));uCyl(a,[dx,5.75,Z(25)-.12],[dx,.15,Z(25)-.12],.05,[.3,.3,.3],33,8);uBox(a,dx-.1,5.62,Z(25)-.25,dx+.1,5.74,Z(25)-.02,[.3,.3,.3],33);
+      const rx=X(m(12)),rz=Z(28.4);uCyl(a,[rx,5.8,rz],[rx,6.5,rz],.025,[.5,.5,.5],33,6);uCyl(a,[rx,6.45,rz],[rx+(f?.25:-.25),6.75,rz-.25],.35,[.75,.75,.73],30,16,true,.02);uCyl(a,[X(m(17)),5.8,Z(26)],[X(m(17)),7.6,Z(26)],.012,[.2,.2,.2],33,5)}
     S(o0,25,o1,29.4,2.6,2.8,PM,[.6,.58,.52]);S(o0,25,o1,29.4,5.6,5.8,PM,PM);
     const[s0,s1]=R(11,16.2);ST(s0,22.4,s1,24.8,0,2.8,de,PM,PM);const[l0,l1]=R(16.2,19);S(l0,22.4,l1,25,2.55,2.8,PM,PM);RAIL(l0,22.25,l1,22.4,2.8,1,PM);
     const[c0,c1]=R(10.6,12.4);S(c0,28,c1,29.1,0,.9,P.wood,P.wood);const[d0,d1]=R(10.6,13.2);S(d0,28.2,d1,29.2,2.8,3.55,P.wood,P.wood);
@@ -3451,11 +3471,25 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
 
   /* ======== the spawns: the yard gates ======== */
   both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];const[b0,b1]=R(1,3.4);S(b0,18,b1,21,0,2.6,PCAB,PM);
+    if(UL){/* the gate house: cabin frame, a band of windows round three sides, its gate number */uCabinFrame(a,X,Z,b0,18,b1,21,0,2.6);const G=[.08,.1,.12],xin=f?X(b0)-.012:X(b1)+.012,xo=f?-1:1;
+      uBox(a,Math.min(xin,xin+xo*.012),1.0,Z(18.35),Math.max(xin,xin+xo*.012),1.95,Z(20.65),G,0);for(const zz of[Z(18)-.012,Z(21)])uBox(a,X(b0+.4),1.0,zz,X(b1-.4),1.95,zz+.012,G,0);
+      uSign(a,[f?X(b0)-.03:X(b1)+.03,2.15,Z(19.5)],[xo,0,0],1.4,.32,UDEC.R.gate(f?2:1),[.1,.2,.38],0)}
     S(Math.min(m(3.3),m(3.9)),21.4,Math.max(m(3.3),m(3.9)),22,0,1.2,PCAB,PM);beam(a,[X(m(3.6)),1,Z(22)],[X(m(3.6)),1,Z(32)],.08,[.85,.2,.15]);for(const z of[33,38])V(m(3.5)-.1,z,m(3.5)+.1,z+.1,0,1,PM)});
   for(const[x0,x1]of[[-1.5,0],[W,W+1.5]]){S(x0,0,x1,D,0,5.2,P.metal,P.metal);for(let z=0;z<D;z+=2.4)V(x0===-1.5?0:W-.05,z,x0===-1.5?.05:W,z+.1,0,5.2,[.3,.3,.32])}/* yard fence */
 
   /* ======== SOUTH LANE: the warehouse ======== */
-  ROOM(8,46,64,58,0,7,[['n',16,4,0,3.4],['n',26,4,0,3.4],['n',36,6,0,3.6],['n',46,4,0,3.4],['n',56,4,0,3.4],['w',52,3.6,0,3],['e',52,3.6,0,3]],[.55,.56,.58],.3);
+  const WD=[['n',16,4,0,3.4],['n',26,4,0,3.4],['n',36,6,0,3.6],['n',46,4,0,3.4],['n',56,4,0,3.4],['w',52,3.6,0,3],['e',52,3.6,0,3]],WHC=UL?[.4,.44,.48]:[.55,.56,.58];if(UL)MATMAP.set(WHC,43);
+  ROOM(8,46,64,58,0,7,WD,WHC,.3);
+  if(UL){/* Ultra: a clad portal-frame warehouse. Framed openings, roller-shutter drums and guide rails over the loading bays with their numbers,
+    the building's name, fire exits, a gutter along the eaves and downpipes */
+    uFrames(a,X,Z,8,46,64,58,0,WD,.3,[.24,.25,.26]);let bay=1;
+    for(const[side,cc,w,db,dh]of WD){if(side==='n'){const hd=db+dh,zf=Z(46);uBox(a,X(cc-w/2-.15),hd+.04,zf-.42,X(cc+w/2+.15),hd+.52,zf,[.32,.33,.34],39);
+        for(const s2 of[-1,1])uBox(a,X(cc+s2*(w/2+.02))-(s2<0?.1:0),.0,zf-.1,X(cc+s2*(w/2+.02))+(s2>0?.1:0),hd+.04,zf,[.7,.55,.12],37,'b');
+        uSign(a,[X(cc-.35),hd+.66,zf-.03],[0,0,-1],2.1,.3,UDEC.R.sign(3),[.12,.2,.36],0);uSign(a,[X(cc+1.0),hd+.62,zf-.03],[0,0,-1],.38,.38,UDEC.R.digit(bay++),[.86,.66,.12],1)}
+      else{const xf=side==='w'?X(8)-.03:X(64)+.03;uSign(a,[xf,db+dh+.18,Z(cc)],[side==='w'?-1:1,0,0],1.3,.28,UDEC.R.sign(7),[.1,.45,.22],0)}}
+    uSign(a,[X(36),5.5,Z(46)-.03],[0,0,-1],7.5,.95,UDEC.R.sign(2),[.12,.2,.36],0);
+    uBox(a,X(8)-.2,6.82,Z(46)-.24,X(64)+.2,7.02,Z(46),[.34,.35,.36],39);uBox(a,X(8)-.2,6.82,Z(58),X(64)+.2,7.02,Z(58)+.24,[.34,.35,.36],39);
+    for(const x of[11,21,31,41,51,61])for(const[zz,zo]of[[Z(46)-.12,-1],[Z(58)+.12,1]]){uCyl(a,[X(x),6.85,zz],[X(x),.18,zz],.055,[.34,.35,.36],39,8);uCyl(a,[X(x),.18,zz],[X(x),.06,zz+zo*.18],.055,[.34,.35,.36],39,8,true)}}
   S(8,46,64,58,7,7.3,[.5,.5,.52],[.45,.46,.48]);for(let x=12;x<62;x+=8)V(x,46.3,x+3,57.7,6.9,7,[.75,.78,.8]);/* skylights */
   /* pallet racks with gaps, stacked goods on them */
   both(m=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];for(const[x0,x1]of[[10.5,15],[18,23]])for(const z of[49.2,54.4]){const[r0,r1]=R(x0,x1);S(r0,z,r1,z+1.1,0,.15,PM);S(r0,z,r1,z+1.1,1.3,1.42,PM);S(r0,z,r1,z+1.1,2.6,2.72,PM);
@@ -4571,7 +4605,7 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
           for(let i=0;i<pts.length-1;i++){let[ua,da]=pts[i],[ub,db]=pts[i+1];if(ub<=us||ua>=uE||ub-ua<1e-5)continue;const ca=Math.max(ua,us),cb=Math.min(ub,uE),dA=da+(db-da)*(ca-ua)/(ub-ua),dB=da+(db-da)*(cb-ua)/(ub-ua);
             const p0=P(ca,y0d,ww+dir*(dA-e)),p1=P(cb,y0d,ww+dir*(dB-e)),p2=P(cb,y1d,ww+dir*(dB-e)),p3=P(ca,y1d,ww+dir*(dA-e));
             const t=[p1[0]-p0[0],0,p1[2]-p0[2]];let n=[-t[2],0,t[0]];const l=Math.hypot(n[0],n[2])||1;n=[n[0]/l,0,n[2]/l];if(n[0]*out[0]+n[2]*out[2]<0)n=[-n[0],0,-n[2]];
-            const VV=(p,u2,v2)=>a.push(p[0],p[1],p[2],n[0],n[1],n[2],u2,v2,pz,31),va=(ry+rh)/1024,vb=ry/1024;
+            const VV=(p,u2,v2)=>a.push(p[0],p[1],p[2],n[0],n[1],n[2],u2,v2,pz,31),va=(ry+rh)/2048,vb=ry/2048;
             const g=[(p1[1]-p0[1])*(p3[2]-p0[2])-(p1[2]-p0[2])*(p3[1]-p0[1]),0,(p1[0]-p0[0])*(p3[1]-p0[1])-(p1[1]-p0[1])*(p3[0]-p0[0])];g[0]=(p1[1]-p0[1])*(p3[2]-p0[2])-(p1[2]-p0[2])*(p3[1]-p0[1]);
             const gg=[(p1[1]-p0[1])*(p3[2]-p0[2])-(p1[2]-p0[2])*(p3[1]-p0[1]),(p1[2]-p0[2])*(p3[0]-p0[0])-(p1[0]-p0[0])*(p3[2]-p0[2]),(p1[0]-p0[0])*(p3[1]-p0[1])-(p1[1]-p0[1])*(p3[0]-p0[0])];
             if(gg[0]*n[0]+gg[2]*n[2]>=0){VV(p0,tu(ca),va);VV(p1,tu(cb),va);VV(p2,tu(cb),vb);VV(p0,tu(ca),va);VV(p2,tu(cb),vb);VV(p3,tu(ca),vb)}else{VV(p0,tu(ca),va);VV(p2,tu(cb),vb);VV(p1,tu(cb),va);VV(p0,tu(ca),va);VV(p3,tu(ca),vb);VV(p2,tu(cb),vb)}}};
@@ -4582,7 +4616,7 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
         const doors=(k+t+end+(c0[0]>.5?1:0))%2===0,segs=[];
         if(doors){for(let q=pw;q<W-pw-1e-4;q+=.2){const mid=Math.min(q+.1,W-pw),q2=Math.min(q+.2,W-pw);segs.push([q,mid,0,0],[mid,q2,.012,.012])}}
         else{for(let q=pw;q<W-pw-1e-4;q+=.22)for(const[a0,d0,a1,d1]of[[0,0,.08,0],[.08,0,.11,.03],[.11,.03,.19,.03],[.19,.03,.22,0]])segs.push([q+a0,Math.min(q+a1,W-pw),d0,d1])}
-        const tu=v=>{const f2=(v-ws)/w;return(rx+rw*(flip?1-f2:f2))/2048},va=(ry+rh)/1024,vb=ry/1024;
+        const tu=v=>{const f2=(v-ws)/w;return(rx+rw*(flip?1-f2:f2))/2048},va=(ry+rh)/2048,vb=ry/2048;
         for(const[sa,sb,da,db]of segs){if(sb<=ws||sa>=we||sb-sa<1e-5)continue;const ca=Math.max(sa,ws),cb=Math.min(sb,we),dA=da+(db-da)*(ca-sa)/(sb-sa),dB=da+(db-da)*(cb-sa)/(sb-sa);
           const p0=P(ue+dir*(dA-e),y0d,ca),p1=P(ue+dir*(dB-e),y0d,cb),p2=P(ue+dir*(dB-e),y1d,cb),p3=P(ue+dir*(dA-e),y1d,ca);
           const tt=[p1[0]-p0[0],0,p1[2]-p0[2]];let n=[-tt[2],0,tt[0]];const l=Math.hypot(n[0],n[2])||1;n=[n[0]/l,0,n[2]/l];if(n[0]*out[0]+n[2]*out[2]<0)n=[-n[0],0,-n[2]];
@@ -4609,7 +4643,7 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
 function uContainerFar(a,x0,z0,x1,z1,y0,y1,c){const t=uR(.86,1.08);uBox(a,x0,y0,z0,x1,y1,z1,c.map(v=>v*t),30,'b',c.map(v=>v*t*1.05))}
 /* ---------- decals (Ultra): stencils cut out of tex/decals_u.png (tools/tex/gen_decals.py) ---------- */
 const UDEC={t:null,want:false,R:{logo:i=>[i*512,0,512,256],code:i=>[(i%4)*512,256+Math.floor(i/4)*128,512,128],plate:i=>[i*512,512,512,128],
-  stripes:()=>[0,640,512,128],line:()=>[1074,692,280,24],clear:()=>[512,640,512,128],arrow:()=>[1024,640,512,128],nosmoke:()=>[1536,640,512,128],bay:i=>[i*256,768,256,256]}};
+  stripes:()=>[0,640,512,128],line:()=>[1074,692,280,24],clear:()=>[512,640,512,128],arrow:()=>[1024,640,512,128],nosmoke:()=>[1536,640,512,128],bay:i=>[i*256,768,256,256],sign:i=>[(i%2)*1024,1024+Math.floor(i/2)*128,1024,128],digit:i=>[(i-1)*128,1536,128,128],gate:i=>[1024+(i-1)*512,1536,512,128]}};
 function uDecLoad(){if(UDEC.t||UDEC.want)return;UDEC.want=true;const img=new Image();img.onload=()=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,t);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,gl.LUMINANCE,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -4618,7 +4652,7 @@ function uDecLoad(){if(UDEC.t||UDEC.want)return;UDEC.want=true;const img=new Ima
   gl.activeTexture(gl.TEXTURE0);UDEC.t=t};img.onerror=()=>{UDEC.want=false};img.src='tex/decals_u.png'}
 /* a decal quad: centre o, unit right r and up u (in the surface), size w x h metres, atlas rect, paint 0 white 1 black 2 yellow 3 red.
    n = the surface normal; it sits 3 mm proud */
-function uDecal(a,o,r,u,n,w,h,rect,paint){/* right = the viewer's right when facing the surface (the r argument is ignored) */r=[-(n[1]*u[2]-n[2]*u[1]),-(n[2]*u[0]-n[0]*u[2]),-(n[0]*u[1]-n[1]*u[0])];const[x,y,rw,rh]=rect,u0=x/2048,v0=y/1024,u1=(x+rw)/2048,v1=(y+rh)/1024,pz=paint*.25,e=.003;
+function uDecal(a,o,r,u,n,w,h,rect,paint){/* right = the viewer's right when facing the surface (the r argument is ignored) */r=[-(n[1]*u[2]-n[2]*u[1]),-(n[2]*u[0]-n[0]*u[2]),-(n[0]*u[1]-n[1]*u[0])];const[x,y,rw,rh]=rect,u0=x/2048,v0=y/2048,u1=(x+rw)/2048,v1=(y+rh)/2048,pz=paint*.25,e=.003;
   const P=(i,j)=>[o[0]+r[0]*i*w/2+u[0]*j*h/2+n[0]*e,o[1]+r[1]*i*w/2+u[1]*j*h/2+n[1]*e,o[2]+r[2]*i*w/2+u[2]*j*h/2+n[2]*e];
   const V=(i,j)=>{const p=P(i,j);a.push(p[0],p[1],p[2],n[0],n[1],n[2],i<0?u0:u1,j<0?v1:v0,pz,31)};
   const g=[r[1]*u[2]-r[2]*u[1],r[2]*u[0]-r[0]*u[2],r[0]*u[1]-r[1]*u[0]];
@@ -4892,6 +4926,28 @@ const FK_BOXES=[[-.58,.58,0,.72,-1.717,.70],[-.58,.58,.72,1.09,-1.717,-.35],[-.1
   [.40,.52,.72,2.1,-1.1,-.95],[-.52,-.40,.72,2.1,-1.1,-.95],[.40,.52,.72,2.1,.22,.39],[-.52,-.40,.72,2.1,.22,.39],[-.47,.47,1.93,2.11,-1.13,-.06],
   [.245,.345,.1,2.02,.58,.73],[-.345,-.245,.1,2.02,.58,.73],[-.588,.588,.09,.97,.797,.866]];
 function fkBoxes(cx,oz,s){return FK_BOXES.map(([x0,x1,y0,y1,z0,z1])=>[cx-x1*s,cx-x0*s,y0*s,y1*s,oz-z1*s,oz-z0*s])}
+/* ---------- buildings (Ultra) ---------- */
+/* a sign: a backing plate on a wall (o = point on the wall face, n = outward normal), w x h metres, text from the decal atlas */
+function uSign(a,o,n,w,h,rect,back,paint,dy){const t=.025,rgt=[-n[2],0,n[0]],cx=o[0]+n[0]*t/2,cz=o[2]+n[2]*t/2;
+  const p=(su,sy,sn)=>[o[0]+rgt[0]*su+n[0]*sn,o[1]+(dy||0)+sy,o[2]+rgt[2]*su+n[2]*sn];const q0=p(-w/2,0,0),q1=p(w/2,h,t);
+  uBox(a,Math.min(q0[0],q1[0]),q0[1],Math.min(q0[2],q1[2]),Math.max(q0[0],q1[0]),q1[1],Math.max(q0[2],q1[2]),back,30);
+  uDecal(a,[o[0]+n[0]*(t+.001),o[1]+(dy||0)+h/2,o[2]+n[2]*(t+.001)],null,[0,1,0],n,w*.92,h*.72,rect,paint)}
+/* frames round the openings of a ROOM (plan helpers X,Z; same arguments as ROOM): an architrave on both faces of the wall and a sill
+   under windows. They stand 3 cm proud of the wall and never narrow the opening */
+function uFrames(a,X,Z,x0,z0,x1,z1,y0,doors,t,col){const fw=.09,pr=.03;
+  for(const[side,cc,w,db,dh]of doors){const along=side==='n'||side==='s',y1=y0+db,y2=y0+db+dh;
+    for(const face of[0,1]){/* face 0 = outside, 1 = inside */
+      const wallOut=side==='n'?z0:side==='s'?z1:side==='w'?x0:x1,dirOut=side==='n'||side==='w'?-1:1,inner=wallOut-dirOut*t,fpos=face?inner:wallOut,fd=face?-dirOut:dirOut;
+      const BB=(u0,u1,ya,yb)=>{const a0=fpos-fd*.004,a1=fpos+fd*pr;if(along)uBox(a,X(u0),ya,Math.min(Z(a0),Z(a1)),X(u1),yb,Math.max(Z(a0),Z(a1)),col,30);else uBox(a,Math.min(X(a0),X(a1)),ya,Z(u0),Math.max(X(a0),X(a1)),yb,Z(u1),col,30)};
+      const L=cc-w/2,R=cc+w/2;BB(L-fw,L,y1,y2+fw);BB(R,R+fw,y1,y2+fw);BB(L-fw,R+fw,y2,y2+fw);if(db>.05){BB(L-fw,R+fw,y1-.06,y1);}}}}
+/* a site cabin's steel frame: corner posts and top/bottom rails standing 2 cm proud of the cladding (plan box, one storey) */
+function uCabinFrame(a,X,Z,x0,z0,x1,z1,y0,y1,col){const e=.02,c=col||[.24,.25,.26],A=X(x0)-e,B=X(x1)+e,C=Z(z0)-e,D=Z(z1)+e,s=.14;
+  for(const[xa,xb]of[[A,A+s],[B-s,B]])for(const[za,zb]of[[C,C+s],[D-s,D]])uBox(a,xa,y0,za,xb,y1,zb,c,39,'b');
+  for(const[ya,yb]of[[y0,y0+.16],[y1-.14,y1]]){uBox(a,A,ya,C,B,yb,C+.06,c,39);uBox(a,A,ya,D-.06,B,yb,D,c,39);uBox(a,A,ya,C,A+.06,yb,D,c,39);uBox(a,B-.06,ya,C,B,yb,D,c,39)}}
+/* a split air-conditioner on a wall: casing, fan grille, a pipe run down the wall */
+function uAC(a,x,y,z,n){const r=[-n[2],0,n[0]],P=(u,v,w)=>[x+r[0]*u+n[0]*w,y+v,z+r[2]*u+n[2]*w],B=(p,q,c,m)=>uBox(a,Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.min(p[2],q[2]),Math.max(p[0],q[0]),Math.max(p[1],q[1]),Math.max(p[2],q[2]),c,m);
+  B(P(-.42,0,0),P(.42,.6,.32),[.7,.7,.68],30);uCyl(a,P(-.1,.3,.322),P(-.1,.3,.33),.22,[.12,.12,.12],33,16,true);for(let k=-3;k<=3;k++)B(P(-.32,.3+k*.055,.33),P(.12,.3+k*.055+.012,.338),[.5,.5,.5],33);
+  for(const u of[-.12,.12])B(P(u-.03,-.04,.02),P(u+.03,0,.3),[.3,.3,.3],33);uCyl(a,P(.32,.05,.06),P(.32,-y+.2,.06),.03,[.8,.8,.78],30,6)}
 /* ===== c10: living maps, the parts baked at map build =====
    - Neon: apartment windows in the empty slots of the tall facades (night rooms drawn by the shader, material 13)
    - every map: a list of window glass (for bullet cracks)
@@ -6819,7 +6875,7 @@ function alInit(){const id=MAPID,lo=S.gfx==='low';ALS=1+[...id].reduce((s,c)=>s*
   /* loose paper in the streets */
   for(let i=0;i<(lo?12:24);i++){const p=alGround();if(p)AL.papers.push({m:alPick(AL.M.papers),x:p[0],y:.004,z:p[2],vx:0,vy:0,vz:0,ry:alR(0,6.28),rx:0,rz:0,fl:0,st:'rest'})}
   /* hanging signs on brackets */
-  if(id!=='forest'&&id!=='mall')for(let i=0;i<14&&AL.signs.length<(id==='neon'?6:5);i++){const w=alWallSpot(3.1);if(!w||!alFar([w.x,0,w.z],AL.signs.map(s=>[s.x,0,s.z]),7))continue;AL.signs.push({...w,ry:Math.atan2(-w.nx,-w.nz),th:0,om:0,m:alSignMesh(id)})}
+  /* not on Ultra's Stackyard: its buildings carry real signage instead of pixel-icon boards */if(id!=='forest'&&id!=='mall'&&!(gUltra()&&/^yard/.test(id)))for(let i=0;i<14&&AL.signs.length<(id==='neon'?6:5);i++){const w=alWallSpot(3.1);if(!w||!alFar([w.x,0,w.z],AL.signs.map(s=>[s.x,0,s.z]),7))continue;AL.signs.push({...w,ry:Math.atan2(-w.nx,-w.nz),th:0,om:0,m:alSignMesh(id)})}
   /* map pieces */
   if(id==='aegean'){for(let i=0;i<4;i++)AL.boats.push({m:alPick(AL.M.boats),x:alR(-70,70),z:alR(-160,-85),v:alR(.4,1.1)*(alRnd()<.5?1:-1),ph:alR(0,6),s:1.3});AL.boats.push({m:AL.M.ferry,x:-200,z:-330,v:2.2,ph:0,s:1,big:1});
     for(let i=0;i<14;i++)AL.spray.push({x:alR(-62,54),z:alR(-66,-62),ph:alR(0,8),p:alR(5,9)})}

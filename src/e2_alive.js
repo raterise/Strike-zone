@@ -106,7 +106,7 @@ function alInit(){const id=MAPID,lo=S.gfx==='low';ALS=1+[...id].reduce((s,c)=>s*
   /* loose paper in the streets */
   for(let i=0;i<(lo?12:24);i++){const p=alGround();if(p)AL.papers.push({m:alPick(AL.M.papers),x:p[0],y:.004,z:p[2],vx:0,vy:0,vz:0,ry:alR(0,6.28),rx:0,rz:0,fl:0,st:'rest'})}
   /* hanging signs on brackets */
-  if(id!=='forest'&&id!=='mall')for(let i=0;i<14&&AL.signs.length<(id==='neon'?6:5);i++){const w=alWallSpot(3.1);if(!w||!alFar([w.x,0,w.z],AL.signs.map(s=>[s.x,0,s.z]),7))continue;AL.signs.push({...w,ry:Math.atan2(-w.nx,-w.nz),th:0,om:0,m:alSignMesh(id)})}
+  /* not on Ultra's Stackyard: its buildings carry real signage instead of pixel-icon boards */if(id!=='forest'&&id!=='mall'&&!(gUltra()&&/^yard/.test(id)))for(let i=0;i<14&&AL.signs.length<(id==='neon'?6:5);i++){const w=alWallSpot(3.1);if(!w||!alFar([w.x,0,w.z],AL.signs.map(s=>[s.x,0,s.z]),7))continue;AL.signs.push({...w,ry:Math.atan2(-w.nx,-w.nz),th:0,om:0,m:alSignMesh(id)})}
   /* map pieces */
   if(id==='aegean'){for(let i=0;i<4;i++)AL.boats.push({m:alPick(AL.M.boats),x:alR(-70,70),z:alR(-160,-85),v:alR(.4,1.1)*(alRnd()<.5?1:-1),ph:alR(0,6),s:1.3});AL.boats.push({m:AL.M.ferry,x:-200,z:-330,v:2.2,ph:0,s:1,big:1});
     for(let i=0;i<14;i++)AL.spray.push({x:alR(-62,54),z:alR(-66,-62),ph:alR(0,8),p:alR(5,9)})}
