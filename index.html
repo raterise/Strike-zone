@@ -7782,13 +7782,16 @@ function createClassPreview(THREE, models) {
     draw(id, att, w, h, ry, pitch, zoom) {
       const root = models[id]; if (!root) return null;
       for (const other of Object.values(models)) other.visible = other === root;
-      const equipped = Object.entries(att || {}).map(([slot, v]) => slot + ':' + v);
-      for (const [key, name] of Object.entries(root.userData.attachmentNodes || {})) {
-        const node = root.getObjectByName(name); if (node) node.visible = equipped.includes(key);
-      }
-      for (const [key, names] of Object.entries(root.userData.attachmentHides || {})) {
-        for (const name of names) { const node = root.getObjectByName(name); if (node) node.visible = !equipped.includes(key); }
-      }
+      const equipped = Object.entries(att || {}).filter(([, v]) => v).map(([slot, v]) => slot + ':' + v);
+      // A part can belong to several attachments (every optic uses the flat-top rail): hide all, then show the fitted ones.
+      const parts = Object.entries(root.userData.attachmentNodes || {})
+        .flatMap(([key, names]) => [].concat(names).map(name => [key, root.getObjectByName(name)])).filter(([, node]) => node);
+      for (const [, node] of parts) node.visible = false;
+      for (const [key, node] of parts) if (equipped.includes(key)) node.visible = true;
+      const hides = Object.entries(root.userData.attachmentHides || {})
+        .flatMap(([key, names]) => [].concat(names).map(name => [key, root.getObjectByName(name)])).filter(([, node]) => node);
+      for (const [, node] of hides) node.visible = true;
+      for (const [key, node] of hides) if (equipped.includes(key)) node.visible = false;
       holder.rotation.set(0, 0, 0); root.rotation.set(0, 0, 0); root.position.set(0, 0, 0);
       holder.updateMatrixWorld(true);
       box.setFromObject(root, true); box.getSize(size); box.getCenter(center);
