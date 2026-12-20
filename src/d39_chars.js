@@ -46,16 +46,18 @@ function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
       gl.activeTexture(gl.TEXTURE0);Object.assign(AS[id],a,{ready:true})};img.src='chars/'+f+'_a.jpg'}).catch(e=>{console.warn('character model',id,e);AS[id]={ready:false,failed:true}})}
 /* clips by role (missing ones fall back sensibly); movement sets are 8 directions each, all one loop length per set */
 const ROLE={idle:'idle aiming',idleC:'idle crouching aiming',kneel:'Rifle_Stand_To_Kneel',toProne:'Rifle_Kneel_To_Prone',prone:'Prone_Firing_Rifle',jumpUp:'jump up',jumpLoop:'jump loop',jumpDown:'jump down',jump2:'Rifle_Jump',thrStand:'Grenade_Throw',thrRun:'Run_And_Throw_Grenade',thrCrouch:'Throw_Grenade_1',thrProne:'Throw_Grenade',slide:'Running_Slide',crawlF:'Prone_Forward',crawlB:'Crawl_Backwards_In_Prone',pTurnL:'Prone_Left_Turn',pTurnR:'Prone_Right_Turn',pDie:'Prone_Death'};
-const CRAWL={f:.245,b:.44};
+const CRAWL={f:.245,b:.44};/* metres a second the crawl clips cover */
 /* dive: the lying pose starts tipped head-up by tilt (radians, ~60 degrees: launching out of the run) and is flat after flat seconds */
-const DIVE={tilt:1.05,flat:.55,cam:.5};
-const UP={dur:.42};
+const DIVE={tilt:1.05,flat:.55,cam:.5};/* cam: seconds for the first-person camera to come down from standing height in a dive */
+const UP={dur:.42};/* seconds to get up from prone */
 /* foot pinning only below this speed (m/s, standing): starting, stopping and shuffling, where sliding shows most. Faster, pinning
    made the knees jerk (measured with SKC.jitter), so the animation plays as made */
-const LOCK_MAX=1.2;/* seconds to get up from prone *//* cam: seconds for the first-person camera to come down from standing height in a dive */
+const LOCK_MAX=1.2;
+/* stairs: how much of a lower step the hips drop by (0.9 measured best: SKC.stairTest boot-to-step error) */
+let STAIR_HIPS=.9;
 /* turning on the spot: how far (radians) the aim can turn before the feet step round, and how quickly they catch up */
 const TURN={start:.8,rate:9};
-const CROUCH_WAIT=.25;/* seconds: the game's double-tap-crouch window for a dive is 0.3 s *//* metres a second the crawl clips cover */
+const CROUCH_WAIT=.25;/* seconds: the game's double-tap-crouch window for a dive is 0.3 s */
 /* slide clip timing (seconds): drop in from, hold the low pose at, get up until */
 const SLIDE={from:.05,low:.47,up:1.3};
 /* throws: played on the upper body from just before the release, timed so the hand comes through as the grenade appears */
@@ -111,7 +113,7 @@ function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','N
      let b=best.get(jd);if(!b){b=D.map(()=>[-1e9,0,0,0]);best.set(jd,b)}for(let d=0;d<26;d++){const e=D[d][0]*lx+D[d][1]*ly+D[d][2]*lz;if(e>b[d][0])b[d]=[e,lx,ly,lz]}}
    /* margin per point: boot soles are found exactly (0.5 cm); armour and limbs share vertices between bones, so 2.5 cm */
    const feet=new Set(['LeftFoot','RightFoot','LeftToeBase','RightToeBase'].map(n=>J[n]));
-   a.footJ=feet;
+   a.footJ=feet;a.legJ=new Set(['LeftFoot','RightFoot','LeftToeBase','RightToeBase','LeftLeg','RightLeg','LeftUpLeg','RightUpLeg'].map(n=>J[n]));/* upright, the legs look after the ground themselves */
    const pts=[];for(const[jd,b]of best){const seen=new Set();for(const[,x,y,z]of b){const k=x+','+y+','+z;if(seen.has(k))continue;seen.add(k);pts.push(jd,x,y,z,feet.has(jd)?.022:.038)}}a.gnd=new Float32Array(pts)}
   for(const c of[...a.D,a.DC].filter(Boolean)){const H=c.hips;let lo=1e9;for(let f=0;f<c.n;f++)lo=Math.min(lo,H[f*3+1]);const top=H[1];let f=0;while(f<c.n-1&&H[f*3+1]>lo+(top-lo)*.1)f++;c.rate=Math.max(1,Math.min(3.2,f/c.fps/DIE_DOWN))}
   a.up=new Uint8Array(a.nJ);for(let j=0;j<a.nJ;j++){let k=j;while(k>=0&&k!==J.Spine1)k=a.par[k];a.up[j]=k===J.Spine1?1:0}
@@ -142,7 +144,7 @@ function timeOf(c,pd){const u=c.u;if(!u)return pd;let lo=0,hi=u.length-1;while(h
 function sampleSet(a,set,ang,ph,q,t,qb,tb){const D=a.M[set];if(!D)return false;let x=((ang/(Math.PI/4))%8+8)%8;const i0=Math.floor(x)%8,i1=(i0+1)%8,f=x-Math.floor(x);
   const c0=D[i0],c1=D[i1];sample(a,c0,ph*(c0.n-1),q,t,true);if(f>.01){sample(a,c1,ph*(c1.n-1),qb,tb,true);blendIn(a,q,t,qb,tb,f)}return true}
 function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-s.t0)/1000));s.t0=now;const C=a.C,J=a.J,W=s.W,Q=s.Q,k=Math.min(1,dt*10);
-  const dead=!!p.dead,sp=dead?0:Math.hypot(p.vx||0,p.vz||0),pn=p.prone&&!dead,air=!dead&&!pn&&p.ground===false;
+  const dead=!!p.dead,sp=dead?0:Math.hypot(p.vx||0,p.vz||0),pn=p.prone&&!dead;s.offT=p.ground===false?(s.offT||0)+dt:0;/* stairs and bumps can drop 'on the ground' for a frame or two */const air=!dead&&!pn&&p.ground===false&&(s.offT>.12||(p.vy||0)>1.5);
   /* crouching while running: keep the running pose through the double-tap window, so a double tap goes run -> dive -> prone
      without ever showing a crouch (a single tap's slide or crouch starts once the window has passed) */
   if(p.crouch&&!dead&&!pn){if(s.crT<0)s.crFast=sp>3;s.crT=Math.max(0,s.crT)+dt}else s.crT=-1;
@@ -223,16 +225,22 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   /* legs, while upright on the ground. Each foot: (1) pinned where it touched down until the animation lifts it (eased in and
      out, so the knee doesn't jerk), (2) raised if any part of the boot would dip below the floor, by bending that leg; the
      body itself is no longer lifted for the feet, so it doesn't bob. Knees bend the way the animation already bends them. */
-  const upright=!dead&&!pn&&!air&&s.up<0&&s.sl<0&&s.slo<0&&s.dv<0&&p.x!=null&&!!a.leg,lockable=upright&&!LOCK_OFF&&!turnStep&&!cr&&sp<LOCK_MAX,lift0=s.lift||0;let ik=null;s.upr=upright;
+  /* drawn height: steps snap the player's height up and down, so the body eases after it (a long drop or a respawn snaps) */
+  if(s.ys==null||Math.abs(p.y-s.ys)>1.2||dead!==s.wasDead)s.ys=p.y;else s.ys+=(p.y-s.ys)*(1-Math.exp(-dt*16));s.wasDead=dead;
+  const upright=!dead&&!pn&&!air&&s.up<0&&s.sl<0&&s.slo<0&&s.dv<0&&p.x!=null&&!!a.leg,lockable=upright&&!LOCK_OFF&&!turnStep&&!cr&&sp<LOCK_MAX,lift0=s.lift||0,base=s.ys+lift0;let ik=null;s.upr=upright;
   if(upright){if(!s.W1)s.W1=new Float32Array(a.nJ*16);fkAim(s.W1);const W1=s.W1,cy=Math.cos(by),sy=Math.sin(by);
-    const toW=v=>[p.x+cy*v[0]+sy*v[2],p.y+lift0+v[1],p.z-sy*v[0]+cy*v[2]],toM=w=>{const dx=w[0]-p.x,dz=w[2]-p.z;return[cy*dx-sy*dz,w[1]-p.y-lift0,sy*dx+cy*dz]};
+    const toW=v=>[p.x+cy*v[0]+sy*v[2],base+(s.hd||0)+v[1],p.z-sy*v[0]+cy*v[2]],toM=w=>{const dx=w[0]-p.x,dz=w[2]-p.z;return[cy*dx-sy*dz,w[1]-base-(s.hd||0),sy*dx+cy*dz]};
+    let hdT=0;
     /* body travel in model space; a planted foot moves backwards against it, a swinging one forwards */
     const bv=[cy*(p.vx||0)-sy*(p.vz||0),0,sy*(p.vx||0)+cy*(p.vz||0)],bs=len(bv);if(!s.pF)s.pF={};
     ik={};for(const sd of['Left','Right']){const L=a.leg[sd],F=v3(W1,J[sd+'Foot']*16),pf=s.pF[sd]||F;s.pF[sd]=F;const fv=scl(sub(F,pf),1/Math.max(dt,1e-3));
       /* lowest point of this boot in the plain pose; the floor is at -lift in model space */
       let low=1e9;const E=a.gnd;for(let i=0;i<E.length;i+=5){const jj=E[i];if(jj!==J[sd+'Foot']&&jj!==J[sd+'ToeBase'])continue;const m=jj*16,y=W1[m+1]*E[i+1]+W1[m+5]*E[i+2]+W1[m+9]*E[i+3]+W1[m+13];if(y<low)low=y}
-      const up=Math.max(0,-(low+lift0)+.015);
-      let T=[F[0],F[1]+up,F[2]],lk=s.lk[sd];
+      /* the step under this foot (model-space height); 0 = the player's own floor */
+      const fw_=toW(F),g=groundAt(fw_[0],fw_[2],base+.5,base-1.1),floorRaw=g==null?-lift0:g-base,floorM=floorRaw-(s.hd||0)+lift0*0;
+      const gf=Math.max(0,Math.min(1,1-(low+lift0)/.12));/* how planted this foot is in the animation (sole near its floor) */
+      let dy=(floorM+lift0)*gf;if(low+dy<floorM+.015)dy=floorM+.015-low;dy=Math.max(-.45,Math.min(.45,dy));if(gf>.5)hdT=Math.min(hdT,floorRaw+lift0);
+      let T=[F[0],F[1]+dy,F[2]],lk=s.lk[sd];
       if(lockable){const down=F[1]<L.ank+.05&&(bs<.3||dot(fv,bv)/bs<.25*bs);
         if(down){if(!lk)lk=s.lk[sd]={w:toW(F),k:0};const Pn=toM(lk.w);if(Math.hypot(Pn[0]-F[0],Pn[2]-F[2])>.4)lk.drop=true;lk.k=lk.drop?lk.k-dt*7:Math.min(1,lk.k+dt*12)}
         else if(lk)lk.k-=dt*(F[1]>L.ank+.09?10:7);
@@ -242,8 +250,10 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
       if(Math.abs(T[0]-F[0])+Math.abs(T[1]-F[1])+Math.abs(T[2]-F[2])<1e-4)continue;
       /* knee bend direction: where the animation's knee sits off the hip-ankle line (forwards if the leg is straight) */
       const A1=v3(W1,J[sd+'UpLeg']*16),K=v3(W1,J[sd+'Leg']*16),af=sub(F,A1),m=add(A1,scl(af,dot(sub(K,A1),af)/Math.max(1e-6,dot(af,af))));let kd=sub(K,m);kd=len(kd)<.01?[0,0,-1]:nrm(kd);
-      ik[sd]={T,F,K,P:add(K,scl(kd,.4))}}}
-  else s.lk={Left:null,Right:null};
+      ik[sd]={T,F,K,P:add(K,scl(kd,.4))}}
+    /* hips drop when a planted foot is on a lower step, so the leg can reach it */
+    s.hd=(s.hd||0)+(Math.max(-.3,hdT)*STAIR_HIPS-(s.hd||0))*Math.min(1,dt*10)}
+  else{s.lk={Left:null,Right:null};s.hd=(s.hd||0)*(1-Math.min(1,dt*12))}
   fkAim(W,ik);
   function fkAim(W,ik){fk(a,W,s.q,s.t,j=>{if(j===J.Hips&&s.dvA>.005)rotAx(W,j*16,[1,0,0],s.dvA);if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j)){if(tw)rotAx(W,j*16,[0,1,0],tw*.3);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.26)}else if(j===J.Neck){if(tw)rotAx(W,j*16,[0,1,0],tw*.1);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.12)}
     else if(ik&&(j===J.LeftUpLeg||j===J.RightUpLeg)){const sd=j===J.LeftUpLeg?'Left':'Right',c=ik[sd];if(!c)return;const L=a.leg[sd],A=v3(W,j*16),T=c.T;
@@ -254,7 +264,7 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
     else if(ik&&(j===J.LeftFoot||j===J.RightFoot)){const sd=j===J.LeftFoot?'Left':'Right';if(!ik[sd]||!s.W1)return;/* keep the foot's own angle from the animation */for(let e=0;e<12;e++)if(e%4!==3)W[j*16+e]=s.W1[j*16+e]}})}
   let G=mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO);if(s.thr>=0&&s.thr>.03&&s.thr<(THR_PRE+THR_POST)/THR_RATE-.08)G=null;if(dead&&s.deadT>.5)G=null;
   /* ground guard: lift the whole body if any part (or the gun's muzzle) would go under the floor */
-  let lo=0;const E=a.gnd,FJ=a.footJ;for(let i=0;i<E.length;i+=5){if(s.upr&&FJ.has(E[i]))continue;const m=E[i]*16;/* point is in bind-joint space: world = W x (point) since W x IBM x bind = W x local */
+  let lo=0;const E=a.gnd,FJ=a.legJ;for(let i=0;i<E.length;i+=5){if(s.upr&&FJ.has(E[i]))continue;const m=E[i]*16;/* point is in bind-joint space: world = W x (point) since W x IBM x bind = W x local */
     const y=W[m+1]*E[i+1]+W[m+5]*E[i+2]+W[m+9]*E[i+3]+W[m+13]-E[i+4];if(y<lo){lo=y;s.dipBy=a.h.joints[E[i]]}}if(G){const g=Math.min(G[13]-.03,G[13]-G[9]*.55-.02);if(g<lo){lo=g;s.dipBy='gun'}}s.dip=-lo;s.lift=Math.max(-lo,(s.lift||0)-dt*.8);
   return G}
 /* bend the mesh: 4 influences per vertex, positions and normals into the vertex buffer */
@@ -298,7 +308,7 @@ function drawSkinned(p){if(!on)return false;if((p.bot||p===me)&&p.op!=='vet')p.o
   let Mw;if(pn&&!a.C.prone){const PR=mul(modelM(x-Math.sin(yaw)*-.85,y+.2,z-Math.cos(yaw)*-.85,yaw,-1.45,1),mul(modelM(0,0,0,-yaw,0,1),modelM(-x,-y,-z,0,0,1)));Mw=mul(PR,modelM(x,y,z,yaw,0))}
   else{/* lying down near a wall: slide the drawn body clear (eased, so it doesn't jump) */
     const lying=s.wp>.5||(dead&&s.deadT>.4)||s.dv>=0;const want=lying?wallShift(p,a,s,G,yaw,s.lift||0):0;s.ws=(s.ws||0)+(want-(s.ws||0))*Math.min(1,(1/60)*12);
-    Mw=modelM(x-Math.sin(yaw)*s.ws,y+(s.lift||0),z-Math.cos(yaw)*s.ws,yaw,0)}
+    Mw=modelM(x-Math.sin(yaw)*s.ws,(s.ys??y)+(s.lift||0)+(s.hd||0),z-Math.cos(yaw)*s.ws,yaw,0)}
   gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu)drawGPU(a,s);else drawIdx(s.vb,a);
   if(!BAND){const b=[];box(b,0,-.035,0,.115,.07,.115,[1,1,1]);BAND=mkVBO(b)}
   gl.uniform3fv(U.uTint,pr>1?p.col.map(v=>v*pr):p.col);for(const sd of['Right','Left']){gl.uniformMatrix4fv(U.uM,false,bandM(Mw,s,sd));draw(BAND)}gl.uniform3fv(U.uTint,W1);
@@ -372,6 +382,28 @@ function knees(cases,id='vet'){const a=AS[id],J=a.J,out={};for(const[name,st,sp,
   const s={a,...stateOf({},a)};ST.delete('preview');let worst=0;for(let i=0;i<180;i++){p.vx=-Math.sin(dir)*sp;p.vz=-Math.cos(dir)*sp;p.x+=p.vx/60;p.z+=p.vz/60;s.t0=performance.now()-1000/60;pose(p,a,s);
     for(const sd of['Left','Right']){const A=v3(s.W,J[sd+'UpLeg']*16),K=v3(s.W,J[sd+'Leg']*16),F=v3(s.W,J[sd+'Foot']*16),m=add(A,scl(sub(F,A),dot(sub(K,A),sub(F,A))/Math.max(1e-6,dot(sub(F,A),sub(F,A)))));
       const back=K[2]-m[2];if(i>30)worst=Math.max(worst,back)}}out[name]=+(worst*100).toFixed(1)}return out}
+/* height of the walkable surface under (x,z), from the map's collision boxes: the highest top at or below yMax (a step's
+   reach above), or null over a drop */
+function groundAt(x,z,yMax,yMin){if(typeof COLL==='undefined'||typeof cgRect!=='function')return null;let best=null;const ids=cgRect(x-.05,x+.05,z-.05,z+.05,[]);
+  for(const k of ids){const b=COLL[k];if(x>b.x0&&x<b.x1&&z>b.z0&&z<b.z1&&b.y1<=yMax&&b.y1>=yMin&&(best==null||b.y1>best))best=b.y1}return best}
+/* dev: walk a soldier down (or up) a real staircase with the game's own movement; measures the drawn body's biggest jump
+   in one frame (cm), frames showing the jump animation, and how far planted boots are from the step under them (cm) */
+let TRACE_ST=null;
+function stairTest(up=false,id='vet',trace=false){TRACE_ST=trace?[]:null;const a=AS[id],J=a.J;const st=COLL.filter(b=>b.stair);if(!st.length)return 'no stairs on this map';
+  /* the longest run of stacked steps: group by overlapping footprints along x or z */
+  const top=st.reduce((m,b)=>b.y1>m.y1?b:m),low=st.filter(b=>Math.hypot((b.x0+b.x1)/2-(top.x0+top.x1)/2,(b.z0+b.z1)/2-(top.z0+top.z1)/2)<8).reduce((m,b)=>b.y1<m.y1?b:m);
+  let A=[(top.x0+top.x1)/2,top.y1,(top.z0+top.z1)/2],B=[(low.x0+low.x1)/2,low.y1,(low.z0+low.z1)/2];if(up)[A,B]=[B,A];
+  const d=[B[0]-A[0],B[2]-A[2]],L=Math.hypot(d[0],d[1]),dir=[d[0]/L,d[1]/L];
+  const p=mkPlayer('stairs',true,[1,1,1],PRIMS[0]);Object.assign(p,{dead:false,hp:100,crouch:false,prone:false,x:A[0]-dir[0]*.3,z:A[2]-dir[1]*.3,y:A[1]+.05,vx:0,vz:0,vy:0,ground:false,op:id,yaw:Math.atan2(-dir[0],-dir[1]),pitch:0});
+  const s={a,...stateOf({},a)};ST.delete('preview');let maxJump=0,airF=0,n=0,prevY=null,footErr=0,fe=0;const errs=[];const dt=1/60;
+  for(let i=0;i<Math.round((L+1.5)/3*60)+30;i++){moveBody(p,dt,dir[0],dir[1],3,false);s.t0=performance.now()-1000*dt;pose(p,a,s);const vy=(s.ys??p.y)+(s.lift||0)+(s.hd||0);
+    if(prevY!=null)maxJump=Math.max(maxJump,Math.abs(vy-prevY));prevY=vy;if(s.wa>.15)airF++;n++;
+    for(const sd of['Left','Right']){let low=1e9;const E=a.gnd;for(let k=0;k<E.length;k+=5){const jj=E[k];if(jj!==J[sd+'Foot']&&jj!==J[sd+'ToeBase'])continue;const m=jj*16,y=s.W[m+1]*E[k+1]+s.W[m+5]*E[k+2]+s.W[m+9]*E[k+3]+s.W[m+13];if(y<low)low=y}
+      const F=v3(s.W,J[sd+'Foot']*16),cy=Math.cos(s.by),sy=Math.sin(s.by),wx=p.x+cy*F[0]+sy*F[2],wz=p.z-sy*F[0]+cy*F[2],g=groundAt(wx,wz,vy+low+.45,vy+low-2);
+      if(g!=null&&F[1]<(a.leg[sd].ank+.04)){footErr=Math.max(footErr,Math.abs(vy+low-g));errs.push(Math.abs(vy+low-g));fe++}
+      if(sd==='Left'&&TRACE_ST&&i%3===0)TRACE_ST.push(['f'+i,'py '+p.y.toFixed(2),'ys '+s.ys.toFixed(2),'hd '+(s.hd||0).toFixed(2),'soleW '+(vy+low).toFixed(2),'step '+(g==null?'-':g.toFixed(2)),'footY '+F[1].toFixed(2),'gnd '+p.ground,'lift '+(s.lift||0).toFixed(3)+' by '+s.dipBy,'sp '+Math.hypot(p.vx||0,p.vz||0).toFixed(2),'pd '+(s.pd||0).toFixed(2),'mv '+s.mv.toFixed(2),'wa '+s.wa.toFixed(2),'wc '+s.wc.toFixed(2),'wp '+s.wp.toFixed(2),'dv '+s.dv,'sl '+s.sl+'/'+s.slo,'up '+s.up,'thr '+s.thr,'lt '+s.lt.toFixed(2)].join(' '))}}
+  if(trace)return TRACE_ST;
+  return{steps:st.length,frames:n,biggestJump_cm:+(maxJump*100).toFixed(1),jumpAnimFrames:airF,worstBootOffStep_cm:+(footErr*100).toFixed(1),bootMean_cm:+(errs.reduce((x,y)=>x+y,0)/Math.max(1,errs.length)*100).toFixed(1),boot90_cm:+((errs.sort((x,y)=>x-y)[Math.floor(errs.length*.9)]||0)*100).toFixed(1)}}
 /* dev: smoothness per case: knee jerk (mean frame-to-frame change in knee velocity, m/s per frame) and lift jitter (mean change
    in the ground guard's lift per frame, mm) */
 function jitter(cases,id='vet'){const a=AS[id],J=a.J,out={};for(const[name,st,sp,dir]of cases){const p=Object.assign({x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0,vy:0,ground:true,crouch:false,prone:false,dead:false,op:id},st);
@@ -403,4 +435,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
