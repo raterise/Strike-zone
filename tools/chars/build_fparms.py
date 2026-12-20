@@ -29,7 +29,7 @@ _argv = sys.argv; sys.argv = [sys.argv[0]]; bc = iu.module_from_spec(_spec); _sp
 
 DIGITS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']
 WRIST = 1.02   # forearm cloth kept up to here (share of its length), well inside the rig's glove cuff (it starts about .9)
-CUFF_FROM, CUFF_AT, CUFF_FILL = .7, .88, .9   # the sleeve flares from here to fill the cuff by here, to this share of its opening
+CUFF_FROM, CUFF_AT, CUFF_FILL = .64, .86, 1.0   # the sleeve flares from here to fill the cuff by here, to this share of its opening
 WRIST_HARD = .84   # forearm armour stops here, so no plate edge pokes out past the cuff
 ELBOW_HARD = .14   # and starts here
 ELBOW_CLOTH = -.06   # sleeve cloth starts here (share of the forearm below the elbow)
