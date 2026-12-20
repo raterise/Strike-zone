@@ -97,33 +97,38 @@ let p90Temp = null;
 function animateP90(THREE, gun, t) {
   const s = THREE.MathUtils.smoothstep, {prop} = gun;
   if (!p90Temp) p90Temp = {pivot: new THREE.Vector3(0, -.029, -.27), turned: new THREE.Vector3(),
-    q: new THREE.Quaternion(), x: new THREE.Vector3(1, 0, 0), z: new THREE.Vector3(0, 0, 1)};
-  const {pivot, turned, q, x, z} = p90Temp;
-  // Timing follows a real P90 reload: grip from the left, rear up and out over the
-  // top-left, new magazine in nose first and slid forward, then a palm slap seats it.
-  let lift = 0, back = 0, up = 0, side = 0, roll = 0;
+    q: new THREE.Quaternion(), r: new THREE.Quaternion(), x: new THREE.Vector3(1, 0, 0),
+    z: new THREE.Vector3(0, 0, 1), off: new THREE.Vector3()};
+  const {pivot, turned, q, r, x, z, off} = p90Temp;
+  // Grip the rear and tip it up about the front lug, draw it back off the receiver, then
+  // carry it out past the top-left of the screen. The new one returns from there, nose
+  // first, slides forward and the rear is pressed down.
+  let lift, back, up, away;
   if (t < .50) {
-    lift = .30 * s(t, .20, .30);
-    back = .10 * s(t, .26, .38);
-    up = .03 * s(t, .26, .38);
-    const away = s(t, .34, .48);
-    side = -.40 * away; up += .22 * away; back += .04 * away; roll = .6 * away;
+    lift = .14 * s(t, .13, .22) + .16 * s(t, .22, .32);
+    back = .12 * s(t, .24, .36);
+    up = .04 * s(t, .24, .36);
+    away = s(t, .33, .46);
   } else {
-    const come = 1 - s(t, .56, .66);
-    side = -.40 * come; up = .22 * come; roll = .6 * come;
-    back = .04 * come + .07 * (1 - s(t, .63, .71));
-    up += .015 * (1 - s(t, .66, .72));
-    lift = .16 * (1 - s(t, .70, .74)) + .05 * (1 - s(t, .77, .81));
-    up -= .004 * Math.sin(Math.PI * s(t, .78, .82));
+    away = 1 - s(t, .58, .70);
+    back = .08 * (1 - s(t, .68, .75));
+    up = .02 * (1 - s(t, .70, .75)) - .004 * Math.sin(Math.PI * s(t, .80, .85));
+    lift = .18 * (1 - s(t, .72, .77)) + .05 * (1 - s(t, .80, .84));
   }
-  // Rotating about the front-bottom lug: negative pitch raises the rear (+z).
-  q.setFromAxisAngle(x, -lift).premultiply(p90Temp.q2 || (p90Temp.q2 = new THREE.Quaternion()).setFromAxisAngle(z, roll));
+  // Seated pose, rotated about the front-bottom lug: negative pitch raises the rear (+z).
+  q.setFromAxisAngle(x, -lift).premultiply(r.setFromAxisAngle(z, .6 * away));
   turned.copy(pivot).applyQuaternion(q);
   prop.quaternion.copy(gun.propTurn).multiply(q);
   prop.position.copy(gun.propRest).add(pivot).sub(turned);
-  prop.position.x += side; prop.position.y += up; prop.position.z += back;
-  prop.visible = t < .48 || t >= .56;
-  return s(t, .02, .12) * (1 - s(t, .84, .95));
+  prop.position.y += up; prop.position.z += back;
+  if (away > 0) {
+    // The overlay camera sits at the origin looking down -z: this point is just past the top-left edge.
+    prop.parent.updateWorldMatrix(true, false);
+    prop.parent.worldToLocal(off.set(-.30, .60, -.62));
+    prop.position.lerp(off, away);
+  }
+  prop.visible = t < .46 || t >= .58;
+  return s(t, .02, .12) * (1 - s(t, .85, .95));
 }
 
 // The game owns all ammo and reload timing. These transforms are entirely visual.

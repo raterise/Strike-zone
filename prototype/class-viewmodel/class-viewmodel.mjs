@@ -679,15 +679,16 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
           // Cant the gun toward the support hand and lift the muzzle so the top magazine is in view.
           const rt = pose.reloadProgress, ss = THREE.MathUtils.smoothstep;
           const k = ss(rt, 0, .14) * (1 - ss(rt, .84, 1));
-          const jolt = Math.sin(Math.PI * ss(rt, .78, .83));
-          const tip = .24 * ss(rt, .20, .32) * (1 - ss(rt, .44, .58));
-          // e_render adds a generic reload pitch (rl*.6) and dip (rl*.1) to every gun; undo it here.
+          const jolt = Math.sin(Math.PI * ss(rt, .80, .85));
+          // Muzzle up while the magazine is drawn off, then the gun sinks low while the hand fetches a new one.
+          const tip = ss(rt, .22, .34) * (1 - ss(rt, .42, .52));
+          const low = ss(rt, .42, .52) * (1 - ss(rt, .60, .70));
           const generic = Math.sin(Math.PI * Math.min(1, rt));
-          p90Cant.makeRotationFromEuler(p90Euler.set(.10 * k + tip + .03 * jolt - .6 * generic, .08 * k, .16 * k));
+          p90Cant.makeRotationFromEuler(p90Euler.set(.10 * k + .32 * tip - .12 * low + .03 * jolt - .6 * generic, .08 * k, .16 * k + .22 * tip));
           model.matrix.multiply(p90Cant);
           model.matrix.elements[12] -= .03 * k;
-          model.matrix.elements[13] += .012 * k - .006 * jolt + .1 * generic;
-          model.matrix.elements[14] -= .14 * k;
+          model.matrix.elements[13] += .012 * k - .14 * low - .006 * jolt + .1 * generic;
+          model.matrix.elements[14] += .02 * k;
         }
       }
       if (gun.weapon === 'lmg' || gun.weapon === 'lmg2') {
