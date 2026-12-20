@@ -199,6 +199,9 @@ function sampleSet(a,set,ang,ph,q,t,qb,tb){const D=a.M[set];if(!D)return false;l
 function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-s.t0)/1000));s.t0=now;
   /* shots: a recoil kick through the chest (and a muzzle flash, drawn with the gun); hits: a flinch away from the shooter */
   if(s.fireT0===undefined)s.fireT0=p.fireT??null;else if(p.fireT!=null&&p.fireT!==s.fireT0){if(!p.dead){s.kick=1;if(!p.fireQ)s.flashT=T}s.fireT0=p.fireT}s.kick=(s.kick||0)*Math.exp(-dt*16);
+  /* weapon swap: lower, change at the bottom, raise (s.sw: 0..SWAP_T). Melee: a quick rifle-butt strike (s.ml: 0..MELEE_T) */
+  {let id=null;try{id=p.w?curW(p).id:null}catch(e){}if(s.wid===undefined)s.wid=id;else if(id!==s.wid){if(!p.dead){s.sw=0;s.swPrev=s.wid}s.wid=id}if(s.sw!=null){s.sw+=dt;if(s.sw>SWAP_T)s.sw=null}
+   if(s.mc===undefined)s.mc=p.meleeCd??null;else if((p.meleeCd??null)!==s.mc){s.mc=p.meleeCd;if(!p.dead&&p.meleeCd>T)s.ml=0}if(s.ml!=null){s.ml+=dt;if(s.ml>MELEE_T)s.ml=null}}
   if(s.hitT0===undefined)s.hitT0=p.hitT??null;else if(p.hitT!=null&&p.hitT!==s.hitT0){if(!p.dead){s.fl=0;s.flA=p.hitA}s.hitT0=p.hitT}if(s.fl!=null){s.fl+=dt;if(s.fl>.6)s.fl=null}const C=a.C,J=a.J,W=s.W,Q=s.Q,k=Math.min(1,dt*10);
   const dead=!!p.dead,sp=dead?0:Math.hypot(p.vx||0,p.vz||0),pn=p.prone&&!dead;s.offT=p.ground===false?(s.offT||0)+dt:0;/* stairs and bumps can drop 'on the ground' for a frame or two */const air=!dead&&!pn&&p.ground===false&&(s.offT>.12||(p.vy||0)>1.5);
   /* crouching while running: keep the running pose through the double-tap window, so a double tap goes run -> dive -> prone
@@ -321,7 +324,9 @@ function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Ma
     s.hd=(s.hd||0)+(Math.max(-.3,hdT)*STAIR_HIPS-(s.hd||0))*Math.min(1,dt*10);s.legsLow=hdT<-.02||s.hd<-.02}
   else{s.lk={Left:null,Right:null};s.hd=(s.hd||0)*(1-Math.min(1,dt*12));s.legsLow=false}
   fkAim(W,ik);
-  function chestFx(W,j){if(j!==J.Spine2&&j!==J.Neck)return;const i=j*16;
+  function chestFx(W,j){if((j===J.RightArm||j===J.LeftArm)&&s.sw!=null){const u=s.sw/SWAP_T,k=u<.45?Math.sin(u/.45*Math.PI/2):u<.55?1:Math.cos((u-.55)/.45*Math.PI/2);rotAx(W,j*16,[1,0,0],-.85*k);return}
+    if(j!==J.Spine2&&j!==J.Neck)return;const i=j*16;
+    if(s.ml!=null&&j===J.Spine2){const u=s.ml/MELEE_T,k=u<.3?Math.sin(u/.3*Math.PI/2):1-((u-.3)/.7)**2;rotAx(W,i,[0,1,0],.55*k);rotAx(W,i,[1,0,0],-.22*k)}
     if(s.kick>.01&&j===J.Spine2)rotAx(W,i,[1,0,0],s.kick*.07);/* rocks back with the shot */
     if(s.fl!=null){const f=(s.fl<.06?s.fl/.06:Math.exp(-(s.fl-.06)*8))*(j===J.Neck?.12:.2),wx=Math.sin(s.flA),wz=Math.cos(s.flA),yw=s.by??p.yaw??0,c=Math.cos(yw),sn=Math.sin(yw),hx=c*wx-sn*wz,hz=sn*wx+c*wz,ax=nrm([-hz,0,hx]);rotAx(W,i,ax,f)}}
   function fkAim(W,ik){fk(a,W,s.q,s.t,j=>{chestFx(W,j);if(j===J.Hips&&s.dvA>.005)rotAx(W,j*16,[1,0,0],s.dvA);if(j===J.Hips&&s.dj>=0){/* double jump: a quick tuck as the thrusters kick */const u=s.dj;rotAx(W,j*16,[1,0,0],-(u<.07?u/.07:Math.exp(-(u-.07)*7))*.32)}if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j)){if(tw)rotAx(W,j*16,[0,1,0],tw*.3);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.26)}else if(j===J.Neck){if(tw)rotAx(W,j*16,[0,1,0],tw*.1);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.12)}
@@ -334,7 +339,7 @@ function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Ma
   let G=mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO);if(s.thr>=0&&s.thr>.03&&s.thr<(THR_PRE+THR_POST)/THR_RATE-.08)G=null;if(dead&&(s.drop||s.deadT>.5))G=null;
   /* left hand on the gun's foregrip (new weapon art only): two-bone reach from the shoulder, eased in and out, and let go
      for reloads, throws and deaths so those animations play as made */
-  {const w0=p.w&&curW(p),art=w0&&!WS(w0).akimbo?gunArt(w0.id):null,want=art&&art.lg&&G&&!dead&&s.thr<0&&!rlOf(p)?1:0;s.lw=(s.lw||0)+(want-(s.lw||0))*Math.min(1,dt*(want?10:14));
+  {const w0=p.w&&curW(p),art=w0&&!WS(w0).akimbo?gunArt(w0.id):null,want=art&&art.lg&&G&&!dead&&s.thr<0&&s.sw==null&&s.ml==null&&!rlOf(p)?1:0;s.lw=(s.lw||0)+(want-(s.lw||0))*Math.min(1,dt*(want?10:14));
     if(s.lw>.01&&G&&art&&art.lg){const M=mul(G,art.off||I4),q=art.lg,T=[M[0]*q[0]+M[4]*q[1]+M[8]*q[2]+M[12],M[1]*q[0]+M[5]*q[1]+M[9]*q[2]+M[13],M[2]*q[0]+M[6]*q[1]+M[10]*q[2]+M[14]];leftReach(W,T,s.lw)}}
   /* ground guard: lift the whole body if any part (or the gun's muzzle) would go under the floor */
   /* upright, the boots look after the ground themselves; knees and thighs too while a foot reaches down a step (else the
@@ -424,7 +429,7 @@ function hitTest(o,d,q,maxT){if(!on)return undefined;const s=ST.get(q);if(!s||!s
   {const t=rayCap(o,du,add(Hd,scl(up,.01)),top,.15*HB_GEN,mt);if(t>=0)best={t:t/dl,h:true,leg:false}}
   for(const[a0,b0,r,kind]of HBX){if(J[a0]==null||J[b0]==null)continue;const t=rayCap(o,du,wp(a0),wp(b0),r*HB_GEN,mt);if(t>=0&&(!best||t/dl<best.t))best={t:t/dl,h:false,leg:kind===2}}
   return best}
-let FLASH_T=.05;/* muzzle flash length (s) */
+let FLASH_T=.05;const SWAP_T=.45,MELEE_T=.42;/* muzzle flash length (s) */
 let THR_FP=.35,TEX5=null;/* which atlas is on texture unit 5 right now */
 /* how far through a reload a player is: your own and local bots from the gun itself, online players from what they send */
 function rlOf(p){if(p.remote){if(!(p.rlLeft>0))return null;const left=p.rlLeft-(T-p.rlAt);return left>0&&p.rlDur>0?{left,dur:p.rlDur}:null}
@@ -564,7 +569,7 @@ function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(
       fk=.8+.4*Math.random(),L=.32*fk,wd=.07*fk,F=mul(B,new Float32Array([wd,0,0,0, 0,0,L,0, 0,-wd,0,0, mz[0],mz[1],mz[2],1]));
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.uniformMatrix4fv(U.uM,false,F);gl.uniform3fv(U.uTint,[2.6,1.7,.7]);draw(THR_MESH.flame);
     gl.uniformMatrix4fv(U.uM,false,mul(F,new Float32Array([2.2,0,0,0,0,.25,0,0,0,0,2.2,0,0,0,0,1])));gl.uniform3fv(U.uTint,[1.6,1,.45]);draw(THR_MESH.flame);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform3fv(U.uTint,W1)}
-  if(G){const gw=mul(Mw,G),w=curW(p),art=WS(w).akimbo?null:gunArt(w.id);if(art)drawGunArt(art,gw,shp);else{gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(w));draw(magMeshFor(w));drawAtts(w,gw)}
+  if(G){const gw=mul(Mw,G),w=s.sw!=null&&s.sw<SWAP_T*.5&&s.swPrev&&WEP[s.swPrev]?{id:s.swPrev,att:{}}:curW(p),art=WS(w).akimbo?null:gunArt(w.id);if(art)drawGunArt(art,gw,shp);else{gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(w));draw(magMeshFor(w));drawAtts(w,gw)}
     if(WS(w).akimbo){const gw2=mul(gw,modelM(-.27,0,.02,0,0));gl.uniformMatrix4fv(U.uM,false,gw2);draw(gunMeshFor(w));const mm2=magMeshFor(w);if(mm2)draw(mm2)}}
   return true}
 /* prone against a wall: you can't turn so far that your lying body would go into it. Turning comes from the mouse, pad, aim
