@@ -32,7 +32,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 vN,vC,vW,vTn;varying float vM;uniform sampler2D uCh,uChN;uniform float uChNY,uSkOn,uSkG;uniform vec3 uSk0,uSk1,uSk2;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform vec4 uFC[6];uniform float uWet,uNFd;uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
+varying vec3 vN,vC,vW,vTn;varying float vM;uniform sampler2D uCh,uChN;uniform float uChNY,uSkOn,uSkG,uChF;uniform vec3 uSk0,uSk1,uSk2;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform vec4 uFC[6];uniform float uWet,uNFd;uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
 uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ;uniform vec4 uShT,uAOM;
 float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float shM(sampler2D s,mat4 M,vec3 p,float ts,float bias){vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.x<=ts||c.x>=1.-ts||c.y<=ts||c.y>=1.-ts||c.z>=1.)return 1.;float z=c.z-bias;
@@ -52,9 +52,10 @@ if(uMode>.5){vec2 q=vC.xy*2.-1.;float a=(1.-smoothstep(.15,1.,length(q)))*vC.z;i
 vec3 c=vC;float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}
 /* skinned characters (material 40): colour comes from the character atlas, vC carries the atlas position */
 float chSp=0.;/* character shine, from the bump sheet's blue channel */
-if(vM>39.5&&vM<40.5){c=texture2D(uCh,vC.xy).rgb;
+if(vM>39.5&&vM<40.5){/* detail-level crossfade: each mesh keeps its share of a screen dither pattern */if(uChF!=0.){float dh=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uChF>0.?dh>=uChF:dh<1.+uChF)discard;}
+  c=texture2D(uCh,vC.xy).rgb;
   /* skins: recolour the fabric and pads, keep armour, straps and metal */
-  if(uSkOn>.5){float L=(c.r+c.g+c.b)/3.,mx=max(c.r,max(c.g,c.b)),sa=mx>0.?(mx-min(c.r,min(c.g,c.b)))/mx:0.;float k=clamp((L-.16)/.14,0.,1.)*clamp((.32-sa)/.12,0.,1.);
+  if(uSkOn>.5&&vC.z<.5){float L=(c.r+c.g+c.b)/3.,mx=max(c.r,max(c.g,c.b)),sa=mx>0.?(mx-min(c.r,min(c.g,c.b)))/mx:0.;float k=clamp((L-.16)/.14,0.,1.)*clamp((.32-sa)/.12,0.,1.);
     float t=pow(clamp((L-.12)/.7,0.,1.),uSkG);vec3 sc=t<.5?mix(uSk0,uSk1,t*2.):mix(uSk1,uSk2,t*2.-1.);c=mix(c,sc,k);}
   c*=vTn;em=step(6.,vTn.r+vTn.g+vTn.b);if(em>.5)c*=.5;}vec3 n=normalize(vN);
 /* skinned characters: the model's own normal map (sheet on unit 4, same layout as the colour sheet). No tangents are stored,
@@ -166,7 +167,8 @@ if(uShOn>.5&&d>0.){vec3 sp=vW+n*.05;sh=shM(uShS,uLS,sp+n*.05,uShT.x,uShT.y);
 if(uAOOn>.5){float w=n.y>.7?step(vW.y,.15):exp(-max(vW.y,0.)*1.25);if(w>.01){vec2 q=(vW.xz+n.xz*.3-uAOM.xy)*uAOM.z;occ=mix(1.,texture2D(uAO,q).r,w);}}
 vec3 lit=c*(uAmb*(.55+.45*hemi)*occ+uSunC*d*sh*mix(1.,occ,.4));if(win)lit=wc;
 /* characters: sun highlights where the suit is shiny (tighter where shinier), and a faint sheen at grazing angles */
-if(chSp>.01){vec3 v=normalize(uCam-vW);float hs=pow(max(dot(n,normalize(uSun+v)),0.),mix(10.,80.,clamp(chSp*2.,0.,1.)));lit+=uSunC*sh*d*hs*chSp*2.2+uAmb*chSp*.35*pow(1.-max(dot(n,v),0.),3.)*occ;}
+if(chSp>.01){vec3 v=normalize(uCam-vW);float hs=pow(max(dot(n,normalize(uSun+v)),0.),mix(10.,80.,clamp(chSp*2.,0.,1.)));lit+=uSunC*sh*d*hs*chSp*2.2+uAmb*chSp*.35*pow(1.-max(dot(n,v),0.),3.)*occ;
+  /* reflections: shiny parts (visor, metal) pick up the sky above and the haze at the horizon */vec3 rf=reflect(-v,n);vec3 env=mix(uFog*.7,mix(uFog,uHalo,.35)*1.15,smoothstep(-.25,.5,rf.y));float fr=.25+.75*pow(1.-max(dot(n,v),0.),4.);lit+=env*chSp*chSp*fr*1.6*occ;}
 if(uHF>0.&&em<.5){vec3 v=normalize(uCam-vW);float sp2=pow(max(dot(n,normalize(uSun+v)),0.),m>4.5&&m<5.5?18.:m>7.5&&m<13.5?120.:m>6.5&&m<13.5?40.:28.);lit+=uSunC*sh*sp2*d*step(rough,-.5)*(m>4.5&&m<5.5?.16:m>7.5&&m<13.5?1.2:m>6.5&&m<13.5?.35:.07);if(m>7.5&&m<13.5&&!win){vec3 v2=normalize(uCam-vW);lit+=uFog*.35*pow(1.-max(v2.y,0.),3.);}}
 if(uHF>0.&&em<.5&&m>17.5){float gx=m>18.5&&m<19.5?1.:m>20.5&&m<21.5?.9:m>23.5&&m<24.5?.75:m>24.5?.6:m>19.5&&m<20.5?.3:0.;if(gx>0.){vec3 v=normalize(uCam-vW);float sp3=pow(max(dot(n,normalize(uSun+v)),0.),90.);
   float fr2=pow(1.-max(dot(n,v),0.),5.);lit+=uSunC*sh*sp3*d*gx*.9+mix(uFog,uHalo,.4)*fr2*gx*.45*occ+c*gx*.06*(1.-hemi*.5);}}
@@ -203,7 +205,7 @@ function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShade
 const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
 /* bone attributes: only switched on while a skinned character draws */const AJ=gl.getAttribLocation(prog,'aJ'),AW=gl.getAttribLocation(prog,'aW');
-const U={};for(const n of['uChN','uChNY','uSkOn','uSkG','uSk0','uSk1','uSk2','uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uShT','uAOM','uTA','uTN','uTex','uTR','uCh','uB','uSkin'])U[n]=gl.getUniformLocation(prog,n);
+const U={};for(const n of['uChF','uChN','uChNY','uSkOn','uSkG','uSk0','uSk1','uSk2','uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uShT','uAOM','uTA','uTN','uTex','uTR','uCh','uB','uSkin'])U[n]=gl.getUniformLocation(prog,n);
 gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uCh,5);gl.uniform1i(U.uChN,4);gl.uniform1f(U.uChNY,1);gl.uniform1f(U.uTex,0);
 /* Map texture atlases (assets/tex/<map>_a.jpg colour detail, <map>_n.jpg normal + roughness). Loaded when a map that has them starts;
    until they arrive (or if they can't load) the map draws with its procedural surfaces as before. Units 6 and 7 are kept for them. */

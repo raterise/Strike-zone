@@ -655,7 +655,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 vN,vC,vW,vTn;varying float vM;uniform sampler2D uCh,uChN;uniform float uChNY,uSkOn,uSkG;uniform vec3 uSk0,uSk1,uSk2;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform vec4 uFC[6];uniform float uWet,uNFd;uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
+varying vec3 vN,vC,vW,vTn;varying float vM;uniform sampler2D uCh,uChN;uniform float uChNY,uSkOn,uSkG,uChF;uniform vec3 uSk0,uSk1,uSk2;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform vec4 uFC[6];uniform float uWet,uNFd;uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
 uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ;uniform vec4 uShT,uAOM;
 float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float shM(sampler2D s,mat4 M,vec3 p,float ts,float bias){vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.x<=ts||c.x>=1.-ts||c.y<=ts||c.y>=1.-ts||c.z>=1.)return 1.;float z=c.z-bias;
@@ -675,9 +675,10 @@ if(uMode>.5){vec2 q=vC.xy*2.-1.;float a=(1.-smoothstep(.15,1.,length(q)))*vC.z;i
 vec3 c=vC;float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}
 /* skinned characters (material 40): colour comes from the character atlas, vC carries the atlas position */
 float chSp=0.;/* character shine, from the bump sheet's blue channel */
-if(vM>39.5&&vM<40.5){c=texture2D(uCh,vC.xy).rgb;
+if(vM>39.5&&vM<40.5){/* detail-level crossfade: each mesh keeps its share of a screen dither pattern */if(uChF!=0.){float dh=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uChF>0.?dh>=uChF:dh<1.+uChF)discard;}
+  c=texture2D(uCh,vC.xy).rgb;
   /* skins: recolour the fabric and pads, keep armour, straps and metal */
-  if(uSkOn>.5){float L=(c.r+c.g+c.b)/3.,mx=max(c.r,max(c.g,c.b)),sa=mx>0.?(mx-min(c.r,min(c.g,c.b)))/mx:0.;float k=clamp((L-.16)/.14,0.,1.)*clamp((.32-sa)/.12,0.,1.);
+  if(uSkOn>.5&&vC.z<.5){float L=(c.r+c.g+c.b)/3.,mx=max(c.r,max(c.g,c.b)),sa=mx>0.?(mx-min(c.r,min(c.g,c.b)))/mx:0.;float k=clamp((L-.16)/.14,0.,1.)*clamp((.32-sa)/.12,0.,1.);
     float t=pow(clamp((L-.12)/.7,0.,1.),uSkG);vec3 sc=t<.5?mix(uSk0,uSk1,t*2.):mix(uSk1,uSk2,t*2.-1.);c=mix(c,sc,k);}
   c*=vTn;em=step(6.,vTn.r+vTn.g+vTn.b);if(em>.5)c*=.5;}vec3 n=normalize(vN);
 /* skinned characters: the model's own normal map (sheet on unit 4, same layout as the colour sheet). No tangents are stored,
@@ -789,7 +790,8 @@ if(uShOn>.5&&d>0.){vec3 sp=vW+n*.05;sh=shM(uShS,uLS,sp+n*.05,uShT.x,uShT.y);
 if(uAOOn>.5){float w=n.y>.7?step(vW.y,.15):exp(-max(vW.y,0.)*1.25);if(w>.01){vec2 q=(vW.xz+n.xz*.3-uAOM.xy)*uAOM.z;occ=mix(1.,texture2D(uAO,q).r,w);}}
 vec3 lit=c*(uAmb*(.55+.45*hemi)*occ+uSunC*d*sh*mix(1.,occ,.4));if(win)lit=wc;
 /* characters: sun highlights where the suit is shiny (tighter where shinier), and a faint sheen at grazing angles */
-if(chSp>.01){vec3 v=normalize(uCam-vW);float hs=pow(max(dot(n,normalize(uSun+v)),0.),mix(10.,80.,clamp(chSp*2.,0.,1.)));lit+=uSunC*sh*d*hs*chSp*2.2+uAmb*chSp*.35*pow(1.-max(dot(n,v),0.),3.)*occ;}
+if(chSp>.01){vec3 v=normalize(uCam-vW);float hs=pow(max(dot(n,normalize(uSun+v)),0.),mix(10.,80.,clamp(chSp*2.,0.,1.)));lit+=uSunC*sh*d*hs*chSp*2.2+uAmb*chSp*.35*pow(1.-max(dot(n,v),0.),3.)*occ;
+  /* reflections: shiny parts (visor, metal) pick up the sky above and the haze at the horizon */vec3 rf=reflect(-v,n);vec3 env=mix(uFog*.7,mix(uFog,uHalo,.35)*1.15,smoothstep(-.25,.5,rf.y));float fr=.25+.75*pow(1.-max(dot(n,v),0.),4.);lit+=env*chSp*chSp*fr*1.6*occ;}
 if(uHF>0.&&em<.5){vec3 v=normalize(uCam-vW);float sp2=pow(max(dot(n,normalize(uSun+v)),0.),m>4.5&&m<5.5?18.:m>7.5&&m<13.5?120.:m>6.5&&m<13.5?40.:28.);lit+=uSunC*sh*sp2*d*step(rough,-.5)*(m>4.5&&m<5.5?.16:m>7.5&&m<13.5?1.2:m>6.5&&m<13.5?.35:.07);if(m>7.5&&m<13.5&&!win){vec3 v2=normalize(uCam-vW);lit+=uFog*.35*pow(1.-max(v2.y,0.),3.);}}
 if(uHF>0.&&em<.5&&m>17.5){float gx=m>18.5&&m<19.5?1.:m>20.5&&m<21.5?.9:m>23.5&&m<24.5?.75:m>24.5?.6:m>19.5&&m<20.5?.3:0.;if(gx>0.){vec3 v=normalize(uCam-vW);float sp3=pow(max(dot(n,normalize(uSun+v)),0.),90.);
   float fr2=pow(1.-max(dot(n,v),0.),5.);lit+=uSunC*sh*sp3*d*gx*.9+mix(uFog,uHalo,.4)*fr2*gx*.45*occ+c*gx*.06*(1.-hemi*.5);}}
@@ -826,7 +828,7 @@ function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShade
 const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
 /* bone attributes: only switched on while a skinned character draws */const AJ=gl.getAttribLocation(prog,'aJ'),AW=gl.getAttribLocation(prog,'aW');
-const U={};for(const n of['uChN','uChNY','uSkOn','uSkG','uSk0','uSk1','uSk2','uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uShT','uAOM','uTA','uTN','uTex','uTR','uCh','uB','uSkin'])U[n]=gl.getUniformLocation(prog,n);
+const U={};for(const n of['uChF','uChN','uChNY','uSkOn','uSkG','uSk0','uSk1','uSk2','uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uShT','uAOM','uTA','uTN','uTex','uTR','uCh','uB','uSkin'])U[n]=gl.getUniformLocation(prog,n);
 gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uCh,5);gl.uniform1i(U.uChN,4);gl.uniform1f(U.uChNY,1);gl.uniform1f(U.uTex,0);
 /* Map texture atlases (assets/tex/<map>_a.jpg colour detail, <map>_n.jpg normal + roughness). Loaded when a map that has them starts;
    until they arrive (or if they can't load) the map draws with its procedural surfaces as before. Units 6 and 7 are kept for them. */
@@ -5078,7 +5080,9 @@ function netBotState(m){for(const b of m.b){const p=byNid(b[0]);if(!p)continue;c
 function interp(p){const S2=p.snaps;if(!S2.length)return;const rt=performance.now()-110;let a=S2[0],b=S2[S2.length-1];
   for(let i=S2.length-1;i>0;i--)if(S2[i-1].t<=rt){a=S2[i-1];b=S2[i];break}
   const k=b.t>a.t?cl((rt-a.t)/(b.t-a.t),0,1.2):1,ox2=p.x,oz=p.z;p.x=a.x+(b.x-a.x)*k;p.y=a.y+(b.y-a.y)*k;p.z=a.z+(b.z-a.z)*k;p.yaw=a.yaw+wrapA(b.yaw-a.yaw)*k;p.pitch=a.pitch+(b.pitch-a.pitch)*k;
-  const fd=1/60;p.vx=lerp(p.vx,(p.x-ox2)/fd,.3);p.vz=lerp(p.vz,(p.z-oz)/fd,.3);p.ground=true}
+  /* speed from the snapshot pair (seconds apart), so animation speed doesn't depend on frame rate; airborne when clear of the floor */
+  const sd=(b.t-a.t)/1000;if(sd>.004){p.vx=lerp(p.vx||0,(b.x-a.x)/sd,.35);p.vz=lerp(p.vz||0,(b.z-a.z)/sd,.35);p.vy=lerp(p.vy||0,(b.y-a.y)/sd,.5)}else{p.vx=lerp(p.vx||0,0,.2);p.vz=lerp(p.vz||0,0,.2)}void ox2;void oz;
+  p.ground=typeof floorAt!=='function'||p.y-floorAt(p.x,p.z,.3,p.y+.3)<.12}
 /* ---------- host authority ---------- */
 function hostHit(m){const q=byNid(m.v),from=byNid(m.k);if(!q||!from||q.dead||from.dead&&!m.nade)return;KILL_MELEE=!!m.ml;damage(q,Math.min(+m.d||0,300),from,!!m.hs,true);KILL_MELEE=false}
 function hostAct(m){const p=byNid(m.i),B=snd.bomb;if(!p||p.dead||!MODE.snd||snd.phase!=='live'||!B)return;
@@ -5974,8 +5978,10 @@ function parse(buf){const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x31435
     rt:arr(h.rest_t),rr:arr(h.rest_r),ibm:arr(h.ibm),clips:h.clips.map(c=>({name:c.name,n:c.frames,fps:c.fps,rot:arr(c.rot),hips:arr(c.hips),drift:c.drift||[0,0,0]})),V:h.verts};
   h.joints.forEach((n,i)=>a.J[n]=i);return a}
 /* detail levels: chars/<file>_h.szc (full mesh, close up) and _l.szc (far away), mesh only; the main file is the middle level */
+/* 1 for vertices mostly on the head (the balaclava and helmet): skins leave them their own colour */
+function headV(a,v){const h=a.J.Head;if(h==null)return 0;let w=0;for(let k=0;k<4;k++)if(a.ji[v*4+k]===h)w+=a.jw[v*4+k];return w>140?1:0}
 function gpuMesh(a){const m={V:a.V,n:a.idx.length};m.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,a.idx,gl.STATIC_DRAW);
-  const tpl=new Float32Array(a.V*10),jb=new Uint8Array(a.V*8);for(let v=0;v<a.V;v++){tpl.set(a.pos.subarray(v*3,v*3+3),v*10);tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3);tpl[v*10+6]=a.uv[v*2];tpl[v*10+7]=a.uv[v*2+1];tpl[v*10+9]=40;jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
+  const tpl=new Float32Array(a.V*10),jb=new Uint8Array(a.V*8);for(let v=0;v<a.V;v++){tpl.set(a.pos.subarray(v*3,v*3+3),v*10);tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3);tpl[v*10+6]=a.uv[v*2];tpl[v*10+7]=a.uv[v*2+1];tpl[v*10+8]=headV(a,v);tpl[v*10+9]=40;jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
   m.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.bufferData(gl.ARRAY_BUFFER,tpl,gl.STATIC_DRAW);m.jb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.jb);gl.bufferData(gl.ARRAY_BUFFER,jb,gl.STATIC_DRAW);return m}
 function loadLod(a,k){a.lod=a.lod||{};if(a.lod[k]!==undefined||!a.gpu)return;a.lod[k]=null;
   fetch('chars/'+a.f+'_'+k+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const m=parse(buf);if(m.nJ!==a.nJ)throw new Error('skeleton mismatch');a.lod[k]=gpuMesh(m)}).catch(e=>console.warn('character detail level',k,e))}
@@ -5983,15 +5989,17 @@ function loadLod(a,k){a.lod=a.lod||{};if(a.lod[k]!==undefined||!a.gpu)return;a.l
    low = far mesh beyond 6 m, flat shading */
 const CQ={high:{h:12,m:40,nm:1},medium:{h:0,m:25,nm:1},low:{h:0,m:6,nm:0}};
 function charQ(){return CQ[typeof S!=='undefined'&&S.charQ]||CQ.high}
-function lodFor(a,p,shadow){const q=charQ();if(q.h)loadLod(a,'h');loadLod(a,'l');const L=a.lod||{};
+function lodFor(a,p,shadow,s){const q=charQ();if(q.h)loadLod(a,'h');loadLod(a,'l');const L=a.lod||{};
   const e=typeof camE!=='undefined'&&camE?camE:[p.x,p.y,p.z],d=Math.hypot(p.x-e[0],(p.y||0)-e[1],p.z-e[2]);
   if(shadow)return d<q.m||!L.l?a:L.l;/* shadows never need the full mesh */
-  if(d<q.h&&L.h)return L.h;if(d<q.m||!L.l)return a;return L.l}
+  /* hysteresis: keep the current level until 1 m past the switch, so standing on the line doesn't flicker */
+  const cur=s&&s.lod,hy=(lim,isCur)=>d<lim+(isCur?1:-1)*.5;let m;if(L.h&&hy(q.h,cur===L.h))m=L.h;else if(!L.l||hy(q.m,cur===a))m=a;else m=L.l;
+  if(s){if(cur&&cur!==m){s.lodPrev=cur;s.lodT=performance.now()}s.lod=m}return m}
 function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
   fetch('chars/'+f+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const a=parse(buf);
     a.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,a.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,a.idx,gl.STATIC_DRAW);a.n=a.idx.length;
     /* vertex template: position and normal are rewritten every frame; colour = atlas position, material 40 */
-    a.tpl=new Float32Array(a.V*10);for(let v=0;v<a.V;v++){a.tpl[v*10+6]=a.uv[v*2];a.tpl[v*10+7]=a.uv[v*2+1];a.tpl[v*10+9]=40}
+    a.tpl=new Float32Array(a.V*10);for(let v=0;v<a.V;v++){a.tpl[v*10+6]=a.uv[v*2];a.tpl[v*10+7]=a.uv[v*2+1];a.tpl[v*10+8]=headV(a,v);a.tpl[v*10+9]=40}
     /* graphics-card bending when the skeleton fits the shader's 24 bones: mesh uploaded once, bones sent per character */
     a.gpu=a.nJ<=24&&AJ>=0&&AW>=0;if(a.gpu){for(let v=0;v<a.V;v++){a.tpl.set(a.pos.subarray(v*3,v*3+3),v*10);a.tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3)}
       a.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,a.vb);gl.bufferData(gl.ARRAY_BUFFER,a.tpl,gl.STATIC_DRAW);const jb=new Uint8Array(a.V*8);for(let v=0;v<a.V;v++){jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
@@ -6488,7 +6496,8 @@ function gunArt(id){const cfg=GUN_ART[id];if(!cfg)return null;let g=GUNS[id];if(
   .catch(e=>{console.warn('third-person gun',id,e);GUN_ART[id]=null});return null}
 function drawGunArt(g,gw,shp){gl.uniformMatrix4fv(U.uM,false,g.off?mul(gw,g.off):gw);if(!shp){if(TEX5!==g.tex){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex}gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,flatNm());gl.activeTexture(gl.TEXTURE0);gl.uniform1f(U.uSkOn,0)}drawIdx(g.vb,g)}
 function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
-  const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
+  const s=stateOf(p,a);let G=null;const ce=typeof camE!=='undefined'&&camE,cd=ce?Math.hypot(p.x-ce[0],p.z-ce[2]):0,every=p===me||!s.G?1:cd>45?3:cd>25?2:1;s.ph=s.ph??Math.floor(Math.random()*6);
+  if(s.f!==SKF&&(every===1||(SKF+s.ph)%every===0)){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
   /* bump sheet on unit 4 (the post-processing passes use that unit too, so it's bound every time) */
   if(!(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,(!NM_OFF&&charQ().nm&&a.tx&&a.tx.nm)||flatNm());gl.activeTexture(gl.TEXTURE0)}setSkin(p);
   const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;{const tx=texFor(a,p);if(tx!==TEX5){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,tx);gl.activeTexture(gl.TEXTURE0);TEX5=tx}}
@@ -6498,7 +6507,12 @@ function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(
   else{/* lying down near a wall: slide the drawn body clear (eased, so it doesn't jump) */
     const lying=s.wp>.5||(dead&&s.deadT>.4)||s.dv>=0;const want=lying?wallShift(p,a,s,G,yaw,s.lift||0):0;s.ws=(s.ws||0)+(want-(s.ws||0))*Math.min(1,(1/60)*12);
     Mw=modelM(x-Math.sin(yaw)*s.ws,(s.ys??y)+(s.lift||0)+(s.hd||0),z-Math.cos(yaw)*s.ws,yaw,0)}
-  s.Mw=Mw;if(!shp)s.hf=SKF;gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu){const m=lodFor(a,p,shp);m.jb?drawGPU(m,s):drawGPU(a,s)}else drawIdx(s.vb,a);thrDraw(p,s,Mw);gl.uniform3fv(U.uTint,W1);
+  s.Mw=Mw;if(!shp)s.hf=SKF;gl.uniformMatrix4fv(U.uM,false,Mw);
+  if(a.gpu){const m=lodFor(a,p,shp,shp?null:s),dm=x=>x&&x.jb?drawGPU(x,s):drawGPU(a,s);
+    /* level change: the new mesh dithers in over 0.35 s while the old one dithers out */
+    const f=!shp&&s.lodPrev&&s.lodT?Math.min(1,(performance.now()-s.lodT)/350):1;
+    if(f<1){gl.uniform1f(U.uChF,Math.max(.001,f));dm(m);gl.uniform1f(U.uChF,f-1);dm(s.lodPrev);gl.uniform1f(U.uChF,0)}else{if(!shp)s.lodPrev=null;dm(m)}}
+  else drawIdx(s.vb,a);thrDraw(p,s,Mw);gl.uniform3fv(U.uTint,W1);
   if(!BAND){const b=[];box(b,0,-.035,0,.115,.07,.115,[1,1,1]);BAND=mkVBO(b)}
   /* (team-colour arm bands removed: teams now have their own camo) */
   /* death: the gun leaves the hands a moment in and tumbles to the floor (world space), until respawn */

@@ -116,7 +116,9 @@ function netBotState(m){for(const b of m.b){const p=byNid(b[0]);if(!p)continue;c
 function interp(p){const S2=p.snaps;if(!S2.length)return;const rt=performance.now()-110;let a=S2[0],b=S2[S2.length-1];
   for(let i=S2.length-1;i>0;i--)if(S2[i-1].t<=rt){a=S2[i-1];b=S2[i];break}
   const k=b.t>a.t?cl((rt-a.t)/(b.t-a.t),0,1.2):1,ox2=p.x,oz=p.z;p.x=a.x+(b.x-a.x)*k;p.y=a.y+(b.y-a.y)*k;p.z=a.z+(b.z-a.z)*k;p.yaw=a.yaw+wrapA(b.yaw-a.yaw)*k;p.pitch=a.pitch+(b.pitch-a.pitch)*k;
-  const fd=1/60;p.vx=lerp(p.vx,(p.x-ox2)/fd,.3);p.vz=lerp(p.vz,(p.z-oz)/fd,.3);p.ground=true}
+  /* speed from the snapshot pair (seconds apart), so animation speed doesn't depend on frame rate; airborne when clear of the floor */
+  const sd=(b.t-a.t)/1000;if(sd>.004){p.vx=lerp(p.vx||0,(b.x-a.x)/sd,.35);p.vz=lerp(p.vz||0,(b.z-a.z)/sd,.35);p.vy=lerp(p.vy||0,(b.y-a.y)/sd,.5)}else{p.vx=lerp(p.vx||0,0,.2);p.vz=lerp(p.vz||0,0,.2)}void ox2;void oz;
+  p.ground=typeof floorAt!=='function'||p.y-floorAt(p.x,p.z,.3,p.y+.3)<.12}
 /* ---------- host authority ---------- */
 function hostHit(m){const q=byNid(m.v),from=byNid(m.k);if(!q||!from||q.dead||from.dead&&!m.nade)return;KILL_MELEE=!!m.ml;damage(q,Math.min(+m.d||0,300),from,!!m.hs,true);KILL_MELEE=false}
 function hostAct(m){const p=byNid(m.i),B=snd.bomb;if(!p||p.dead||!MODE.snd||snd.phase!=='live'||!B)return;

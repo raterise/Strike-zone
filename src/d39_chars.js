@@ -31,8 +31,10 @@ function parse(buf){const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x31435
     rt:arr(h.rest_t),rr:arr(h.rest_r),ibm:arr(h.ibm),clips:h.clips.map(c=>({name:c.name,n:c.frames,fps:c.fps,rot:arr(c.rot),hips:arr(c.hips),drift:c.drift||[0,0,0]})),V:h.verts};
   h.joints.forEach((n,i)=>a.J[n]=i);return a}
 /* detail levels: chars/<file>_h.szc (full mesh, close up) and _l.szc (far away), mesh only; the main file is the middle level */
+/* 1 for vertices mostly on the head (the balaclava and helmet): skins leave them their own colour */
+function headV(a,v){const h=a.J.Head;if(h==null)return 0;let w=0;for(let k=0;k<4;k++)if(a.ji[v*4+k]===h)w+=a.jw[v*4+k];return w>140?1:0}
 function gpuMesh(a){const m={V:a.V,n:a.idx.length};m.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,a.idx,gl.STATIC_DRAW);
-  const tpl=new Float32Array(a.V*10),jb=new Uint8Array(a.V*8);for(let v=0;v<a.V;v++){tpl.set(a.pos.subarray(v*3,v*3+3),v*10);tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3);tpl[v*10+6]=a.uv[v*2];tpl[v*10+7]=a.uv[v*2+1];tpl[v*10+9]=40;jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
+  const tpl=new Float32Array(a.V*10),jb=new Uint8Array(a.V*8);for(let v=0;v<a.V;v++){tpl.set(a.pos.subarray(v*3,v*3+3),v*10);tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3);tpl[v*10+6]=a.uv[v*2];tpl[v*10+7]=a.uv[v*2+1];tpl[v*10+8]=headV(a,v);tpl[v*10+9]=40;jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
   m.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.bufferData(gl.ARRAY_BUFFER,tpl,gl.STATIC_DRAW);m.jb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.jb);gl.bufferData(gl.ARRAY_BUFFER,jb,gl.STATIC_DRAW);return m}
 function loadLod(a,k){a.lod=a.lod||{};if(a.lod[k]!==undefined||!a.gpu)return;a.lod[k]=null;
   fetch('chars/'+a.f+'_'+k+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const m=parse(buf);if(m.nJ!==a.nJ)throw new Error('skeleton mismatch');a.lod[k]=gpuMesh(m)}).catch(e=>console.warn('character detail level',k,e))}
@@ -40,15 +42,17 @@ function loadLod(a,k){a.lod=a.lod||{};if(a.lod[k]!==undefined||!a.gpu)return;a.l
    low = far mesh beyond 6 m, flat shading */
 const CQ={high:{h:12,m:40,nm:1},medium:{h:0,m:25,nm:1},low:{h:0,m:6,nm:0}};
 function charQ(){return CQ[typeof S!=='undefined'&&S.charQ]||CQ.high}
-function lodFor(a,p,shadow){const q=charQ();if(q.h)loadLod(a,'h');loadLod(a,'l');const L=a.lod||{};
+function lodFor(a,p,shadow,s){const q=charQ();if(q.h)loadLod(a,'h');loadLod(a,'l');const L=a.lod||{};
   const e=typeof camE!=='undefined'&&camE?camE:[p.x,p.y,p.z],d=Math.hypot(p.x-e[0],(p.y||0)-e[1],p.z-e[2]);
   if(shadow)return d<q.m||!L.l?a:L.l;/* shadows never need the full mesh */
-  if(d<q.h&&L.h)return L.h;if(d<q.m||!L.l)return a;return L.l}
+  /* hysteresis: keep the current level until 1 m past the switch, so standing on the line doesn't flicker */
+  const cur=s&&s.lod,hy=(lim,isCur)=>d<lim+(isCur?1:-1)*.5;let m;if(L.h&&hy(q.h,cur===L.h))m=L.h;else if(!L.l||hy(q.m,cur===a))m=a;else m=L.l;
+  if(s){if(cur&&cur!==m){s.lodPrev=cur;s.lodT=performance.now()}s.lod=m}return m}
 function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
   fetch('chars/'+f+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const a=parse(buf);
     a.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,a.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,a.idx,gl.STATIC_DRAW);a.n=a.idx.length;
     /* vertex template: position and normal are rewritten every frame; colour = atlas position, material 40 */
-    a.tpl=new Float32Array(a.V*10);for(let v=0;v<a.V;v++){a.tpl[v*10+6]=a.uv[v*2];a.tpl[v*10+7]=a.uv[v*2+1];a.tpl[v*10+9]=40}
+    a.tpl=new Float32Array(a.V*10);for(let v=0;v<a.V;v++){a.tpl[v*10+6]=a.uv[v*2];a.tpl[v*10+7]=a.uv[v*2+1];a.tpl[v*10+8]=headV(a,v);a.tpl[v*10+9]=40}
     /* graphics-card bending when the skeleton fits the shader's 24 bones: mesh uploaded once, bones sent per character */
     a.gpu=a.nJ<=24&&AJ>=0&&AW>=0;if(a.gpu){for(let v=0;v<a.V;v++){a.tpl.set(a.pos.subarray(v*3,v*3+3),v*10);a.tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3)}
       a.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,a.vb);gl.bufferData(gl.ARRAY_BUFFER,a.tpl,gl.STATIC_DRAW);const jb=new Uint8Array(a.V*8);for(let v=0;v<a.V;v++){jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
@@ -545,7 +549,8 @@ function gunArt(id){const cfg=GUN_ART[id];if(!cfg)return null;let g=GUNS[id];if(
   .catch(e=>{console.warn('third-person gun',id,e);GUN_ART[id]=null});return null}
 function drawGunArt(g,gw,shp){gl.uniformMatrix4fv(U.uM,false,g.off?mul(gw,g.off):gw);if(!shp){if(TEX5!==g.tex){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex}gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,flatNm());gl.activeTexture(gl.TEXTURE0);gl.uniform1f(U.uSkOn,0)}drawIdx(g.vb,g)}
 function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
-  const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
+  const s=stateOf(p,a);let G=null;const ce=typeof camE!=='undefined'&&camE,cd=ce?Math.hypot(p.x-ce[0],p.z-ce[2]):0,every=p===me||!s.G?1:cd>45?3:cd>25?2:1;s.ph=s.ph??Math.floor(Math.random()*6);
+  if(s.f!==SKF&&(every===1||(SKF+s.ph)%every===0)){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
   /* bump sheet on unit 4 (the post-processing passes use that unit too, so it's bound every time) */
   if(!(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)){gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,(!NM_OFF&&charQ().nm&&a.tx&&a.tx.nm)||flatNm());gl.activeTexture(gl.TEXTURE0)}setSkin(p);
   const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;{const tx=texFor(a,p);if(tx!==TEX5){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,tx);gl.activeTexture(gl.TEXTURE0);TEX5=tx}}
@@ -555,7 +560,12 @@ function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(
   else{/* lying down near a wall: slide the drawn body clear (eased, so it doesn't jump) */
     const lying=s.wp>.5||(dead&&s.deadT>.4)||s.dv>=0;const want=lying?wallShift(p,a,s,G,yaw,s.lift||0):0;s.ws=(s.ws||0)+(want-(s.ws||0))*Math.min(1,(1/60)*12);
     Mw=modelM(x-Math.sin(yaw)*s.ws,(s.ys??y)+(s.lift||0)+(s.hd||0),z-Math.cos(yaw)*s.ws,yaw,0)}
-  s.Mw=Mw;if(!shp)s.hf=SKF;gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu){const m=lodFor(a,p,shp);m.jb?drawGPU(m,s):drawGPU(a,s)}else drawIdx(s.vb,a);thrDraw(p,s,Mw);gl.uniform3fv(U.uTint,W1);
+  s.Mw=Mw;if(!shp)s.hf=SKF;gl.uniformMatrix4fv(U.uM,false,Mw);
+  if(a.gpu){const m=lodFor(a,p,shp,shp?null:s),dm=x=>x&&x.jb?drawGPU(x,s):drawGPU(a,s);
+    /* level change: the new mesh dithers in over 0.35 s while the old one dithers out */
+    const f=!shp&&s.lodPrev&&s.lodT?Math.min(1,(performance.now()-s.lodT)/350):1;
+    if(f<1){gl.uniform1f(U.uChF,Math.max(.001,f));dm(m);gl.uniform1f(U.uChF,f-1);dm(s.lodPrev);gl.uniform1f(U.uChF,0)}else{if(!shp)s.lodPrev=null;dm(m)}}
+  else drawIdx(s.vb,a);thrDraw(p,s,Mw);gl.uniform3fv(U.uTint,W1);
   if(!BAND){const b=[];box(b,0,-.035,0,.115,.07,.115,[1,1,1]);BAND=mkVBO(b)}
   /* (team-colour arm bands removed: teams now have their own camo) */
   /* death: the gun leaves the hands a moment in and tumbles to the floor (world space), until respawn */
