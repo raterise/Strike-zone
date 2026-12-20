@@ -154,8 +154,9 @@ function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw
   for(let ai=0;ai<ASH.length;ai+=particleStep){const a=ASH[ai];const W=36,x=eye[0]+((a[0]+rt*.7-eye[0])%W+W*1.5)%W-W/2,y=eye[1]+((a[1]-rt*.55-eye[1]+8)%16+16)%16-8,z=eye[2]+((a[2]+rt*.25+Math.sin(rt*.6+a[3])*.6-eye[2])%W+W*1.5)%W-W/2;
     if(y<0)continue;put(ash,x,y,z,a[4],.85,a[3]+rt)}}
   if(typeof smokeFill==='function')smokeFill(put,ash,rt);
+  const fxL=typeof fxFill==='function'?fxFill(put,pbGet,eye):[];/* hit, impact, muzzle and explosion puffs (d40_fx.js): [buffer, colour] pairs */
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform1f(U.uMode,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);
-  for(const[arr,col]of[[smoke,[.2,.19,.18]],[ash,[.78,.75,.72]],[ash2,[.26,.25,.24]],[emb,[4.5,1.8,.5]]]){if(!arr.n)continue;gl.uniform3fv(U.uPC,col);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,arr.f.subarray(0,arr.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:arr.n/10})}
+  for(const[arr,col]of[[smoke,[.2,.19,.18]],[ash,[.78,.75,.72]],[ash2,[.26,.25,.24]],[emb,[4.5,1.8,.5]],...fxL]){if(!arr.n)continue;gl.uniform3fv(U.uPC,col);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,arr.f.subarray(0,arr.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:arr.n/10})}
   if(rain.n){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[.62,.66,.86]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,rain.f.subarray(0,rain.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:rain.n/10});gl.uniform1f(U.uMode,1)}
   if(typeof STORM!=='undefined'&&STORM.bolt&&MAPID==='neon'){/* lightning bolt: bright strips facing the eye; it flickers with the flash */
     const bo=pbGet('bolt'),fa=Math.min(1,STORM.f*1.3);for(const[A,B,wk]of STORM.bolt.segs){const d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],m=[(A[0]+B[0])/2-eye[0],(A[1]+B[1])/2-eye[1],(A[2]+B[2])/2-eye[2]];
@@ -164,10 +165,11 @@ function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw
     if(bo.n){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[3.4,3.4,4.4]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,bo.f.subarray(0,bo.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:bo.n/10});gl.uniform1f(U.uMode,1)}}
   if(splash.n){gl.uniform3fv(U.uPC,[.7,.74,.95]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,splash.f.subarray(0,splash.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:splash.n/10})}
   /* bullet tracers: drawn in the world with depth testing so walls hide them */
-  const tr=pbGet('tr');for(const t of tracers){const A=t.a,B=t.b,d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],m=[(A[0]+B[0])/2-eye[0],(A[1]+B[1])/2-eye[1],(A[2]+B[2])/2-eye[2]];
+  const tr=pbGet('tr'),hv=typeof heavyTracersBegin==='function'?heavyTracersBegin(pbGet):null;for(const t of tracers){if(hv&&hv.take(t,eye))continue;const A=t.a,B=t.b,d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],m=[(A[0]+B[0])/2-eye[0],(A[1]+B[1])/2-eye[1],(A[2]+B[2])/2-eye[2]];
     let sd=[d[1]*m[2]-d[2]*m[1],d[2]*m[0]-d[0]*m[2],d[0]*m[1]-d[1]*m[0]];const sl=Math.hypot(...sd);if(sl<1e-6)continue;const w=.035;sd=sd.map(v=>v/sl*w);const al=Math.min(1,t.t*14);
     const v=(P,k,side)=>pbPush(tr,P[0]+sd[0]*side,P[1]+sd[1]*side,P[2]+sd[2]*side,0,1,0,k,(side+1)/2,al);v(A,0,-1);v(B,1,-1);v(B,1,1);v(A,0,-1);v(B,1,1);v(A,0,1)}
   if(tr.n){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[1,.86,.55]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,tr.f.subarray(0,tr.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:tr.n/10})}
+  if(hv)hv.draw();
   gl.uniform1f(U.uMode,0);gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND)}
 function drawChar(p){const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,cr=p.crouch&&!dead&&!p.prone?.32:0,sp=Math.hypot(p.vx,p.vz),ph=(p.walk=(p.walk||0)+sp*.016*1.6),sw=dead?0:Math.sin(ph)*Math.min(1,sp/4)*.6;
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);const rx=dead?-1.45:0,by=y-cr,pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
@@ -249,7 +251,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;
       const flashAngle=R(0,6);
       if(!useThree){gl.uniform1f(U.uEm,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(0,GUNM[c.id]&&GUNM[c.id].muzzle?GUNM[c.id].muzzle[1]:0,muzzleZ(c),flashAngle,0,.12)));draw(M.flash);gl.uniform1f(U.uEm,0)}
     }
-  }else threeViewmodel?.hide();
+  }else{threeViewmodel?.hide();classViewmodel?.hide()}
   if(PERF)PERF.mark('post');fxEnd()}
 function muzzleWorld(left){const f=dirOf(me.yaw,me.pitch),r=[Math.cos(me.yaw),0,-Math.sin(me.yaw)],e=camE,s=(1-adsK)*(left?-1.1:1);return[e[0]+f[0]*.9+r[0]*.22*s,e[1]+f[1]*.9-.16*Math.abs(s)-.05,e[2]+f[2]*.9+r[2]*.22*s]}
 function project(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<=.05)return null;return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*OV.width,(1-((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5+.5))*OV.height]}

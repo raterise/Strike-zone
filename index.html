@@ -3652,7 +3652,7 @@ PROTO_MAPS.mall2=genMall2;PROTO_MAPS.mall=genMall3;
    dining, lobby, galley, owner's suite, foredeck), upper (y 6.8: aft deck, sky lounge, captain, bridge with wings)
    and a small sun deck (y 10.2: jacuzzi, bar, radar arch, sky gym). Side decks run both sides of the main and upper
    decks; a crew corridor runs down the lower deck. Each zone has its own colour so you know where you are.
-   Fall overboard and you climb back up from the swim platform. See docs/plans/m5.5-meridian.md. */
+   Fall overboard and you have 5 seconds to climb back up from the swim platform before you drown. See docs/plans/m5.5-meridian.md. */
 /* side doors in the superstructure walls, per deck and side (z<10 starboard); 46.4 is the captain's window */
 const MER_SIDE={L2s:[20,30,40,47.5,57,66,75],L2p:[20,30,40,50,57,66,75],L3s:[22,36,45,52,67,74],L3p:[22,36,42.5,46.4,50.3,60,67,74]},merSide=(y,z)=>MER_SIDE[(y<5?'L2':'L3')+(z<10?'s':'p')];
 let MER_DOORS=[],MER_DROPPED=[];const MER={L2:3.4,L3:6.8,L4:10.2,SEA:-2.9,TIP:100,BOX:78};if(typeof PLAYB!=='undefined')PLAYB.meridian=[52,12];
@@ -4225,11 +4225,16 @@ function merSun(on){if(!SUN_DEF)SUN_DEF=SUN.slice();SUN.splice(0,3,...(on?SUN_ME
 {const ae=applyEnv;applyEnv=function(id){merSun(id==='meridian');return ae.apply(this,arguments)}}
 if(MERIDIAN_ON)MAPS.meridian={n:'MERIDIAN',d:'Trimaran superyacht at sunset. Beach club and engine room below, the salon and owner\'s suite, the sky lounge and bridge, a helipad on top.',tags:['100 × 20 M','SUPERYACHT','FOUR DECKS']};
 
-/* ---- overboard: land in the sea and you're put on the swim platform at the stern ---- */
-{const _up=update;update=function(dt){_up(dt);if(MAPID!=='meridian'||state!=='play'||!me||me.dead)return;
-  const onPlat=me.x<-50&&me.x>-55.6&&me.z>-7.5&&me.z<7.5;
-  if(!me.overT&&me.y<MER.SEA+.4&&!merInHull(me.x,me.z)&&!onPlat){me.overT=T+2.5;pop('OVERBOARD · SWIMMING TO THE STERN','#4fd6e8')}
-  if(me.overT){me.vx*=.85;me.vz*=.85;if(T>=me.overT){me.overT=0;me.x=-54.8;me.z=me.z>0?4:-4;me.y=MER.SEA+.6;me.vx=me.vz=me.vy=0;me.yaw=-Math.PI/2}}}}
+/* ---- overboard: in the sea you have 5 seconds to get back aboard (the swim platform at the stern is the way up), then you drown ----
+   Each game checks its own player; the host (or the offline game) checks the bots. */
+const MER_DROWN=5;
+function merWet(p){const onPlat=p.x<-50&&p.x>-55.7&&p.z>-7.6&&p.z<7.6;return p.y<MER.SEA+.65&&!merInHull(p.x,p.z)&&!onPlat}
+{const _up=update;update=function(dt){_up(dt);if(MAPID!=='meridian'||state!=='play')return;const auth=!NET.on||NET.host;
+  for(const p of players){if(p.dead||!(p===me||auth&&p.bot)){p.wetT=0;continue}
+    if(!merWet(p)){if(p.wetT&&p===me)msg('BACK ABOARD','',.8);p.wetT=0;continue}
+    const was=p.wetT||0;p.wetT=was+dt;p.vx*=.9;p.vz*=.9;/* swimming is slow */
+    if(p===me&&Math.ceil(MER_DROWN-p.wetT)!==Math.ceil(MER_DROWN-was))msg('IN THE WATER',`Get back aboard at the stern · ${Math.max(0,Math.ceil(MER_DROWN-p.wetT))}`,1.1,true);
+    if(p.wetT>=MER_DROWN){p.wetT=0;damage(p,300,p);if(p.dead)p.killedBy="the sea"}}}}
 /* ================= SALTWORKS: the first Gunfight map (original layout) =================
    An abandoned salt works at dusk, 52 x 52 m. Mirror-symmetric across z = 0 so both teams get the same map:
    north spawn bay (z -26..-17.4) and south spawn bay (17.4..26), each closed off by a fence with three covered exits
@@ -4912,13 +4917,13 @@ function sndRound(){snd.round++;if(snd.round===HALF+1){snd.att=1;msg('SWITCHING 
   for(const p of players){p.ai.path=null;p.ai.tgt=null;p.ai.look=null;p.plantP=0;p.site=p.bot?(players.indexOf(p)%2):0}
   const atk=players.filter(p=>p.team===snd.att),hum=atk.filter(p=>!p.isBot&&(p===me||p.remote));const pool=NET.on?(hum.length?hum:atk):null;const carrier=NET.on?pool[Math.floor(Math.random()*pool.length)]:(me.team===snd.att?me:atk[Math.floor(Math.random()*atk.length)]);
   snd.bomb={carrier,x:carrier.x,y:0,z:carrier.z,planted:false,site:null,timer:BOMB_T,defP:0,beep:0};
-  if(NET.on&&NET.host)netSend({t:'round',r:snd.round,a:snd.att,tg:snd.target,sp:players.map(p=>[p.nid,r2(p.x),r2(p.z),r2(p.yaw)])});
+  if(NET.on&&NET.host)netSend({t:'round',r:snd.round,a:snd.att,tg:snd.target,sp:players.map(p=>[p.nid,r2(p.x),r2(p.z),r2(p.yaw),r2(p.y||0)])});
   msg(`ROUND ${snd.round}`,me.team===snd.att?'ATTACK · plant the bomb at A or B':'DEFEND · protect sites A and B',FREEZE_T,true);magKey=''}
 function sndEnd(win,why){if(snd.phase==='post')return;snd.phase='post';snd.post=4.5;tScore[win]++;if(NET.on&&NET.host)netSend({t:'rend',w:win,why,ts:tScore,boom:why.includes('destroyed')?1:0});const mine=win===me.team;
   msg(mine?'ROUND WON':'ROUND LOST',why,4,false);sfx(mine?'kill':'hurt');for(const p of players)p.plantP=0}
 function alive(t){return players.filter(p=>p.team===t&&!p.dead)}
 function sndTick(dt){const B=snd.bomb;
-  if(snd.phase==='freeze'){snd.t-=dt;matchT=ROUND_T;if(snd.t<=0){snd.phase='live';msg('GO','',1,true)}return}
+  if(snd.phase==='freeze'){snd.t-=dt;matchT=ROUND_T;if(snd.t<=0){snd.phase='live';goT=performance.now()}return}
   if(snd.phase==='post'){snd.post-=dt;if(snd.post<=0){if(Math.max(...tScore)>=SCORE_LIM)endMatch();else sndRound()}return}
   /* bomb follows its carrier; dropped when the carrier dies; any attacker can pick it up */
   if(!B.planted){if(B.carrier){if(B.carrier.dead){B.x=B.carrier.x;B.y=B.carrier.y;B.z=B.carrier.z;B.carrier=null;if(me.team===snd.att)pop('BOMB DROPPED','#ffb02e')}else{B.x=B.carrier.x;B.y=B.carrier.y;B.z=B.carrier.z}}
@@ -5028,14 +5033,14 @@ function makePlayers(R){players=[];for(const r of R){const isMe=r.n===NET.id,p=m
     if(isMe){me=p;p.prim=S.prim;p.w=[mkWep(S.prim),mkWep('pis'),mkWep('kn')]}if(MODE.team)p.col=TEAMS[p.team].c;players.push(p)}
   if(!MODE.team)players.forEach((p,i)=>{p.team=i})}/* every player is their own team in FFA */
 function hostStart(){if(!NET.host)return;const L=NET.lobby;S.diff=L.diff;S.mode=L.mode;const R=buildRoster();NET.roster=R;startOnline(L.mode,R,null,L.map);
-  const sp=players.map(p=>[p.nid,r2(p.x),r2(p.z),r2(p.yaw)]);netSend({t:'start',mode:L.mode,map:L.map,diff:L.diff,roster:R,sp,mt:matchT,g:gameState()})}
+  const sp=players.map(p=>[p.nid,r2(p.x),r2(p.z),r2(p.yaw),r2(p.y||0)]);/* y too: on maps with decks (Meridian's bow) a spawn at y 0 sits inside the hull */netSend({t:'start',mode:L.mode,map:L.map,diff:L.diff,roster:R,sp,mt:matchT,g:gameState()})}
 function startOnline(mode,R,sp,map){genMapOnce(map||'ashfall');navReady();streakReset();MODE=MODES[mode];SCORE_LIM=MODE.lim;MATCH_LEN=MODE.len;tScore=[0,0];hill={i:0,t:HILL_T,own:-1,state:'neutral',contest:false,pt:0};
   makePlayers(R);matchT=MATCH_LEN;T=0;parts=[];tracers=[];feed=[];nades=[];picks=[];renderFeed();NET.inMatch=true;
   if(NET.host){if(MODE.snd)sndStart();else for(const p of players)spawn(p,true)}
   else if(sp)applySpawns(sp);
   state='play';$('lobby').hidden=true;$('menu').hidden=true;$('over').hidden=true;$('onM').hidden=true;$('setM').hidden=true;$('hud').hidden=false;setupHud();
   if(!MODE.snd)msg(MODE.n,MODE===MODES.hp?'Hardpoint: '+HILLS[0].n:MODE.sub,2.6);audio();preStart()}
-function applySpawns(sp){for(const[n,x,z,yaw]of sp){const p=byNid(n);if(!p)continue;p.x=x;p.z=z;p.y=0;p.yaw=yaw;p.vx=p.vz=p.vy=0;p.snaps=[];if(p===me){me.dead=false;me.hp=100;me.L++;me.pitch=0;applyLoadout(me);me.slideT=0;me.crouch=false}else{p.dead=false;p.hp=100}}}
+function applySpawns(sp){for(const[n,x,z,yaw,y]of sp){const p=byNid(n);if(!p)continue;p.x=x;p.z=z;p.y=y!=null?y:floorAt(x,z,.3,.5);p.visY=p.y;p.yaw=yaw;p.vx=p.vz=p.vy=0;p.snaps=[];if(p===me){me.dead=false;me.hp=100;me.L++;me.pitch=0;applyLoadout(me);me.slideT=0;me.crouch=false}else{p.dead=false;p.hp=100}}}
 function clientStart(m){if(m.mid&&m.to!==NET.id)return;if(NET.lobbySeen&&NET.lobby&&NET.lobby.b!==NET_BUILD){lobbyMsg('The host is on a different version of the game. Both of you refresh the page.');return}S.diff=m.diff;NET.roster=m.roster;startOnline(m.mode,m.roster,m.sp,m.map);if(m.mid)preT=0;if(m.mt!=null)matchT=m.mt;if(m.g)applyGame(m.g);
   if(MODE.snd&&!m.mid){snd.phase='freeze';snd.t=FREEZE_T;msg(`ROUND ${snd.round}`,me.team===snd.att?'ATTACK · plant the bomb at A or B':'DEFEND · protect sites A and B',FREEZE_T,true)}
   if(m.mid){for(const p of players)if(p!==me&&m.dead&&m.dead.includes(p.nid))p.dead=true;if(MODE.snd){me.dead=true;me.hp=0;me.killedBy='joined mid-round'}else{me.dead=true;me.respT=.5;me.killedBy='—'}}}
@@ -5133,7 +5138,7 @@ function award(p,pts,label,col,noStreak){if(!p)return;const mine=p===me;if(!mine
 function streakCheck(p){const sel=selOf(p);p.got=p.got||{};for(let loop=0;loop<6;loop++){for(const id of sel)if(!p.got[id]&&p.sp>=skCost(p,id)){p.got[id]=1;grant(p,id,false)}
     if(sel.every(id=>p.got[id])){p.sp-=skCost(p,sel[2]);p.got={};if(p===me)ann('STREAKS RESET','Keep going — earn them all again','#ffb02e');continue}break}}
 function grant(p,id,bonus){if(bonus)(p.bonus=p.bonus||[]).push(id);else{p.inv=p.inv||{};p.inv[id]=(p.inv[id]||0)+1}
-  if(p===me){const key=bonus?keyName(B('s4')):keyName(B('s'+(selOf(me).indexOf(id)+1)));ann(SK[id].n+' READY',`Press ${key} to use`,'#ffb02e');sfx('ksready')}
+  if(p===me){const key=bonus?keyName(B('s4')):keyName(B('s'+(selOf(me).indexOf(id)+1)));ann(SK[id].n+' READY',`Press ${key} to use`,'#4fd6e8');sfx('ksready')}
   else if(p.bot&&(!NET.on||NET.host))botQueue(p,id,bonus,R(.7,2.6))}
 function botQueue(p,id,bonus,d){(p.ksQ=p.ksQ||[]).push({id,bonus,t:T+d})}
 /* every kill: called from killFx on every client; only you (and bots on the host) actually bank points */
@@ -5179,8 +5184,8 @@ function activate(p,id,consume){if(p.dead||state!=='play')return false;if(empd(p
 function aimPoint(p,maxD){const o=eyeOf(p),d=dirOf(p.yaw,p.pitch),w=rayWorld(o,d,maxD);let x=o[0]+d[0]*Math.min(w.t,maxD),z=o[2]+d[2]*Math.min(w.t,maxD);if(w.b&&w.b!=='ground'){x-=d[0]*.8;z-=d[2]*.8}
   if(!w.b){const f=dirOf(p.yaw,0);x=p.x+f[0]*10;z=p.z+f[2]*10}x=cl(x,-MAP+3,MAP-3);z=cl(z,-MAP+3,MAP-3);if(blockedAt(x,z,.6,.2,1.2)&&blockedAt(p.x,p.z,.6,.2,1.2))return null;if(blockedAt(x,z,.6,.2,1.2)){x=p.x;z=p.z}return[x,z]}
 /* big announcement banner */
-let annT=0;function ann(t,s,c){const e=$('ksBan');if(!e)return;e.firstChild.textContent=t;e.lastChild.textContent=s||'';e.style.setProperty('--c',c||'#ffb02e');e.hidden=false;e.classList.remove('go');void e.offsetWidth;e.classList.add('go');annT=2.6}
-function annFor(p,mine,friend,enemy,sub){if(p===me)ann(mine,sub||'','#ffb02e');else if(foe(me,p))ann(enemy,'','#ff5a46');else ann(friend,'','#4fa3ff');sfx(p===me?'ksuse':foe(me,p)?'kswarn':'ksuse')}
+let annT=0;function ann(t,s,c){const e=$('ksBan');if(!e)return;e.firstChild.textContent=t;e.lastChild.textContent=s||'';e.style.setProperty('--c',c||'#4fd6e8');e.hidden=false;e.classList.remove('go');void e.offsetWidth;e.classList.add('go');annT=2.6}
+function annFor(p,mine,friend,enemy,sub){if(p===me)ann(mine,sub||'','#4fd6e8');else if(foe(me,p))ann(enemy,'','#ff5a46');else ann(friend,'','#4fa3ff');sfx(p===me?'ksuse':foe(me,p)?'kswarn':'ksuse')}
 /* ---------- UAV / counter-UAV / EMP ---------- */
 function callUav(p,local,id){const u={id:id||newId(p),team:p.team,owner:p,t:UAV_T,a0:local?R(0,6.28):1,age:0,air:'UAV'};uavs.push(u);if(local&&NET.on)netSend({t:'ks',k:'uav',i:p.nid,id:u.id});annFor(p,'UAV ONLINE',`${p.name.toUpperCase()}'S UAV ONLINE`,'ENEMY UAV OVERHEAD')}
 function callCuav(p,local,id){const u={id:id||newId(p),team:p.team,owner:p,t:CUAV_T,a0:local?R(0,6.28):3,age:0,air:'COUNTER-UAV',cu:1};cuavs.push(u);if(local&&NET.on)netSend({t:'ks',k:'cuav',i:p.nid,id:u.id});annFor(p,'COUNTER-UAV ONLINE','FRIENDLY COUNTER-UAV','ENEMY COUNTER-UAV','')}
@@ -5193,7 +5198,7 @@ function callEmp(p,local){emps.push({owner:p,t:EMP_T});if(local&&NET.on)netSend(
 function placeTurret(p,x,y,z,yaw,id,local,kind){const sam=kind==='sam',t={id:id||newId(p),kind:sam?'sam':'tur',owner:p,team:p.team,x,y,z,yaw,pitch:sam?.5:0,t:sam?SAM_T:TUR_T,hp:sam?SAM_HP:TUR_HP,cd:sam?1:0,tgt:null,scan:0,alive:true};
   t.box={x0:x-.4,x1:x+.4,y0:y,y1:y+.98,z0:z-.4,z1:z+.4,tur:t};COLL.push(t.box);turrets.push(t);
   if(local&&NET.on)netSend({t:'ks',k:'tur',i:p.nid,id:t.id,a:[r2(x),r2(y),r2(z),r2(yaw)],kd:t.kind});
-  if(sam)annFor(p,'SAM TURRET ONLINE','FRIENDLY SAM TURRET','ENEMY SAM TURRET','Shoots down enemy air support');else if(p===me)pop('SENTRY TURRET DEPLOYED','#ffb02e');else if(foe(me,p))pop('ENEMY SENTRY TURRET','#ff6b5a');sfx('swap')}
+  if(sam)annFor(p,'SAM TURRET ONLINE','FRIENDLY SAM TURRET','ENEMY SAM TURRET','Shoots down enemy air support');else if(p===me)pop('SENTRY TURRET DEPLOYED','#4fd6e8');else if(foe(me,p))pop('ENEMY SENTRY TURRET','#ff6b5a');sfx('swap')}
 function killTurret(t,by){if(!t.alive)return;t.alive=false;COLL=COLL.filter(b=>b!==t.box);for(let i=0;i<24;i++)parts.push({x:t.x,y:t.y+1,z:t.z,vx:R(-4,4),vy:R(1,6),vz:R(-4,4),t:R(.4,.8),c:i%2?[.25,.25,.25]:[1.9,1.1,.4],s:R(.1,.25)});
   sfx('boom',null,Math.hypot(t.x-camE[0],t.z-camE[2]));if(by&&by!==t.owner&&foe(by,t.owner))award(by,100,t.kind==='sam'?'SAM DESTROYED':'TURRET DESTROYED','#ffb02e',false);if(NET.on&&NET.host)netSend({t:'ks',k:'turdead',id:t.id,f:by?by.nid:null})}
 function damageTurret(t,d,from){if(!t.alive||!from||!foe(from,t.owner))return;if(NET.on&&!NET.host){if(from===me){netSend({t:'th',id:t.id,d:Math.round(d),k:me.nid});hitT=.18;hitK=false}return}
@@ -5418,7 +5423,7 @@ function drawBombMap(){if(!bmapOpen)return;const c=$('bmapC'),sz=Math.min(innerW
   const g=c.getContext('2d'),W=c.width,s=W/(2*MAP),X=x=>(x+MAP)*s,Z=z=>(z+MAP)*s;g.fillStyle='#2b241d';g.fillRect(0,0,W,W);
   g.fillStyle='#3a332b';g.fillRect(X(-7),0,14*s,W);g.fillRect(0,Z(-7),W,14*s);g.strokeStyle='rgba(255,255,255,.05)';for(let i=-MAP;i<=MAP;i+=15){g.beginPath();g.moveTo(X(i),0);g.lineTo(X(i),W);g.moveTo(0,Z(i));g.lineTo(W,Z(i));g.stroke()}
   for(const b of COLL){if(b.y1<1.2||b.x1-b.x0>60||b.z1-b.z0>60)continue;g.fillStyle=b.y1>3?'#77695a':'#5a5046';g.fillRect(X(b.x0),Z(b.z0),(b.x1-b.x0)*s,(b.z1-b.z0)*s)}
-  const seeAll=uavFor(me);for(const p of players){if(p.dead)continue;const mine=p===me,fr=!foe(me,p);if(!mine&&!fr&&!(seeAll&&!p.ghost)&&!markedFor(me,p))continue;g.fillStyle=mine?'#ffb02e':fr?'#4fa3ff':'#ff5a46';g.beginPath();g.arc(X(p.x),Z(p.z),(mine?6:4.5)*dp,0,7);g.fill()}
+  const seeAll=uavFor(me);for(const p of players){if(p.dead)continue;const mine=p===me,fr=!foe(me,p);if(!mine&&!fr&&!(seeAll&&!p.ghost)&&!markedFor(me,p))continue;g.fillStyle=mine?'#4fd6e8':fr?'#4fa3ff':'#ff5a46';g.beginPath();g.arc(X(p.x),Z(p.z),(mine?6:4.5)*dp,0,7);g.fill()}
   const fx=Math.sin(bmapSel.a),fz=-Math.cos(bmapSel.a),L=28;g.strokeStyle='rgba(255,80,60,.9)';g.lineWidth=14*s;g.lineCap='round';g.globalAlpha=.35;g.beginPath();g.moveTo(X(bmapSel.x-fx*L),Z(bmapSel.z-fz*L));g.lineTo(X(bmapSel.x+fx*L),Z(bmapSel.z+fz*L));g.stroke();g.globalAlpha=1;
   g.lineWidth=2.5*dp;g.strokeStyle='#ff5a46';g.beginPath();g.moveTo(X(bmapSel.x-fx*(L+14)),Z(bmapSel.z-fz*(L+14)));g.lineTo(X(bmapSel.x+fx*(L+10)),Z(bmapSel.z+fz*(L+10)));g.stroke();
   const ax=X(bmapSel.x+fx*(L+14)),az=Z(bmapSel.z+fz*(L+14));g.fillStyle='#ff5a46';g.beginPath();g.moveTo(ax,az);g.lineTo(ax-fx*14*dp-fz*8*dp,az-fz*14*dp+fx*8*dp);g.lineTo(ax-fx*14*dp+fz*8*dp,az-fz*14*dp-fx*8*dp);g.fill();
@@ -5834,8 +5839,9 @@ function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw
   for(let ai=0;ai<ASH.length;ai+=particleStep){const a=ASH[ai];const W=36,x=eye[0]+((a[0]+rt*.7-eye[0])%W+W*1.5)%W-W/2,y=eye[1]+((a[1]-rt*.55-eye[1]+8)%16+16)%16-8,z=eye[2]+((a[2]+rt*.25+Math.sin(rt*.6+a[3])*.6-eye[2])%W+W*1.5)%W-W/2;
     if(y<0)continue;put(ash,x,y,z,a[4],.85,a[3]+rt)}}
   if(typeof smokeFill==='function')smokeFill(put,ash,rt);
+  const fxL=typeof fxFill==='function'?fxFill(put,pbGet,eye):[];/* hit, impact, muzzle and explosion puffs (d40_fx.js): [buffer, colour] pairs */
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform1f(U.uMode,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);
-  for(const[arr,col]of[[smoke,[.2,.19,.18]],[ash,[.78,.75,.72]],[ash2,[.26,.25,.24]],[emb,[4.5,1.8,.5]]]){if(!arr.n)continue;gl.uniform3fv(U.uPC,col);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,arr.f.subarray(0,arr.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:arr.n/10})}
+  for(const[arr,col]of[[smoke,[.2,.19,.18]],[ash,[.78,.75,.72]],[ash2,[.26,.25,.24]],[emb,[4.5,1.8,.5]],...fxL]){if(!arr.n)continue;gl.uniform3fv(U.uPC,col);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,arr.f.subarray(0,arr.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:arr.n/10})}
   if(rain.n){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[.62,.66,.86]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,rain.f.subarray(0,rain.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:rain.n/10});gl.uniform1f(U.uMode,1)}
   if(typeof STORM!=='undefined'&&STORM.bolt&&MAPID==='neon'){/* lightning bolt: bright strips facing the eye; it flickers with the flash */
     const bo=pbGet('bolt'),fa=Math.min(1,STORM.f*1.3);for(const[A,B,wk]of STORM.bolt.segs){const d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],m=[(A[0]+B[0])/2-eye[0],(A[1]+B[1])/2-eye[1],(A[2]+B[2])/2-eye[2]];
@@ -5844,10 +5850,11 @@ function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw
     if(bo.n){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[3.4,3.4,4.4]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,bo.f.subarray(0,bo.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:bo.n/10});gl.uniform1f(U.uMode,1)}}
   if(splash.n){gl.uniform3fv(U.uPC,[.7,.74,.95]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,splash.f.subarray(0,splash.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:splash.n/10})}
   /* bullet tracers: drawn in the world with depth testing so walls hide them */
-  const tr=pbGet('tr');for(const t of tracers){const A=t.a,B=t.b,d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],m=[(A[0]+B[0])/2-eye[0],(A[1]+B[1])/2-eye[1],(A[2]+B[2])/2-eye[2]];
+  const tr=pbGet('tr'),hv=typeof heavyTracersBegin==='function'?heavyTracersBegin(pbGet):null;for(const t of tracers){if(hv&&hv.take(t,eye))continue;const A=t.a,B=t.b,d=[B[0]-A[0],B[1]-A[1],B[2]-A[2]],m=[(A[0]+B[0])/2-eye[0],(A[1]+B[1])/2-eye[1],(A[2]+B[2])/2-eye[2]];
     let sd=[d[1]*m[2]-d[2]*m[1],d[2]*m[0]-d[0]*m[2],d[0]*m[1]-d[1]*m[0]];const sl=Math.hypot(...sd);if(sl<1e-6)continue;const w=.035;sd=sd.map(v=>v/sl*w);const al=Math.min(1,t.t*14);
     const v=(P,k,side)=>pbPush(tr,P[0]+sd[0]*side,P[1]+sd[1]*side,P[2]+sd[2]*side,0,1,0,k,(side+1)/2,al);v(A,0,-1);v(B,1,-1);v(B,1,1);v(A,0,-1);v(B,1,1);v(A,0,1)}
   if(tr.n){gl.uniform1f(U.uMode,2);gl.uniform3fv(U.uPC,[1,.86,.55]);gl.bindBuffer(gl.ARRAY_BUFFER,pbuf);gl.bufferData(gl.ARRAY_BUFFER,tr.f.subarray(0,tr.n),gl.DYNAMIC_DRAW);draw({b:pbuf,n:tr.n/10})}
+  if(hv)hv.draw();
   gl.uniform1f(U.uMode,0);gl.depthMask(true);gl.enable(gl.CULL_FACE);gl.disable(gl.BLEND)}
 function drawChar(p){const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,cr=p.crouch&&!dead&&!p.prone?.32:0,sp=Math.hypot(p.vx,p.vz),ph=(p.walk=(p.walk||0)+sp*.016*1.6),sw=dead?0:Math.sin(ph)*Math.min(1,sp/4)*.6;
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);const rx=dead?-1.45:0,by=y-cr,pr=hot?9:!dead&&p.prot>T?1.35+.35*Math.sin(performance.now()/70):1,W1=[pr,pr,pr*1.15];gl.uniform3fv(U.uTint,W1);
@@ -5929,7 +5936,7 @@ function render(){specP=null;const W2=C.width,H2=C.height;
       const flashAngle=R(0,6);
       if(!useThree){gl.uniform1f(U.uEm,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,mul(gm,modelM(0,GUNM[c.id]&&GUNM[c.id].muzzle?GUNM[c.id].muzzle[1]:0,muzzleZ(c),flashAngle,0,.12)));draw(M.flash);gl.uniform1f(U.uEm,0)}
     }
-  }else threeViewmodel?.hide();
+  }else{threeViewmodel?.hide();classViewmodel?.hide()}
   if(PERF)PERF.mark('post');fxEnd()}
 function muzzleWorld(left){const f=dirOf(me.yaw,me.pitch),r=[Math.cos(me.yaw),0,-Math.sin(me.yaw)],e=camE,s=(1-adsK)*(left?-1.1:1);return[e[0]+f[0]*.9+r[0]*.22*s,e[1]+f[1]*.9-.16*Math.abs(s)-.05,e[2]+f[2]*.9+r[2]*.22*s]}
 function project(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<=.05)return null;return[((m[0]*p[0]+m[4]*p[1]+m[8]*p[2]+m[12])/w*.5+.5)*OV.width,(1-((m[1]*p[0]+m[5]*p[1]+m[9]*p[2]+m[13])/w*.5+.5))*OV.height]}
@@ -6611,6 +6618,212 @@ function renderThreeViewmodel(weapon, scoped, matrix, aspect, reloadProgress, fl
     return false;
   }
 }
+/* Class viewmodel overlay (Three.js) for weapons migrated from the six-weapon art preview.
+   So far: the Halberd .50 (snp2) and the P90 (smg4) on live, preview links and local.
+   ?viewmodel=legacy turns it off. Other weapons go through e1_viewmodel.js unchanged.
+   Art: Halberd adapted from "Barrett M82 .50 Cal Sniper Rifle" by Farsit, CC BY 4.0; gloves and arm rig from the
+   BarcodeGames M4 FPS Weapon Animations Pack, CC BY 4.0 (see viewmodel/CREDITS.txt). */
+let classViewmodel = null, classPreview = null;
+const CLASS_VIEWMODEL_WEAPONS = ['snp2'];
+const ROSTER_WEAPONS = ['smg4'];   // P90: on the class overlay when its model loads
+async function initClassViewmodel() {
+  const host = location.hostname;
+  const local = host === 'localhost' || host === '127.0.0.1';
+  const live = host === 'strike-zone-delta.vercel.app' || host === 'strike-zone-git-main-corvea-os.vercel.app';
+  const preview = host.startsWith('strike-zone-') && host.endsWith('.vercel.app') && !live;
+  if (new URLSearchParams(location.search).get('viewmodel') === 'legacy' || !(live || preview || local)) return;
+  if (location.protocol !== 'https:' && !(local && location.protocol === 'http:')) return;
+  try {
+    const [THREE, {createViewmodelProbe}, {GLTFLoader}] = await Promise.all([
+      import('./viewmodel/three.module.min.js'),
+      import('./viewmodel/class/class-viewmodel.mjs'),
+      import('./viewmodel/loaders/GLTFLoader.js')
+    ]);
+    const loader = new GLTFLoader();
+    const [rig, hands, halberd, p90] = await Promise.all([
+      loader.loadAsync('./viewmodel/szd-kestrel-v7.glb'),
+      loader.loadAsync('./viewmodel/M4_Viewmodel.glb'),
+      loader.loadAsync('./viewmodel/szd-halberd-50.glb'),
+      loader.loadAsync('./viewmodel/szd-p90.glb').catch(error => { console.warn('P90 viewmodel unavailable', error); return null; })
+    ]);
+    // the overlay takes ownership of the originals; the loadout previews get clones
+    const previewModels = {snp2: halberd.scene.clone(true), ...(p90 ? {smg4: p90.scene.clone(true)} : {})};
+    const overlay = createViewmodelProbe({THREE, worldCanvas: C, asset: rig.scene, scoped: {snp2: halberd.scene},
+      roster: p90 ? {smg4: p90.scene} : {}, authoredHands: hands});
+    if (p90 && overlay.hasRoster('smg4')) CLASS_VIEWMODEL_WEAPONS.push(...ROSTER_WEAPONS);
+    else delete previewModels.smg4;
+    if (!overlay.hasScoped('snp2')) throw new Error('Halberd viewmodel did not load');
+    classViewmodel = overlay;
+    try { classPreview = createClassPreview(THREE, previewModels); }
+    catch (error) { console.warn('Class weapon preview unavailable', error); }
+  } catch (error) {
+    console.warn('Class viewmodel unavailable', error);
+  }
+}
+
+{
+  const legacyRender = renderThreeViewmodel;
+  // e_render.js calls renderThreeViewmodel(c, scoped, gm, aspect, mo, hasMag, lh, flashing).
+  renderThreeViewmodel = function (weapon, scoped, matrix, aspect, ...rest) {
+    if (!classViewmodel || !CLASS_VIEWMODEL_WEAPONS.includes(weapon.id)) {   // killcams too: me is the killer's view
+      classViewmodel?.hide();
+      return legacyRender(weapon, scoped, matrix, aspect, ...rest);
+    }
+    threeViewmodel?.hide();
+    const sight = sightW(weapon), stats = WS(weapon);
+    if (scoped) { classViewmodel.hide(); return true; }   // the scope overlay covers the screen; the legacy gun is hidden too
+    const flash = rest[rest.length - 1];
+    const reloadProgress = weapon.rl > 0 ? 1 - weapon.rl / stats.rl : 0;
+    const speed = Math.hypot(me.vx, me.vz);
+    const bobAmount = .012 * Math.min(1, speed / 4) * (1 - adsK);
+    try {
+      const drawn = classViewmodel.render({
+        weapon: weapon.id, matrix, aspect, reloadProgress, flash: !!flash, viewmodelRoll: 0,
+        fade: sight.scope ? Math.max(0, Math.min(1, 1 - (adsK - .7) / .12)) : 1,
+        reloadRounds: reloadProgress > 0 ? Math.min(stats.mag - weapon.mag, weapon.res) : 0,
+        loaded: weapon.mag > 0, now: performance.now(), shotAge: T - (me.shotT ?? -9),
+        shotId: me.shotT ?? null, silent: !!(stats.quiet || stats.noflash),
+        motion: {bobX: Math.sin(bob) * bobAmount, bobY: Math.abs(Math.cos(bob)) * bobAmount, sprint: me.sprintK || 0,
+          recoil, roll: 0, stridePhase: bob, strideAmount: me.ground ? Math.min(1, speed / 4) : 0},
+        ads: adsK, legacySightY: sight.y, legacyAimZ: sight.ez || -.6,
+        attachments: Object.keys(weapon.att || {}).filter(slot => attOn(weapon, slot)).map(slot => slot + ':' + attOn(weapon, slot))
+      });
+      const mp = drawn && classViewmodel.muzzlePosition(weapon.id);
+      if (mp) { classMuzzle = [mp.x, mp.y, mp.z]; classMuzzleAt = performance.now(); }
+      return drawn;
+    } catch (error) {
+      const failed = classViewmodel;
+      classViewmodel = null;
+      try { failed.dispose(); } catch (disposeError) { console.warn('Class viewmodel cleanup failed', disposeError); }
+      console.warn('Class viewmodel stopped', error);
+      return legacyRender(weapon, scoped, matrix, aspect, ...rest);
+    }
+  };
+}
+
+/* Loadout previews (spinning gun and card pictures): the same art, drawn by a small Three.js renderer and
+   composited over the menu background in pvEnd. Attachment parts the model carries (bipod, irons) follow the loadout. */
+function createClassPreview(THREE, models) {
+  const canvas = document.createElement('canvas');
+  const renderer = new THREE.WebGLRenderer({canvas, alpha: true, antialias: true, preserveDrawingBuffer: true, powerPreference: 'low-power'});
+  renderer.setClearColor(0, 0);
+  const scene = new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xffeed9, 0x647383, 2.2));
+  const sun = new THREE.DirectionalLight(0xffeed9, 2.4); sun.position.set(2, 3, 1.5); scene.add(sun);
+  const fill = new THREE.DirectionalLight(0xbfd6ff, .8); fill.position.set(-2, 1, -2); scene.add(fill);
+  const camera = new THREE.PerspectiveCamera(30, 1, .05, 20);
+  const holder = new THREE.Group(); scene.add(holder);
+  for (const root of Object.values(models)) { root.visible = false; holder.add(root); }
+  const box = new THREE.Box3(), size = new THREE.Vector3(), center = new THREE.Vector3();
+  return {
+    has: id => !!models[id],
+    draw(id, att, w, h, ry, pitch, zoom) {
+      const root = models[id]; if (!root) return null;
+      for (const other of Object.values(models)) other.visible = other === root;
+      const equipped = Object.entries(att || {}).map(([slot, v]) => slot + ':' + v);
+      for (const [key, name] of Object.entries(root.userData.attachmentNodes || {})) {
+        const node = root.getObjectByName(name); if (node) node.visible = equipped.includes(key);
+      }
+      for (const [key, names] of Object.entries(root.userData.attachmentHides || {})) {
+        for (const name of names) { const node = root.getObjectByName(name); if (node) node.visible = !equipped.includes(key); }
+      }
+      holder.rotation.set(0, 0, 0); root.rotation.set(0, 0, 0); root.position.set(0, 0, 0);
+      holder.updateMatrixWorld(true);
+      box.setFromObject(root, true); box.getSize(size); box.getCenter(center);
+      root.position.copy(center).negate();
+      holder.rotation.set(0, (ry || 0) - Math.PI / 2, 0);   // barrel to the right, like the legacy previews
+      // Same framing as pvGun: fov .5 rad, distance from the gun's length and the canvas aspect.
+      const aspect = w / h;
+      const dist = size.z * .5 / (Math.tan(.25) * Math.min(aspect, 2.4)) * (aspect > 1.9 ? 1.55 : 1.2) * (zoom || 1) + .25;
+      camera.fov = THREE.MathUtils.radToDeg(.5);
+      camera.aspect = aspect; camera.position.set(0, Math.sin(-(pitch ?? -.08)) * dist, Math.cos(pitch ?? -.08) * dist);
+      camera.lookAt(0, 0, 0); camera.updateProjectionMatrix();
+      if (canvas.width !== w || canvas.height !== h) renderer.setSize(w, h, false);
+      renderer.render(scene, camera);
+      return canvas;
+    }
+  };
+}
+{
+  const legacyGun = pvGun, legacyEnd = pvEnd;
+  let pending = null;
+  pvGun = function (id, att, w, h, ry, pitch, zoom) {
+    if (classPreview?.has(id)) {
+      try { pending = classPreview.draw(id, att, w, h, ry, pitch, zoom); if (pending) return; }
+      catch (error) { console.warn('Class weapon preview stopped', error); classPreview = null; }
+    }
+    pending = null;
+    return legacyGun(id, att, w, h, ry, pitch, zoom);
+  };
+  pvEnd = function (cv) {
+    legacyEnd(cv);
+    if (pending) { cv.getContext('2d').drawImage(pending, 0, 0, cv.width, cv.height); pending = null; }
+  };
+}
+
+/* Heavy rounds (Halberd): the shot leaves the overlay's real muzzle; a hot streak flies down the path and stops at
+   the impact, leaving a faint vapour trail that widens and fades. Other weapons and other players keep the plain tracer. */
+let classMuzzle = null, classMuzzleAt = -1e9;
+const HEAVY_SHOTS = new WeakSet();
+{
+  const legacyMuzzle = muzzleWorld;
+  muzzleWorld = function (left) {
+    const w = me && curW(me), fromOverlay = !!(classViewmodel && w && CLASS_VIEWMODEL_WEAPONS.includes(w.id) && !left);
+    const heavy = fromOverlay && w.id === 'snp2';   // the .50 gets the heavy round and vapour trail
+    let out = null;
+    if (fromOverlay && classMuzzle && performance.now() - classMuzzleAt < 250 && projV) {
+      // Overlay camera space -> world: match the overlay's 60 degree projection to the world camera's.
+      const fit = (1 / projV[5]) / Math.tan(Math.PI / 6), V = viewM(camE, camY, camP), [x, y, z] = classMuzzle;
+      const cx = x * fit, cy = y * fit;
+      out = [0, 1, 2].map(i => camE[i] + V[i * 4] * cx + V[i * 4 + 1] * cy + V[i * 4 + 2] * z);
+    }
+    if (!out) out = legacyMuzzle(left);
+    if (heavy) HEAVY_SHOTS.add(out);
+    return out;
+  };
+}
+function heavyTracersBegin(pbGet) {
+  const trail = pbGet('trH'), glow = pbGet('trG'), core = pbGet('trC');
+  const SPEED = 480, HEAD = 9, TRAIL_LIFE = .9;
+  function strip(b, P, Q, width, aP, aQ, eye) {
+    const d = [Q[0] - P[0], Q[1] - P[1], Q[2] - P[2]], m = [(P[0] + Q[0]) / 2 - eye[0], (P[1] + Q[1]) / 2 - eye[1], (P[2] + Q[2]) / 2 - eye[2]];
+    let sd = [d[1] * m[2] - d[2] * m[1], d[2] * m[0] - d[0] * m[2], d[0] * m[1] - d[1] * m[0]];
+    const sl = Math.hypot(...sd); if (sl < 1e-6) return; sd = sd.map(v => v / sl * width);
+    const v = (X, k, side, a) => pbPush(b, X[0] + sd[0] * side, X[1] + sd[1] * side, X[2] + sd[2] * side, 0, 1, 0, k, (side + 1) / 2, a);
+    v(P, 0, -1, aP); v(Q, 1, -1, aQ); v(Q, 1, 1, aQ); v(P, 0, -1, aP); v(Q, 1, 1, aQ); v(P, 0, 1, aP);
+  }
+  return {
+    take(t, eye) {
+      if (!HEAVY_SHOTS.has(t.a)) return false;
+      if (t.h0 == null) { t.h0 = T; t.t = Math.max(t.t, TRAIL_LIFE); }
+      const A = t.a, B = t.b, D = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L = Math.hypot(...D) || 1, u = D.map(v => v / L);
+      const age = T - t.h0, flown = age * SPEED, at = s => [A[0] + u[0] * s, A[1] + u[1] * s, A[2] + u[2] * s];
+      const head = Math.min(L, flown), tail = Math.min(L, Math.max(0, flown - HEAD));
+      // vapour trail behind the round: widens and fades
+      const fade = Math.max(0, 1 - age / TRAIL_LIFE) ** 1.5;
+      if (fade > 0 && head > .05) strip(trail, A, at(head), .02 + age * .11, .16 * fade, .42 * fade, eye);
+      // the round: a glowing streak with a white-hot core, gone once it reaches the impact
+      if (tail < L - .01) {
+        const H = at(head), Tl = at(tail);
+        strip(glow, Tl, H, .13, 0, .7, eye);
+        strip(core, Tl, H, .035, .2, 1, eye);
+      }
+      return true;
+    },
+    draw() {
+      const send = (b, color, additive) => {
+        if (!b.n) return;
+        if (additive) gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+        gl.uniform1f(U.uMode, 2); gl.uniform3fv(U.uPC, color);
+        gl.bindBuffer(gl.ARRAY_BUFFER, pbuf); gl.bufferData(gl.ARRAY_BUFFER, b.f.subarray(0, b.n), gl.DYNAMIC_DRAW); draw({b: pbuf, n: b.n / 10});
+        if (additive) gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      };
+      send(trail, [.86, .86, .84], false);
+      send(glow, [1, .58, .22], true);
+      send(core, [1, .95, .82], true);
+    }
+  };
+}
 /* ===== e2: living maps, the parts that move =====
    Birds, cats, boats, a working crane, flying cars, props that react to shots, paper that blows about,
    steam / spray / dust, and cracked glass. All of it is cosmetic and runs only on this machine:
@@ -7180,7 +7393,7 @@ Object.assign(WEP,{
   lmg:{n:'BULWARK LMG',dmg:28,dr:[[35,28],[60,24],[1e9,20]],hs:1.3,rps:11,mag:100,res:200,rl:5.2,hip:.05,ads:.008,rec:.02,auto:1,range:35,pel:1,zoom:1.4,spd:.86,adsMul:.72},
   lmg2:{n:'HAILSTORM LMG',base:'lmg',dmg:24,dr:[[30,24],[50,20],[1e9,17]],hs:1.3,rps:14,mag:75,res:150,rl:4.2,hip:.045,ads:.009,rec:.019,auto:1,range:30,pel:1,zoom:1.38,spd:.9,adsMul:.8},
   ar4:{n:'VANDAL RIFLE',base:'ar',dmg:34,dr:[[25,34],[45,28],[1e9,22]],hs:1.4,rps:9,mag:30,res:120,rl:2.4,hip:.038,ads:.007,rec:.032,auto:1,range:25,pel:1,zoom:1.35,spd:.97},
-  smg4:{n:'STINGER SMG',base:'smg',dmg:18,dr:[[10,18],[20,15],[1e9,12]],hs:1.3,rps:15,mag:50,res:150,rl:3,hip:.03,ads:.012,rec:.012,auto:1,range:10,pel:1,zoom:1.25,spd:1.02},
+  smg4:{n:'P90',base:'smg',dmg:18,dr:[[10,18],[20,15],[1e9,12]],hs:1.3,rps:15,mag:50,res:150,rl:3,hip:.03,ads:.012,rec:.012,auto:1,range:10,pel:1,zoom:1.25,spd:1.02},
   xbow:{n:'NIGHTSHADE CROSSBOW',dmg:85,dr:[[1e9,85]],hs:2,rps:1.1,mag:1,res:12,rl:1.4,hip:.06,ads:.002,rec:.03,auto:0,range:60,pel:1,zoom:3.2,spd:.97,quiet:1,proj:'bolt',pspd:75},
   rpg:{n:'WARHAMMER LAUNCHER',dmg:150,dr:[[1e9,150]],hs:1,rps:1,mag:1,res:2,rl:3.2,hip:.03,ads:.004,rec:.09,auto:0,range:80,pel:1,zoom:1.3,spd:.92,proj:'rocket',pspd:46}});
 CLS.lmg='lmg';CLS.xbow='snp';CLS.rpg='sec';
@@ -7754,7 +7967,7 @@ function preTick(dt){preT-=dt;msgT-=dt;if(me){me.vx=me.vz=0;adsK=0}
   if(preT>PRE_COUNT){const n=Math.ceil(preT-PRE_COUNT);if(loadoutOpen&&$('loSec'))$('loSec').textContent=n;return}
   if(!preApplied){preApplied=true;if(loadoutOpen)closeLoadout();if(me&&!me.dead){applyLoadout(me);me.wi=0}}
   const s=Math.ceil(preT);if(s!==preSec&&s>0){preSec=s;sfx('ksuse')}
-  if(preT<=0){preT=0;goT=performance.now();sfx('ksready');if(!MODE.snd)setTimeout(()=>msg(MODE.n,MODE===MODES.hp?'Hardpoint: '+HILLS[0].n:MODE.sub,2.6),700);if(!isLocked()&&!NET.on)lockMouse()}}
+  if(preT<=0){preT=0;goT=performance.now();sfx('ksready');if(MODE.snd&&snd.phase==='freeze'){snd.phase='live';snd.t=0}/* S&D round 1: the big countdown is the freeze, so the round starts on GO */if(!MODE.snd)setTimeout(()=>msg(MODE.n,MODE===MODES.hp?'Hardpoint: '+HILLS[0].n:MODE.sub,2.6),700);if(!isLocked()&&!NET.on)lockMouse()}}
 /* picking early skips the wait when playing offline */
 function preConfirmed(){if(preT>PRE_COUNT&&!NET.on)preT=PRE_COUNT+.01;if(me&&!me.dead){applyLoadout(me);me.wi=0}}
 
@@ -7772,7 +7985,8 @@ function nukeOverlay(g,W2,H2){if(!nuke)return;if(nuke.t>0){const s=Math.ceil(nuk
 /* the big pre-match countdown */
 function preOverlay(g,W2,H2){const big=(t,sz,c,a)=>{g.save();g.globalAlpha=a;g.textAlign='center';g.textBaseline='middle';g.font=`400 ${Math.round(H2*sz)}px 'Black Ops One',sans-serif`;g.fillStyle=c;g.shadowColor='rgba(0,0,0,.75)';g.shadowBlur=18;g.fillText(t,W2/2,H2*.42);g.restore()};
   if(preT>PRE_COUNT){if(!loadoutOpen){g.save();g.textAlign='center';g.font=`700 ${Math.round(H2*.03)}px Rajdhani,sans-serif`;g.fillStyle='#efe6da';g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=8;g.fillText(`MATCH STARTS IN ${Math.ceil(preT-PRE_COUNT)} · press L to change class`,W2/2,H2*.3);g.restore()}return}
-  if(preT>0){const s=Math.ceil(preT),f=preT-Math.floor(preT);big(String(s),.2+.06*f,'#ffb02e',Math.min(1,.4+f));return}
+  if(preT>0){const s=Math.ceil(preT),f=preT-Math.floor(preT);big(String(s),.2+.06*f,'#4fd6e8',Math.min(1,.4+f));return}
+  if(MODE.snd&&snd.phase==='freeze'&&snd.t>0&&snd.t<=PRE_COUNT){const s=Math.ceil(snd.t),f=snd.t-Math.floor(snd.t);big(String(s),.2+.06*f,'#4fd6e8',Math.min(1,.4+f));return}/* later S&D rounds count down the end of the freeze the same way */
   const k=(performance.now()-goT)/900;if(goT&&k<1)big('GO',.18+.05*k,'#7be07b',1-k)}
 /* ================= Gun Game: a kill with every weapon on the ladder ================= */
 MODES.gun={n:'GUN GAME',team:false,gun:true,lim:0,len:600,sub:'A kill with every weapon. First through the ladder wins'};
@@ -8991,7 +9205,7 @@ const POOL=[
   {n:'VANDAL',p:{id:'ar4',att:{muzzle:'brake',under:'angled'}},s:{id:'bpis',att:{}},l:'molotov',t:'flash'},
   {n:'RUN & GUN',p:{id:'smg',att:{optic:'reflex',stock:'light'}},s:{id:'pis',att:{}},l:'semtex',t:'flash'},
   {n:'MAULER',p:{id:'smg3',att:{under:'grip'}},s:{id:'rev',att:{}},l:'frag',t:'stun'},
-  {n:'STINGER',p:{id:'smg4',att:{optic:'holo'}},s:{id:'mpis',att:{}},l:'knife',t:'smoke'},
+  {n:'P90',p:{id:'smg4',att:{optic:'holo'}},s:{id:'mpis',att:{}},l:'knife',t:'smoke'},
   {n:'BREACHER',p:{id:'sg',att:{}},s:{id:'pis',att:{}},l:'frag',t:'flash'},
   {n:'DOUBLE TAP',p:{id:'sg3',att:{}},s:{id:'rev',att:{}},l:'molotov',t:'stun'},
   {n:'MARKSMAN',p:{id:'dmr2',att:{}},s:{id:'mpis',att:{}},l:'semtex',t:'smoke'},
@@ -10030,6 +10244,153 @@ function acBadge(){const m=document.querySelector('#menu .ngme');if(!m)return;if
 addEventListener('keydown',e=>{const p=$('acPanel');if(p&&!p.hidden&&p.contains(e.target))e.stopImmediatePropagation()},true);
 if(acOn())setTimeout(()=>acStart(false).catch(()=>{}),400);
 setTimeout(acBadge,0);
+/* ================= Kill feel: confirm line, medals and a kill flash =================
+   Every kill you make shows a short confirm under the crosshair (ELIMINATED / HEADSHOT and who), the screen edges flash,
+   and medals pop in above it: Double / Triple / Quad Kill and Rampage for kills chained within 4.5 s, Headshot, Longshot (40 m+),
+   Point Blank, Melee, First Blood, Revenge (on whoever killed you last), Buzzkill (ending a streak of 3+), plus
+   On a Roll / Unstoppable at 5 and 10 kills without dying. Visual only: no sounds were added or changed. */
+const MED={lastT:-9,multi:0,fb:false,lastKiller:null,q:[]};
+const MED_IC={/* small stroke icons, 24-unit box */
+  multi:'<path d="M5 17l4-10 3 6 3-6 4 10"/>',hs:'<circle cx="12" cy="10" r="5"/><path d="M12 2v3M12 15v3M4 10h3M17 10h3"/>',
+  long:'<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>',
+  close:'<path d="M5 12h9M10 7l5 5-5 5M18 6v12"/>',melee:'<path d="M6 18L18 6M14 6h4v4M6 14l4 4"/>',
+  first:'<path d="M12 3l2.5 5.5L20 9l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-.5z"/>',rev:'<path d="M7 7h8a4 4 0 010 8H8M10 12l-3 3 3 3"/>',
+  buzz:'<path d="M6 6l12 12M18 6L6 18"/><circle cx="12" cy="12" r="8"/>',roll:'<path d="M13 3L6 13h5l-1 8 7-10h-5z"/>'};
+const FEEL_CSS=`#feelBox{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:3}
+#feelMed{display:flex;gap:10px;min-height:0}
+.med{display:flex;flex-direction:column;align-items:center;gap:4px;animation:medIn .32s cubic-bezier(.2,1.6,.4,1) both}
+.med.out{animation:medOut .3s ease-in both}
+.med i{width:46px;height:52px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(180deg,#4fd6e8,#2a8ea0);box-shadow:0 0 18px rgba(79,214,232,.5)}
+.med.g i{background:linear-gradient(180deg,#ffd76a,#d89a1e)}.med.r i{background:linear-gradient(180deg,#ff7a66,#c23a2a)}
+.med svg{width:24px;height:24px;fill:none;stroke:#071018;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.med b{font:700 13px 'Chakra Petch',Arial,sans-serif;letter-spacing:1.5px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8);white-space:nowrap}
+#feelKill{font:700 17px 'Chakra Petch',Arial,sans-serif;letter-spacing:2px;color:#e6edf3;text-shadow:0 1px 4px rgba(0,0,0,.85);white-space:nowrap;opacity:0}
+#feelKill.on{animation:kIn 1.6s ease-out both}#feelKill em{font-style:normal;color:#4fd6e8}#feelKill.hs em{color:#ffd23a}#feelKill span{color:#b4c2ce;font-weight:500;margin-left:8px}
+#pops{top:calc(50% + 160px)!important}
+#feelFlash{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 120px 30px rgba(79,214,232,.55);z-index:2}
+#feelFlash.hs{box-shadow:inset 0 0 120px 30px rgba(255,210,58,.55)}#feelFlash.on{animation:kFl .35s ease-out both}
+@keyframes medIn{from{transform:scale(2.2);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes medOut{to{transform:translateY(-10px);opacity:0}}
+@keyframes kIn{0%{opacity:0;transform:scale(1.25)}12%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0}}
+@keyframes kFl{0%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.med,.med.out,#feelKill.on{animation:none;opacity:1}#feelFlash.on{animation:none;opacity:0}}`;
+{const st=document.createElement('style');st.textContent=FEEL_CSS;document.head.appendChild(st)}
+function feelEls(){let b=$('feelBox');if(!b){b=document.createElement('div');b.id='feelBox';b.className='out';b.innerHTML='<div id="feelMed"></div><div id="feelKill"></div>';$('hud').appendChild(b);
+    const f=document.createElement('div');f.id='feelFlash';$('hud').appendChild(f)}return b}
+function medal(name,ic,tone){feelEls();const box=$('feelMed'),el=document.createElement('div');el.className='med'+(tone?' '+tone:'');
+  el.innerHTML=`<i><svg viewBox="0 0 24 24" aria-hidden="true">${MED_IC[ic]||MED_IC.roll}</svg></i><b>${name}</b>`;box.appendChild(el);
+  while(box.children.length>3)box.firstChild.remove();setTimeout(()=>el.classList.add('out'),1700);setTimeout(()=>el.remove(),2000)}
+function killLine(q,hs){feelEls();const k=$('feelKill');k.className='';void k.offsetWidth;k.className='on'+(hs?' hs':'');
+  k.innerHTML=`<em>${hs?'HEADSHOT':'ELIMINATED'}</em><span>${esc3(q.name||'')}</span>`;
+  const f=$('feelFlash');f.className='';void f.offsetWidth;f.className='on'+(hs?' hs':'')}
+{const kf=killFx;killFx=function(q,from,hs){const wasDead=q&&q.dead,fb0=MED.fb,vks=q&&q.ks||0,melee=!!KILL_MELEE,streak=!!STREAK_DMG;kf.apply(this,arguments);
+  if(!q||wasDead)return;
+  if(q===me&&from&&from!==me){MED.lastKiller=from.name;MED.multi=0}
+  if(from!==me||q===me||!state||state!=='play')return;
+  /* replace the big centre "ELIMINATED" with the confirm line under the crosshair */
+  if(/^(HEADSHOT|ELIMINATED)$/.test($('msg').textContent)){$('msg').textContent='';$('sub').textContent='';msgT=0}
+  killLine(q,hs);
+  MED.multi=T-MED.lastT<4.5?MED.multi+1:1;MED.lastT=T;const d=Math.hypot(q.x-me.x,q.z-me.z);
+  if(MED.multi>=2)medal(['','','DOUBLE KILL','TRIPLE KILL','QUAD KILL'][MED.multi]||'RAMPAGE','multi',MED.multi>=4?'r':'');
+  if(!fb0){MED.fb=true;medal('FIRST BLOOD','first','r')}
+  if(melee)medal('MELEE','melee');else if(!streak&&d>40)medal('LONGSHOT','long','g');else if(!streak&&d<2.5)medal('POINT BLANK','close');
+  if(hs&&!melee)medal('HEADSHOT','hs','g');
+  if(MED.lastKiller&&q.name===MED.lastKiller){medal('REVENGE','rev');MED.lastKiller=null}
+  if(vks>=3)medal('BUZZKILL','buzz');
+  if(me.ks===5)medal('ON A ROLL','roll','g');else if(me.ks===10)medal('UNSTOPPABLE','roll','r')}}
+/* someone else drawing first blood counts too */
+{const pf=pushFeed;pushFeed=function(from,q){if(from&&q&&from!==q)MED.fb=true;return pf.apply(this,arguments)}}
+{const sm=startMatch;startMatch=function(){MED.lastT=-9;MED.multi=0;MED.fb=false;MED.lastKiller=null;return sm.apply(this,arguments)}}
+{const so=startOnline;startOnline=function(){MED.lastT=-9;MED.multi=0;MED.fb=false;MED.lastKiller=null;return so.apply(this,arguments)}}
+/* ================= Effects: impacts, hits, muzzle flashes, explosions =================
+   Soft camera-facing puffs drawn in the particle pass (e_render.js partPass asks fxFill for them):
+   - bullets hitting the world kick up a dust puff along the surface and a few sparks, with a tiny flash on impact
+   - hitting a player gives a red mist (blue sparks if they're spawn protected); a kill gives a bigger burst
+   - other players' shots get a muzzle flash and a wisp of smoke at the barrel (your own gun's flash is the viewmodel's)
+   - grenades and rockets: a fireball, sparks and smoke that hangs for a few seconds
+   Low graphics spawns fewer puffs; everything is capped so a firefight can't pile them up. Visual only. */
+const FXC={dustL:[.66,.6,.52],dustD:[.3,.28,.26],spark:[6,3.6,1.3],flash:[7,4.8,2.1],mist:[1.5,.14,.11],shield:[1.6,2.6,3.6],fire:[6.5,2.7,.7],smoke:[.36,.35,.34]};
+let FXP=[],fxLast=0;
+const fxLo=()=>S.gfx==='low',fxMax=()=>fxLo()?160:420;
+function fxAdd(k,x,y,z,vx,vy,vz,life,s0,s1,a0,g){if(FXP.length>=fxMax())FXP.shift();FXP.push({k,x,y,z,vx,vy,vz,t:0,L:life,s0,s1,a0,g:g||0,ang:Math.random()*6.28,sp:R(-2,2)})}
+const fxN=n=>fxLo()?Math.ceil(n/2):n;
+
+/* bullet into the world (also called for other players' shots online) */
+{const dh=decalHit;decalHit=function(b,end){const r=dh.apply(this,arguments);if(!b||b.nd||!end)return r;
+  let n=[0,1,0];try{if(b!=='ground')n=boxNormal(b,end)||n}catch(e){}
+  const x=end[0]+n[0]*.04,y=end[1]+n[1]*.04,z=end[2]+n[2]*.04,dark=Math.random()<.35;
+  for(let i=0;i<fxN(3);i++){const v=R(.6,2);fxAdd(dark?'dustD':'dustL',x,y,z,n[0]*v+R(-.35,.35),n[1]*v+R(.2,.8),n[2]*v+R(-.35,.35),R(.5,.9),.08,R(.45,.7),.75)}
+  if(Math.random()<.75)for(let i=0;i<fxN(3);i++){const v=R(2.5,6);fxAdd('spark',x,y,z,n[0]*v+R(-2,2),n[1]*v+R(0,2.5),n[2]*v+R(-2,2),R(.12,.26),.035,.012,1,14)}
+  fxAdd('flash',x,y,z,0,0,0,.06,.22,.06,1);return r}}
+
+/* hits on players */
+{const d0=damage;damage=function(q,dmg,from,hs){const live=q&&!q.dead&&dmg>0,prot=live&&q.prot>T&&from!==q,r=d0.apply(this,arguments);
+  if(live&&from&&from!==q&&!STREAK_DMG){const hy=q.y+(hs?1.68:q.crouch?.85:1.2),dx=q.x-from.x,dz=q.z-from.z,dl=Math.hypot(dx,dz)||1,ux=dx/dl,uz=dz/dl;
+    if(prot){for(let i=0;i<fxN(4);i++)fxAdd('shield',q.x-ux*.3,hy,q.z-uz*.3,-ux*R(1,3)+R(-1,1),R(0,2),-uz*R(1,3)+R(-1,1),R(.15,.3),.05,.02,1,6)}
+    else{for(let i=0;i<fxN(hs?3:2);i++)fxAdd('mist',q.x+ux*.15,hy,q.z+uz*.15,ux*R(.6,1.6)+R(-.3,.3),R(-.1,.5),uz*R(.6,1.6)+R(-.3,.3),R(.3,.5),.08,R(.35,.55),.7,1.2)}}
+  return r}}
+{const kf=killFx;killFx=function(q,from,hs){const was=q&&!q.dead;kf.apply(this,arguments);if(!was||!from||from===q||STREAK_DMG)return;
+  for(let i=0;i<fxN(5);i++)fxAdd('mist',q.x+R(-.2,.2),q.y+R(.8,1.5),q.z+R(-.2,.2),R(-1,1),R(0,1.2),R(-1,1),R(.5,.8),.12,R(.6,.9),.65,1.5)}}
+
+/* explosions */
+{const ex=explode;explode=function(n){const r=ex.apply(this,arguments);if(!n)return r;const y=n.y+.4;
+  for(let i=0;i<fxN(7);i++)fxAdd('fire',n.x+R(-.4,.4),y+R(0,.5),n.z+R(-.4,.4),R(-2.5,2.5),R(1,4),R(-2.5,2.5),R(.25,.45),.4,R(1.4,2.2),1,-1)
+  for(let i=0;i<fxN(10);i++)fxAdd('smoke',n.x+R(-.6,.6),y+R(0,.8),n.z+R(-.6,.6),R(-1.2,1.2),R(.6,1.8),R(-1.2,1.2),R(2.2,3.6),.6,R(2.4,3.4),.55,-.15)
+  for(let i=0;i<fxN(14);i++)fxAdd('spark',n.x,y,n.z,R(-9,9),R(3,10),R(-9,9),R(.35,.7),.06,.02,1,14);return r}}
+
+/* called from the particle pass each frame: move the puffs, spot new shots for muzzle flashes, and fill one buffer per colour */
+function fxFill(put,pbGet,eye){const now=performance.now()/1000,dt=Math.min(.05,fxLast?now-fxLast:0);fxLast=now;
+  if(state==='play'&&!paused)for(const t of tracers){if(t._fx)continue;t._fx=1;const a=t.a,dx=a[0]-eye[0],dy=a[1]-eye[1],dz=a[2]-eye[2];
+    if(dx*dx+dy*dy+dz*dz<6.25)continue;/* your own barrel is right by the camera: the viewmodel draws that flash */
+    const d=[t.b[0]-a[0],t.b[1]-a[1],t.b[2]-a[2]],L=Math.hypot(...d)||1;
+    fxAdd('flash',a[0]+d[0]/L*.1,a[1]+d[1]/L*.1,a[2]+d[2]/L*.1,0,0,0,.055,.34,.18,1);if(!fxLo())fxAdd('smoke',a[0],a[1],a[2],d[0]/L*.5,.25,d[2]/L*.5,R(.5,.8),.08,.32,.22,-.1)}
+  const B={},out=[];
+  for(const p of FXP){p.t+=dt;if(p.t>=p.L)continue;p.vy-=p.g*dt;const drag=p.k==='spark'?1:Math.max(0,1-2.2*dt);p.vx*=drag;p.vz*=drag;if(p.k!=='spark')p.vy*=drag;
+    p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;const k=p.t/p.L,s=p.s0+(p.s1-p.s0)*(p.k==='spark'||p.k==='flash'?k:1-(1-k)*(1-k)),al=p.a0*(p.k==='fire'?(1-k)*(1-k):p.k==='spark'?1-k*k:(1-k));
+    const b=B[p.k]||(B[p.k]=pbGet('fx_'+p.k));put(b,p.x,p.y,p.z,s,Math.max(0,al),p.ang+p.sp*p.t)}
+  FXP=FXP.filter(p=>p.t<p.L);
+  for(const k of['smoke','dustD','dustL','mist','shield','fire','spark','flash'])if(B[k]&&B[k].n)out.push([B[k],FXC[k]]);
+  return out}
+/* a new map or match starts clean */
+{const sm=startMatch;startMatch=function(){FXP=[];return sm.apply(this,arguments)}}
+/* ================= In-match HUD in the menus' look =================
+   The HUD was still in the old amber theme. This moves it to the menus' cyan, Chakra Petch type and square navy panels:
+   score panel, kill feed, health, ammo, scorestreaks, messages, banners, the death card, capture prompt and end screen.
+   Warnings keep their colours (red damage and enemies, gold headshots, amber "contested" and the bomb). */
+const HUD_CSS=`
+.hud,#over{--y:#4fd6e8;--y2:#38b6cc;--txt:#e6edf3;--dim:#9fb0c0;--line:rgba(120,170,200,.16);--f:'Chakra Petch','Rajdhani',Arial,sans-serif;--fn:'Chakra Petch','Rajdhani',Arial,sans-serif}
+.hud{color:#e6edf3;font-family:'Chakra Petch','Rajdhani',Arial,sans-serif}
+.hud .glass,#over .glass{background:linear-gradient(180deg,rgba(10,16,22,.84),rgba(6,10,15,.76));border:1px solid rgba(120,170,200,.16);border-radius:0;box-shadow:0 8px 22px rgba(0,0,0,.35)}
+#score{border-left:2px solid #4fd6e8!important}
+#score .sh span{font-weight:600;letter-spacing:1.5px;color:#9fb0c0}#score .sh b{font-weight:700;font-size:18px}
+#score .sr span{font-weight:600}#score .sr b{font-weight:700}
+#feed{font-size:14px;font-weight:600}
+#feed div{background:linear-gradient(90deg,rgba(6,10,15,0),rgba(6,10,15,.72) 18%);padding:4px 12px 4px 26px}
+#feed .me{background:linear-gradient(90deg,rgba(79,214,232,0),rgba(79,214,232,.32) 18%);box-shadow:inset -2px 0 0 #4fd6e8}
+#feed em{color:#9fb0c0;font-weight:500}
+#hp small,#ammo #wName,.skh{font-weight:600;letter-spacing:2.5px}
+#hp b{font:700 30px/0.85 'Chakra Petch',Arial,sans-serif}
+#hp i{height:7px;background:rgba(255,255,255,.12);border-radius:0;transform:skewX(-24deg)}
+#hp u{background:linear-gradient(90deg,#bfeef5,#fff)}
+#wName{color:#4fd6e8}
+#aMag{font:700 52px/0.85 'Chakra Petch',Arial,sans-serif;letter-spacing:-1px}
+#aRes{font:600 22px/1 'Chakra Petch',Arial,sans-serif;color:#9fb0c0}
+#magBar i{background:#e6edf3;transform:skewX(-24deg)}#magBar i.e{background:rgba(159,176,192,.22)}
+#eq{font-weight:600;color:#9fb0c0}#eq b{color:#e6edf3}
+.sk{font-weight:600;color:#9fb0c0}
+#msg{font:700 40px/1 'Chakra Petch',Arial,sans-serif;letter-spacing:4px;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+#sub{color:#cfe3ea;font-weight:600;letter-spacing:2px}
+#pops div{font-weight:700;letter-spacing:2px;background:linear-gradient(90deg,rgba(6,10,15,0),rgba(6,10,15,.55),rgba(6,10,15,0))}
+#ksBan{--c:#4fd6e8}#ksBan b{font:700 34px/1 'Chakra Petch',Arial,sans-serif}#ksBan span{color:#cfe3ea;font-weight:600}
+#hint,#prog{font-weight:600}
+#clk{color:#071018;background:#4fd6e8!important;border:0!important;font-weight:700;letter-spacing:2.5px;padding:11px 22px}
+#death{border-top:2px solid #ff5a46}#death b{font:700 34px/1 'Chakra Petch',Arial,sans-serif}
+#death small,#death p{font-weight:600}
+#esBan b{font-family:'Chakra Petch',Arial,sans-serif!important;font-weight:700!important}
+.kbtn{border-radius:0!important}
+#over h1,#over h2{font-family:'Chakra Petch',Arial,sans-serif}
+`;
+{const st=document.createElement('style');st.textContent=HUD_CSS;document.head.appendChild(st)}
 /* ================= Audio ================= */
 let ac=null,master,nbuf;
 function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=(S.vol==null?80:S.vol)/100;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;/* the 2.2 s reverb is built here, on the first click, instead of on the first gunshot */audioFx()}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}
@@ -10197,8 +10558,8 @@ function hud(){updLockUI();if(state!=='play'||!me)return;{const now=performance.
   $('pops').innerHTML=pops.map((p,i)=>`<div style="color:${p.c};opacity:${Math.min(1,p.t*2)}">${p.txt}</div>`).join('');
   if(!$('board').hidden&&T-hudT>.5){hudT=T;renderBoard()}}
 function sndHint(){const B=snd.bomb;if(!B)return'';if(!B.planted&&B.carrier===me){const st=SITES.find(s=>Math.hypot(me.x-s.x,me.z-s.z)<s.r);return st?`HOLD  [E]  TO PLANT AT ${st.n}`:''}if(B.planted&&me.team!==snd.att&&Math.hypot(me.x-B.x,me.z-B.z)<1.7)return'HOLD  [E]  TO DEFUSE';return''}
-function setupHud(){const t=MODE.team;$('sMeL').textContent=t?TEAMS[0].n:'YOU';$('sLeadL').textContent=t?TEAMS[1].n:'LEADER';$('sMeB').style.setProperty('--c',t?TEAMS[0].css:'#ffb02e');$('sLeadB').style.setProperty('--c',t?TEAMS[1].css:'#d8d0c4');$('sLimL').textContent=MODE.snd?'S&D · FIRST TO 4':MODE.n;magKey=''}
-function pingCell(p){if(!NET.on||!NET.inMatch)return'';if(p.isBot)return'<td class="pg">BOT</td>';if(p.nid===NET.hostId)return'<td class="pg" style="color:#ffb02e">HOST</td>';const v=p===me?NET.ping:p.ping;if(v==null)return'<td class="pg">—</td>';if(v<0)return'<td class="pg" style="color:#ff5a46">LAG</td>';const c=v<80?'#7be07b':v<150?'#ffd24d':'#ff5a46',n=v<80?4:v<150?3:v<250?2:1;return`<td class="pg"><span class="bars" style="color:${c}">${[1,2,3,4].map(i=>`<i style="height:${3+i*3}px;opacity:${i<=n?1:.2}"></i>`).join('')}</span> ${v}ms</td>`}
+function setupHud(){const t=MODE.team;$('sMeL').textContent=t?TEAMS[0].n:'YOU';$('sLeadL').textContent=t?TEAMS[1].n:'LEADER';$('sMeB').style.setProperty('--c',t?TEAMS[0].css:'#4fd6e8');$('sLeadB').style.setProperty('--c',t?TEAMS[1].css:'#d8d0c4');$('sLimL').textContent=MODE.snd?'S&D · FIRST TO 4':MODE.n;magKey=''}
+function pingCell(p){if(!NET.on||!NET.inMatch)return'';if(p.isBot)return'<td class="pg">BOT</td>';if(p.nid===NET.hostId)return'<td class="pg" style="color:#4fd6e8">HOST</td>';const v=p===me?NET.ping:p.ping;if(v==null)return'<td class="pg">—</td>';if(v<0)return'<td class="pg" style="color:#ff5a46">LAG</td>';const c=v<80?'#7be07b':v<150?'#ffd24d':'#ff5a46',n=v<80?4:v<150?3:v<250?2:1;return`<td class="pg"><span class="bars" style="color:${c}">${[1,2,3,4].map(i=>`<i style="height:${3+i*3}px;opacity:${i<=n?1:.2}"></i>`).join('')}</span> ${v}ms</td>`}
 const pingTh=()=>NET.on&&NET.inMatch?'<th>PING</th>':'';
 function renderBoard(){if(MODE.team){const L=players.slice().sort((a,b)=>(b.score||0)-(a.score||0)||b.k-a.k||a.d-b.d),hp=MODE===MODES.hp,cf=!!MODE.ctf;
     $('board').innerHTML=[0,1].map(tm=>`<div class="tn" style="color:${TEAMS[tm].css}">${TEAMS[tm].n} · ${tScore[tm]}</div><table><tr><th>#</th><th>PLAYER</th><th>SCORE</th><th>K</th><th>D</th>${hp?'<th>HILL</th>':cf?'<th>CAPS</th>':'<th>K/D</th>'}${pingTh()}</tr>`+L.filter(p=>p.team===tm).map((p,i)=>`<tr class="${p===me?'me':''}"><td>${i+1}</td><td>${p.name}</td><td>${p.score||0}</td><td>${p.k}</td><td>${p.d}</td><td>${hp?(p.htime||0)+'s':cf?p.caps||0:(p.k/Math.max(1,p.d)).toFixed(2)}</td>${pingCell(p)}</tr>`).join('')+'</table>').join('');return}
@@ -10436,10 +10797,10 @@ function drawFullMap(W2,H2,dp){const S2=Math.min(W2,H2)*.82,ox0=(W2-S2)/2,oy0=(H
   if(MODE.ctf)ctfBig(X,Z,dp);
   const uavOn=uavFor(me);
   for(const p of players){if(p===me||p.dead)continue;const f=foe(me,p);if(f&&!(uavOn&&!p.ghost||markedFor(me,p)||spotted(p)||T-(p.lastShot||-9)<1.6&&!empd(me)))continue;ox.fillStyle=f?'#ff3b2f':'#4fa3ff';ox.beginPath();ox.arc(X(p.x),Z(p.z),(f?4.5:4)*dp,0,7);ox.fill()}
-  if(!me.dead){ox.save();ox.translate(X(me.x),Z(me.z));ox.rotate(-me.yaw);ox.fillStyle='#ffb02e';ox.strokeStyle='rgba(0,0,0,.6)';ox.lineWidth=1.5*dp;ox.beginPath();ox.moveTo(0,-9*dp);ox.lineTo(6*dp,7*dp);ox.lineTo(0,3*dp);ox.lineTo(-6*dp,7*dp);ox.closePath();ox.fill();ox.stroke();ox.restore()}
+  if(!me.dead){ox.save();ox.translate(X(me.x),Z(me.z));ox.rotate(-me.yaw);ox.fillStyle='#4fd6e8';ox.strokeStyle='rgba(0,0,0,.6)';ox.lineWidth=1.5*dp;ox.beginPath();ox.moveTo(0,-9*dp);ox.lineTo(6*dp,7*dp);ox.lineTo(0,3*dp);ox.lineTo(-6*dp,7*dp);ox.closePath();ox.fill();ox.stroke();ox.restore()}
   ox.fillStyle='#ffb02e';ox.font=`700 ${13*dp}px Rajdhani,Arial,sans-serif`;ox.fillText('N',ox0+S2/2,oy0-4*dp);
   ox.fillStyle='rgba(255,255,255,.6)';ox.font=`600 ${12*dp}px Rajdhani,Arial,sans-serif`;ox.fillText((MAPS[S.map]?MAPS[S.map].n:'')+(ug?' · UNDERGROUND':'')+'   ·   M to close',ox0+S2/2,oy0+S2+4*dp);ox.restore()}
-resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();initThreeViewmodel();requestAnimationFrame(loop);
+resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();initThreeViewmodel();initClassViewmodel();requestAnimationFrame(loop);
 window.__sz={get st(){return state},get me(){return me},get P(){return players},step(n){for(let i=0;i<n;i++)update(1/60)},key(k,v){keys[k]=v},mouse,get COLL(){return COLL},start:startMatch,set pz(v){paused=v},fire:()=>fire(me),melee:()=>melee(me),nade:()=>throwNade(me),get nades(){return nades},get spawns(){return SPAWNS},S};
 </script>
 </body>

@@ -1,0 +1,23 @@
+Strike Zone Delta - first-person weapon art credits
+
+Halberd .50 model: adapted from "Barrett M82 .50 Cal Sniper Rifle" by Farsit (@dohvakiin555)
+  https://sketchfab.com/3d-models/barrett-m82-50-cal-sniper-rifle-6711cefd307f4148abe47f50ab643a12
+  Licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: hidden internals removed,
+  re-placed for the game's viewmodel, smoothed shading, baked occlusion and wear textures.
+  Surface textures: ambientCG (CC0).
+
+Gloves, arms and authored arm motion: adapted from "M4 FPS Weapon Animations Pack" by BarcodeGames
+  https://sketchfab.com/3d-models/m4-fps-weapon-animations-pack-v1-662fc74dda2646cfb48fc610705768ef
+  Licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+
+Three.js: MIT licence (three-LICENSE.txt).
+
+P90 model: adapted from "P90" by Rotuma
+  https://sketchfab.com/3d-models/82d8b9f1e02b48f9b012698dcfa3352b
+  Licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: rail red dot removed, manufacturer markings removed, wear added, magazine split
+  for the reload, original iron sights added, re-placed for the game's viewmodel.
+
+P90 reload animation (motion only, retargeted onto the P90 viewmodel; baked into szd-p90.glb extras "reloadClip")
+  "P90 Reload Animation" (https://skfb.ly/6WQZ6) by Stavich is licensed under Creative Commons
+  Attribution-NonCommercial 4.0 (http://creativecommons.org/licenses/by-nc/4.0/).
+  NOTE: NonCommercial. Remove or replace this clip before the game earns money (ads, paid items, sponsorship).

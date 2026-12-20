@@ -30,7 +30,7 @@ function award(p,pts,label,col,noStreak){if(!p)return;const mine=p===me;if(!mine
 function streakCheck(p){const sel=selOf(p);p.got=p.got||{};for(let loop=0;loop<6;loop++){for(const id of sel)if(!p.got[id]&&p.sp>=skCost(p,id)){p.got[id]=1;grant(p,id,false)}
     if(sel.every(id=>p.got[id])){p.sp-=skCost(p,sel[2]);p.got={};if(p===me)ann('STREAKS RESET','Keep going — earn them all again','#ffb02e');continue}break}}
 function grant(p,id,bonus){if(bonus)(p.bonus=p.bonus||[]).push(id);else{p.inv=p.inv||{};p.inv[id]=(p.inv[id]||0)+1}
-  if(p===me){const key=bonus?keyName(B('s4')):keyName(B('s'+(selOf(me).indexOf(id)+1)));ann(SK[id].n+' READY',`Press ${key} to use`,'#ffb02e');sfx('ksready')}
+  if(p===me){const key=bonus?keyName(B('s4')):keyName(B('s'+(selOf(me).indexOf(id)+1)));ann(SK[id].n+' READY',`Press ${key} to use`,'#4fd6e8');sfx('ksready')}
   else if(p.bot&&(!NET.on||NET.host))botQueue(p,id,bonus,R(.7,2.6))}
 function botQueue(p,id,bonus,d){(p.ksQ=p.ksQ||[]).push({id,bonus,t:T+d})}
 /* every kill: called from killFx on every client; only you (and bots on the host) actually bank points */
@@ -76,8 +76,8 @@ function activate(p,id,consume){if(p.dead||state!=='play')return false;if(empd(p
 function aimPoint(p,maxD){const o=eyeOf(p),d=dirOf(p.yaw,p.pitch),w=rayWorld(o,d,maxD);let x=o[0]+d[0]*Math.min(w.t,maxD),z=o[2]+d[2]*Math.min(w.t,maxD);if(w.b&&w.b!=='ground'){x-=d[0]*.8;z-=d[2]*.8}
   if(!w.b){const f=dirOf(p.yaw,0);x=p.x+f[0]*10;z=p.z+f[2]*10}x=cl(x,-MAP+3,MAP-3);z=cl(z,-MAP+3,MAP-3);if(blockedAt(x,z,.6,.2,1.2)&&blockedAt(p.x,p.z,.6,.2,1.2))return null;if(blockedAt(x,z,.6,.2,1.2)){x=p.x;z=p.z}return[x,z]}
 /* big announcement banner */
-let annT=0;function ann(t,s,c){const e=$('ksBan');if(!e)return;e.firstChild.textContent=t;e.lastChild.textContent=s||'';e.style.setProperty('--c',c||'#ffb02e');e.hidden=false;e.classList.remove('go');void e.offsetWidth;e.classList.add('go');annT=2.6}
-function annFor(p,mine,friend,enemy,sub){if(p===me)ann(mine,sub||'','#ffb02e');else if(foe(me,p))ann(enemy,'','#ff5a46');else ann(friend,'','#4fa3ff');sfx(p===me?'ksuse':foe(me,p)?'kswarn':'ksuse')}
+let annT=0;function ann(t,s,c){const e=$('ksBan');if(!e)return;e.firstChild.textContent=t;e.lastChild.textContent=s||'';e.style.setProperty('--c',c||'#4fd6e8');e.hidden=false;e.classList.remove('go');void e.offsetWidth;e.classList.add('go');annT=2.6}
+function annFor(p,mine,friend,enemy,sub){if(p===me)ann(mine,sub||'','#4fd6e8');else if(foe(me,p))ann(enemy,'','#ff5a46');else ann(friend,'','#4fa3ff');sfx(p===me?'ksuse':foe(me,p)?'kswarn':'ksuse')}
 /* ---------- UAV / counter-UAV / EMP ---------- */
 function callUav(p,local,id){const u={id:id||newId(p),team:p.team,owner:p,t:UAV_T,a0:local?R(0,6.28):1,age:0,air:'UAV'};uavs.push(u);if(local&&NET.on)netSend({t:'ks',k:'uav',i:p.nid,id:u.id});annFor(p,'UAV ONLINE',`${p.name.toUpperCase()}'S UAV ONLINE`,'ENEMY UAV OVERHEAD')}
 function callCuav(p,local,id){const u={id:id||newId(p),team:p.team,owner:p,t:CUAV_T,a0:local?R(0,6.28):3,age:0,air:'COUNTER-UAV',cu:1};cuavs.push(u);if(local&&NET.on)netSend({t:'ks',k:'cuav',i:p.nid,id:u.id});annFor(p,'COUNTER-UAV ONLINE','FRIENDLY COUNTER-UAV','ENEMY COUNTER-UAV','')}
@@ -90,7 +90,7 @@ function callEmp(p,local){emps.push({owner:p,t:EMP_T});if(local&&NET.on)netSend(
 function placeTurret(p,x,y,z,yaw,id,local,kind){const sam=kind==='sam',t={id:id||newId(p),kind:sam?'sam':'tur',owner:p,team:p.team,x,y,z,yaw,pitch:sam?.5:0,t:sam?SAM_T:TUR_T,hp:sam?SAM_HP:TUR_HP,cd:sam?1:0,tgt:null,scan:0,alive:true};
   t.box={x0:x-.4,x1:x+.4,y0:y,y1:y+.98,z0:z-.4,z1:z+.4,tur:t};COLL.push(t.box);turrets.push(t);
   if(local&&NET.on)netSend({t:'ks',k:'tur',i:p.nid,id:t.id,a:[r2(x),r2(y),r2(z),r2(yaw)],kd:t.kind});
-  if(sam)annFor(p,'SAM TURRET ONLINE','FRIENDLY SAM TURRET','ENEMY SAM TURRET','Shoots down enemy air support');else if(p===me)pop('SENTRY TURRET DEPLOYED','#ffb02e');else if(foe(me,p))pop('ENEMY SENTRY TURRET','#ff6b5a');sfx('swap')}
+  if(sam)annFor(p,'SAM TURRET ONLINE','FRIENDLY SAM TURRET','ENEMY SAM TURRET','Shoots down enemy air support');else if(p===me)pop('SENTRY TURRET DEPLOYED','#4fd6e8');else if(foe(me,p))pop('ENEMY SENTRY TURRET','#ff6b5a');sfx('swap')}
 function killTurret(t,by){if(!t.alive)return;t.alive=false;COLL=COLL.filter(b=>b!==t.box);for(let i=0;i<24;i++)parts.push({x:t.x,y:t.y+1,z:t.z,vx:R(-4,4),vy:R(1,6),vz:R(-4,4),t:R(.4,.8),c:i%2?[.25,.25,.25]:[1.9,1.1,.4],s:R(.1,.25)});
   sfx('boom',null,Math.hypot(t.x-camE[0],t.z-camE[2]));if(by&&by!==t.owner&&foe(by,t.owner))award(by,100,t.kind==='sam'?'SAM DESTROYED':'TURRET DESTROYED','#ffb02e',false);if(NET.on&&NET.host)netSend({t:'ks',k:'turdead',id:t.id,f:by?by.nid:null})}
 function damageTurret(t,d,from){if(!t.alive||!from||!foe(from,t.owner))return;if(NET.on&&!NET.host){if(from===me){netSend({t:'th',id:t.id,d:Math.round(d),k:me.nid});hitT=.18;hitK=false}return}
@@ -315,7 +315,7 @@ function drawBombMap(){if(!bmapOpen)return;const c=$('bmapC'),sz=Math.min(innerW
   const g=c.getContext('2d'),W=c.width,s=W/(2*MAP),X=x=>(x+MAP)*s,Z=z=>(z+MAP)*s;g.fillStyle='#2b241d';g.fillRect(0,0,W,W);
   g.fillStyle='#3a332b';g.fillRect(X(-7),0,14*s,W);g.fillRect(0,Z(-7),W,14*s);g.strokeStyle='rgba(255,255,255,.05)';for(let i=-MAP;i<=MAP;i+=15){g.beginPath();g.moveTo(X(i),0);g.lineTo(X(i),W);g.moveTo(0,Z(i));g.lineTo(W,Z(i));g.stroke()}
   for(const b of COLL){if(b.y1<1.2||b.x1-b.x0>60||b.z1-b.z0>60)continue;g.fillStyle=b.y1>3?'#77695a':'#5a5046';g.fillRect(X(b.x0),Z(b.z0),(b.x1-b.x0)*s,(b.z1-b.z0)*s)}
-  const seeAll=uavFor(me);for(const p of players){if(p.dead)continue;const mine=p===me,fr=!foe(me,p);if(!mine&&!fr&&!(seeAll&&!p.ghost)&&!markedFor(me,p))continue;g.fillStyle=mine?'#ffb02e':fr?'#4fa3ff':'#ff5a46';g.beginPath();g.arc(X(p.x),Z(p.z),(mine?6:4.5)*dp,0,7);g.fill()}
+  const seeAll=uavFor(me);for(const p of players){if(p.dead)continue;const mine=p===me,fr=!foe(me,p);if(!mine&&!fr&&!(seeAll&&!p.ghost)&&!markedFor(me,p))continue;g.fillStyle=mine?'#4fd6e8':fr?'#4fa3ff':'#ff5a46';g.beginPath();g.arc(X(p.x),Z(p.z),(mine?6:4.5)*dp,0,7);g.fill()}
   const fx=Math.sin(bmapSel.a),fz=-Math.cos(bmapSel.a),L=28;g.strokeStyle='rgba(255,80,60,.9)';g.lineWidth=14*s;g.lineCap='round';g.globalAlpha=.35;g.beginPath();g.moveTo(X(bmapSel.x-fx*L),Z(bmapSel.z-fz*L));g.lineTo(X(bmapSel.x+fx*L),Z(bmapSel.z+fz*L));g.stroke();g.globalAlpha=1;
   g.lineWidth=2.5*dp;g.strokeStyle='#ff5a46';g.beginPath();g.moveTo(X(bmapSel.x-fx*(L+14)),Z(bmapSel.z-fz*(L+14)));g.lineTo(X(bmapSel.x+fx*(L+10)),Z(bmapSel.z+fz*(L+10)));g.stroke();
   const ax=X(bmapSel.x+fx*(L+14)),az=Z(bmapSel.z+fz*(L+14));g.fillStyle='#ff5a46';g.beginPath();g.moveTo(ax,az);g.lineTo(ax-fx*14*dp-fz*8*dp,az-fz*14*dp+fx*8*dp);g.lineTo(ax-fx*14*dp+fz*8*dp,az-fz*14*dp-fx*8*dp);g.fill();

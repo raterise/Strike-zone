@@ -4,7 +4,7 @@
    dining, lobby, galley, owner's suite, foredeck), upper (y 6.8: aft deck, sky lounge, captain, bridge with wings)
    and a small sun deck (y 10.2: jacuzzi, bar, radar arch, sky gym). Side decks run both sides of the main and upper
    decks; a crew corridor runs down the lower deck. Each zone has its own colour so you know where you are.
-   Fall overboard and you climb back up from the swim platform. See docs/plans/m5.5-meridian.md. */
+   Fall overboard and you have 5 seconds to climb back up from the swim platform before you drown. See docs/plans/m5.5-meridian.md. */
 /* side doors in the superstructure walls, per deck and side (z<10 starboard); 46.4 is the captain's window */
 const MER_SIDE={L2s:[20,30,40,47.5,57,66,75],L2p:[20,30,40,50,57,66,75],L3s:[22,36,45,52,67,74],L3p:[22,36,42.5,46.4,50.3,60,67,74]},merSide=(y,z)=>MER_SIDE[(y<5?'L2':'L3')+(z<10?'s':'p')];
 let MER_DOORS=[],MER_DROPPED=[];const MER={L2:3.4,L3:6.8,L4:10.2,SEA:-2.9,TIP:100,BOX:78};if(typeof PLAYB!=='undefined')PLAYB.meridian=[52,12];
@@ -577,8 +577,13 @@ function merSun(on){if(!SUN_DEF)SUN_DEF=SUN.slice();SUN.splice(0,3,...(on?SUN_ME
 {const ae=applyEnv;applyEnv=function(id){merSun(id==='meridian');return ae.apply(this,arguments)}}
 if(MERIDIAN_ON)MAPS.meridian={n:'MERIDIAN',d:'Trimaran superyacht at sunset. Beach club and engine room below, the salon and owner\'s suite, the sky lounge and bridge, a helipad on top.',tags:['100 × 20 M','SUPERYACHT','FOUR DECKS']};
 
-/* ---- overboard: land in the sea and you're put on the swim platform at the stern ---- */
-{const _up=update;update=function(dt){_up(dt);if(MAPID!=='meridian'||state!=='play'||!me||me.dead)return;
-  const onPlat=me.x<-50&&me.x>-55.6&&me.z>-7.5&&me.z<7.5;
-  if(!me.overT&&me.y<MER.SEA+.4&&!merInHull(me.x,me.z)&&!onPlat){me.overT=T+2.5;pop('OVERBOARD · SWIMMING TO THE STERN','#4fd6e8')}
-  if(me.overT){me.vx*=.85;me.vz*=.85;if(T>=me.overT){me.overT=0;me.x=-54.8;me.z=me.z>0?4:-4;me.y=MER.SEA+.6;me.vx=me.vz=me.vy=0;me.yaw=-Math.PI/2}}}}
+/* ---- overboard: in the sea you have 5 seconds to get back aboard (the swim platform at the stern is the way up), then you drown ----
+   Each game checks its own player; the host (or the offline game) checks the bots. */
+const MER_DROWN=5;
+function merWet(p){const onPlat=p.x<-50&&p.x>-55.7&&p.z>-7.6&&p.z<7.6;return p.y<MER.SEA+.65&&!merInHull(p.x,p.z)&&!onPlat}
+{const _up=update;update=function(dt){_up(dt);if(MAPID!=='meridian'||state!=='play')return;const auth=!NET.on||NET.host;
+  for(const p of players){if(p.dead||!(p===me||auth&&p.bot)){p.wetT=0;continue}
+    if(!merWet(p)){if(p.wetT&&p===me)msg('BACK ABOARD','',.8);p.wetT=0;continue}
+    const was=p.wetT||0;p.wetT=was+dt;p.vx*=.9;p.vz*=.9;/* swimming is slow */
+    if(p===me&&Math.ceil(MER_DROWN-p.wetT)!==Math.ceil(MER_DROWN-was))msg('IN THE WATER',`Get back aboard at the stern · ${Math.max(0,Math.ceil(MER_DROWN-p.wetT))}`,1.1,true);
+    if(p.wetT>=MER_DROWN){p.wetT=0;damage(p,300,p);if(p.dead)p.killedBy="the sea"}}}}

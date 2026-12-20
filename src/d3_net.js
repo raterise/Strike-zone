@@ -72,14 +72,14 @@ function makePlayers(R){players=[];for(const r of R){const isMe=r.n===NET.id,p=m
     if(isMe){me=p;p.prim=S.prim;p.w=[mkWep(S.prim),mkWep('pis'),mkWep('kn')]}if(MODE.team)p.col=TEAMS[p.team].c;players.push(p)}
   if(!MODE.team)players.forEach((p,i)=>{p.team=i})}/* every player is their own team in FFA */
 function hostStart(){if(!NET.host)return;const L=NET.lobby;S.diff=L.diff;S.mode=L.mode;const R=buildRoster();NET.roster=R;startOnline(L.mode,R,null,L.map);
-  const sp=players.map(p=>[p.nid,r2(p.x),r2(p.z),r2(p.yaw)]);netSend({t:'start',mode:L.mode,map:L.map,diff:L.diff,roster:R,sp,mt:matchT,g:gameState()})}
+  const sp=players.map(p=>[p.nid,r2(p.x),r2(p.z),r2(p.yaw),r2(p.y||0)]);/* y too: on maps with decks (Meridian's bow) a spawn at y 0 sits inside the hull */netSend({t:'start',mode:L.mode,map:L.map,diff:L.diff,roster:R,sp,mt:matchT,g:gameState()})}
 function startOnline(mode,R,sp,map){genMapOnce(map||'ashfall');navReady();streakReset();MODE=MODES[mode];SCORE_LIM=MODE.lim;MATCH_LEN=MODE.len;tScore=[0,0];hill={i:0,t:HILL_T,own:-1,state:'neutral',contest:false,pt:0};
   makePlayers(R);matchT=MATCH_LEN;T=0;parts=[];tracers=[];feed=[];nades=[];picks=[];renderFeed();NET.inMatch=true;
   if(NET.host){if(MODE.snd)sndStart();else for(const p of players)spawn(p,true)}
   else if(sp)applySpawns(sp);
   state='play';$('lobby').hidden=true;$('menu').hidden=true;$('over').hidden=true;$('onM').hidden=true;$('setM').hidden=true;$('hud').hidden=false;setupHud();
   if(!MODE.snd)msg(MODE.n,MODE===MODES.hp?'Hardpoint: '+HILLS[0].n:MODE.sub,2.6);audio();preStart()}
-function applySpawns(sp){for(const[n,x,z,yaw]of sp){const p=byNid(n);if(!p)continue;p.x=x;p.z=z;p.y=0;p.yaw=yaw;p.vx=p.vz=p.vy=0;p.snaps=[];if(p===me){me.dead=false;me.hp=100;me.L++;me.pitch=0;applyLoadout(me);me.slideT=0;me.crouch=false}else{p.dead=false;p.hp=100}}}
+function applySpawns(sp){for(const[n,x,z,yaw,y]of sp){const p=byNid(n);if(!p)continue;p.x=x;p.z=z;p.y=y!=null?y:floorAt(x,z,.3,.5);p.visY=p.y;p.yaw=yaw;p.vx=p.vz=p.vy=0;p.snaps=[];if(p===me){me.dead=false;me.hp=100;me.L++;me.pitch=0;applyLoadout(me);me.slideT=0;me.crouch=false}else{p.dead=false;p.hp=100}}}
 function clientStart(m){if(m.mid&&m.to!==NET.id)return;if(NET.lobbySeen&&NET.lobby&&NET.lobby.b!==NET_BUILD){lobbyMsg('The host is on a different version of the game. Both of you refresh the page.');return}S.diff=m.diff;NET.roster=m.roster;startOnline(m.mode,m.roster,m.sp,m.map);if(m.mid)preT=0;if(m.mt!=null)matchT=m.mt;if(m.g)applyGame(m.g);
   if(MODE.snd&&!m.mid){snd.phase='freeze';snd.t=FREEZE_T;msg(`ROUND ${snd.round}`,me.team===snd.att?'ATTACK · plant the bomb at A or B':'DEFEND · protect sites A and B',FREEZE_T,true)}
   if(m.mid){for(const p of players)if(p!==me&&m.dead&&m.dead.includes(p.nid))p.dead=true;if(MODE.snd){me.dead=true;me.hp=0;me.killedBy='joined mid-round'}else{me.dead=true;me.respT=.5;me.killedBy='—'}}}
