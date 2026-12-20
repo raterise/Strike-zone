@@ -5992,6 +5992,18 @@ function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','N
   /* prone outline: where the head, hands, elbows, knees and feet sit when lying (x right, z back), for the turning limit */
   if(a.C.prone){const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);sample(a,a.C.prone,0,q,t,false);fk(a,W,q,t);a.pr=[];
    for(const n of['Head','LeftHand','RightHand','LeftForeArm','RightForeArm','LeftLeg','RightLeg','LeftToeBase','RightToeBase'])if(J[n]!=null){const v=v3(W,J[n]*16);a.pr.push([v[0],n==='Head'?v[2]-.14:v[2]])}}
+  /* exo-suit thrusters: two pods on the upper back and a vent on the outside of each calf, placed on the suit's real surface
+     (measured on the idle pose) and fixed to the bones they sit on. Each has a frame whose -Y is the exhaust direction */
+  {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16),S=new Float32Array(a.nJ*16);sample(a,a.C.idle,0,q,t,true);fk(a,W,q,t);for(let j=0;j<a.nJ;j++)mulTo(S,j*16,W,j*16,a.ibm,j*16);
+   const vp=(v)=>{let x=0,y=0,z=0;for(let k=0;k<4;k++){const w=a.jw[v*4+k]/255;if(!w)continue;const m=a.ji[v*4+k]*16,P=a.pos;x+=w*(S[m]*P[v*3]+S[m+4]*P[v*3+1]+S[m+8]*P[v*3+2]+S[m+12]);y+=w*(S[m+1]*P[v*3]+S[m+5]*P[v*3+1]+S[m+9]*P[v*3+2]+S[m+13]);z+=w*(S[m+2]*P[v*3]+S[m+6]*P[v*3+1]+S[m+10]*P[v*3+2]+S[m+14])}return[x,y,z]};
+   const dom=v=>{let jd=0,wd=-1;for(let k=0;k<4;k++)if(a.jw[v*4+k]>wd){wd=a.jw[v*4+k];jd=a.ji[v*4+k]}return jd};
+   const frame=(pos,ex)=>{const yv=nrm(scl(ex,-1)),ref=Math.abs(yv[2])<.9?[0,0,1]:[1,0,0],xv=nrm(crs(yv,ref)),zv=crs(xv,yv);return new Float32Array([...xv,0,...yv,0,...zv,0,...pos,1])};
+   a.thr=[];const sY=v3(W,J.Spine2*16)[1];let back=-1e9;
+   for(let v=0;v<a.V;v++){const d=dom(v);if(d!==J.Spine2&&d!==J.Spine1)continue;const P=vp(v);if(Math.abs(P[0])<.22&&Math.abs(P[1]-sY)<.14)back=Math.max(back,P[2])}
+   if(back>-1e9)for(const sx of[-1,1]){const pos=[sx*.11,sY-.03,back+.04],D=frame(pos,nrm([sx*.15,-1,.35]));a.thr.push({j:J.Spine2,O:mul(inv4(W.slice(J.Spine2*16,J.Spine2*16+16)),D),kind:'pod'})}
+   for(const sd of['Left','Right']){const jk=J[sd+'Leg'],K=v3(W,J[sd+'Leg']*16),F=v3(W,J[sd+'Foot']*16),yA=F[1]+(K[1]-F[1])*.45,yB=F[1]+(K[1]-F[1])*.75,out=sd==='Left'?-1:1;let ox=null,zs=0,zn=0;
+     for(let v=0;v<a.V;v++){if(dom(v)!==jk)continue;const P=vp(v);if(P[1]<yA||P[1]>yB)continue;if(ox==null||P[0]*out>ox*out)ox=P[0];zs+=P[2];zn++}
+     if(ox!=null&&zn){const pos=[ox+out*.015,(yA+yB)/2,zs/zn+.03],D=frame(pos,nrm([out*.75,-.55,.3]));a.thr.push({j:jk,O:mul(inv4(W.slice(jk*16,jk*16+16)),D),kind:'vent',side:out})}}}
   /* foot locking: leg bone lengths and the ankle's height when standing */
   {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);sample(a,a.C.idle,0,q,t,true);fk(a,W,q,t);a.leg={};
    for(const sd of['Left','Right']){const U=v3(W,J[sd+'UpLeg']*16),K=v3(W,J[sd+'Leg']*16),F=v3(W,J[sd+'Foot']*16);a.leg[sd]={l1:len(sub(K,U)),l2:len(sub(F,K)),ank:F[1]}}}
@@ -6192,6 +6204,62 @@ function wallShift(p,a,s,G,yaw,lift){if(WALL_OFF||typeof COLL==='undefined'||typ
   const R=1.9,ids=cgRect(p.x-R,p.x+R,p.z-R,p.z+R,[]),bx=ids.map(k=>COLL[k]).filter(b=>!b.stair);
   const hits=d=>{let n=0;for(const q of wp){const x=q[0]+fx*d,z=q[2]+fz*d,y=q[1];for(const b of bx)if(x>b.x0+.02&&x<b.x1-.02&&z>b.z0+.02&&z<b.z1-.02&&y>b.y0+.02&&y<b.y1-.02){n++;break}}return n};
   if(!hits(0))return 0;let best=0,bn=1e9;for(let k=1;k<=9;k++)for(const d of[-k*.1,k*.1]){const n=hits(d);if(n<bn){bn=n;best=d}if(!n)return d}return bn<hits(0)?best:0}
+/* ---- exo-suit thrusters firing: double jumps and dashes. The game marks the player's own (djT, dashT); bots and online players are
+   spotted from their movement (a second upward kick in the air, a sudden sideways burst). Blue-white ion exhaust: glowing
+   nozzles and jet cores on the suit, particles from the game's particle system, and a faint edge flash in first person. */
+const THR={jump:.3,dash:.24,col:[1.5,2.1,3],core:[2.4,2.7,3]};
+const TH=new WeakMap();let thrFlashEl=null,thrFlash=0,thrPrevT=null;
+function thrOf(p){let t=TH.get(p);if(!t){t={djT:p.djT,dashT:p.dashT,pvx:p.vx||0,pvz:p.vz||0,pvy:p.vy||0,air:0,fire:null,sp:[]};TH.set(p,t)}return t}
+function thrFire(p,t,kind,dir){t.fire={t0:T,kind,dir,dur:THR[kind]};if(p===me&&!(typeof SKC!=='undefined'&&streakView&&streakView()))thrFlash=1}
+function thrTick(){if(!on||typeof players==='undefined')return;const now=performance.now(),dt=thrPrevT==null?0:Math.min(.1,(now-thrPrevT)/1000);thrPrevT=now;
+  for(const p of players){if(!p||p.dead){if(p)TH.delete(p);continue}const t=thrOf(p),vx=p.vx||0,vz=p.vz||0,vy=p.vy||0;t.air=p.ground===false?t.air+dt:0;
+    if(p.djT!=null&&p.djT!==t.djT)thrFire(p,t,'jump',null);
+    else if(p.djT==null&&t.air>.12&&vy-t.pvy>2.5)thrFire(p,t,'jump',null);
+    const dvx=vx-t.pvx,dvz=vz-t.pvz,dv=Math.hypot(dvx,dvz);
+    if(p.dashT!=null&&p.dashT!==t.dashT){if(dv>.5)thrFire(p,t,'dash',[dvx/dv,dvz/dv])}
+    else if(p.dashT==null&&dv>3.5&&Math.hypot(vx,vz)>5.5)thrFire(p,t,'dash',[dvx/dv,dvz/dv]);
+    t.djT=p.djT;t.dashT=p.dashT;t.pvx=vx;t.pvz=vz;t.pvy=vy;
+    if(t.fire&&T-t.fire.t0>t.fire.dur)t.fire=null;if(t.fire)thrEmit(p,t,dt);
+    if(t.sp.length){const k=Math.max(0,1-dt*4);for(const q of t.sp){q.p[0]+=q.v[0]*dt;q.p[1]+=q.v[1]*dt;q.p[2]+=q.v[2]*dt;q.v[0]*=k;q.v[1]*=k;q.v[2]*=k;q.t-=dt}t.sp=t.sp.filter(q=>q.t>0)}}
+  /* first-person flash at the screen edges */
+  if(thrFlash>0){if(!thrFlashEl){thrFlashEl=document.createElement('div');thrFlashEl.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 55%,rgba(110,190,255,.55) 100%);opacity:0';document.body.appendChild(thrFlashEl)}
+    thrFlash=Math.max(0,thrFlash-dt/.28);thrFlashEl.style.opacity=(thrFlash*THR_FP).toFixed(3)}else if(thrFlashEl&&thrFlashEl.style.opacity!=='0')thrFlashEl.style.opacity='0'}
+let THR_FP=.35;/* first-person flash strength (0 = off) */
+/* burst strength over its life: quick attack, short hold, fade */
+const thrI=f=>{const u=(T-f.t0)/f.dur;return u<.12?u/.12:u<.4?1:Math.max(0,1-(u-.4)/.6)};
+/* nozzle positions and exhaust directions in the world: from the drawn suit when there is one, else (your own body in first
+   person) roughly where the back and calves are */
+function thrNozzles(p){const st=ST.get(p),a=AS.vet;const out=[];
+  if(st&&st.Mw&&a&&a.thr&&st.f>=SKF-2){for(const n of a.thr){const M=mul(st.Mw,mul(st.W.subarray(n.j*16,n.j*16+16),n.O));const Y=[M[4],M[5],M[6]],L=len(Y)||1;
+    out.push({pos:[M[12]-Y[0]/L*.06,M[13]-Y[1]/L*.06,M[14]-Y[2]/L*.06],ex:[-Y[0]/L,-Y[1]/L,-Y[2]/L],M,kind:n.kind,side:n.side})}return out}
+  const cy=Math.cos(p.yaw||0),sy=Math.sin(p.yaw||0),bx=sy,bz=cy,rx=cy,rz=-sy;
+  for(const sx of[-1,1])out.push({pos:[p.x+bx*.22+rx*sx*.11,p.y+1.45,p.z+bz*.22+rz*sx*.11],ex:nrm([rx*sx*.15+bx*.35,-1,rz*sx*.15+bz*.35]),kind:'pod'});
+  for(const sx of[-1,1])out.push({pos:[p.x+rx*sx*.16+bx*.05,p.y+.38,p.z+rz*sx*.16+bz*.05],ex:nrm([rx*sx*.75+bx*.3,-.55,rz*sx*.75+bz*.3]),kind:'vent',side:sx});return out}
+function thrEmit(p,t,dt){const f=t.fire,I=thrI(f);if(I<=0)return;const n=S.gfx==='low'?(Math.random()<.5?1:0):S.gfx==='medium'?1:2,pv=[p.vx||0,p.vy||0,p.vz||0];
+  for(const z of thrNozzles(p)){/* jumps blast down from everything; dashes push out of the side away from the dash */
+    let ex=z.ex;if(f.kind==='dash'&&f.dir){ex=nrm([-f.dir[0]*.85+ex[0]*.3,ex[1]*.35-.1,-f.dir[1]*.85+ex[2]*.3])}
+    for(let i=0;i<n;i++){const sp=R(5,10)*I,life=R(.09,.2);if(t.sp.length>48)t.sp.shift();/* each spark is a draw: keep it cheap */
+      t.sp.push({p:[z.pos[0]+R(-.02,.02),z.pos[1]+R(-.02,.02),z.pos[2]+R(-.02,.02)],v:[ex[0]*sp+pv[0]*.6+R(-.5,.5),ex[1]*sp+pv[1]*.12+R(-.5,.5),ex[2]*sp+pv[2]*.6+R(-.5,.5)],t:life,life,hot:i===0})}}}
+/* the hardware, plus glowing nozzles and jet cores while firing */
+let THR_MESH=null;
+function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
+  if(!THR_MESH){const pod=[],noz=[],core=[];box(pod,0,-.07,0,.075,.15,.06,[.17,.19,.22]);box(pod,0,.07,0,.06,.02,.05,[.3,.33,.37]);
+    box(noz,0,-.098,0,.052,.026,.042,[1,1,1]);box(core,0,-1,0,1,1,1,[1,1,1]);
+    const vent=[];box(vent,0,-.05,0,.03,.1,.06,[.17,.19,.22]);const vnoz=[];box(vnoz,0,-.066,0,.024,.018,.046,[1,1,1]);
+    THR_MESH={pod:mkVBO(pod),noz:mkVBO(noz),core:mkVBO(core),vent:mkVBO(vent),vnoz:mkVBO(vnoz)}}
+  const t=TH.get(p),f=t&&t.fire,I=f?thrI(f):0,W1=s.W;
+  for(const n of a.thr){const M=mul(Mw,mul(W1.subarray(n.j*16,n.j*16+16),n.O));gl.uniformMatrix4fv(U.uM,false,M);gl.uniform3fv(U.uTint,[1,1,1]);
+    draw(n.kind==='pod'?THR_MESH.pod:THR_MESH.vent);
+    /* nozzle: a dim blue glow at rest, bright while firing */
+    const g=.35+I*2.4;gl.uniform3fv(U.uTint,[.45*g,.75*g,1.1*g]);draw(n.kind==='pod'?THR_MESH.noz:THR_MESH.vnoz);
+    if(I>.02){/* jet core along the exhaust: a long thin white-blue centre and a shorter, wider blue sheath */
+      const L=(n.kind==='pod'?.42:.26)*I,w=n.kind==='pod'?.026:.018,o=n.kind==='pod'?-.11:-.075;
+      gl.uniformMatrix4fv(U.uM,false,mul(M,mul(modelM(0,o,0,0,0),new Float32Array([w,0,0,0,0,L,0,0,0,0,w,0,0,0,0,1]))));gl.uniform3fv(U.uTint,THR.core.map(v=>v*(.6+.4*I)));draw(THR_MESH.core);
+      gl.uniformMatrix4fv(U.uM,false,mul(M,mul(modelM(0,o,0,0,0),new Float32Array([w*2.1,0,0,0,0,L*.55,0,0,0,0,w*2.1,0,0,0,0,1]))));gl.uniform3fv(U.uTint,THR.col.map(v=>v*(.5+.5*I)));draw(THR_MESH.core)}}
+  /* exhaust sparks: thin glowing streaks stretched along their travel, fading out */
+  if(t&&t.sp.length)for(const q of t.sp){const sp=len(q.v);if(sp<.05)continue;const y=scl(q.v,-1/sp),ref=Math.abs(y[1])<.9?[0,1,0]:[1,0,0],x=nrm(crs(y,ref)),z=crs(x,y),k=q.t/q.life,L=Math.min(.3,Math.max(.04,sp*.03)),w=q.hot?.011:.016;
+    gl.uniformMatrix4fv(U.uM,false,new Float32Array([x[0]*w,x[1]*w,x[2]*w,0,y[0]*L,y[1]*L,y[2]*L,0,z[0]*w,z[1]*w,z[2]*w,0,q.p[0],q.p[1],q.p[2],1]));
+    gl.uniform3fv(U.uTint,(q.hot?THR.core:THR.col).map(v=>v*(.35+.65*k)));draw(THR_MESH.core)}}
 /* draws operator p if it has a skinned model; returns false to fall back to the box-built one */
 function drawSkinned(p){if(!on)return false;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
@@ -6202,7 +6270,7 @@ function drawSkinned(p){if(!on)return false;if((p.bot||p===me)&&p.op!=='vet')p.o
   else{/* lying down near a wall: slide the drawn body clear (eased, so it doesn't jump) */
     const lying=s.wp>.5||(dead&&s.deadT>.4)||s.dv>=0;const want=lying?wallShift(p,a,s,G,yaw,s.lift||0):0;s.ws=(s.ws||0)+(want-(s.ws||0))*Math.min(1,(1/60)*12);
     Mw=modelM(x-Math.sin(yaw)*s.ws,(s.ys??y)+(s.lift||0)+(s.hd||0),z-Math.cos(yaw)*s.ws,yaw,0)}
-  gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu)drawGPU(a,s);else drawIdx(s.vb,a);
+  gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu)drawGPU(a,s);else drawIdx(s.vb,a);thrDraw(p,s,Mw);gl.uniform3fv(U.uTint,W1);
   if(!BAND){const b=[];box(b,0,-.035,0,.115,.07,.115,[1,1,1]);BAND=mkVBO(b)}
   gl.uniform3fv(U.uTint,pr>1?p.col.map(v=>v*pr):p.col);for(const sd of['Right','Left']){gl.uniformMatrix4fv(U.uM,false,bandM(Mw,s,sd));draw(BAND)}gl.uniform3fv(U.uTint,W1);
   if(G){const gw=mul(Mw,G),w=curW(p);gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(w));draw(magMeshFor(w));drawAtts(w,gw);
@@ -6224,7 +6292,7 @@ function eyeFor(p,normal){const sp=Math.hypot(p.vx||0,p.vz||0);
 let proneYaw=null;
 function proneTurnLimit(){if(!on||!me||!me.prone||me.dead||state!=='play'){proneYaw=null;return}const a=AS.vet;if(!a||!a.ready||!a.pr)return;
   if(proneYaw==null){proneYaw=me.yaw;return}if(me.yaw===proneYaw)return;const nb=proneHits(me,me.yaw,a);if(nb>0&&nb>=proneHits(me,proneYaw,a))me.yaw=proneYaw;else proneYaw=me.yaw}
-{const r0=render;render=function(){SKF++;try{proneTurnLimit()}catch(e){}return r0.apply(this,arguments)}}
+{const r0=render;render=function(){SKF++;try{proneTurnLimit()}catch(e){}try{thrTick()}catch(e){}return r0.apply(this,arguments)}}
 /* testing aid: P toggles a third-person camera over your shoulder (only while ?chars=new is on), so you can watch your own
    soldier run, slide, dive, throw and crawl. Uses the killstreak camera hook, which also draws your body and hides the gun in hand. */
 let TP=false;addEventListener('keydown',e=>{if(on&&e.code==='KeyP'&&!e.repeat&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))&&state==='play')TP=!TP});
@@ -6328,7 +6396,7 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
 /* The Kestrel viewmodel defaults on for the production aliases and is opt-in on previews. */
 let threeViewmodel = null;
 async function initThreeViewmodel() {
