@@ -27,7 +27,7 @@ function mallUGlow(a,g,glow0,X,Z){const W=112,on=(x,z,k)=>{const q=Math.min(x,W-
    haze; the daylight bounce carries the interior. wet: the ground is wet but it is not raining */
 {const pe=protoEnvs;protoEnvs=function(){pe();
   if(!ENVS.mall_u)ENVS.mall_u={sky:[.56,.59,.62],zen:[.38,.42,.47],fog:[.5,.52,.54],sun:[.38,.37,.35],amb:[1.02,1.04,1.08],fd:.006,halo:[.66,.66,.64],
-    cloud:2,bloom:.1,bounce:1.5,bounceBase:.45,lightK:.9,shaft:0,wet:.5,skym:1}}}
+    cloud:2,bloom:.1,bounce:1.5,bounceBase:.45,lightK:.9,shaft:0,wet:.5,skym:1,aoK:.45}}}
 
 /* Ultra palette: the same colours as MC / M2, with the surfaces that get their own Ultra material as separate arrays
    (materials go by array identity). Made once. 50 tiled floor, 38 asphalt, 45 glass, 53 balustrade, 54 far buildings */
@@ -170,7 +170,7 @@ function mallUAtrium(a,arcs){const R0=12.985,R1=13.315,D=Math.PI/180,pt=(r,t,y)=
     for(let k=0;k<16;k++){const dg=(k+.5)*22.5;if(dg<a0+3||dg>a1-3)continue;const t=dg*D,ry=Math.atan2(-Math.sin(t),Math.cos(t));uLBox(a,12.87*Math.cos(t),4.5,12.87*Math.sin(t),ry,-.13,0,-.27,.13,3.76,.27,MU.PIL,20,'b')}}}
 /* the atrium planter (radius 3.2, 0.8 high): a coping round the rim and dark soil inside it */
 function mallUPlanterTop(a){uCyl(a,[0,.7,0],[0,.86,0],3.3,MU.COP,20,32,true);uCyl(a,[0,.86,0],[0,.872,0],2.98,MU.SOIL,4,32,true);
-  for(let k=0;k<26;k++){const t=uR(0,6.28),r=uR(.9,2.8),x=r*Math.cos(t),z=r*Math.sin(t),h=uR(.12,.42),t2=uR(0,6.28);beam(a,[x,.87,z],[x+Math.cos(t2)*h*.5,.87+h,z+Math.sin(t2)*h*.5],.012,[.3,.25,.14])}}
+}
 /* a raised planter box inside a turned box collider: rendered sides with a plinth line, a stone coping, soil and dead stems */
 function mallUPlanterBox(a,x,y,z,sx,sy,sz,ry){const hx=sx/2,hz=sz/2;uLBox(a,x,y,z,ry,-hx,0,-hz,hx,sy-.09,hz,MU.CON,20,'bt');uLBox(a,x,y,z,ry,-hx-.012,0,-hz-.012,hx+.012,.12,hz+.012,[.24,.24,.25],20,'b');
   uLBox(a,x,y,z,ry,-hx-.035,sy-.09,-hz-.035,hx+.035,sy,hz+.035,MU.COP,20);uLBox(a,x,y,z,ry,-hx+.14,sy,-hz+.14,hx-.14,sy+.012,hz-.14,MU.SOIL,4,'b');
@@ -294,3 +294,33 @@ function mallSoilCell(a,x,y,z){if(Math.abs(x)>46||Math.abs(z)>22)return[x,y,z];
 
 /* Ultra Mall: the ivy is darker and duller under this sky, and there is a little less of it */
 {const i0=hqIvy;const MALL_IVY=[[.12,.17,.09],[.15,.2,.1],[.1,.14,.08]];hqIvy=function(a,fam,where,n,hr2,cols){if(gUltra()&&MAPID==='mall'){cols=cols||MALL_IVY;n=Math.round(n*.7)}return i0.call(this,a,fam,where,n,hr2,cols)}}
+
+/* ---------- the atrium tree (Ultra): alive, and it has outgrown its planter. The trunk stands where the map's trunk collider is; the limbs
+   go up through the open roof and out over the ring and the roof edge; every leaf is above 7.4 m, over the heads of anyone on the ring, so
+   no sight line across the atrium changes. Roots run over the planter's rim and across the floor (ankle high) to tiles they have broken ---------- */
+const MALL_BARK=[.25,.2,.15];MATMAP.set(MALL_BARK,15);
+function mallUTree(a){const BK=MALL_BARK,L1=[.2,.36,.15],L2=[.25,.41,.17],L3=[.16,.3,.13];
+  const seg=(p,q,r0,r1,n)=>uCyl(a,p,q,r0,BK,15,n||9,false,r1);
+  const leaf=(c,s,col)=>{const u=[uR(-1,1),uR(-.5,.5),uR(-1,1)],v=[uR(-1,1),uR(-.5,.5),uR(-1,1)],P=(i,j)=>[c[0]+(u[0]*i+v[0]*j)*s,Math.max(7.42,c[1]+(u[1]*i+v[1]*j)*s),c[2]+(u[2]*i+v[2]*j)*s];
+    const q=[P(-1,-.4),P(.2,-1),P(1,.3),P(-.3,1)];for(const o of[[0,1,2],[0,2,3],[0,2,1],[0,3,2]])for(const j of o){const k=j===0?.78:1;a.push(q[j][0],q[j][1],q[j][2],u[0]*.2,.94,u[2]*.2,col[0]*k,col[1]*k,col[2]*k,0)}};
+  const clump=(c,R,n)=>{for(let i=0;i<n;i++){const t=uR(0,6.28),ph=uR(-1,1),r=R*Math.cbrt(uR(0,1)),p=[c[0]+Math.cos(t)*Math.sqrt(1-ph*ph)*r,c[1]+ph*r*.6,c[2]+Math.sin(t)*Math.sqrt(1-ph*ph)*r],k=uR(.72,1.05),cc=[L1,L2,L3][Math.floor(uR(0,2.99))];
+      if(p[1]>7.45)leaf(p,uR(.26,.5),cc.map(v=>v*k))}};
+  /* trunk: a flare at the soil, then up and slightly over, a leader above the roof */
+  const T=[[0,.8,0,.9],[.03,1.5,-.02,.62],[.1,2.8,-.06,.52],[.22,4.6,-.14,.44],[.3,6.5,-.2,.38],[.34,8.4,-.22,.3],[.3,10.4,-.15,.2],[.2,12.2,0,.08]];
+  for(let i=0;i<T.length-1;i++)seg([T[i][0],T[i][1],T[i][2]],[T[i+1][0],T[i+1][1],T[i+1][2]],T[i][3],T[i+1][3],12);
+  for(const y of[9.4,10.6,11.6,12.4])clump([uR(-.8,.8)+.3,y,uR(-.8,.8)-.15],uR(1.6,2.5),90);
+  /* limbs: they leave the trunk above head height on the ring's level, rise through the opening and reach out over the ring and the roof */
+  for(let k=0;k<9;k++){const t=k/9*6.283+uR(-.25,.25),h=5.3+uR(0,2.6),co=Math.cos(t),si=Math.sin(t),R=7.5+uR(0,4.5),top=h+2.6+uR(0,2.4),P=[];
+    for(let j=0;j<=5;j++){const f=j/5,r=.35+R*Math.pow(f,.85),y=h+(top-h)*Math.sin(f*1.45)+ (j>3?-uR(0,.5):0),w=uR(-.5,.5)*f;P.push([.3+co*r-si*w,y,-.2+si*r+co*w,.2*(1-f)+.035])}
+    for(let j=0;j<5;j++)seg(P[j].slice(0,3),P[j+1].slice(0,3),P[j][3],P[j+1][3],7);
+    for(let j=2;j<=5;j++){clump(P[j],1.3+uR(0,.8),60);for(let w=0;w<2;w++){const t2=t+uR(-1.4,1.4),L=uR(1.2,2.6),q=[P[j][0]+Math.cos(t2)*L,P[j][1]+uR(.2,1),P[j][2]+Math.sin(t2)*L];seg(P[j].slice(0,3),q,.05,.02,5);clump(q,1+uR(0,.6),40)}}
+    /* a creeper hanging off the limb, stopping short of head height */
+    if(k%2===0){const j=3+k%3>5?5:3+k%3,p=P[Math.min(5,j)];if(p[1]>8){const yb=7.5+uR(0,.4);beam(a,[p[0],p[1],p[2]],[p[0]+uR(-.2,.2),yb,p[2]+uR(-.2,.2)],.012,BK);for(let y=yb+.1;y<p[1]-.2;y+=.22)leaf([p[0]+uR(-.12,.12),y,p[2]+uR(-.12,.12)],uR(.07,.12),L3)}}}
+  /* roots: out across the soil, over the coping, down the planter and along the floor to a tile they have lifted */
+  for(let k=0;k<10;k++){const t=k/10*6.283+uR(-.2,.2),R=4.6+uR(0,2.6),bend=uR(-.5,.5);let prev=[Math.cos(t)*.75,1.0,Math.sin(t)*.75],pr=.17;
+    const pts=[[1.7,.93,.13],[2.95,.9,.12],[3.3,.9,.11],[3.42,.5,.1],[3.5,.07,.09],[(3.5+R)/2,.05,.07],[R,.035,.03]];
+    for(let i=0;i<pts.length;i++){const[r,y,rr]=pts[i],tt=t+bend*Math.max(0,(r-3.5)/R),q=[Math.cos(tt)*r,y,Math.sin(tt)*r];if(i>=5&&(blockedAt(q[0],q[2],.12,.05,.5)||Math.abs(floorAt(q[0],q[2],.1,.1))>.05))break;seg(prev,q,pr,rr,7);prev=q;pr=rr;
+      if(i===pts.length-1&&typeof hR==='function')mallSoilTile(a,q[0],q[2])}}}
+/* a smashed tile with soil (material 58) under the point, if a whole floor tile is there */
+function mallSoilTile(a,x,z){const cx=Math.floor(x/.6)*.6+.3,cz=Math.floor(z/.6)*.6+.3,y=.006;for(const[dx,dz]of[[-.29,-.29],[.29,-.29],[.29,.29],[-.29,.29]])if(Math.abs(floorAt(cx+dx,cz+dz,.02,.05))>.05)return;
+  const c=MALL_SOIL,P=[[cx-.3,cz-.3],[cx-.3,cz+.3],[cx+.3,cz+.3],[cx+.3,cz-.3]];for(const j of[0,1,2,0,2,3])a.push(P[j][0],y+.004,P[j][1],0,1,0,c[0],c[1],c[2],58)}

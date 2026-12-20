@@ -208,9 +208,9 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   for(let k=0;k<32;k++){const t0=k/32*6.283,t1=(k+1)/32*6.283,tm=(t0+t1)/2,[x,z]=P(13.3,tm);rotSolid(a,X(x),RF-.4,Z(z),.5,.7,2*13.3*Math.sin((t1-t0)/2)+.1,C.trim,C.trim,Math.atan2(-Math.sin(tm),Math.cos(tm)))}
   /* the garden: a raised planter, the dead tree, benches, a toppled kiosk */
   {ncyl(a,[X(CX),0,Z(CZ)],[X(CX),.8,Z(CZ)],3.2,3.2,C.conc2,16);if(UL)mallUPlanterTop(a);else flat(a,X(CX-2.6),Z(CZ-2.6),X(CX+2.6),Z(CZ+2.6),.81,C.plant);COLL.push({x0:X(CX-2.9),x1:X(CX+2.9),y0:0,y1:.8,z0:Z(CZ-2.9),z1:Z(CZ+2.9)});
-    ncyl(a,[X(CX),.8,Z(CZ)],[X(CX+.3),6.5,Z(CZ-.2)],.55,.3,[.34,.27,.2],9);COLL.push({x0:X(CX)-.5,x1:X(CX)+.5,y0:.8,y1:6.5,z0:Z(CZ)-.5,z1:Z(CZ)+.5});
-    for(let k=0;k<7;k++){const t=k/7*6.28+.3,h=PR(3.6,6),L=PR(2.4,4.2),b0=[X(CX+.15),h,Z(CZ-.1)],b1=[b0[0]+Math.cos(t)*L,h+PR(.8,2.2),b0[2]+Math.sin(t)*L];beam(a,b0,b1,.16,[.36,.29,.21]);
-      for(let j=0;j<3;j++){const t2=t+PR(-.9,.9),L2=PR(.8,1.8);beam(a,b1,[b1[0]+Math.cos(t2)*L2,b1[1]+PR(.2,1),b1[2]+Math.sin(t2)*L2],.07,[.38,.31,.23])}}}
+    const TA=UL?[]:a;if(UL)mallUTree(a);ncyl(TA,[X(CX),.8,Z(CZ)],[X(CX+.3),6.5,Z(CZ-.2)],.55,.3,[.34,.27,.2],9);COLL.push({x0:X(CX)-.5,x1:X(CX)+.5,y0:.8,y1:6.5,z0:Z(CZ)-.5,z1:Z(CZ)+.5});
+    for(let k=0;k<7;k++){const t=k/7*6.28+.3,h=PR(3.6,6),L=PR(2.4,4.2),b0=[X(CX+.15),h,Z(CZ-.1)],b1=[b0[0]+Math.cos(t)*L,h+PR(.8,2.2),b0[2]+Math.sin(t)*L];beam(TA,b0,b1,.16,[.36,.29,.21]);
+      for(let j=0;j<3;j++){const t2=t+PR(-.9,.9),L2=PR(.8,1.8);beam(TA,b1,[b1[0]+Math.cos(t2)*L2,b1[1]+PR(.2,1),b1[2]+Math.sin(t2)*L2],.07,[.38,.31,.23])}}}
   for(const[x,z,ry]of[[50.5,32.5,.5],[61.5,32.5,-.5],[52.2,48.6,-.4],[59.8,48.6,.4]]){rotSolid(UL?[]:a,X(x),0,Z(z),2.8,.42,.6,C.seat,C.trim,ry);if(UL)mallUBench(a,X(x),0,Z(z),2.8,.42,.6,ry)}
   for(const[xx,ry]of[[51.3,1.1],[mx(51.3),-1.1]]){rotSolid(UL?[]:a,X(xx),0,Z(35.2),2.2,1.1,1.6,C.shopE,C.trim,ry);if(UL)mallUPlanterBox(a,X(xx),0,Z(35.2),2.2,1.1,1.6,ry)}
 
