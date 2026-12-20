@@ -34,7 +34,7 @@ const tcss=t=>TEAMS[t]?TEAMS[t].css:'#fff';
 
 /* ---------- loadouts ---------- */
 function gfArm(p){const L=gfLoad();p.perks=[];p.ghost=p.cold=p.silent=false;p.w=[mkWepL(L.p.id,L.p.att,[]),mkWepL(L.s.id,L.s.att,[]),mkWepL('kn',{},[])];p.wi=0;p.prim=L.p.id;
-  p.lethal=L.l;p.nades=(LETHALS[L.l]||{c:1}).c;p.tac=L.t;p.tacs=(TACTICALS[L.t]||{c:1}).c;p.blindT=0;p.stunT=0;p.burstN=0;if(p===me)me.op=OPS[S.op]?S.op:'soldier'}
+  p.lethal=L.l;p.nades=(LETHALS[L.l]||{c:1}).c;p.tac=L.t;p.tacs=(TACTICALS[L.t]||{c:1}).c;p.blindT=0;p.stunT=0;p.burstN=0;if(p===me)me.op='vet'}
 {const _al=applyLoadout;applyLoadout=function(p){if(MODE.gf&&GF.on){gfArm(p);return}return _al(p)}}
 {const _ol=openLoadout;openLoadout=function(){if(MODE.gf)return;return _ol()}}
 {const _da=dropAmmo;dropAmmo=function(q){if(MODE.gf)return;return _da(q)}}

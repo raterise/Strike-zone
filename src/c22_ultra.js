@@ -24,7 +24,7 @@ function uCyl(a,p,q,r,c,m,seg,caps,r2){seg=seg||10;r2=r2==null?r:r2;const d=[q[0
 /* ---------- a shipping container stack, drawn as real containers ----------
    (x0,z0)-(x1,z1) world footprint, y0 base, h height (a whole number of 2.6 m tiers). The collider is the caller's.
    Everything sits inside the footprint: posts and rails flush with its faces, the corrugated walls set in up to 4 cm. */
-function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x1-x0:z1-z0,W=alongX?z1-z0:x1-x0,tiers=Math.max(1,Math.round(h/2.6)),TH=h/tiers;
+function uContainers(a,x0,z0,x1,z1,y0,h,c0,base){const alongX=x1-x0>=z1-z0,L=alongX?x1-x0:z1-z0,W=alongX?z1-z0:x1-x0,tiers=Math.max(1,Math.round(h/2.6)),TH=h/tiers;
   const n=Math.max(1,Math.round(L/6.06)),l=L/n,gap=.035;
   /* local (u along, y, w across) -> world */
   const P=(u,y,w)=>alongX?[x0+u,y,z0+w]:[x0+w,y,z0+u],D=(du,dy,dw)=>alongX?[du,dy,dw]:[dw,dy,du];
@@ -38,6 +38,12 @@ function uContainers(a,x0,z0,x1,z1,y0,h,c0){const alongX=x1-x0>=z1-z0,L=alongX?x
     if(k<n-1)B(u1-.02,yb+.04,.05,u1+gap/2+.003,yt-.04,W-.05,[.04,.04,.04],M);if(k>0)B(u0-gap/2-.003,yb+.04,.05,u0+.02,yt-.04,W-.05,[.04,.04,.04],M);
     /* frame: corner posts, top and bottom side rails, end rails; castings at the eight corners */
     const pw=.15,cw=.18;
+    /* underside, only for a box that hangs in the air (the crane's load): floor plate set up inside the bottom rails, cross members
+       across it every ~.6 m, and the gooseneck tunnel at one end where the cross members stop */
+    if(base&&t===0){const fy=yb+.13,ug=u1-u0>9?3.2:0,cmc=cd.map(v=>v*.7);
+      F(P(u0+.05,fy,.05),P(u0+.05,fy,W-.05),P(u1-.05,fy,W-.05),P(u1-.05,fy,.05),[0,-1,0],[.07,.065,.06],M);
+      for(let u=u0+cw+.25;u<u1-cw-.1;u+=.6){if(ug&&u<u0+cw+ug){/* tunnel: two side beams instead, a raised plate between */continue}B(u-.05,yb+.02,.06,u+.05,fy,W-.06,cmc,M,'t')}
+      if(ug){const wt=W/2-.5;B(u0+cw,yb+.02,wt-.1,u0+cw+ug,fy,wt,cmc,M,'t');B(u0+cw,yb+.02,W-wt,u0+cw+ug,fy,W-wt+.1,cmc,M,'t');F(P(u0+cw,yb+.02,wt),P(u0+cw,yb+.02,W-wt),P(u0+cw+ug,yb+.02,W-wt),P(u0+cw+ug,yb+.02,wt),[0,-1,0],[.05,.05,.045],M)}}
     for(const uu of[[u0,u0+pw],[u1-pw,u1]])for(const ww of[[0,pw],[W-pw,W]])B(uu[0],yb+.12,ww[0],uu[1],yt-.12,ww[1],cd,M,'tb');
     for(const uu of[[u0,u0+cw],[u1-cw,u1]])for(const ww of[[0,cw],[W-cw,W]])for(const yy of[[yb,yb+.12],[yt-.12,yt]]){B(uu[0],yy[0],ww[0],uu[1],yy[1],ww[1],cs,M);
       /* the oval hole in the side and end faces of each casting */const ou=(uu[0]+uu[1])/2,oy=(yy[0]+yy[1])/2,wo=ww[0]<.01?-.002:W+.002;F(P(ou-.05,oy-.03,wo),P(ou+.05,oy-.03,wo),P(ou+.05,oy+.03,wo),P(ou-.05,oy+.03,wo),D(0,0,ww[0]<.01?-1:1),[.02,.02,.02],M)}

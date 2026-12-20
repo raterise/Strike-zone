@@ -33,6 +33,10 @@ function netRecv(m){
   case 'b':if(!NET.host&&NET.inMatch)netBotState(m);break;
   case 'g':if(!NET.host&&NET.inMatch)netGameState(m);break;
   case 'h':if(NET.host&&NET.inMatch)hostHit(m);break;
+  /* weapon drops (d42_drops.js): host places them, clients ask to swap, host confirms */
+  case 'wd':if(!NET.host&&NET.inMatch&&typeof dropSet==='function')dropSet(m);break;
+  case 'wr':if(NET.host&&NET.inMatch&&typeof dropReq==='function')dropReq(m);break;
+  case 'wp':if(!NET.host&&NET.inMatch&&typeof dropApply==='function')dropApply(m);break;
   case 'hp':if(m.i===NET.id&&me&&!me.dead){const from=byNid(m.f);if(m.hp<me.hp){dmgT=.5;if(from)dmgDir.push({a:Math.atan2(from.x-me.x,from.z-me.z),t:1.2});sfx('hurt')}me.hp=m.hp;me.lastHit=T}break;
   case 'k':if(!NET.host&&NET.inMatch){const q=byNid(m.v),f=byNid(m.k);if(q&&!q.dead){q.hp=0;STREAK_DMG=m.sk||null;KILL_MELEE=!!m.ml;killFx(q,f,!!m.hs);KILL_MELEE=false;STREAK_DMG=null}}break;
   case 'ks':if(NET.inMatch)ksNet(m);break;
@@ -99,22 +103,26 @@ function hostReplaceLeaver(p){players=players.filter(q=>q!==p);NET.roster=NET.ro
 function becomeHost(){pop('YOU ARE NOW THE HOST','#ffb02e');for(const p of players){if(p.isBot){p.bot=true;p.remote=false;p.ai.path=null;p.ai.tgt=null;if(!p.w||!p.w[0])p.w=[mkWep(p.prim||'ar'),mkWep('pis'),mkWep('kn')]}}}
 /* ---------- per-frame networking ---------- */
 function netTick(dt){if(!NET.on||!NET.inMatch||state!=='play')return;NET.sendT-=dt;NET.pingT=(NET.pingT||0)-dt;if(NET.pingT<=0&&!NET.host){NET.pingT=2;netSend({t:'pi',i:me.nid,ts:performance.now()})}NET.botT-=dt;NET.gT-=dt;
-  if(NET.sendT<=0&&me){NET.sendT=1/15;const c=curW(me);netSend({t:'p',i:me.nid,L:me.L,pg:NET.ping||0,sc:me.score||0,at:attCode(me.w&&me.w[0]),at2:attCode(me.w&&me.w[1]),pk:(me.perks||[]).join(','),op:S.op||'soldier',s:[r2(me.x),r2(me.y),r2(me.z),r2(me.yaw),r2(me.pitch),me.prone?2:me.crouch?1:0,c.id,me.dead?1:0,me.sprint?1:0,r2(adsK)],sh:takeShots(me.nid)})}
-  if(NET.host){if(NET.botT<=0){NET.botT=1/12;const B=players.filter(p=>p.isBot).map(p=>[p.nid,r2(p.x),r2(p.y),r2(p.z),r2(p.yaw),r2(p.pitch),p.crouch?1:0,curW(p).id,p.dead?1:0]);netSend({t:'b',b:B,sh:takeShots(null)})}
+  if(NET.sendT<=0&&me){NET.sendT=1/15;const c=curW(me);netSend({t:'p',i:me.nid,L:me.L,pg:NET.ping||0,sc:me.score||0,at:attCode(me.w&&me.w[0]),at2:attCode(me.w&&me.w[1]),pk:(me.perks||[]).join(','),sk:S.skin||'',op:S.op||'soldier',s:[r2(me.x),r2(me.y),r2(me.z),r2(me.yaw),r2(me.pitch),me.prone?2:me.crouch?1:0,c.id,me.dead?1:0,me.sprint?1:0,r2(adsK),r2(c.rl>0?c.rl:0)],sh:takeShots(me.nid)})}
+  if(NET.host){if(NET.botT<=0){NET.botT=1/12;const B=players.filter(p=>p.isBot).map(p=>[p.nid,r2(p.x),r2(p.y),r2(p.z),r2(p.yaw),r2(p.pitch),p.crouch?1:0,curW(p).id,p.dead?1:0,r2(curW(p).rl>0?curW(p).rl:0)]);netSend({t:'b',b:B,sh:takeShots(null)})}
     if(NET.gT<=0){NET.gT=.25;netSend({t:'g',g:gameState()})}}
   for(const p of players)if(p.remote)interp(p)}
 function takeShots(nid){const out=[],keep=[];for(const s of NET.shots){if(nid?s[0]===nid:s[0]!==me.nid)out.push(s);else keep.push(s)}NET.shots=keep;return out.length?out:undefined}
 function recordShot(p,a,b){if(!NET.on)return;if(p===me||(NET.host&&p.isBot))NET.shots.push([p.nid,r1(a[0]),r1(a[1]),r1(a[2]),r1(b[0]),r1(b[1]),r1(b[2]),WS(curW(p)).quiet?1:0])}
-function playShots(sh){if(!sh)return;for(const[n,ax,ay,az,bx,by,bz,qt]of sh){const p=byNid(n);if(!p||p===me)continue;tracers.push({a:[ax,ay,az],b:[bx,by,bz],t:.06});if(!qt)p.lastShot=T;{const d=[bx-ax,by-ay,bz-az],L=Math.hypot(...d);if(L>.3&&L<199){const w=rayWorld([ax,ay,az],d.map(v=>v/L),L+.08);if(w.b&&w.t>L-.15)decalHit(w.b,[bx,by,bz])}}if(me){const d=Math.hypot(p.x-me.x,p.z-me.z);sfx('far',curW(p).id,d,Math.atan2(p.x-me.x,p.z-me.z)-me.yaw)}}}
+function playShots(sh){if(!sh)return;for(const[n,ax,ay,az,bx,by,bz,qt]of sh){const p=byNid(n);if(!p||p===me)continue;p.fireT=T;tracers.push({a:[ax,ay,az],b:[bx,by,bz],t:.06});if(!qt)p.lastShot=T;{const d=[bx-ax,by-ay,bz-az],L=Math.hypot(...d);if(L>.3&&L<199){const w=rayWorld([ax,ay,az],d.map(v=>v/L),L+.08);if(w.b&&w.t>L-.15)decalHit(w.b,[bx,by,bz])}}if(me){const d=Math.hypot(p.x-me.x,p.z-me.z);sfx('far',curW(p).id,d,Math.atan2(p.x-me.x,p.z-me.z)-me.yaw)}}}
+/* reloads: the sender says how long is left; a bigger number than we'd expect means a new reload (its full length) */
+function netRl(p,rl){if(rl>0){const now=p.rlLeft>0?p.rlLeft-(T-p.rlAt):0;if(!(now>0)||rl>now+.3)p.rlDur=rl;p.rlLeft=rl;p.rlAt=T}else p.rlLeft=0}
 function pushSnap(p,s){const now=performance.now();p.snaps.push({t:now,x:s[0],y:s[1],z:s[2],yaw:s[3],pitch:s[4]});if(p.snaps.length>12)p.snaps.shift();p.crouch=!!s[5];p.prone=s[5]===2;if(p.w&&p.w[0]&&WEP[s[6]]){p.wi=0;p.w[0].id=s[6]}}
-function netPlayerState(m){if(!NET.inMatch)return;const p=byNid(m.i);if(!p||p===me)return;p.ping=m.pg;p.lastMsg=performance.now();if(m.sc!=null)p.score=m.sc;if(m.op)p.op=m.op;if(m.at2!=null&&p.w&&p.w[1]&&m.at2!==p.atc2){p.atc2=m.at2;p.w[1].att=attFromCode(m.at2);p.w[1].ws=deriveWS(p.w[1].id,p.w[1].att,[]);p.w[1].wsId=p.w[1].id}if(m.at!=null&&p.w&&p.w[0]&&m.at!==p.atc){p.atc=m.at;p.w[0].att=attFromCode(m.at);p.w[0].ws=deriveWS(p.w[0].id,p.w[0].att,[]);p.w[0].wsId=p.w[0].id}if(m.pk!=null){p.perks=m.pk?m.pk.split(','):[];p.ghost=p.perks.includes('ghost');p.cold=p.perks.includes('cold');p.silent=p.perks.includes('silence')}
-  if(m.L>p.L){p.L=m.L;if(p.dead||NET.host){p.dead=false;p.hp=100;p.snaps=[];p.prot=MODE.snd?0:T+SPAWN_PROT}}if(m.sh&&m.sh.length)p.prot=0;if(!p.dead)pushSnap(p,m.s);playShots(m.sh)}
-function netBotState(m){for(const b of m.b){const p=byNid(b[0]);if(!p)continue;const dead=!!b[8];if(p.dead&&!dead){p.snaps=[];p.prot=MODE.snd?0:T+SPAWN_PROT}p.dead=dead;if(!dead){p.hp=100;pushSnap(p,b.slice(1))}}playShots(m.sh)}
+function netPlayerState(m){if(!NET.inMatch)return;const p=byNid(m.i);if(!p||p===me)return;p.ping=m.pg;p.lastMsg=performance.now();if(m.sc!=null)p.score=m.sc;if(m.op)p.op=m.op;p.skin=m.sk||undefined;if(m.at2!=null&&p.w&&p.w[1]&&m.at2!==p.atc2){p.atc2=m.at2;p.w[1].att=attFromCode(m.at2);p.w[1].ws=deriveWS(p.w[1].id,p.w[1].att,[]);p.w[1].wsId=p.w[1].id}if(m.at!=null&&p.w&&p.w[0]&&m.at!==p.atc){p.atc=m.at;p.w[0].att=attFromCode(m.at);p.w[0].ws=deriveWS(p.w[0].id,p.w[0].att,[]);p.w[0].wsId=p.w[0].id}if(m.pk!=null){p.perks=m.pk?m.pk.split(','):[];p.ghost=p.perks.includes('ghost');p.cold=p.perks.includes('cold');p.silent=p.perks.includes('silence')}
+  if(m.L>p.L){p.L=m.L;if(p.dead||NET.host){p.dead=false;p.hp=100;p.snaps=[];p.prot=MODE.snd?0:T+SPAWN_PROT}}if(m.sh&&m.sh.length)p.prot=0;if(!p.dead){pushSnap(p,m.s);netRl(p,m.s[10])}playShots(m.sh)}
+function netBotState(m){for(const b of m.b){const p=byNid(b[0]);if(!p)continue;const dead=!!b[8];if(p.dead&&!dead){p.snaps=[];p.prot=MODE.snd?0:T+SPAWN_PROT}p.dead=dead;if(!dead){p.hp=100;pushSnap(p,b.slice(1));netRl(p,b[9])}}playShots(m.sh)}
 /* render remote players ~110 ms in the past, blending between the two snapshots around that time */
 function interp(p){const S2=p.snaps;if(!S2.length)return;const rt=performance.now()-110;let a=S2[0],b=S2[S2.length-1];
   for(let i=S2.length-1;i>0;i--)if(S2[i-1].t<=rt){a=S2[i-1];b=S2[i];break}
   const k=b.t>a.t?cl((rt-a.t)/(b.t-a.t),0,1.2):1,ox2=p.x,oz=p.z;p.x=a.x+(b.x-a.x)*k;p.y=a.y+(b.y-a.y)*k;p.z=a.z+(b.z-a.z)*k;p.yaw=a.yaw+wrapA(b.yaw-a.yaw)*k;p.pitch=a.pitch+(b.pitch-a.pitch)*k;
-  const fd=1/60;p.vx=lerp(p.vx,(p.x-ox2)/fd,.3);p.vz=lerp(p.vz,(p.z-oz)/fd,.3);p.ground=true}
+  /* speed from the snapshot pair (seconds apart), so animation speed doesn't depend on frame rate; airborne when clear of the floor */
+  const sd=(b.t-a.t)/1000;if(sd>.004){p.vx=lerp(p.vx||0,(b.x-a.x)/sd,.35);p.vz=lerp(p.vz||0,(b.z-a.z)/sd,.35);p.vy=lerp(p.vy||0,(b.y-a.y)/sd,.5)}else{p.vx=lerp(p.vx||0,0,.2);p.vz=lerp(p.vz||0,0,.2)}void ox2;void oz;
+  p.ground=typeof floorAt!=='function'||p.y-floorAt(p.x,p.z,.3,p.y+.3)<.12}
 /* ---------- host authority ---------- */
 function hostHit(m){const q=byNid(m.v),from=byNid(m.k);if(!q||!from||q.dead||from.dead&&!m.nade)return;KILL_MELEE=!!m.ml;damage(q,Math.min(+m.d||0,300),from,!!m.hs,true);KILL_MELEE=false}
 function hostAct(m){const p=byNid(m.i),B=snd.bomb;if(!p||p.dead||!MODE.snd||snd.phase!=='live'||!B)return;

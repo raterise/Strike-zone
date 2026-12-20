@@ -6,7 +6,7 @@ const ggName=i=>i>=GG.length?'WIN':GG[i]==='kn'?'THROWING KNIVES':WEP[GG[i]].n;
 /* give a player the weapon for their place on the ladder */
 function ggArm(p){const i=cl(p.gg||0,0,GG.length-1),id=GG[i];p.perks=[];p.ghost=p.cold=p.silent=false;p.tac='flash';p.tacs=0;p.blindT=p.stunT=0;
   if(id==='kn'){p.w=[mkWepL('kn',{},[])];p.lethal='knife';p.nades=2}else{p.w=[mkWepL(id,{},[]),mkWepL('kn',{},[])];p.lethal='frag';p.nades=0}p.wi=0;p.knT=0}
-{const _al=applyLoadout;applyLoadout=function(p){if(MODE.gun){ggArm(p);if(p===me)me.op=OPS[S.op]?S.op:'soldier';return}return _al(p)}}
+{const _al=applyLoadout;applyLoadout=function(p){if(MODE.gun){ggArm(p);if(p===me)me.op='vet';return}return _al(p)}}
 /* no class pick: straight into the 3-2-1, everyone at the bottom of the ladder */
 {const _ps=preStart;preStart=function(quick=false){if(MODE.gun)for(const p of players){p.gg=0;p.ggk=0;if(!p.dead&&p.w)ggArm(p)}ggOn();_ps(quick);if(MODE.gun&&preT>PRE_COUNT){preT=PRE_COUNT;setTimeout(()=>{if(loadoutOpen)closeLoadout()},60)}}}
 function ggOn(){for(const id of['dLoad','pLoad']){const e=$(id);if(e)e.style.display=MODE.gun?'none':''}document.body.classList.toggle('gungame',!!MODE.gun)}

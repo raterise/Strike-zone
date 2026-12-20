@@ -86,9 +86,9 @@ addEventListener('keyup',e=>{releaseKey(e);if(isK(e,'score'))$('board').hidden=t
 /* dash: 'l'/'r' sideways (on the ground every 0.6 s, or once in the air), 'f'/'b' only in the air (sharing the one air dash).
    Keyboard: double-tap A/D (W/S in the air). Controller: click L3 with the stick pushed that way. Returns true if it dashed. */
 function tryDash(dir){if(!me||me.prone||me.mantle||me.slideT>0)return false;const now=T;
-  if(dir==='f'||dir==='b'){if(me.ground||me.dashAir)return false;const F=dir==='f',fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw),cur=me.vx*fx+me.vz*fz,want=F?Math.max(cur+2.5,7.5):-7.5,add=want-cur;me.vx+=fx*add;me.vz+=fz*add;me.dashAir=true;me.vy=Math.max(me.vy,.8)}
-  else{if(!(me.ground?now-(me.dashT??-9)>.6:!me.dashAir))return false;const s=dir==='l'?-1:1,rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw),side=me.vx*rx+me.vz*rz,add=s*7.5-side;me.vx+=rx*add;me.vz+=rz*add;if(!me.ground){me.dashAir=true;me.vy=Math.max(me.vy,.8)}}
-  me.dashT=now;movePuff(me,5);sfx('slide');return true}
+  if(dir==='f'||dir==='b'){if(me.ground||me.dashAir)return false;const F=dir==='f',fx=-Math.sin(me.yaw),fz=-Math.cos(me.yaw),cur=me.vx*fx+me.vz*fz,want=F?Math.max(cur+3,DASH_V):-DASH_V,add=want-cur;me.vx+=fx*add;me.vz+=fz*add;me.dashAir=true;me.vy=Math.max(me.vy,.8)}
+  else{if(!(me.ground?now-(me.dashT??-9)>.6:!me.dashAir))return false;const s=dir==='l'?-1:1,rx=Math.cos(me.yaw),rz=-Math.sin(me.yaw),side=me.vx*rx+me.vz*rz,add=s*DASH_V-side;me.vx+=rx*add;me.vz+=rz*add;if(!me.ground){me.dashAir=true;me.vy=Math.max(me.vy,.8)}}
+  me.dashT=now;me.dashDir=dir;movePuff(me,5);sfx('slide');return true}
 /* a small puff of dust at the feet for dashes, double jumps and dive landings */
 function movePuff(p,n){for(let i=0;i<n;i++)parts.push({x:p.x+R(-.25,.25),y:p.y+.08,z:p.z+R(-.25,.25),vx:R(-1.2,1.2)-p.vx*.1,vy:R(.2,1),vz:R(-1.2,1.2)-p.vz*.1,t:.35,c:[.55,.52,.46],s:.09})}
 /* prone: lie down on the spot, or dive forward when sprinting or sliding */
@@ -122,13 +122,13 @@ adsK+=((input&&mouse.r&&!(me.slideT>0)&&!WS(curW(me)).melee&&!WS(curW(me)).akimb
       if(T-(me.landT||-9)<HOPWIN+.02){const hs=Math.hypot(me.vx,me.vz);if(hs>5){const k=Math.min(MAXHS,hs*1.04)/hs;me.vx*=k;me.vz*=k}}}
     /* double jump: a full second jump, once per jump; firing still allowed. Not when about to land (that press is a buffered hop) */
     else if(fresh&&!me.ground&&!me.djUsed&&!me.mantle&&!me.prone&&!frozen&&!busy&&T-(me.lastG||-9)>.12&&!(me.vy<0&&me.y-floorAt(me.x,me.z,.3,me.y)<.7)){
-      me.djUsed=true;me.jUsedT=me.jPressT;me.jbuf=0;me.vy=6.2;me.djT=T;movePuff(me,6);sfx('slide')}
+      me.djUsed=true;me.jUsedT=me.jPressT;me.jbuf=0;me.vy=DJ_V;me.djT=T;movePuff(me,6);sfx('slide')}
     if(me.mantle){me.sprintOut=T+.15;me.sprint=true}
     if(frozen||busy){wx=wz=0;me.sprint=false}if(me.mantle)mantleTick(me,dt);else moveBody(me,dt,wx,wz,sp,jump&&!frozen&&!busy);if(me.ground){me.lastG=T;me.djUsed=false;me.dashAir=false}
     if(!wasG&&me.ground&&me.slideBuf>T&&!me.prone&&Math.hypot(me.vx,me.vz)>5){me.slideBuf=0;startSlide(me,true)}
     if(!wasG&&me.ground&&vy0<-3){landK=Math.min(1,-vy0/11);sfx('step')}if(!wasG&&me.ground&&me.prone&&T-(me.diveT??-9)<1.5){landK=Math.max(landK,.55);movePuff(me,8);sfx('step')}
     const v=Math.hypot(me.vx,me.vz);if(me.ground&&v>.5&&!(me.slideT>0)){const ob=bob;bob+=dt*v*1.55;if(Math.floor(ob/Math.PI)!==Math.floor(bob/Math.PI))sfx('step')}
-    fovK+=((T-(me.dashT??-9)<.16||T-(me.djT??-9)<.12?1.7:me.slideT>0?1.5:me.sprint?1:0)-fovK)*Math.min(1,dt*(T-(me.dashT??-9)<.16?14:7));landK*=Math.exp(-dt*7);
+    {const kT=Math.min(T-(me.dashT??-9),T-(me.djT??-9));/* dash/double jump: the FOV punches out almost at once, then eases back */fovK+=((kT<.14?3:me.slideT>0?1.5:me.sprint?1:0)-fovK)*Math.min(1,dt*(kT<.05?40:7))}landK*=Math.exp(-dt*7);
     tickWeapon(me,dt);if(S.autoRl&&curW(me).mag<=0&&curW(me).rl<=0&&!WS(curW(me)).melee)reload(me);if(me.burstN>0&&curW(me).cd<=0&&!frozen&&!busy){if(fire(me)){me.burstN--;if(me.burstN===0)curW(me).cd=W.bcd||.3}else me.burstN=0}
     if(mouse.l&&(!me.sprint||hasPerk(me,'firesprint'))&&!frozen&&!busy&&!(me.burstN>0)){if(W.auto||!mouse.fired){if(W.burst){if(curW(me).cd<=0&&curW(me).mag>0){me.burstN=W.burst;mouse.fired=true}else if(curW(me).mag<=0&&fire(me))mouse.fired=true}else if(fire(me))mouse.fired=true}}
     if(T-me.lastHit>regenDelay(me))me.hp=Math.min(100,me.hp+dt*regenRate(me))}
@@ -302,7 +302,7 @@ function mapPreviewsBuild(){const cur=MAPID;for(const id of Object.keys(MAPS)){g
     g.strokeStyle='rgba(79,214,232,.7)';g.lineWidth=2;if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.stroke()}else g.strokeRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);mapImgs[id]=c.toDataURL()}
   genMap(cur||MAP_ALIAS[S.map||'ashfall']||S.map)}
 function nextBtn(fn){const b=document.createElement('button');b.className='nextb';b.textContent=menuStep===1?'DEPLOY ›':'NEXT ›';b.onclick=e=>{e.stopPropagation();fn()};return b}
-function graphicsChips(){chips('gfx',[['ultra','Ultra'],['high','High detail'],['medium','Medium'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()})}
+function graphicsChips(){chips('gfx',[['ultra','Ultra'],['high','High detail'],['medium','Medium'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()});if(S.charQ==null)S.charQ='high';if($('charQRow'))$('charQRow').hidden=!(typeof SKC!=='undefined'&&SKC.on);if($('charQ'))chips('charQ',[['high','High'],['medium','Medium'],['low','Low (faster)']],'charQ')}
 /* the PLAY tab: 0 = home (three ways to play), 1 = custom match (maps beside mode and bots) */
 const STEP_EL=['stepH','stepC'];function goStep(n){n=Math.max(0,Math.min(n,1));menuStep=n;const play=typeof lobTab==='undefined'||lobTab==='play';if($('ltabs'))$('menu').classList.toggle('cmp',!play);
   for(const id of ['stepH','stepC','step2'])$(id).hidden=!play||id!==STEP_EL[n];$('mBack').hidden=n===0;
