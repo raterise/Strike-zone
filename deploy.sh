@@ -11,7 +11,7 @@ mkdir -p dist/tex
 cp tex/*.jpg tex/*.png tex/*.bin dist/tex/
 # rigged character models and third-person guns (see tools/chars)
 mkdir -p dist/chars
-cp chars/*.szc chars/*.szw chars/*.jpg dist/chars/
+cp chars/*.szc chars/*.szw chars/*.sza chars/*.jpg dist/chars/
 case "${VERCEL_ENV:-}" in
 preview|production)
   mkdir -p dist/viewmodel

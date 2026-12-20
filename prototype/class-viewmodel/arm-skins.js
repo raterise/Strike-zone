@@ -7,6 +7,9 @@
    then the same palette recolour the third-person model uses (b_engine.js, uSkOn block), with the palette from SKC.fpSkin(),
    so Woodland, Arctic, Night Ops and the team defaults match the body other players see.
    Sleeve vs hand comes from the skinning weights: anything driven by the arm and forearm bones is sleeve.
+   That dressing is the fallback. The real arms are the Veteran's own (vetArms below): his forearms, exo hardware and gloves cut
+   from his model by tools/chars/build_fparms.py (chars/vet_fp.sza, .jpg, _nm.jpg) and bound to this rig's skeleton, so every
+   first-person animation and grip drives them. They replace the authored arms as soon as they load.
    Off with ?chars=old (SKC.on false): the arms stay as authored. */
 const ARM_BONE = /^(Left|Right)(Arm|ForeArm)$/;
 const RECOLOUR = `
@@ -80,5 +83,43 @@ export function dressArms(THREE, meshes) {
     mesh.onBeforeRender = function () { refresh(); if (prev) prev.apply(this, arguments); };
   }
   refresh();
+  const hand = meshes.find(m => /Hand/.test(m.material && m.material.name || ''));
+  if (hand) vetArms(THREE, hand, meshes, U, refresh).catch(e => console.warn('Veteran first-person arms unavailable', e));
   return U;
+}
+
+async function vetArms(THREE, hand, authored, U, refresh) {
+  const buf = await fetch('chars/vet_fp.sza').then(r => { if (!r.ok) throw new Error('vet_fp.sza ' + r.status); return r.arrayBuffer(); });
+  const dv = new DataView(buf);
+  if (String.fromCharCode(...new Uint8Array(buf, 0, 4)) !== 'SZA1') throw new Error('not an SZA1 file');
+  const hl = dv.getUint32(4, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 8, hl)));
+  let o = 8 + hl; const take = (T, n) => { const a = new T(buf, o, n); o += n * T.BYTES_PER_ELEMENT; return a; };
+  const V = h.V, pos = take(Float32Array, V * 3), nrm = take(Float32Array, V * 3), uv = take(Float32Array, V * 2);
+  const jo = take(Uint8Array, V * 4), we = take(Float32Array, V * 4), idx = take(Uint16Array, h.I);
+  const bones = hand.skeleton.bones, byName = new Map(bones.map((b, i) => [b.name, i]));
+  const map = h.bones.map(n => byName.has(n) ? byName.get(n) : -1);
+  const ji = new Uint16Array(V * 4);
+  for (let i = 0; i < V * 4; i++) { const m = map[jo[i]]; if (m < 0 && we[i] > 0) throw new Error('rig has no bone ' + h.bones[jo[i]]); ji[i] = Math.max(0, m); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('skinIndex', new THREE.BufferAttribute(ji, 4));
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(we, 4)); g.setIndex(new THREE.BufferAttribute(idx, 1));
+  const tl = new THREE.TextureLoader();
+  const [col, nm] = await Promise.all(['chars/vet_fp.jpg', 'chars/vet_fp_nm.jpg'].map(u => tl.loadAsync(u)));
+  col.colorSpace = THREE.SRGBColorSpace; col.anisotropy = nm.anisotropy = 8; col.flipY = nm.flipY = false;
+  const m = new THREE.MeshStandardMaterial({map: col, normalMap: nm, roughness: .72, metalness: .05, side: THREE.DoubleSide});
+  m.name = 'VeteranArms';
+  m.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, U);
+    sh.fragmentShader = RECOLOUR + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+  diffuseColor.rgb = pow(skinRecolour(pow(max(diffuseColor.rgb, 0.), vec3(1. / 2.2))), vec3(2.2));`);
+  };
+  m.customProgramCacheKey = () => 'szArmV';
+  const mesh = new THREE.SkinnedMesh(g, m);
+  mesh.name = 'VeteranArms'; mesh.frustumCulled = false;
+  mesh.onBeforeRender = refresh;
+  hand.parent.add(mesh);
+  mesh.bind(hand.skeleton, hand.bindMatrix);
+  for (const a of authored) a.visible = false;
+  return mesh;
 }
