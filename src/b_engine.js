@@ -138,11 +138,15 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    splashed up from the ground, a little rust at the foot; the roofs are galvanised sheet */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;
   if(vert){/* Ultra: box-profile ribs pressed into the panels, traced with parallax (no extra triangles) */float rdep=0.;{vec3 T=normalize(vec3(-n.z,0.,n.x));vec3 V=normalize(uCam-vW);float dc=distance(vW,uCam);
-    if(dc<16.){vec3 ph=wpom(dot(vW,T),dot(V,T),dot(V,n),.3,.014,0.);uv.x=ph.x;rdep=ph.y;n=normalize(n+T*ph.z*(1.-smoothstep(16.,25.,dc)));an=abs(n);}else rdep=wprof(dot(vW,T)/.3,0.);}
+    float u0=dot(vW,T),aa=smoothstep(.12,.4,fwidth(u0)/.3);if(dc<16.){vec3 ph=wpom(u0,dot(V,T),dot(V,n),.3,.014,0.);uv.x=ph.x;rdep=ph.y;n=normalize(n+T*ph.z*.45*(1.-aa)*(1.-smoothstep(10.,16.,dc)));an=abs(n);}else rdep=wprof(u0/.3,0.);rdep=mix(rdep,.4,aa);}
    float px=fract(uv.x/1.2),sy=fract(vW.y/2.8);float seam=1.-min(smoothstep(0.,.008,px),smoothstep(1.,.992,px));float rib=smoothstep(.0,.02,abs(fract(uv.x/1.2*4.)-.5)-.44);
    float hs=1.-min(smoothstep(0.,.02,sy),smoothstep(1.,.985,sy));float grime=smoothstep(.45,.95,n2(vec2(uv.x*3.,vW.y*.35)))*smoothstep(.4,1.,sy)*.5+(1.-smoothstep(0.,.5,vW.y))*.45*(.6+.4*fb(uv*2.));
-   float rs=smoothstep(.7,.85,fb(uv*3.))*(1.-smoothstep(.05,.35,vW.y));c=mix(c,c*vec3(.72,.7,.66),clamp(grime,0.,1.));c=mix(c,vec3(.4,.22,.12),rs*.7);
-   k=(.96+.03*fb(uv*.4)+.02*fine)*(1.-.35*max(seam,hs))*(1.-.3*rdep);bh=0.;rough=.55+.3*grime;}
+   float rs=smoothstep(.7,.85,fb(uv*3.))*(1.-smoothstep(.05,.35,vW.y));
+   /* site cabins are filthy: a film of dirt over the paint, dark runs from every roof edge and window sill down the ribs, mud splashed up the base */
+   float rc=floor(uv.x/.3),hr=h(vec2(rc,2.9));float yt=vW.y<2.8?2.75:5.55;float run=step(.45,hr)*smoothstep(yt-.3-1.8*hr,yt-.1-.9*hr,vW.y)*step(vW.y,yt)*(.55+.45*n2(vec2(uv.x*14.,vW.y*.8)));
+   float film=.78+.14*fb(uv*vec2(.7,.35));float mudH=.25+.3*fb(vec2(uv.x*2.2,3.));float mud=1.-smoothstep(mudH-.05,mudH+.02,vW.y);
+   c*=film;c=mix(c,c*vec3(.72,.7,.66),clamp(grime,0.,1.));c=mix(c,c*vec3(.5,.49,.47),run*.7);c=mix(c,vec3(.26,.23,.19),mud*.75);c=mix(c,vec3(.4,.22,.12),rs*.7);
+   k=(.96+.03*fb(uv*.4)+.02*fine)*(1.-.4*max(seam,hs))*(1.-.18*rdep);bh=0.;rough=.82+.1*grime;}
   else{float rb=sin(uv.x*25.);c=mix(c,vec3(.62,.63,.62),.7);k=.9+.06*rb+.08*fb(uv*.8);bh=rb*.005*fq2;rough=.5;}}
  else if(m>35.5&&m<36.5){/* Ultra chequer plate: raised diagonal lozenges, scuffed bright where boots go */vec2 q=uv*12.;vec2 g=fract(q)-.5;float l1=abs(g.x+g.y)<.12&&abs(g.x-g.y)<.42?1.:0.;vec2 g2=fract(q+.5)-.5;float l2=abs(g2.x-g2.y)<.12&&abs(g2.x+g2.y)<.42?1.:0.;float lz=max(l1,l2)*fq;
   float wear=smoothstep(.4,.9,fb(uv*1.5));c=mix(c,vec3(.5,.5,.5),wear*.4*lz);c=mix(c,vec3(.32,.18,.1),smoothstep(.7,.9,fb(uv*3.+2.))*.4);k=.9+.18*lz+.04*fine;bh=lz*.0025;rough=.35+.4*(1.-wear);}

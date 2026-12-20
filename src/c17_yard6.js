@@ -10,7 +10,7 @@
    Stacks two containers high (5.2 m) are walls; single containers (2.6 m) are places to stand, reached by stairs. */
 function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[],UL=gUltra();U_SEED=4711;if(UL)uDecLoad();
   /* the site offices and gate booths are portacabins: on Ultra they get painted steel cladding (material 35) instead of the concrete texture */
-  const PCAB=UL?[.64,.62,.56]:[.85,.82,.72];if(UL)MATMAP.set(PCAB,35);
+  const PCAB=UL?[.5,.49,.45]:[.85,.82,.72];if(UL)MATMAP.set(PCAB,35);
   const K=protoKit(a,g,36,29),{X,Z,S,V,SL,ROOM,glow}=K,ST=UL?(x0,z0,x1,z1,y0,y1,dir)=>{stairRun([],K.X(x0),K.X(x1),K.Z(z0),K.Z(z1),y0,y1,dir,P.metal,P.metal);uStair(a,K.X(x0),K.X(x1),K.Z(z0),K.Z(z1),y0,y1,dir)}:K.ST,W=72,D=58,P=PAL,C1=2.6,C2=5.2;
   const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
   const S2=(x0,z0,x1,z1,y0,y1,c,ct)=>{S(x0,z0,x1,z1,y0,y1,c,ct);S(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
@@ -109,7 +109,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   both((m,f)=>{const R=(x0,x1)=>[Math.min(m(x0),m(x1)),Math.max(m(x0),m(x1))];const[b0,b1]=R(1,3.4);if(UL)solid([],X((b0+b1)/2),0,Z(19.5),b1-b0,2.6,3,PCAB,PM);else S(b0,18,b1,21,0,2.6,PCAB,PM);
     if(UL){/* the gate house (Ultra): a glazed security booth on a concrete plinth — dark clad base, glazing round all four sides with mullions,
       a clad fascia, an overhanging flat roof, a door on the yard end, its gate number over the barrier-side window */
-      const A=X(b0),B=X(b1),C=Z(18),E=Z(21),xo=f?-1:1,LO=[.34,.36,.38],UP=[.66,.65,.6],FR=[.17,.18,.19],GL=[.1,.12,.14];MATMAP.set(LO,35);MATMAP.set(UP,35);
+      const A=X(b0),B=X(b1),C=Z(18),E=Z(21),xo=f?-1:1,LO=[.34,.36,.38],UP=[.5,.49,.46],FR=[.17,.18,.19],GL=[.1,.12,.14];MATMAP.set(LO,35);MATMAP.set(UP,35);
       uBox(a,A-.06,0,C-.06,B+.06,.24,E+.06,[.44,.43,.4],0);uBox(a,A,.24,C,B,.95,E,LO,35,'b');uBox(a,A,2.12,C,B,2.6,E,UP,35,'b');
       uBox(a,A-.03,.93,C-.03,B+.03,.99,E+.03,FR,39);uBox(a,A-.02,2.1,C-.02,B+.02,2.15,E+.02,FR,39);
       uBox(a,A+.002,.99,C+.002,B-.002,2.1,E-.002,GL,45,'tb');
@@ -123,7 +123,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
       for(const z of[C-.2,E+.2])box(g,(A+B)/2,2.55,z,.5,.02,.12,[1.6,1.45,1.15]);
       uSign(a,[f?A-.03:B+.03,2.36,Z(19.5)],[xo,0,0],1.3,.3,UDEC.R.gate(f?2:1),[.1,.2,.38],0);
       uAC(a,f?B:A,1.6,Z(19.5),[f?1:-1,0,0])}
-    const[q0,q1]=R(3.3,3.9);if(!UL){S(q0,21.4,q1,22,0,1.2,PCAB,PM);beam(a,[X(m(3.6)),1,Z(22)],[X(m(3.6)),1,Z(32)],.08,[.85,.2,.15]);for(const z of[33,38])V(m(3.5)-.1,z,m(3.5)+.1,z+.1,0,1,PM)}
+    const[q0,q1]=R(3.3,3.9);solid([],X(m(3.6)),.9,Z(27.08),.1,.12,9.84,PM,PM);/* the boom is solid (every preset) */if(!UL){S(q0,21.4,q1,22,0,1.2,PCAB,PM);beam(a,[X(m(3.6)),1,Z(22)],[X(m(3.6)),1,Z(32)],.08,[.85,.2,.15]);for(const z of[33,38])V(m(3.5)-.1,z,m(3.5)+.1,z+.1,0,1,PM)}
     else{/* Ultra boom barrier: a motor cabinet on a plinth, a striped aluminium boom with a rubber skirt and tip lamp, a forked rest post at the far kerb */
       solid([],X((q0+q1)/2),0,Z(21.7),q1-q0,1.2,.6,PCAB,PM);const bx=X(m(3.6)),A=X(q0),B=X(q1),YL=[.86,.6,.1],DK=[.16,.16,.16],RD=[.72,.1,.08],WH=[.86,.86,.83];
       uBox(a,A-.08,0,Z(21.32),B+.08,.12,Z(22.08),[.44,.43,.4],0);uBox(a,A,.12,Z(21.4),B,1.02,Z(22),YL,30);uBox(a,A-.03,1.02,Z(21.37),B+.03,1.1,Z(22.03),DK,39);
