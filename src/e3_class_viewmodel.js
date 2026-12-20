@@ -1,5 +1,6 @@
 /* Class viewmodel overlay (Three.js) for weapons migrated from the six-weapon art preview.
-   So far: the Halberd .50 (snp2), the P90 (smg4) and the M4 (ar, Colt 727) on live, preview links and local.
+   So far: the Halberd .50 (snp2), the P90 (smg4), the M4 (ar, Colt 727) and the Warden (rev) on live, preview
+   links and local.
    The P90 and M4 hand over to the legacy gun when an attachment they don't model is on.
    ?viewmodel=legacy turns it off. Other weapons go through e1_viewmodel.js unchanged.
    Art: Halberd adapted from "Barrett M82 .50 Cal Sniper Rifle" by Farsit, CC BY 4.0; gloves and arm rig from the
@@ -33,8 +34,8 @@ async function initClassViewmodel() {
       loader.loadAsync('./viewmodel/szd-halberd-50.glb'),
       loader.loadAsync('./viewmodel/szd-p90.glb').catch(error => { console.warn('P90 viewmodel unavailable', error); return null; }),
       loader.loadAsync('./viewmodel/szd-vk12.glb').catch(error => { console.warn('M4 viewmodel unavailable', error); return null; }),
-      // Warden: preview links and local only until approved
-      live ? null : Promise.all([loader.loadAsync('./viewmodel/szd-warden-authored.glb'),
+      // Warden: authored model and motion
+      Promise.all([loader.loadAsync('./viewmodel/szd-warden-authored.glb'),
         fetch('./viewmodel/szd-warden-motion.json').then(r => { if (!r.ok) throw new Error('Warden motion ' + r.status); return r.json(); })])
         .then(([source, motion]) => ({source, motion})).catch(error => { console.warn('Warden viewmodel unavailable', error); return null; })
     ]);
