@@ -21,13 +21,15 @@ import numpy as np
 from PIL import Image
 import importlib.util as iu
 
+DEBUG = os.environ.get('FPDEBUG') == '1'
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 _spec = iu.spec_from_file_location('build_char', os.path.join(HERE, 'build_char.py'))
 _argv = sys.argv; sys.argv = [sys.argv[0]]; bc = iu.module_from_spec(_spec); _spec.loader.exec_module(bc); sys.argv = _argv
 
 DIGITS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky']
-WRIST = .97   # forearm cloth kept up to here (share of its length); the rig's glove cuff starts about .93
+WRIST = 1.02   # forearm cloth kept up to here (share of its length), well inside the rig's glove cuff (it starts about .9)
+CUFF_FROM, CUFF_AT, CUFF_FILL = .7, .88, .9   # the sleeve flares from here to fill the cuff by here, to this share of its opening
 WRIST_HARD = .84   # forearm armour stops here, so no plate edge pokes out past the cuff
 ELBOW_HARD = .14   # and starts here
 ELBOW_CLOTH = -.06   # sleeve cloth starts here (share of the forearm below the elbow)
@@ -76,7 +78,7 @@ def frames(W):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('src'); ap.add_argument('fprig'); ap.add_argument('out'); ap.add_argument('--rig-mesh', default='Hand_Mesh'); ap.add_argument('--cloth', default='Ch15_body', help='material of the sleeve cloth (armour is everything else)')
+    ap.add_argument('src'); ap.add_argument('fprig'); ap.add_argument('out'); ap.add_argument('--rig-mesh', default='Hand_Mesh'); ap.add_argument('--glove-mat', default='Glove'); ap.add_argument('--cloth', default='Ch15_body', help='material of the sleeve cloth (armour is everything else)')
     ap.add_argument('--diffuse', default=''); ap.add_argument('--normals', default='')
     ap.add_argument('--density', type=float, default=.75, help='sheet pixels per source texel'); ap.add_argument('--width', type=int, default=2048)
     a = ap.parse_args()
@@ -90,10 +92,11 @@ def main():
     keepset = set(chain('Left') + chain('Right'))
 
     # the rig's own arms (the mesh its animations and grips were made for): shape and skin weights to fit to
-    fnode = [n for n in fg.j['nodes'] if n.get('name') == a.rig_mesh][0]; AP, AJ, AW = [], [], []
+    fnode = [n for n in fg.j['nodes'] if n.get('name') == a.rig_mesh][0]; AP, AJ, AW, AG = [], [], [], []
     for pr in fg.j['meshes'][fnode['mesh']]['primitives']:
         at = pr['attributes']; AP.append(fg.acc(at['POSITION']).astype(np.float64)); AJ.append(fg.acc(at['JOINTS_0']).astype(int)); AW.append(fg.acc(at['WEIGHTS_0']).astype(np.float64))
-    AP, AJ, AW = np.concatenate(AP), np.concatenate(AJ), np.concatenate(AW)
+        AG.append(np.full(len(AP[-1]), a.glove_mat in fg.j['materials'][pr['material']]['name']))
+    AP, AJ, AW, AG = np.concatenate(AP), np.concatenate(AJ), np.concatenate(AW), np.concatenate(AG)
     adom = np.array([fn[AJ[v][np.argmax(AW[v])]] for v in range(len(AP))])
 
     NB = lambda b: 5 if b.endswith('ForeArm') else 3 if b.endswith('Hand') else 1   # slices along the bone
@@ -116,6 +119,12 @@ def main():
         return out
 
     A_ext = extents(AP, adom, keepset, F, None)
+    # the glove cuff's opening on each arm: the sleeve's end fills it instead of leaving it hollow
+    CUFF = {}
+    for sd in ('Left', 'Right'):
+        o, R, L = F[sd + 'ForeArm']; q = (AP[AG] - o) @ R; m = (q[:, 0] > .86 * L) & (q[:, 0] < .96 * L) & np.char.startswith(adom[AG].astype(str), sd)
+        lo, hi = np.percentile(q[m, 1:], 2, axis=0), np.percentile(q[m, 1:], 98, axis=0)   # the rim, outer edge
+        CUFF[sd] = ((hi - lo) / 2, (hi + lo) / 2)
 
     P_all, N_all, UV_all, J_all, Wt_all, I_all, parts = [], [], [], [], [], [], []
     base = 0
@@ -154,7 +163,12 @@ def main():
         """scale and offset across bone b at fraction t along it, blended between slices; the forearm narrows over its last
         stretch so the sleeve tucks inside the glove cuff"""
         r, o = fit0(b, t)
-        if b.endswith('ForeArm') and t > .78: r = r * (1 - .14 * min(1, (t - .78) / .17))
+        if False:   # (the flare into the glove cuff is done on the built sleeve, see fill_cuff)
+            sd = 'Left' if b.startswith('Left') else 'Right'; ch, cm = CUFF[sd]
+            tv, hv, mv = min(V_ext[b], key=lambda e: abs(e[0] - t))
+            rc = ch * CUFF_FILL / np.maximum(hv, 1e-9); oc = cm - mv * rc
+            k = min(1, (t - CUFF_FROM) / (CUFF_AT - CUFF_FROM)); k = k * k * (3 - 2 * k)
+            r, o = r + (rc - r) * k, o + (oc - o) * k
         return r, o
 
     def fit0(b, t):
@@ -297,6 +311,30 @@ def main():
     out = os.path.join(ROOT, 'chars', a.out)
     sheet.save(out + '.jpg', quality=90); nsheet.save(out + '_nm.jpg', quality=92)
 
+    # fill the glove cuff: near the wrist, slice by slice, widen and centre the built sleeve (cloth sets the size, armour moves
+    # with it) so it fills the cuff's opening, and nothing hollow or pinched shows between sleeve and glove
+    PP = np.concatenate(P_all); JJ = np.concatenate(J_all); WW = np.concatenate(Wt_all)
+    cloth = np.concatenate([np.full(n, m == a.cloth) for m, n in parts])
+    vside = np.array(['Left' if fn[JJ[v][np.argmax(WW[v])]].startswith('Left') else 'Right' for v in range(len(PP))])
+    for sd in ('Left', 'Right'):
+        o, R, L = F[sd + 'ForeArm']; ch, cm = CUFF[sd]; vs = np.where(vside == sd)[0]; q = (PP[vs] - o) @ R; t = q[:, 0] / L
+        knots = np.arange(CUFF_FROM - .06, 1.1, .04); S_, C0, C1 = [], [], []
+        for t0 in knots:
+            m = cloth[vs] & (np.abs(t - t0) < .06)
+            if DEBUG: print(sd, 'cuff knot', round(t0, 2), 'cloth verts', int(m.sum()), file=sys.stderr)
+            if m.sum() < 3: S_.append(S_[-1] if S_ else np.ones(2)); C0.append(C0[-1] if C0 else cm); C1.append(C1[-1] if C1 else cm); continue
+            lo, hi = np.percentile(q[m, 1:], 6, axis=0), np.percentile(q[m, 1:], 94, axis=0); h, mm = (hi - lo) / 2, (hi + lo) / 2
+            k = np.clip((t0 - CUFF_FROM) / (CUFF_AT - CUFF_FROM), 0, 1); k = k * k * (3 - 2 * k)
+            want = h + (ch * CUFF_FILL - h) * k
+            S_.append(want / np.maximum(h, 1e-6)); C0.append(mm); C1.append(mm + (cm - mm) * k)
+        S_, C0, C1 = np.array(S_), np.array(C0), np.array(C1)
+        if DEBUG: print(sd, 'cuff', np.round(ch * 100, 1), np.round(cm * 100, 1), 'scales', np.round(S_, 2).tolist(), file=sys.stderr)
+        for i, v in enumerate(vs):
+            if t[i] < knots[0]: continue
+            sc = np.array([np.interp(t[i], knots, S_[:, a_]) for a_ in (0, 1)]); c0 = np.array([np.interp(t[i], knots, C0[:, a_]) for a_ in (0, 1)])
+            c1 = np.array([np.interp(t[i], knots, C1[:, a_]) for a_ in (0, 1)])
+            qq = q[i].copy(); qq[1:] = c1 + (qq[1:] - c0) * sc; PP[v] = o + R @ qq
+    P_all = [PP]
     P = np.concatenate(P_all).astype(np.float32); N = np.concatenate(N_all).astype(np.float32); UV = np.concatenate(UV_all).astype(np.float32)
     J = np.concatenate(J_all).astype(np.uint8); Wt = np.concatenate(Wt_all).astype(np.float32); I = np.concatenate(I_all).reshape(-1).astype(np.uint16)
     assert len(P) < 65536
