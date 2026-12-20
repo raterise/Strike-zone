@@ -154,12 +154,31 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  else if(m>43.5&&m<44.5){/* Ultra fence sheeting: round corrugation 76 mm pitch, 19 mm deep (parallax), sheets lapped every 2.4 m,
    dull zinc with dark weathering streaks, rust creeping up from the ground and weeping from the fixing rows */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;
-  if(vert){vec3 T=normalize(vec3(-n.z,0.,n.x));vec3 V=normalize(uCam-vW);float dc=distance(vW,uCam);float dep=0.;
-   if(dc<30.){vec3 ph=wpom(dot(vW,T),dot(V,T),dot(V,n),.076,.019,1.);uv.x=ph.x;dep=ph.y;n=normalize(n+T*ph.z*(1.-smoothstep(20.,30.,dc)));an=abs(n);}else dep=wprof(dot(vW,T)/.076,1.);
-   float sheet=fract(uv.x/2.4);float lap=1.-smoothstep(0.,.006,min(sheet,1.-sheet));float fixr=1.-smoothstep(0.,.05,min(abs(vW.y-.6),min(abs(vW.y-2.6),abs(vW.y-4.6))));
-   float streak=smoothstep(.5,.85,n2(vec2(uv.x*1.7,2.)))*(.5+.5*n2(vec2(uv.x*9.,vW.y*.5)));float rf=smoothstep(.62,.8,fb(uv*1.6+2.))*(1.-smoothstep(.2,1.6,vW.y));float rw=smoothstep(.6,.85,n2(vec2(uv.x*4.,vW.y*.9)))*smoothstep(.3,0.,mod(vW.y-.6,2.)-.0)*.0;
-   c=c*(.9+.12*fb(uv*.6));c=mix(c,c*vec3(.55,.55,.53),streak*.6);c=mix(c,vec3(.38,.22,.12),clamp(rf+fixr*smoothstep(.55,.8,n2(uv*vec2(3.,1.)))*.6,0.,1.)*.75);
-   c=mix(c,c*vec3(.6,.56,.5),(1.-smoothstep(0.,.9,vW.y))*.6);k=(1.-.42*dep)*(1.-.4*lap)*(.97+.04*fine);bh=0.;rough=.5+.35*streak;}
+  if(vert){vec3 T=normalize(vec3(-n.z,0.,n.x));vec3 V=normalize(uCam-vW);float dc=distance(vW,uCam);float u0=dot(vW,T);
+   /* trace the corrugation close up; further out use the profile directly (same look, no march) */
+   vec3 ph;if(dc<30.)ph=wpom(u0,dot(V,T),dot(V,n),.076,.019,1.);else{float e=.004;ph=vec3(u0,wprof(u0/.076,1.),(wprof(u0/.076+e,1.)-wprof(u0/.076-e,1.))/(2.*e)*.019/.076);}
+   uv.x=ph.x;float dep=ph.y,sl=ph.z;float sid=floor(uv.x/2.4),sh=h(vec2(sid,7.3)),sheet=fract(uv.x/2.4);
+   /* sheets are not flat: a slow buckle per sheet, real dents on the knocked ones */
+   float dent=(n2(vec2(uv.x*.8,vW.y*.6)+sid*3.1)-.5)*(.25+.9*step(.72,sh))+(n2(vec2(uv.x*3.,vW.y*2.)+sid)-.5)*.35*step(.85,sh)*(1.-smoothstep(.4,1.6,vW.y));
+   float aa=smoothstep(.12,.4,fwidth(u0)/.076);n=normalize(n+T*(sl*1.4*(1.-aa)+dent*.6)*(1.-smoothstep(45.,70.,dc)));an=abs(n);
+   /* overcast light still bands corrugation hard: the flank turned to the bright side of the sky is lit, the other flank and the trough go dark */
+   vec3 sd=normalize(vec3(uSun.x,0.,uSun.z)+vec3(.0001));float side=dot(T,sd);side=side>=0.?max(side,.35):min(side,-.35);
+   /* once a corrugation is under ~3 pixels it would alias into moire: fade to its average shade (aa) */
+   float band=mix(1.+.42*clamp(sl*1.6,-1.,1.)*side,1.,aa);float cav=mix(1.-.62*dep*dep,.8,aa);
+   float col=floor(uv.x/.076),hc=h(vec2(col,3.7)),hc2=h(vec2(col,9.1));float lap=1.-smoothstep(0.,.006,min(sheet,1.-sheet));
+   /* fixing rows: hex bolt heads on every second crest, each weeping a short rust tail down the sheet */
+   float bolt=0.,weep=0.;for(int r=0;r<3;r++){float yr=.6+2.*float(r);float fx=fract(uv.x/.152);float dx=min(fx,1.-fx)*.152;float d=length(vec2(dx,vW.y-yr));
+    bolt=max(bolt,(1.-smoothstep(.007,.009,d))*(1.-aa));float wl=.08+.35*h(vec2(floor(uv.x/.152),float(r)+sid));weep=max(weep,step(.7,h(vec2(floor(uv.x/.152)+7.,float(r)+sid)))*(1.-smoothstep(.004,.011,dx))*step(vW.y,yr-.008)*smoothstep(yr-wl,yr-.01,vW.y)*(1.-aa));}
+   /* water runs in the troughs: long dark tide streaks from the flashing and the rails, hard-edged */
+   float y0=mix(5.0,2.55,step(.6,hc2)),L=.6+3.2*hc;float run=step(.55,hc)*mix(smoothstep(.45,.7,dep),.4,aa)*step(vW.y,y0)*smoothstep(y0-L,y0-L*.55,vW.y);
+   float pit=smoothstep(.84,.87,n2(uv*vec2(22.,30.)+sid))*fq2*(1.-aa)*(1.-smoothstep(.4,1.8,vW.y));
+   float mudH=.32+.28*fb(vec2(uv.x*2.6,sid));float mud=1.-smoothstep(mudH-.025,mudH+.005,vW.y);
+   float rf=smoothstep(.6,.66,fb(uv*vec2(1.8,1.2)+2.+sid))*(1.-smoothstep(.3,1.9,vW.y));
+   float topg=smoothstep(4.55,5.0,vW.y)*(.6+.4*n2(vec2(uv.x*7.,1.)));
+   c=c*(.8+.34*sh)*(.94+.1*n2(uv*vec2(.9,.5)));c=mix(c,vec3(.6,.62,.61),step(.88,sh)*.45);
+   c=mix(c,c*vec3(.42,.42,.41),run*.75);c=mix(c,c*vec3(.5,.5,.49),topg*.6);
+   c=mix(c,vec3(.33,.19,.1),clamp(rf*.85+weep*.7+pit,0.,1.));c=mix(c,vec3(.22,.19,.15),mud*.85);c=mix(c,vec3(.2,.2,.19),bolt*.9);
+   k=cav*band*(1.-.45*lap)*(.97+.04*fine);bh=0.;rough=.48+.3*run+.25*mud-.15*(1.-dep)*(1.-aa)+.2*aa;}
   else{k=.9;rough=.7;}}
  else if(m>42.5&&m<43.5){/* Ultra warehouse skin: profiled steel cladding (trapezoid ribs every 333 mm, sheet laps, fixing rows,
    dirt washed down from the eaves) above a precast concrete plinth with its panel joints */
@@ -168,13 +187,15 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    c=vec3(.5,.49,.46)*(.86+.2*fb(uv*1.4))*(1.-.4*jt);c=mix(c,c*vec3(.7,.66,.6),(1.-smoothstep(0.,.5,vW.y))*.6+smoothstep(.6,.9,fb(vec2(uv.x*2.,vW.y*.6)))*.3);c=mix(c,vec3(.36,.37,.37),cap*.8);
    k=.97+.05*fine;bh=(1.-jt)*.004+cap*.01+fq*fine*.001;rough=.9;}
   else if(vert){vec3 T=normalize(vec3(-n.z,0.,n.x));vec3 V=normalize(uCam-vW);float dc=distance(vW,uCam);
-   float tr=1.,dep=0.;if(dc<35.){vec3 ph=wpom(dot(vW,T),dot(V,T),dot(V,n),.333,.036,0.);uv.x=ph.x;dep=ph.y;tr=1.-ph.y;n=normalize(n+T*ph.z*(1.-smoothstep(25.,35.,dc)));an=abs(n);}
-   else{tr=1.-wprof(dot(vW,T)/.333,0.);}
+   float u0=dot(vW,T);vec3 ph;if(dc<35.)ph=wpom(u0,dot(V,T),dot(V,n),.333,.036,0.);else{float e=.004;ph=vec3(u0,wprof(u0/.333,0.),(wprof(u0/.333+e,0.)-wprof(u0/.333-e,0.))/(2.*e)*.036/.333);}
+   uv.x=ph.x;float dep=ph.y,tr=1.-dep;float aw=smoothstep(.12,.4,fwidth(u0)/.333);n=normalize(n+T*ph.z*1.3*(1.-aw)*(1.-smoothstep(45.,70.,dc)));an=abs(n);
+   vec3 sd=normalize(vec3(uSun.x,0.,uSun.z)+vec3(.0001));float side=dot(T,sd);side=side>=0.?max(side,.35):min(side,-.35);float band=mix(1.+.5*clamp(ph.z*2.,-1.,1.)*side,1.,aw);dep=mix(dep,.45,aw);
+   float rc=floor(uv.x/.333),hc=h(vec2(rc,5.3));float run=step(.5,hc)*smoothstep(.5,.8,dep)*smoothstep(6.9-.8-4.5*hc,6.9-.4-3.*hc,vW.y);float pit=smoothstep(.8,.83,n2(uv*vec2(30.,26.)))*fq2;
    float rx=fract(uv.x/.333);
    float lap=1.-smoothstep(0.,.01,abs(fract((vW.y-1.25)/3.6)-.002));float fix=step(.92,1.-abs(fract(vW.y/1.8)-.5)*2.)*step(.6,rx)*step(rx,.68);
    float wash=smoothstep(.45,.85,n2(vec2(uv.x*1.3,4.)))*smoothstep(1.2,6.8,vW.y)*(.5+.5*n2(vec2(uv.x*6.,vW.y*.4)));float rs=smoothstep(.75,.9,fb(uv*2.5+3.))*(1.-smoothstep(1.2,2.4,vW.y));
-   c=mix(c,c*vec3(.62,.6,.56),wash*.6);c=mix(c,vec3(.36,.22,.12),rs*.6);c*=1.-.35*lap;c=mix(c,vec3(.26,.24,.22),fix*.35);
-   k=(.72+.28*tr)*(.97+.04*fine);bh=lap*.003;rough=.55+.3*wash;}
+   c=mix(c,c*vec3(.62,.6,.56),wash*.6);c=mix(c,c*vec3(.45,.45,.44),run*.7);c=mix(c,vec3(.36,.22,.12),clamp(rs*.6+pit*.8,0.,1.));c*=1.-.35*lap;c=mix(c,vec3(.2,.19,.18),fix*.7);
+   k=(1.-.55*dep*dep)*band*(.97+.04*fine);bh=lap*.003;rough=.55+.3*wash;}
   else{k=.9+.08*fb(uv*.5);rough=.7;}}
  else if(m>40.5&&m<41.5){/* Ultra galvanised steel: dull zinc with faint spangle, white oxide bloom and dark water marks where it stays wet, grime low down */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;vec2 sp=uv*9.;vec2 si=floor(sp+.5*n2(sp*.3));float spg=h(si);float bloom=smoothstep(.55,.8,fb(uv*1.1+2.));float mark=smoothstep(.6,.75,fb(uv*2.3+8.))*(1.-smoothstep(.62,.75,fb(uv*2.3+8.3)));

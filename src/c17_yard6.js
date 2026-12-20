@@ -111,7 +111,16 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
       uBox(a,Math.min(xin,xin+xo*.012),1.0,Z(18.35),Math.max(xin,xin+xo*.012),1.95,Z(20.65),G,45);for(const zz of[Z(18)-.012,Z(21)])uBox(a,X(b0+.4),1.0,zz,X(b1-.4),1.95,zz+.012,G,45);
       uSign(a,[f?X(b0)-.03:X(b1)+.03,2.15,Z(19.5)],[xo,0,0],1.4,.32,UDEC.R.gate(f?2:1),[.1,.2,.38],0)}
     S(Math.min(m(3.3),m(3.9)),21.4,Math.max(m(3.3),m(3.9)),22,0,1.2,PCAB,PM);beam(a,[X(m(3.6)),1,Z(22)],[X(m(3.6)),1,Z(32)],.08,[.85,.2,.15]);for(const z of[33,38])V(m(3.5)-.1,z,m(3.5)+.1,z+.1,0,1,PM)});
-  {const FN=UL?[.5,.51,.5]:P.metal;if(UL)MATMAP.set(FN,44);for(const[x0,x1]of[[-1.5,0],[W,W+1.5]]){S(x0,0,x1,D,0,5.2,FN,FN);for(let z=0;z<D;z+=2.4)V(x0===-1.5?0:W-.05,z,x0===-1.5?.05:W,z+.1,0,5.2,[.3,.3,.32])}}/* yard fence (Ultra: deep corrugated sheeting, material 44) */
+  {const FN=UL?[.5,.51,.5]:P.metal;if(UL)MATMAP.set(FN,44);for(const[x0,x1]of[[-1.5,0],[W,W+1.5]]){S(x0,0,x1,D,0,5.2,FN,FN);if(!UL)for(let z=0;z<D;z+=2.4)V(x0===-1.5?0:W-.05,z,x0===-1.5?.05:W,z+.1,0,5.2,[.3,.3,.32])}
+  if(UL)for(const[px,s]of[[0,1],[W,-1]]){/* Ultra fence furniture (visual only, a few cm proud): C-section posts on the sheet laps, top flashing, concrete kerb,
+    a conduit with junction boxes, litter along the foot */
+    const xi=X(px),o=v=>xi+s*v,bx=(a0,a1,y0,y1,z0,z1,c,mm)=>uBox(a,Math.min(o(a0),o(a1)),y0,z0,Math.max(o(a0),o(a1)),y1,z1,c,mm);
+    bx(0,.07,5.02,5.24,Z(0),Z(D),[.44,.45,.44],41);bx(0,.06,0,.3,Z(0),Z(D),[.42,.41,.38],0);bx(.06,.075,.28,.3,Z(0),Z(D),[.3,.3,.29],0);
+    for(let z=0;z<=D;z+=2.4){const zz=Z(z);bx(0,.11,0,5.02,zz-.05,zz-.04,[.36,.37,.36],41);bx(0,.11,0,5.02,zz+.04,zz+.05,[.36,.37,.36],41);bx(.1,.11,0,5.02,zz-.05,zz+.05,[.36,.37,.36],41);
+      for(const yb of[.6,2.6,4.6])bx(.11,.125,yb-.03,yb+.03,zz-.02,zz+.02,[.25,.24,.22],33)}
+    uCyl(a,[o(.05),3.45,Z(0)],[o(.05),3.45,Z(D)],.022,[.4,.41,.4],41,8);
+    for(let z=6;z<D-3;z+=14+uR(-2,3)){const zz=Z(z);bx(0,.16,3.0,3.42,zz-.18,zz+.18,[.5,.51,.49],41);bx(.16,.17,3.04,3.38,zz-.14,zz+.14,[.36,.37,.35],41);uCyl(a,[o(.06),3.0,zz],[o(.06),.3,zz],.016,[.38,.39,.38],41,6)}
+    for(let z=1;z<D-1;z+=uR(1.6,3.4)){const zz=Z(z)+uR(-.3,.3),y=floorAt(o(.35),zz,.2,1);if(y>.05||blockedAt(o(.35),zz,.2,y+.05,y+1.4))continue;uDebris(a,o(uR(.18,.45)),y,zz,Math.floor(uR(0,4.99)),uR(0,3))}}}/* yard fence (Ultra: deep corrugated sheeting, material 44) */
 
   /* ======== SOUTH LANE: the warehouse ======== */
   const WD=[['n',16,4,0,3.4],['n',26,4,0,3.4],['n',36,6,0,3.6],['n',46,4,0,3.4],['n',56,4,0,3.4],['w',52,3.6,0,3],['e',52,3.6,0,3]],WHC=UL?[.4,.44,.48]:[.55,.56,.58];if(UL)MATMAP.set(WHC,43);
