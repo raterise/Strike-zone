@@ -107,12 +107,28 @@ function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','N
    const vp=(v)=>{let x=0,y=0,z=0;for(let k=0;k<4;k++){const w=a.jw[v*4+k]/255;if(!w)continue;const m=a.ji[v*4+k]*16,P=a.pos;x+=w*(S[m]*P[v*3]+S[m+4]*P[v*3+1]+S[m+8]*P[v*3+2]+S[m+12]);y+=w*(S[m+1]*P[v*3]+S[m+5]*P[v*3+1]+S[m+9]*P[v*3+2]+S[m+13]);z+=w*(S[m+2]*P[v*3]+S[m+6]*P[v*3+1]+S[m+10]*P[v*3+2]+S[m+14])}return[x,y,z]};
    const dom=v=>{let jd=0,wd=-1;for(let k=0;k<4;k++)if(a.jw[v*4+k]>wd){wd=a.jw[v*4+k];jd=a.ji[v*4+k]}return jd};
    const frame=(pos,ex)=>{const yv=nrm(scl(ex,-1)),ref=Math.abs(yv[2])<.9?[0,0,1]:[1,0,0],xv=nrm(crs(yv,ref)),zv=crs(xv,yv);return new Float32Array([...xv,0,...yv,0,...zv,0,...pos,1])};
-   a.thr=[];const sY=v3(W,J.Spine2*16)[1];let back=-1e9;
-   for(let v=0;v<a.V;v++){const d=dom(v);if(d!==J.Spine2&&d!==J.Spine1)continue;const P=vp(v);if(Math.abs(P[0])<.22&&Math.abs(P[1]-sY)<.14)back=Math.max(back,P[2])}
-   if(back>-1e9)for(const sx of[-1,1]){const pos=[sx*.11,sY-.03,back+.04],D=frame(pos,nrm([sx*.15,-1,.35]));a.thr.push({j:J.Spine2,O:mul(inv4(W.slice(J.Spine2*16,J.Spine2*16+16)),D),kind:'pod'})}
-   for(const sd of['Left','Right']){const jk=J[sd+'Leg'],K=v3(W,J[sd+'Leg']*16),F=v3(W,J[sd+'Foot']*16),yA=F[1]+(K[1]-F[1])*.45,yB=F[1]+(K[1]-F[1])*.75,out=sd==='Left'?-1:1;let ox=null,zs=0,zn=0;
-     for(let v=0;v<a.V;v++){if(dom(v)!==jk)continue;const P=vp(v);if(P[1]<yA||P[1]>yB)continue;if(ox==null||P[0]*out>ox*out)ox=P[0];zs+=P[2];zn++}
-     if(ox!=null&&zn){const pos=[ox+out*.015,(yA+yB)/2,zs/zn+.03],D=frame(pos,nrm([out*.75,-.55,.3]));a.thr.push({j:jk,O:mul(inv4(W.slice(jk*16,jk*16+16)),D),kind:'vent',side:out})}}}
+   /* the back of the body right at a spot: the furthest-back point of the mesh within r of (x,y), from vertices on the given bones */
+   const PV=[];for(let v=0;v<a.V;v++)PV.push(vp(v));const DV=[];for(let v=0;v<a.V;v++)DV.push(dom(v));
+   const backAt=(x,y,r,bones)=>{let z=-1e9;for(let v=0;v<a.V;v++){if(!bones.includes(DV[v]))continue;const P=PV[v];if(Math.hypot(P[0]-x,P[1]-y)<r&&P[2]>z)z=P[2]}return z};
+   /* frame for a thruster: -Y = exhaust, +Z = away from the body (so the mounting plate on -Z faces the body) */
+   const frame2=(pos,ex,away)=>{const yv=nrm(scl(ex,-1));let zv=sub(away,scl(yv,dot(away,yv)));zv=nrm(zv);const xv=crs(yv,zv);return new Float32Array([...xv,0,...yv,0,...zv,0,...pos,1])};
+   a.thr=[];
+   /* back thrusters: one under each shoulder blade (half way out to the shoulder ball), flush on the armour, riding on the upper back */
+   /* in the torso's own directions (the aiming pose twists it): across the shoulders, up the spine, out of the back */
+   const LA=v3(W,J.LeftArm*16),RA=v3(W,J.RightArm*16),acr=nrm(sub(RA,LA)),upT=nrm(sub(v3(W,J.Neck*16),v3(W,J.Spine1*16))),bkT=nrm(crs(acr,upT)),sp2=v3(W,J.Spine2*16);
+   const ctr=add(scl(add(LA,RA),.5),scl(upT,-.17));let hw=0;const tb=[J.Spine2,J.Spine1,J.LeftShoulder,J.RightShoulder].filter(k=>k!=null);
+   for(let v=0;v<a.V;v++){if(!tb.includes(DV[v]))continue;const d=sub(PV[v],ctr);if(Math.abs(dot(d,upT))<.05&&dot(d,bkT)>0)hw=Math.max(hw,Math.abs(dot(d,acr)))}
+   for(const sd of[-1,1]){const T0=add(ctr,scl(acr,sd*Math.max(.09,hw*.5)));let best=null,bv=-1e9;
+     for(let v=0;v<a.V;v++){if(!tb.includes(DV[v]))continue;const d=sub(PV[v],T0);if(Math.abs(dot(d,acr))>.04||Math.abs(dot(d,upT))>.04)continue;const b=dot(d,bkT);if(b>bv){bv=b;best=PV[v]}}
+     if(!best)continue;const D=frame2(add(best,scl(bkT,.03)),nrm(add(scl(upT,-1),scl(bkT,.3))),bkT);
+     a.thr.push({j:J.Spine2,O:mul(inv4(W.slice(J.Spine2*16,J.Spine2*16+16)),D),kind:'pod',side:sd,surf:best})}
+   /* calf thrusters: on the back of each calf (opposite the toes), part way up the shin, riding on the shin */
+   for(const sd of['Left','Right']){const jk=J[sd+'Leg'],K=v3(W,jk*16),F=v3(W,J[sd+'Foot']*16),Tb=J[sd+'ToeBase']!=null?v3(W,J[sd+'ToeBase']*16):add(F,[0,0,-.1]);
+     const up=nrm(sub(K,F)),toe=sub(Tb,F);let bk=scl(sub(toe,scl(up,dot(toe,up))),-1);if(len(bk)<1e-3)bk=[0,0,1];bk=nrm(bk);const sideV=crs(up,bk);
+     const C=add(F,scl(sub(K,F),.62));let best=null,bv=-1e9;
+     for(let v=0;v<a.V;v++){if(DV[v]!==jk)continue;const d=sub(PV[v],C);if(Math.abs(dot(d,up))>.035||Math.abs(dot(d,sideV))>.03)continue;const b=dot(d,bk);if(b>bv){bv=b;best=PV[v]}}
+     if(!best)continue;const pos=add(best,scl(bk,.022)),D=frame2(pos,nrm(add(scl(up,-1),scl(bk,.4))),bk);
+     a.thr.push({j:jk,O:mul(inv4(W.slice(jk*16,jk*16+16)),D),kind:'vent',side:sd==='Left'?-1:1,surf:best})}}
   /* foot locking: leg bone lengths and the ankle's height when standing */
   {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);sample(a,a.C.idle,0,q,t,true);fk(a,W,q,t);a.leg={};
    for(const sd of['Left','Right']){const U=v3(W,J[sd+'UpLeg']*16),K=v3(W,J[sd+'Leg']*16),F=v3(W,J[sd+'Foot']*16);a.leg[sd]={l1:len(sub(K,U)),l2:len(sub(F,K)),ank:F[1]}}}
@@ -353,9 +369,18 @@ function thrEmit(p,t,dt){const f=t.fire,I=thrI(f);if(I<=0||!THR_SPARKS)return;co
 /* the hardware, plus glowing nozzles and jet cores while firing */
 let THR_MESH=null;
 function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
-  if(!THR_MESH){const pod=[],noz=[],core=[];box(pod,0,-.07,0,.075,.15,.06,[.17,.19,.22]);box(pod,0,.07,0,.06,.02,.05,[.3,.33,.37]);
-    box(noz,0,-.098,0,.052,.026,.042,[1,1,1]);box(core,0,-1,0,1,1,1,[1,1,1]);
-    const vent=[];box(vent,0,-.05,0,.03,.1,.06,[.17,.19,.22]);const vnoz=[];box(vnoz,0,-.066,0,.024,.018,.046,[1,1,1]);
+  if(!THR_MESH){const DARK=[.15,.165,.19],MID=[.26,.28,.31],RIM=[.36,.38,.42];
+    /* a short open bell (frustum) along -Y from y0 to y1, radii r0 to r1 */
+    const bell=(arr,y0,y1,r0,r1,c,seg=12)=>{for(let i=0;i<seg;i++){const a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2,P=(y,r,a)=>[Math.cos(a)*r,y,Math.sin(a)*r];
+      const q=[P(y0,r0,a0),P(y1,r1,a0),P(y1,r1,a1),P(y0,r0,a0),P(y1,r1,a1),P(y0,r0,a1)];for(const v of q)arr.push(v[0],v[1],v[2],v[0],.2,v[2],c[0],c[1],c[2],0)}};
+    const disc=(arr,y,r,c,seg=12)=>{for(let i=0;i<seg;i++){const a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;arr.push(0,y,0,0,-1,0,c[0],c[1],c[2],0,Math.cos(a1)*r,y,Math.sin(a1)*r,0,-1,0,c[0],c[1],c[2],0,Math.cos(a0)*r,y,Math.sin(a0)*r,0,-1,0,c[0],c[1],c[2],0)}};
+    /* back thruster: plate against the body (+Z is the body side), housing, collar, bell */
+    const pod=[];box(pod,0,-.07,-.022,.085,.13,.012,MID);/* plate on the body side (-Z) */box(pod,0,-.075,0,.06,.12,.045,DARK);box(pod,0,.03,0,.05,.012,.04,RIM);box(pod,0,-.095,0,.066,.014,.05,RIM);bell(pod,-.102,-.135,.018,.026,DARK);
+    const noz=[];disc(noz,-.11,.017,[1,1,1]);
+    /* calf thruster: smaller, same parts */
+    const vent=[];box(vent,0,-.05,-.016,.055,.085,.01,MID);box(vent,0,-.05,0,.04,.075,.032,DARK);box(vent,0,-.068,0,.044,.01,.036,RIM);bell(vent,-.073,-.096,.012,.018,DARK);
+    const vnoz=[];disc(vnoz,-.078,.011,[1,1,1]);
+    const core=[];box(core,0,-1,0,1,1,1,[1,1,1]);
     /* flame: a tapered cone along -Y (0 at the nozzle to -1 at the tip), a slight bulge just past the nozzle; colour runs
        white-hot at the nozzle to deep blue at the tip */
     const fl=[],SEG=10,ring=[[0,.55,[.95,1,1.05]],[-.2,1,[.55,.75,1.1]],[-.55,.6,[.18,.32,.75]],[-1,0,[0,0,0]]];/* drawn added onto the scene: black at the tip = fades to nothing */
@@ -371,7 +396,7 @@ function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
     const g=.3+I*1.5;gl.uniform3fv(U.uTint,[.45*g,.75*g,1.1*g]);draw(n.kind==='pod'?THR_MESH.noz:THR_MESH.vnoz);
     if(I>.02&&!shadowPass){/* see-through blue flame, added onto the scene (like real exhaust): a longer faint outer flame and a short
          bright core, flickering a little in length. Not in the shadow pass */
-      const ph=n.j*1.7+(n.side||0)*2.3,fk=1+.1*Math.sin(T*47+ph)+.06*Math.sin(T*83+ph*2),pod=n.kind==='pod',L=(pod?THR.len[0]:THR.len[1])*I*fk,w=(pod?.04:.028)*(.8+.2*I),o=pod?-.11:-.075;
+      const ph=n.j*1.7+(n.side||0)*2.3,fk=1+.1*Math.sin(T*47+ph)+.06*Math.sin(T*83+ph*2),pod=n.kind==='pod',L=(pod?THR.len[0]:THR.len[1])*I*fk,w=(pod?.04:.028)*(.8+.2*I),o=pod?-.13:-.092;
       flames.push([M,o,w,L,I])}}
   if(flames.length){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);
     for(const[M,o,w,L,I]of flames){const B=mul(M,modelM(0,o,0,0,0));
@@ -487,6 +512,15 @@ function stairTest(up=false,id='vet',trace=false){TRACE_ST=trace?[]:null;const a
       if(sd==='Left'&&TRACE_ST&&i%3===0)TRACE_ST.push(['f'+i,'py '+p.y.toFixed(2),'ys '+s.ys.toFixed(2),'hd '+(s.hd||0).toFixed(2),'soleW '+(vy+low).toFixed(2),'step '+(g==null?'-':g.toFixed(2)),'footY '+F[1].toFixed(2),'gnd '+p.ground,'lift '+(s.lift||0).toFixed(3)+' by '+s.dipBy,'sp '+Math.hypot(p.vx||0,p.vz||0).toFixed(2),'pd '+(s.pd||0).toFixed(2),'mv '+s.mv.toFixed(2),'wa '+s.wa.toFixed(2),'wc '+s.wc.toFixed(2),'wp '+s.wp.toFixed(2),'dv '+s.dv,'sl '+s.sl+'/'+s.slo,'up '+s.up,'thr '+s.thr,'lt '+s.lt.toFixed(2)].join(' '))}}
   if(trace)return TRACE_ST;
   return{steps:st.length,frames:n,biggestJump_cm:+(maxJump*100).toFixed(1),jumpAnimFrames:airF,worstBootOffStep_cm:+(footErr*100).toFixed(1),bootMean_cm:+(errs.reduce((x,y)=>x+y,0)/Math.max(1,errs.length)*100).toFixed(1),boot90_cm:+((errs.sort((x,y)=>x-y)[Math.floor(errs.length*.9)]||0)*100).toFixed(1)}}
+/* dev: gap between each thruster's mounting plate and the body surface (cm), through every state of the sweep cases. 0-2 = touching */
+function thrGap(id='vet'){const a=AS[id];if(!a||!a.thr)return null;const out={};const V=a.V,P=a.pos,JI=a.ji,JW=a.jw;
+  const cases=[['idle',{},0],['run',{},4.8],['sprint',{sprint:true},6.9],['crouch walk',{crouch:true},2.9],['prone',{prone:true,crouch:true},0],['crawl',{prone:true,crouch:true},.8],['air',{ground:false,vy:-2},0],['aim up',{pitch:1.1},0]];
+  for(const[nm,st,sp]of cases){const p=Object.assign({x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:-sp,vy:0,ground:true,crouch:false,prone:false,dead:false,op:id},st);const s={a,...stateOf({},a)};ST.delete('preview');
+    let worst=0;for(let i=0;i<90;i++){p.z+=p.vz/60;s.t0=performance.now()-1000/60;pose(p,a,s);if(i%15)continue;const S=s.S;for(let j=0;j<a.nJ;j++)mulTo(S,j*16,s.W,j*16,a.ibm,j*16);
+      for(const n of a.thr){const M=mul(s.W.subarray(n.j*16,n.j*16+16),n.O);/* plate's body-side face centre: local (0,-.07,-.028) */
+        const lp=[0,n.kind==='pod'?-.005:-.008,n.kind==='pod'?-.028:-.021],c=[M[0]*lp[0]+M[4]*lp[1]+M[8]*lp[2]+M[12],M[1]*lp[0]+M[5]*lp[1]+M[9]*lp[2]+M[13],M[2]*lp[0]+M[6]*lp[1]+M[10]*lp[2]+M[14]];
+        let best=1e9;for(let v=0;v<V;v+=2){let x=0,y=0,z=0;for(let k=0;k<4;k++){const w=JW[v*4+k];if(!w)continue;const m=JI[v*4+k]*16,ww=w/255;x+=ww*(S[m]*P[v*3]+S[m+4]*P[v*3+1]+S[m+8]*P[v*3+2]+S[m+12]);y+=ww*(S[m+1]*P[v*3]+S[m+5]*P[v*3+1]+S[m+9]*P[v*3+2]+S[m+13]);z+=ww*(S[m+2]*P[v*3]+S[m+6]*P[v*3+1]+S[m+10]*P[v*3+2]+S[m+14])}
+          const d=Math.hypot(x-c[0],y-c[1],z-c[2]);if(d<best)best=d}worst=Math.max(worst,best)}}out[nm]=+(worst*100).toFixed(1)}return out}
 /* dev: smoothness per case: knee jerk (mean frame-to-frame change in knee velocity, m/s per frame) and lift jitter (mean change
    in the ground guard's lift per frame, mm) */
 function jitter(cases,id='vet'){const a=AS[id],J=a.J,out={};for(const[name,st,sp,dir]of cases){const p=Object.assign({x:0,y:0,z:0,yaw:0,pitch:0,vx:0,vz:0,vy:0,ground:true,crouch:false,prone:false,dead:false,op:id},st);
@@ -518,4 +552,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
