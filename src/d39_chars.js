@@ -196,7 +196,10 @@ function timeOf(c,pd){const u=c.u;if(!u)return pd;let lo=0,hi=u.length-1;while(h
 /* one movement set at stride phase ph (0..1) for travel direction ang (radians, 0 forward, +pi/2 right): the two nearest directions blended */
 function sampleSet(a,set,ang,ph,q,t,qb,tb){const D=a.M[set];if(!D)return false;let x=((ang/(Math.PI/4))%8+8)%8;const i0=Math.floor(x)%8,i1=(i0+1)%8,f=x-Math.floor(x);
   const c0=D[i0],c1=D[i1];sample(a,c0,ph*(c0.n-1),q,t,true);if(f>.01){sample(a,c1,ph*(c1.n-1),qb,tb,true);blendIn(a,q,t,qb,tb,f)}return true}
-function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-s.t0)/1000));s.t0=now;const C=a.C,J=a.J,W=s.W,Q=s.Q,k=Math.min(1,dt*10);
+function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-s.t0)/1000));s.t0=now;
+  /* shots: a recoil kick through the chest (and a muzzle flash, drawn with the gun); hits: a flinch away from the shooter */
+  if(s.fireT0===undefined)s.fireT0=p.fireT??null;else if(p.fireT!=null&&p.fireT!==s.fireT0){if(!p.dead){s.kick=1;if(!p.fireQ)s.flashT=T}s.fireT0=p.fireT}s.kick=(s.kick||0)*Math.exp(-dt*16);
+  if(s.hitT0===undefined)s.hitT0=p.hitT??null;else if(p.hitT!=null&&p.hitT!==s.hitT0){if(!p.dead){s.fl=0;s.flA=p.hitA}s.hitT0=p.hitT}if(s.fl!=null){s.fl+=dt;if(s.fl>.6)s.fl=null}const C=a.C,J=a.J,W=s.W,Q=s.Q,k=Math.min(1,dt*10);
   const dead=!!p.dead,sp=dead?0:Math.hypot(p.vx||0,p.vz||0),pn=p.prone&&!dead;s.offT=p.ground===false?(s.offT||0)+dt:0;/* stairs and bumps can drop 'on the ground' for a frame or two */const air=!dead&&!pn&&p.ground===false&&(s.offT>.12||(p.vy||0)>1.5);
   /* crouching while running: keep the running pose through the double-tap window, so a double tap goes run -> dive -> prone
      without ever showing a crouch (a single tap's slide or crouch starts once the window has passed) */
@@ -318,14 +321,17 @@ function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Ma
     s.hd=(s.hd||0)+(Math.max(-.3,hdT)*STAIR_HIPS-(s.hd||0))*Math.min(1,dt*10);s.legsLow=hdT<-.02||s.hd<-.02}
   else{s.lk={Left:null,Right:null};s.hd=(s.hd||0)*(1-Math.min(1,dt*12));s.legsLow=false}
   fkAim(W,ik);
-  function fkAim(W,ik){fk(a,W,s.q,s.t,j=>{if(j===J.Hips&&s.dvA>.005)rotAx(W,j*16,[1,0,0],s.dvA);if(j===J.Hips&&s.dj>=0){/* double jump: a quick tuck as the thrusters kick */const u=s.dj;rotAx(W,j*16,[1,0,0],-(u<.07?u/.07:Math.exp(-(u-.07)*7))*.32)}if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j)){if(tw)rotAx(W,j*16,[0,1,0],tw*.3);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.26)}else if(j===J.Neck){if(tw)rotAx(W,j*16,[0,1,0],tw*.1);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.12)}
+  function chestFx(W,j){if(j!==J.Spine2&&j!==J.Neck)return;const i=j*16;
+    if(s.kick>.01&&j===J.Spine2)rotAx(W,i,[1,0,0],s.kick*.07);/* rocks back with the shot */
+    if(s.fl!=null){const f=(s.fl<.06?s.fl/.06:Math.exp(-(s.fl-.06)*8))*(j===J.Neck?.12:.2),wx=Math.sin(s.flA),wz=Math.cos(s.flA),yw=s.by??p.yaw??0,c=Math.cos(yw),sn=Math.sin(yw),hx=c*wx-sn*wz,hz=sn*wx+c*wz,ax=nrm([-hz,0,hx]);rotAx(W,i,ax,f)}}
+  function fkAim(W,ik){fk(a,W,s.q,s.t,j=>{chestFx(W,j);if(j===J.Hips&&s.dvA>.005)rotAx(W,j*16,[1,0,0],s.dvA);if(j===J.Hips&&s.dj>=0){/* double jump: a quick tuck as the thrusters kick */const u=s.dj;rotAx(W,j*16,[1,0,0],-(u<.07?u/.07:Math.exp(-(u-.07)*7))*.32)}if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j)){if(tw)rotAx(W,j*16,[0,1,0],tw*.3);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.26)}else if(j===J.Neck){if(tw)rotAx(W,j*16,[0,1,0],tw*.1);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.12)}
     else if(ik&&(j===J.LeftUpLeg||j===J.RightUpLeg)){const sd=j===J.LeftUpLeg?'Left':'Right',c=ik[sd];if(!c)return;const L=a.leg[sd],A=v3(W,j*16),T=c.T;
       const E=ik2(A,T,L.l1,L.l2,c.P),kn=J[sd+'Leg'],o=[a.rt[kn*3],a.rt[kn*3+1],a.rt[kn*3+2]],i=j*16;c.Tb=T;
       rotTo(W,i,[W[i]*o[0]+W[i+4]*o[1]+W[i+8]*o[2],W[i+1]*o[0]+W[i+5]*o[1]+W[i+9]*o[2],W[i+2]*o[0]+W[i+6]*o[1]+W[i+10]*o[2]],sub(E,A))}
     else if(ik&&(j===J.LeftLeg||j===J.RightLeg)){const sd=j===J.LeftLeg?'Left':'Right',c=ik[sd];if(!c||!c.Tb)return;const ft=J[sd+'Foot'],o=[a.rt[ft*3],a.rt[ft*3+1],a.rt[ft*3+2]],i=j*16;
       rotTo(W,i,[W[i]*o[0]+W[i+4]*o[1]+W[i+8]*o[2],W[i+1]*o[0]+W[i+5]*o[1]+W[i+9]*o[2],W[i+2]*o[0]+W[i+6]*o[1]+W[i+10]*o[2]],sub(c.Tb,v3(W,i)))}
     else if(ik&&(j===J.LeftFoot||j===J.RightFoot)){const sd=j===J.LeftFoot?'Left':'Right';if(!ik[sd]||!s.W1)return;/* keep the foot's own angle from the animation */for(let e=0;e<12;e++)if(e%4!==3)W[j*16+e]=s.W1[j*16+e]}})}
-  let G=mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO);if(s.thr>=0&&s.thr>.03&&s.thr<(THR_PRE+THR_POST)/THR_RATE-.08)G=null;if(dead&&s.deadT>.5)G=null;
+  let G=mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO);if(s.thr>=0&&s.thr>.03&&s.thr<(THR_PRE+THR_POST)/THR_RATE-.08)G=null;if(dead&&(s.drop||s.deadT>.5))G=null;
   /* left hand on the gun's foregrip (new weapon art only): two-bone reach from the shoulder, eased in and out, and let go
      for reloads, throws and deaths so those animations play as made */
   {const w0=p.w&&curW(p),art=w0&&!WS(w0).akimbo?gunArt(w0.id):null,want=art&&art.lg&&G&&!dead&&s.thr<0&&!rlOf(p)?1:0;s.lw=(s.lw||0)+(want-(s.lw||0))*Math.min(1,dt*(want?10:14));
@@ -418,6 +424,7 @@ function hitTest(o,d,q,maxT){if(!on)return undefined;const s=ST.get(q);if(!s||!s
   {const t=rayCap(o,du,add(Hd,scl(up,.01)),top,.15*HB_GEN,mt);if(t>=0)best={t:t/dl,h:true,leg:false}}
   for(const[a0,b0,r,kind]of HBX){if(J[a0]==null||J[b0]==null)continue;const t=rayCap(o,du,wp(a0),wp(b0),r*HB_GEN,mt);if(t>=0&&(!best||t/dl<best.t))best={t:t/dl,h:false,leg:kind===2}}
   return best}
+let FLASH_T=.05;/* muzzle flash length (s) */
 let THR_FP=.35,TEX5=null;/* which atlas is on texture unit 5 right now */
 /* how far through a reload a player is: your own and local bots from the gun itself, online players from what they send */
 function rlOf(p){if(p.remote){if(!(p.rlLeft>0))return null;const left=p.rlLeft-(T-p.rlAt);return left>0&&p.rlDur>0?{left,dur:p.rlDur}:null}
@@ -546,6 +553,17 @@ function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(
   s.Mw=Mw;if(!shp)s.hf=SKF;gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu){const m=lodFor(a,p,shp);m.jb?drawGPU(m,s):drawGPU(a,s)}else drawIdx(s.vb,a);thrDraw(p,s,Mw);gl.uniform3fv(U.uTint,W1);
   if(!BAND){const b=[];box(b,0,-.035,0,.115,.07,.115,[1,1,1]);BAND=mkVBO(b)}
   /* (team-colour arm bands removed: teams now have their own camo) */
+  /* death: the gun leaves the hands a moment in and tumbles to the floor (world space), until respawn */
+  if(!dead){s.drop=null;if(G){s.lastGW=mul(Mw,G);s.lastW=curW(p)}}else if(!s.drop&&s.deadT>.22&&s.lastGW){const M0=s.lastGW,yv=s.by??p.yaw;
+    s.drop={M:new Float32Array(M0),v:[(p.vx||0)*.5-Math.sin(yv)*1.2,1.4,(p.vz||0)*.5-Math.cos(yv)*1.2],ax:nrm([Math.random()-.5,.3,Math.random()-.5]),av:7,w:s.lastW,t0:performance.now(),rest:false}}
+  if(s.drop&&dead){const D=s.drop,now=performance.now(),ddt=Math.min(.05,(now-(D.t1||now))/1000);D.t1=now;
+    if(!D.rest&&ddt>0){D.v[1]-=9.8*ddt;const M=D.M;M[12]+=D.v[0]*ddt;M[13]+=D.v[1]*ddt;M[14]+=D.v[2]*ddt;rotAx(M,0,D.ax,D.av*ddt);
+      const fy=typeof floorAt==='function'?floorAt(M[12],M[14],.2,M[13]+.5):0;if(M[13]<fy+.05){M[13]=fy+.05;D.v=[D.v[0]*.35,-D.v[1]*.2,D.v[2]*.35];D.av*=.4;if(Math.abs(D.v[1])<.3&&Math.hypot(D.v[0],D.v[2])<.2)D.rest=true}}
+    const dw=D.w,dart=dw&&!WS(dw).akimbo?gunArt(dw.id):null;if(dart)drawGunArt(dart,D.M,shp);else if(dw){gl.uniformMatrix4fv(U.uM,false,D.M);draw(gunMeshFor(dw));const mm=magMeshFor(dw);if(mm)draw(mm)}}
+  if(G&&!shp&&s.flashT!=null&&T-s.flashT<FLASH_T&&THR_MESH){const w=curW(p),art=WS(w).akimbo?null:gunArt(w.id),mz=art&&art.pts.Muzzle?art.pts.Muzzle:[0,.02,-.72],B=mul(mul(Mw,G),art&&art.off&&art.pts.Muzzle?art.off:I4),
+      fk=.8+.4*Math.random(),L=.32*fk,wd=.07*fk,F=mul(B,new Float32Array([wd,0,0,0, 0,0,L,0, 0,-wd,0,0, mz[0],mz[1],mz[2],1]));
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.uniformMatrix4fv(U.uM,false,F);gl.uniform3fv(U.uTint,[2.6,1.7,.7]);draw(THR_MESH.flame);
+    gl.uniformMatrix4fv(U.uM,false,mul(F,new Float32Array([2.2,0,0,0,0,.25,0,0,0,0,2.2,0,0,0,0,1])));gl.uniform3fv(U.uTint,[1.6,1,.45]);draw(THR_MESH.flame);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform3fv(U.uTint,W1)}
   if(G){const gw=mul(Mw,G),w=curW(p),art=WS(w).akimbo?null:gunArt(w.id);if(art)drawGunArt(art,gw,shp);else{gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(w));draw(magMeshFor(w));drawAtts(w,gw)}
     if(WS(w).akimbo){const gw2=mul(gw,modelM(-.27,0,.02,0,0));gl.uniformMatrix4fv(U.uM,false,gw2);draw(gunMeshFor(w));const mm2=magMeshFor(w);if(mm2)draw(mm2)}}
   return true}
@@ -678,4 +696,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,set hbGen(v){HB_GEN=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
