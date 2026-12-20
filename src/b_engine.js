@@ -32,7 +32,7 @@ precision highp float;
 precision mediump float;
 #endif
 varying vec3 vN,vC,vW;varying float vM;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform vec4 uFC[6];uniform float uWet,uNFd;uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
-uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ,uUl,uRain;uniform sampler2D uDec;
+uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ,uUl,uRain;uniform vec4 uWB[3];uniform vec2 uWY[3];uniform vec3 uWC[3];uniform float uWN;uniform sampler2D uDec;
 #ifdef PROPU
 uniform sampler2D uProp;
 #endif
@@ -172,6 +172,18 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  else if(m>33.5&&m<34.5){/* Ultra stretch wrap over cartons: the boxes' joints show through the milky film, which wrinkles round and catches the light */
   vec2 bq=fract(vec2(uv.x*1.9,vW.y*2.4));float seam=1.-min(min(smoothstep(0.,.04,bq.x),smoothstep(1.,.96,bq.x)),min(smoothstep(0.,.05,bq.y),smoothstep(1.,.95,bq.y)));
   float wr=n2(vec2(uv.x*3.,vW.y*38.))*.6+n2(vec2(uv.x*9.,vW.y*90.))*.4;c=mix(c*(1.-.4*seam),vec3(.8,.82,.84),.12+.12*wr);k=.92;rough=.22+.25*wr;bh=wr*.004*fq2+seam*.003;}
+ else if(m>46.5&&m<47.5){/* Ultra ship's hull: welded plate in 2.4 m strakes and 9.6 m butts, frames showing through as faint ribs; red antifouling under the
+   boot-top with a weed line at the water; rust weeping from the deck edge and the scuppers, fender and tug scrapes down to primer */
+  vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;
+  if(vert){float yw=vW.y+2.2;float sh=abs(fract(yw/2.4+.5)-.5)*2.4,sb=abs(fract(uv.x/9.6+.5)-.5)*9.6;float seam=(1.-smoothstep(.012,.03,sh))+(1.-smoothstep(.012,.03,sb))*step(1.2,yw);
+   float fr=.5+.5*cos(uv.x/.8*6.2832);float boot=1.-smoothstep(1.05,1.1,yw);float weed=(1.-smoothstep(.15,.45+.2*n2(vec2(uv.x*1.5,1.)),yw))*step(-.3,yw);
+   float col9=floor(uv.x/.9),hc=h(vec2(col9,4.4));float wl=.8+5.*hc;float weep=step(.6,hc)*smoothstep(8.8-wl,8.8-wl*.5,yw)*step(yw,8.8)*(.5+.5*n2(vec2(uv.x*9.,yw*.5)));
+   float sc6=abs(fract(uv.x/6.+.5)-.5)*6.;float scup=(1.-step(.14,sc6))*(1.-step(.08,abs(yw-8.2)));float stail=(1.-smoothstep(.1,.35,sc6))*smoothstep(3.,8.1,yw)*step(yw,8.15);
+   float scr=smoothstep(.68,.74,n2(vec2(uv.x*.35,yw*5.)))*smoothstep(1.4,2.,yw)*(1.-smoothstep(3.6,4.6,yw))*fq2;
+   c*=.9+.15*n2(uv*vec2(.2,.6));if(boot>.5){c=vec3(.33,.1,.08)*(.85+.25*fb(uv*vec2(.8,2.)));}
+   c=mix(c,vec3(.14,.17,.1),weed*.85);c=mix(c,vec3(.3,.15,.07),clamp(weep*.6+stail*.8,0.,1.));c=mix(c,vec3(.36,.16,.1),scr*.7);c=mix(c,vec3(.02,.02,.02),scup);
+   k=(1.-.4*seam*fq2)*(1.-.05*fr*(1.-boot));rough=.6+.2*weep;bh=0.;}
+  else{c=c*.8;k=.9+.1*fb(uv*.5);rough=.8;}}
  else if(m>45.5&&m<46.5){/* Ultra out-of-reach containers: ISO corrugation shaded from the profile (no geometry, no trace), top and bottom rails,
    each box its own fade of paint, rust and grime; roofs dark and dented */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;float ly=mod(vW.y+.02,2.6);vec2 bid=vec2(floor((vW.x+vW.z)/6.06),floor(vW.y/2.6));float hb=h(bid);
@@ -346,7 +358,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float ws=smoothstep(.7,.95,n2(vec2(uv.x*2.,vW.y*.25+5.)))*smoothstep(.3,1.,fract(vW.y*.08+h(vec2(floor(uv.x*2.),5.))));k*=1.-.12*ws*fq2;}
  if(vert&&m<9.5)k*=mix(.58,1.,smoothstep(0.,1.5,vW.y));
  c*=k;
- if(uUl>.5&&!win&&(m<30.5||m>32.5)&&m!=31.&&m!=35.&&m!=46.){/* Ultra grit layer on everything: millimetre speckle and pitting (sharp where the textures go soft up
+ if(uUl>.5&&!win&&(m<30.5||m>32.5)&&m!=31.&&m!=35.&&m!=46.&&m!=47.){/* Ultra grit layer on everything: millimetre speckle and pitting (sharp where the textures go soft up
    close), smudged grime in blotches, dirt rising up every wall from the ground, and soot gathering under ledges */
   float d1=n2(vW.xz*41.+vW.y*37.),d2=n2(uv*97.+3.),bl=fb(uv*.37+vW.y*.21+5.);
   c*=mix(1.,.84+.24*d1,fq2)*mix(1.,.9+.14*d2,fq);c=mix(c,c*vec3(.74,.69,.62),smoothstep(.42,.78,bl)*.5);
@@ -384,9 +396,20 @@ if(uHQ>.5&&em<.5&&!win){vec3 v=normalize(uCam-vW);float fr=pow(1.-max(dot(n,v),0
   vec2 p=vW.xz;float T=uWT2*.0982,dist=length(uCam-vW),fd=1.-smoothstep(40.,160.,dist),fa=mix(1.,.45,smoothstep(150.,600.,dist));
   vec2 k1=vec2(.11,.07),k2=vec2(-.06,.13),k3=vec2(.23,-.15),k4=vec2(.52,.31);
   vec2 k5=vec2(-.17,-.09),sg=(k1*cos(dot(p,k1)+T)*.6+k2*cos(dot(p,k2)+T*2.)*.5+k3*cos(dot(p,k3)+T*3.)*.3+k5*cos(dot(p,k5)+T*4.)*.3+k4*cos(dot(p,k4)+T*5.)*.14*fd)*fa*mix(1.,.5,smoothstep(.3,.05,abs(v.y)));
+  if(uUl>.5){/* Ultra: harbour chop on top of the swell — short wind waves in four directions, faded out before they alias */
+   float fc=1.-smoothstep(.06,.25,length(fwidth(p)));vec2 j1=vec2(1.3,.5),j2=vec2(-.8,1.4),j3=vec2(2.6,-1.5),j4=vec2(-3.4,-2.3);
+   sg=sg*.3+(j1*cos(dot(p,j1)+T*36.)*.07+j2*cos(dot(p,j2)+T*38.)*.06+j3*cos(dot(p,j3)+T*52.)*.035+j4*cos(dot(p,j4)+T*64.)*.022)*fc;}
   if(uRain>.5&&dist<30.)sg+=ripple(p,uWT2)*.6;vec3 wn=normalize(n+vec3(-sg.x,0.,-sg.y));float fw=.03+.97*pow(1.-max(dot(wn,v),0.),5.),crest=clamp(dot(sg,normalize(k1))*2.+.3,0.,1.);
-  lit=mix(lit*vec3(.42,.52,.5)*(.95+.1*crest),mix(uFog,uHalo,.25)*1.05,clamp(fw*1.1,0.,.9));
-  float hs=max(dot(wn,normalize(uSun+v)),0.);lit+=uSunC*sh*(pow(hs,400.)*2.5+pow(hs,60.)*.08)*step(0.,uSun.y);}
+  vec3 rcol=mix(uFog,uHalo,.25)*1.05;float foam=0.;
+  if(uUl>.5){/* the overcast sky is darker overhead than at the horizon, so tilted wave faces pick up different shades; the ship and the quay mirror in it */
+   vec3 rr=reflect(-v,wn);rcol=mix(uFog*.9,uFog*.5,smoothstep(.0,.35,rr.y));
+   for(int i=0;i<3;i++){if(float(i)>=uWN)break;vec3 b0=vec3(uWB[i].x,uWY[i].x,uWB[i].y),b1=vec3(uWB[i].z,uWY[i].y,uWB[i].w);vec3 iv=1./(rr+vec3(1e-5));vec3 t0=(b0-vW)*iv,t1=(b1-vW)*iv;vec3 tn3=min(t0,t1),tx3=max(t0,t1);
+    float tn=max(max(tn3.x,tn3.y),tn3.z),tf=min(min(tx3.x,tx3.y),tx3.z);if(tf>max(tn,0.)){rcol=mix(uWC[i],rcol,smoothstep(60.,260.,tn));break;}
+    /* foam where the water slaps against it */vec2 q=abs(vW.xz-(uWB[i].xy+uWB[i].zw)*.5)-(uWB[i].zw-uWB[i].xy)*.5;float dd=length(max(q,0.))+min(max(q.x,q.y),0.);
+    float lap=.6+.9*n2(vW.xz*vec2(.7,.7)+T*6.);foam=max(foam,(1.-smoothstep(0.,lap,dd))*smoothstep(.5,.72,n2(vW.xz*vec2(3.,3.)-T*9.)*.6+n2(vW.xz*9.+T*4.)*.4+.2*(1.-smoothstep(0.,.4,dd))));}
+   float wst=smoothstep(.78,.86,n2(vec2(dot(p,vec2(.8,.6))*.6,dot(p,vec2(-.6,.8))*.05)+T*.5))*.25;rcol*=1.+wst;}
+  lit=mix(lit*vec3(.42,.52,.5)*(.95+.1*crest),rcol,clamp(fw*1.1,0.,.9));lit=mix(lit,mix(uFog,uHalo,.3)*.7,foam*.5);
+  float hs=max(dot(wn,normalize(uSun+v)),0.);lit+=uSunC*sh*(pow(hs,400.)*2.5+pow(hs,60.)*.08)*step(0.,uSun.y)*(uUl>.5?0.:1.);/* Ultra's sky is overcast: no sun glitter */}
  if(m>27.5&&m<28.5){/* flowing water: bright streaks running down the jets and the sheet */float T=uWT2*.0982,sk=sin(vW.y*14.-T*160.+sin(dot(vW.xz,vec2(31.,23.)))*2.);
   float fw=pow(1.-max(dot(n,v),0.),3.);lit=mix(lit,mix(uFog,uHalo,.3)*1.15,.25+fw*.5)+uSunC*smoothstep(.7,1.,sk)*.14+vec3(.03,.04,.05)*smoothstep(.3,1.,sk);}}
 if(uFireOn>.5&&uNF>.5){/* point lights: fires light what's around them (the first uNFd); Neon's signs (their glow on walls and ground is baked,
@@ -399,7 +422,7 @@ if(uFireOn>.5&&uNF>.5){/* point lights: fires light what's around them (the firs
   if(wet){vec3 h=normalize(l+vv);float hx=dot(h,Tw),hy=dot(h,Bw),hz=max(dot(h,n),.05);float se=min((hx*hx*833.+hy*hy*16.7)/(hz*hz),30.);/* clamped: mediump overflows otherwise */rf+=uFC[i].rgb*uFL[i].w*exp(-se)/(1.+L*L*.01);}}
  lit+=c*fl;if(wet){lit*=1.-.25*wm;lit+=rf*(.3+.7*wm)*2.6+uFog*.5*wm*pow(1.-max(dot(n,vv),0.),4.);}}
 if(uLTOn>.5){vec2 q=clamp((vW.xz+n.xz*.6-uLTB.xy)*uLTB.zw,.002,.998);float lw=1./max(uLTN,2.);vec3 la=texture2D(uLT,vec2(q.x*lw,q.y)).rgb,lb=texture2D(uLT,vec2(lw+q.x*lw,q.y)).rgb,lc=mix(la,lb,smoothstep(2.6,3.9,vW.y));if(uLTN>3.5){lc=mix(lc,texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,smoothstep(6.,7.3,vW.y));lc=mix(lc,texture2D(uLT,vec2(3.*lw+q.x*lw,q.y)).rgb,smoothstep(9.4,10.7,vW.y));}else if(uLTN>2.5)lc=mix(texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,lc,smoothstep(-.7,-.25,vW.y));/* Ultra: the baked lamp light has no direction, so a wall beside a lamp lit up as if facing it; lamps hang high and point down, so walls take far less */
-if(uUl>.5)lc*=.4+.6*max(n.y,0.);lit+=c*lc*4.*(.8+.2*max(n.y,0.))*mix(1.,occ,.5);}
+if(uUl>.5)lc*=(.4+.6*max(n.y,0.))*(m>7.5&&m<8.5?0.:1.);/* the bake is for surfaces, not open water (it made bright pools on the harbour) */lit+=c*lc*4.*(.8+.2*max(n.y,0.))*mix(1.,occ,.5);}
 lit=mix(lit,c,max(em,uEm));
 if(uUl>.5&&em<.5){/* Ultra: filmic shoulder (bright concrete no longer clips flat white) and aerial perspective: colour drains into the haze with distance */
  lit=lit/(1.+max(lit-.62,0.)*1.15);/* a working port, not a postcard: a little darker, less saturated, a touch more contrast */lit*=.93;lit=mix(vec3(dot(lit,vec3(.3,.59,.11))),lit,.84);lit=clamp((lit-.42)*1.07+.42,0.,4.);float ds=distance(vW,uCam);lit=mix(lit,vec3(dot(lit,vec3(.3,.59,.11))),smoothstep(15.,90.,ds)*.28);lit=mix(lit,uFog*.92,smoothstep(12.,120.,ds)*.18);}
@@ -410,7 +433,7 @@ gl_FragColor=vec4(oc,1.);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
 const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
-const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uRain','uDec','uProp','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
+const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uRain','uWB','uWY','uWC','uWN','uDec','uProp','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
 gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uDec,5);if(PROPU)gl.uniform1i(U.uProp,8);gl.uniform1f(U.uTex,0);
 /* Map texture atlases (assets/tex/<map>_a.jpg colour detail, <map>_n.jpg normal + roughness). Loaded when a map that has them starts;
    until they arrive (or if they can't load) the map draws with its procedural surfaces as before. Units 6 and 7 are kept for them. */

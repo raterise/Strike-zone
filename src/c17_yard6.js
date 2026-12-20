@@ -52,13 +52,19 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     if(UL)uHollow(a,X(x0),Z(z0),X(x1),Z(z1),y0,c,ow)};
 
   /* ---- ground ---- */
-  {const SEA=UL?[.15,.19,.2]:[.3,.38,.44];if(UL)MATMAP.set(SEA,8);flat(a,-260,-260,260,260,-.02,SEA)}{/* Ultra: the yard surface is its own material (38): repairs, cracks, oil, tracks, puddles, potholes */const GRD=UL?P.asph.slice():P.asph;if(UL)MATMAP.set(GRD,38);flat(a,X(0),Z(0),X(W),Z(D),.004,GRD)}
+  if(!UL)flat(a,-260,-260,260,260,-.02,[.3,.38,.44]);
+  else{/* Ultra: the harbour sits 2.2 m below the quay (land everywhere else), the quay a concrete wall with a weed line and rubber fenders */
+    const SEA=[.1,.14,.15],LND=P.asph.slice(),QW=[.4,.39,.36];MATMAP.set(SEA,8);MATMAP.set(LND,38);MATMAP.set(QW,43);
+    flat(a,-260,-260,260,Z(-.4),-2.2,SEA);flat(a,-260,Z(-.4),260,260,-.012,LND);uBox(a,-260,-3,Z(-.4),260,-.012,Z(0),QW,43,'tb');
+    uBox(a,-260,-2.25,Z(-.4)-.012,260,-1.55,Z(-.4),[.12,.14,.1],0,'tb');
+    for(let x=-30;x<W+40;x+=8.5)uBox(a,X(x)-.3,-1.95,Z(-.4)-.32,X(x)+.3,-.25,Z(-.4),[.07,.07,.07],33);
+    WATERB=[[X(10),Z(-34),X(64),Z(-22),-2.2,7.05,.05,.055,.065],[X(45),Z(-33),X(57),Z(-23),7.05,15,.3,.31,.31],[-260,Z(-.4),260,Z(60),-2.2,1.1,.13,.13,.12]]}{/* Ultra: the yard surface is its own material (38): repairs, cracks, oil, tracks, puddles, potholes */const GRD=UL?P.asph.slice():P.asph;if(UL)MATMAP.set(GRD,38);flat(a,X(0),Z(0),X(W),Z(D),.004,GRD)}
   for(let x=2;x<W;x+=6)flat(a,X(x),Z(16.3),X(x+3),Z(16.5),.01,P.line);for(let x=2;x<W;x+=6)flat(a,X(x),Z(44.5),X(x+3),Z(44.7),.01,P.line);
   for(let k=0;k<40;k++){const x=PR(2,70),z=PR(2,56),w=PR(1,2.5),d=PR(1,2.5),dk=prnd()<.5;if(!UL)flat(a,X(x),Z(z),X(x+w),Z(z+d),.008+(k%4)*.0035,dk?[.2,.2,.21]:P.asph2)}
   if(UL){for(const[x,z]of[[8,30],[36,20.3],[64,30],[24,50],[48,50]])uManhole(a,X(x),Z(z));for(const[x,z,r]of[[3.3,14],[mx(3.3),14,0],[3.3,46,0],[mx(3.3),46,0],[20,2.2,1.57],[52,2.2,1.57],[36,57.4,1.57]])uGully(a,X(x),Z(z),r||0)}
 
   /* ======== NORTH LANE: the quay ======== */
-  flat(a,X(-40),Z(-60),X(W+40),Z(-.1),-.6,[.18,.3,.36]);V(-1,-.4,W+1,0,-.6,0,P.conc2);
+  if(!UL){flat(a,X(-40),Z(-60),X(W+40),Z(-.1),-.6,[.18,.3,.36]);V(-1,-.4,W+1,0,-.6,0,P.conc2)}
   if(UL){solid([],X((-1+W+1)/2),0,Z((-.5+0)/2),(W+1)-(-1),1.1-0,0-(-.5),PM,PM);uRailing(a,X(-1),X(W+1),Z(-.25))}else{S(-1,-.5,W+1,0,0,1.1,PM,PM);for(let x=0;x<W;x+=2)V(x,-.45,x+.08,-.05,0,1.1,PM);}/* railing along the water */
   for(const x of[6,14,22,30])for(const xx of[x,mx(x)]){if(UL)uBollard(a,X(xx),Z(1.6));else ncyl(a,[X(xx),0,Z(1.6)],[X(xx),.7,Z(1.6)],.3,.25,[.15,.15,.16],8);COLL.push({x0:X(xx)-.3,x1:X(xx)+.3,y0:0,y1:.7,z0:Z(1.6)-.3,z1:Z(1.6)+.3})}
   /* container terrace on each side: stand on it to watch the middle of the quay */
@@ -137,7 +143,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
       uBox(a,bx-.012,.8,Z(23),bx+.012,.9,Z(31.8),[.08,.08,.08],33);uBox(a,bx-.05,.92,Z(31.95),bx+.05,1.0,Z(32.05),[.9,.15,.1],0);box(g,bx,.93,Z(32.06),.06,.05,.02,[1.6,.35,.2]);
       uCyl(a,[bx,0,Z(32.45)],[bx,.82,Z(32.45)],.045,YL,30,10);uBox(a,bx-.16,0,Z(32.29),bx+.16,.04,Z(32.61),[.3,.3,.3],33);
       for(const s2 of[-1,1])uBox(a,bx+s2*.06-.015,.82,Z(32.2),bx+s2*.06+.015,1.06,Z(32.7),DK,39);uBox(a,bx-.075,.8,Z(32.2),bx+.075,.84,Z(32.7),DK,39)}});
-  {const FN=UL?[.5,.51,.5]:P.metal;if(UL)MATMAP.set(FN,44);const G0=22.6,G1=31.4;/* the gate openings behind the booms (every preset: same colliders) */
+  {const FN=UL?[.5,.51,.5]:P.metal;if(UL)MATMAP.set(FN,44);WATERB=WATERB||null;const G0=22.6,G1=31.4;/* the gate openings behind the booms (every preset: same colliders) */
   for(const[x0,x1]of[[-1.5,0],[W,W+1.5]]){for(const[z0,z1]of[[0,G0],[G1,D]])S(x0,z0,x1,z1,0,5.2,FN,FN);if(!UL)for(let z=0;z<D;z+=2.4)if(z<G0-.1||z>G1)V(x0===-1.5?0:W-.05,z,x0===-1.5?.05:W,z+.1,0,5.2,[.3,.3,.32])}
   for(const s of[1,-1]){/* outside each opening: a short walled bay to a closed sliding palisade gate, the road running on beyond */
     const fo=s>0?-1.5:W+1.5,gx=s>0?-5.5:W+5.5,pa=Math.min(fo,gx),pb=Math.max(fo,gx);S(pa,G0-.3,pb,G0,0,5.2,FN,FN);S(pa,G1,pb,G1+.3,0,5.2,FN,FN);
@@ -198,9 +204,14 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   else{/* Ultra: the ship at the berth reads as a ship — dark hull over red antifouling, a bulwark and a raked bow, a stepped white accommodation block
       with window bands, bridge wings and a funnel (all far out of reach: plain boxes) */
     const B=(x0,z0,x1,z1,y0,y1,c,m2)=>uBox(a,X(x0),y0,Z(z0),X(x1),y1,Z(z1),c,m2==null?39:m2),HU=[.17,.19,.23],RD=[.38,.11,.09],WH=[.74,.74,.71],GW=[.08,.09,.1];
-    B(10,-34,58,-22,1.1,6.6,HU,30);B(10,-34,58,-22,-.6,1.1,RD,30);B(10,-34.05,58,-21.95,6.6,7.05,[.12,.13,.15]);B(10,-34,58,-22,7.0,7.06,[.3,.3,.29]);
-    for(const[x0,x1,i]of[[58,60.5,1.8],[60.5,62.5,3.6],[62.5,64,5]]){B(x0,-34+i,x1,-22-i,-.6+i*.25,7.05,HU,30);B(x0,-34+i,x1,-22-i,-.6+i*.25,1.1,RD,30)}
-    B(7.5,-33,10,-23,1.4,7.05,HU,30);
+    MATMAP.set(HU,47);B(10,-34,58,-22,-2.6,6.6,HU,47);B(10,-34.05,58,-21.95,6.6,7.05,[.12,.13,.15]);B(10,-34,58,-22,7.0,7.06,[.3,.3,.29]);
+    for(const[x0,x1,i]of[[58,60.5,1.8],[60.5,62.5,3.6],[62.5,64,5]])B(x0,-34+i,x1,-22-i,-2.6+i*.4,7.05,HU,47);
+    B(7.5,-33,10,-23,.4,7.05,HU,47);
+    /* name on the side, draft marks at bow and stern, the anchor stowed in its pocket, mooring lines out to the quay bollards */
+    uDecal(a,[X(30),3.2,Z(-22)+.01],null,[0,1,0],[0,0,1],15,7.5,UDEC.R.logo(1),0);
+    for(const[xd,zd]of[[12,-22],[59.2,-23.8]])for(let k=0;k<4;k++)uDecal(a,[X(xd),-1.7+k*1.,Z(zd)+.012],null,[0,1,0],[0,0,1],.5,.5,UDEC.R.digit(2+k*2),0);
+    uBox(a,X(59.6),5.2,Z(-23.8)-.02,X(61),6.4,Z(-23.8)+.01,[.06,.06,.06],33);uBox(a,X(60.1),4.5,Z(-23.8)+.01,X(60.5),5.6,Z(-23.8)+.16,[.24,.22,.2],33);uBox(a,X(59.8),4.4,Z(-23.8)+.01,X(60.8),4.6,Z(-23.8)+.2,[.24,.22,.2],33);
+    for(const[xs,xq]of[[13,6],[17,14],[52,58],[56,66]]){const p=[X(xs),6.9,Z(-22)],q=[X(xq),.62,Z(1.6)],mid=[(p[0]+q[0])/2,(p[1]+q[1])/2-.9,(p[2]+q[2])/2];uCyl(a,p,mid,.028,[.2,.19,.16],33,5);uCyl(a,mid,q,.028,[.2,.19,.16],33,5)}
     for(const[y0,y1,x0,x1,z0,z1]of[[7.05,9.4,45,57,-33,-23],[9.4,11.7,46,57,-32.5,-23.5],[11.7,14,47,57,-32,-24]]){B(x0,z0,x1,z1,y0,y1,WH,30);
       for(let x=x0+.6;x<x1-1;x+=1.5)B(x,z1,x+.9,z1+.03,y0+1.1,y0+1.8,GW,30);B(x0-.03,z0+1,x0,z1-1,y0+1.1,y0+1.8,GW,30)}
     B(44,-35.5,57.5,-20.5,13.9,14.2,WH,30);B(44,-35.5,48,-20.5,14.2,15.2,WH,30);for(let z=-35;z<-21;z+=1.2)B(44,z,44.03,z+.8,14.35,15,GW,30);

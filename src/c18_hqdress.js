@@ -15,7 +15,7 @@ const hqOn=()=>typeof S!=='undefined'&&(S.gfx==='high'||S.gfx==='medium'||S.gfx=
 /* a preset change rebuilds the map next time it's loaded, so the detail appears or goes */
 let MAP_HQ=null;{const g0=genMapOnce;genMapOnce=function(id){const hq=gUltra()?'u':hqOn();if(MAP_HQ!==null&&MAP_HQ!==hq)MAPID='';MAP_HQ=hq;return g0.apply(this,arguments)}}
 /* every map starts with no spinning signs (the map-file builders skip the base genMap that used to clear them) */
-{const gm=genMap;genMap=function(){MAP_HQ=gUltra()?'u':hqOn();GROUNDF=null;FOUNTAINS=[];TRAIN=null;for(const s of SPINNERS)if(s.m&&s.m.b)gl.deleteBuffer(s.m.b);SPINNERS=[];MAPOL=null;NAVX=[];ROAMS=[];if(typeof clearDecals==='function')clearDecals();return gm.apply(this,arguments)}}
+{const gm=genMap;genMap=function(){WATERB=null;MAP_HQ=gUltra()?'u':hqOn();GROUNDF=null;FOUNTAINS=[];TRAIN=null;for(const s of SPINNERS)if(s.m&&s.m.b)gl.deleteBuffer(s.m.b);SPINNERS=[];MAPOL=null;NAVX=[];ROAMS=[];if(typeof clearDecals==='function')clearDecals();return gm.apply(this,arguments)}}
 
 /* own random stream */
 let HQS=1;const hr=()=>(HQS=(HQS*16807)%2147483647)/2147483647,hR=(a,b)=>a+(b-a)*hr(),hPick=l=>l[Math.floor(hr()*l.length)];
