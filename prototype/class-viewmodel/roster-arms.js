@@ -391,8 +391,8 @@ export function createRosterArms(THREE, {scene, authored}) {
     pose(model,left,right,profile,options) {
       fit(model,profiles.Left,left,'Left',profile,options);
       if (options.authored) {
-        const t=options.clipT||0, ss=THREE.MathUtils.smoothstep;
-        blendAuthored(options.clipView,profiles.Left,options.authored,ss(t,0,.05)*(1-ss(t,.95,1)));
+        // the clips start and end on the pack's idle grip, which is also used between reloads
+        blendAuthored(options.clipView,profiles.Left,options.authored,1);
       } else if (options.clipLeft) {
         const t=options.clipT||0, ss=THREE.MathUtils.smoothstep;
         blendClip(options.clipView,profiles.Left,options.clipLeft,ss(t,0,.05)*(1-ss(t,.95,1)),options.clipFirst);

@@ -700,7 +700,9 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
         // The glove file's own M4 reloads (Reload with a round chambered, Reload_Empty when dry), carried onto this rifle.
         const rt = pose.reloadProgress;
         if (!gun.packCal) gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length);
-        gun.authoredSample = rt > 0 ? authoredRig.sampleReload(pose.loaded ? 'Reload' : 'Reload_Empty', rt) : null;
+        // Outside reloads the support hand holds the pack's own idle grip (the clips' first frame).
+        gun.authoredSample = rt > 0 ? authoredRig.sampleReload(pose.loaded ? 'Reload' : 'Reload_Empty', rt)
+          : (gun.authoredIdle ||= authoredRig.sampleReload('Reload', 0));
         const a = gun.authoredSample;
         if (a) {
           const ss = THREE.MathUtils.smoothstep, w = ss(rt, 0, .06) * (1 - ss(rt, .94, 1));
