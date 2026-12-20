@@ -196,7 +196,7 @@ function timeOf(c,pd){const u=c.u;if(!u)return pd;let lo=0,hi=u.length-1;while(h
 /* one movement set at stride phase ph (0..1) for travel direction ang (radians, 0 forward, +pi/2 right): the two nearest directions blended */
 function sampleSet(a,set,ang,ph,q,t,qb,tb){const D=a.M[set];if(!D)return false;let x=((ang/(Math.PI/4))%8+8)%8;const i0=Math.floor(x)%8,i1=(i0+1)%8,f=x-Math.floor(x);
   const c0=D[i0],c1=D[i1];sample(a,c0,ph*(c0.n-1),q,t,true);if(f>.01){sample(a,c1,ph*(c1.n-1),qb,tb,true);blendIn(a,q,t,qb,tb,f)}return true}
-function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-s.t0)/1000));s.t0=now;const C=a.C,J=a.J,W=s.W,Q=s.Q,k=Math.min(1,dt*10);
+function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-s.t0)/1000));s.t0=now;const C=a.C,J=a.J,W=s.W,Q=s.Q,k=Math.min(1,dt*10);
   const dead=!!p.dead,sp=dead?0:Math.hypot(p.vx||0,p.vz||0),pn=p.prone&&!dead;s.offT=p.ground===false?(s.offT||0)+dt:0;/* stairs and bumps can drop 'on the ground' for a frame or two */const air=!dead&&!pn&&p.ground===false&&(s.offT>.12||(p.vy||0)>1.5);
   /* crouching while running: keep the running pose through the double-tap window, so a double tap goes run -> dive -> prone
      without ever showing a crouch (a single tap's slide or crouch starts once the window has passed) */
@@ -326,12 +326,27 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
       rotTo(W,i,[W[i]*o[0]+W[i+4]*o[1]+W[i+8]*o[2],W[i+1]*o[0]+W[i+5]*o[1]+W[i+9]*o[2],W[i+2]*o[0]+W[i+6]*o[1]+W[i+10]*o[2]],sub(c.Tb,v3(W,i)))}
     else if(ik&&(j===J.LeftFoot||j===J.RightFoot)){const sd=j===J.LeftFoot?'Left':'Right';if(!ik[sd]||!s.W1)return;/* keep the foot's own angle from the animation */for(let e=0;e<12;e++)if(e%4!==3)W[j*16+e]=s.W1[j*16+e]}})}
   let G=mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO);if(s.thr>=0&&s.thr>.03&&s.thr<(THR_PRE+THR_POST)/THR_RATE-.08)G=null;if(dead&&s.deadT>.5)G=null;
+  /* left hand on the gun's foregrip (new weapon art only): two-bone reach from the shoulder, eased in and out, and let go
+     for reloads, throws and deaths so those animations play as made */
+  {const w0=p.w&&curW(p),art=w0&&!WS(w0).akimbo?gunArt(w0.id):null,want=art&&art.lg&&G&&!dead&&s.thr<0&&!rlOf(p)?1:0;s.lw=(s.lw||0)+(want-(s.lw||0))*Math.min(1,dt*(want?10:14));
+    if(s.lw>.01&&G&&art&&art.lg){const M=mul(G,art.off||I4),q=art.lg,T=[M[0]*q[0]+M[4]*q[1]+M[8]*q[2]+M[12],M[1]*q[0]+M[5]*q[1]+M[9]*q[2]+M[13],M[2]*q[0]+M[6]*q[1]+M[10]*q[2]+M[14]];leftReach(W,T,s.lw)}}
   /* ground guard: lift the whole body if any part (or the gun's muzzle) would go under the floor */
   /* upright, the boots look after the ground themselves; knees and thighs too while a foot reaches down a step (else the
      guard and the leg would push each other: the 'stairs' feedback loop) */
   let lo=0;const E=a.gnd,FJ=s.legsLow?a.legJ:a.footJ;for(let i=0;i<E.length;i+=5){if(s.upr&&FJ.has(E[i]))continue;const m=E[i]*16;/* point is in bind-joint space: world = W x (point) since W x IBM x bind = W x local */
     const y=W[m+1]*E[i+1]+W[m+5]*E[i+2]+W[m+9]*E[i+3]+W[m+13]-E[i+4];if(y<lo){lo=y;s.dipBy=a.h.joints[E[i]]}}if(G){const g=Math.min(G[13]-.03,G[13]-G[9]*.55-.02);if(g<lo){lo=g;s.dipBy='gun'}}s.dip=-lo;s.lift=Math.max(-lo,(s.lift||0)-dt*.8);
   return G}
+/* left arm reach: put the left hand at T (blend k). Swings the upper arm so the elbow lands where two-bone IK puts it, then the
+   forearm so the hand reaches T; everything below turns with it, keeping the animation's own wrist angle */
+function rotFT(a,b){a=nrm(a);b=nrm(b);const c=dot(a,b);let x=crs(a,b);const sn=len(x);if(sn<1e-6)return null;x=scl(x,1/sn);const an=Math.atan2(sn,c),C=Math.cos(an),S_=Math.sin(an),t=1-C,[X,Y,Z]=x;
+  return[t*X*X+C,t*X*Y+S_*Z,t*X*Z-S_*Y,t*X*Y-S_*Z,t*Y*Y+C,t*Y*Z+S_*X,t*X*Z+S_*Y,t*Y*Z-S_*X,t*Z*Z+C]}
+function rotJ(W,i,R,pv){for(let c=0;c<3;c++){const a0=W[i+c*4],a1=W[i+c*4+1],a2=W[i+c*4+2];W[i+c*4]=R[0]*a0+R[3]*a1+R[6]*a2;W[i+c*4+1]=R[1]*a0+R[4]*a1+R[7]*a2;W[i+c*4+2]=R[2]*a0+R[5]*a1+R[8]*a2}
+  const p=[W[i+12]-pv[0],W[i+13]-pv[1],W[i+14]-pv[2]];W[i+12]=pv[0]+R[0]*p[0]+R[3]*p[1]+R[6]*p[2];W[i+13]=pv[1]+R[1]*p[0]+R[4]*p[1]+R[7]*p[2];W[i+14]=pv[2]+R[2]*p[0]+R[5]*p[1]+R[8]*p[2]}
+const LCHAIN=['LeftArm','LeftForeArm','LeftHand'];
+function leftReach(W,T,k){const a=leftReach.a;if(!a)return;const J=a.J,iA=J.LeftArm*16,iF=J.LeftForeArm*16,iH=J.LeftHand*16;if(J.LeftArm==null)return;
+  const A=v3(W,iA),E0=v3(W,iF),H0=v3(W,iH),l1=len(sub(E0,A)),l2=len(sub(H0,E0)),Tk=add(H0,scl(sub(T,H0),k));
+  const E=ik2(A,Tk,l1,l2,add(E0,[0,-.12,0]));let R=rotFT(sub(E0,A),sub(E,A));if(R)for(const n of LCHAIN)rotJ(W,J[n]*16,R,A);
+  const F=v3(W,iF),H=v3(W,iH);R=rotFT(sub(H,F),sub(Tk,F));if(R)for(const n of LCHAIN.slice(1))rotJ(W,J[n]*16,R,F)}
 /* bend the mesh: 4 influences per vertex, positions and normals into the vertex buffer */
 function skin(a,s){const nJ=a.nJ,S=s.S,W=s.W,ib=a.ibm;for(let j=0;j<nJ;j++)mulTo(S,j*16,W,j*16,ib,j*16);
   const P=a.pos,N=a.nrm,JI=a.ji,JW=a.jw,d=s.d,V=a.V;
@@ -478,6 +493,26 @@ function loadTex(a,k){a.tx=a.tx||{};
   if(a.tx[k]===undefined){a.tx[k]=null;const img=new Image();img.onload=()=>{const u=k==='nm'?gl.TEXTURE4:gl.TEXTURE5;gl.activeTexture(u);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);if(k!=='nm')TEX5=t;
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);a.tx[k]=t};img.src='chars/'+a.f+'_'+k+'.jpg'}}
+/* third-person guns from the new weapon art (tools/chars/build_gun.py): chars/gun_<id>.szw + .jpg, loaded the first time
+   someone holds that gun. Drawn like the characters (material 40, own colour sheet); guns without new art keep the old model */
+/* len: the gun's real overall length in m (first-person models are scaled up); drawn 12% bigger to match the characters */
+/* lgrip: where the left hand holds, in the model's own units, for models without a Grip_L point */
+const GUN_ART={snp2:{len:1.45,lgrip:[-.01,-.07,-.46]},smg4:{len:.5}};const GUNS={};
+function gunArt(id){const cfg=GUN_ART[id];if(!cfg)return null;let g=GUNS[id];if(g)return g.ready?g:null;g=GUNS[id]={ready:false};
+  fetch('chars/gun_'+id+'.szw').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x31575a53)throw new Error('not a gun file');
+    const jl=dv.getUint32(4,true),h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,jl))),b0=8+jl,TY={'<f4':Float32Array,'<u2':Uint16Array},arr=d=>new TY[d[1]](buf,b0+d[0],d[2].reduce((x,y)=>x*y,1));
+    const P=arr(h.pos),N=arr(h.nrm),UV=arr(h.uv),I=arr(h.idx),tpl=new Float32Array(h.verts*10);
+    for(let v=0;v<h.verts;v++){tpl.set(P.subarray(v*3,v*3+3),v*10);tpl.set(N.subarray(v*3,v*3+3),v*10+3);tpl[v*10+6]=UV[v*2];tpl[v*10+7]=UV[v*2+1];tpl[v*10+9]=40}
+    g.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,g.vb);gl.bufferData(gl.ARRAY_BUFFER,tpl,gl.STATIC_DRAW);g.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,g.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,I,gl.STATIC_DRAW);
+    g.n=I.length;g.pts=h.points||{};g.bounds=h.bounds;g.lg=g.pts.Grip_L||cfg.lgrip||null;
+    /* models with a right-hand grip point: move it onto the hand (the hand sits at (-side,-up,+fwd) in the gun frame) */
+    const gr=g.pts.Grip_R||[0,0,0],k=cfg.len&&h.bounds?cfg.len*1.12/(h.bounds[1][2]-h.bounds[0][2]):1;
+    g.off=mul(modelM(-GRIP.side,-GRIP.up,GRIP.fwd,0,0),mul(new Float32Array([k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]),modelM(-gr[0],-gr[1],-gr[2],0,0)));
+    if(!g.pts.Grip_R)g.off=mul(new Float32Array([k,0,0,0,0,k,0,0,0,0,k,0,0,0,0,1]),new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]));/* no grip point: scale about the model's own origin, already at the grip */
+    const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);g.tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex;gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.activeTexture(gl.TEXTURE0);g.ready=true};img.src='chars/gun_'+id+'.jpg'})
+  .catch(e=>{console.warn('third-person gun',id,e);GUN_ART[id]=null});return null}
+function drawGunArt(g,gw,shp){gl.uniformMatrix4fv(U.uM,false,g.off?mul(gw,g.off):gw);if(!shp){if(TEX5!==g.tex){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex}gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,flatNm());gl.activeTexture(gl.TEXTURE0);gl.uniform1f(U.uSkOn,0)}drawIdx(g.vb,g)}
 function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
   /* bump sheet on unit 4 (the post-processing passes use that unit too, so it's bound every time) */
@@ -492,7 +527,7 @@ function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(
   gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu){const m=lodFor(a,p,shp);m.jb?drawGPU(m,s):drawGPU(a,s)}else drawIdx(s.vb,a);thrDraw(p,s,Mw);gl.uniform3fv(U.uTint,W1);
   if(!BAND){const b=[];box(b,0,-.035,0,.115,.07,.115,[1,1,1]);BAND=mkVBO(b)}
   /* (team-colour arm bands removed: teams now have their own camo) */
-  if(G){const gw=mul(Mw,G),w=curW(p);gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(w));draw(magMeshFor(w));drawAtts(w,gw);
+  if(G){const gw=mul(Mw,G),w=curW(p),art=WS(w).akimbo?null:gunArt(w.id);if(art)drawGunArt(art,gw,shp);else{gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(w));draw(magMeshFor(w));drawAtts(w,gw)}
     if(WS(w).akimbo){const gw2=mul(gw,modelM(-.27,0,.02,0,0));gl.uniformMatrix4fv(U.uM,false,gw2);draw(gunMeshFor(w));const mm2=magMeshFor(w);if(mm2)draw(mm2)}}
   return true}
 /* prone against a wall: you can't turn so far that your lying body would go into it. Turning comes from the mouse, pad, aim
@@ -624,4 +659,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,lodFor,set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
