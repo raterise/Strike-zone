@@ -168,17 +168,31 @@ function uMast(a,g,x,z,h,face){uCyl(a,[x,0,z],[x,h,z],.32,[.55,.56,.57],33,10,fa
 /* an industrial steel stair over the same footprint as stairRun's blocks (which stay the collider): closed steel sides (you see no more
    through it than the solid steps), chequer-plate treads with a yellow nosing, channel stringers and handrails on posts */
 function uStair(a,x0,x1,z0,z1,y0,y1,dir){const n=Math.max(1,Math.round((y1-y0)/.34)),rise=(y1-y0)/n,along=dir==='n'||dir==='s',L=along?z1-z0:x1-x0,Wd=along?x1-x0:z1-z0,dd=L/n;
-  /* local: s along the climb (0 at the bottom), t across, y up */
+  /* An open-grating steel stair over stairRun's solid steps (they stay the collider). local: s along the climb (0 at the bottom), t across, y up.
+     Treads: bar grating (bearing bars on edge, you see down between them onto the dark step body), a chequered nosing angle worn back to steel.
+     Sides: a channel stringer along the pitch line standing proud, a ribbed sheet infill set well back in its shadow, posts between. */
   const P=(s,y,t)=>dir==='e'?[x0+s,y,z0+t]:dir==='w'?[x1-s,y,z0+t]:dir==='s'?[x0+t,y,z0+s]:[x0+t,y,z1-s];
   const B=(s0,ya,t0,s1,yb,t1,c,m,skip)=>{const p=P(s0,ya,t0),q=P(s1,yb,t1);uBox(a,Math.min(p[0],q[0]),Math.min(p[1],q[1]),Math.min(p[2],q[2]),Math.max(p[0],q[0]),Math.max(p[1],q[1]),Math.max(p[2],q[2]),c,m,skip)};
-  const ST=[.3,.31,.32],DK=[.12,.12,.13],YL=[.8,.6,.1],sw=.07;
+  const Fq=(p,q,r,s2,out,c,m)=>uFace(a,p,q,r,s2,out,c,m);const outT=t=>{const o=P(0,0,t<Wd/2?-1:Wd+1),b=P(0,0,t<Wd/2?0:Wd);return[o[0]-b[0],0,o[2]-b[2]]};
+  const GR=[.26,.27,.26],DK=[.06,.06,.06],YL=[.72,.55,.13],STR=[.3,.33,.31],sw=.11;
+  const yt=s=>Math.min(y1+.14,y0+rise+.14+s*(rise/dd)),yb=s=>Math.max(y0,yt(s)-.34);
   for(let k=0;k<n;k++){const top=y0+rise*(k+1),s0=dd*k,s1=dd*(k+1);
-    B(s0+.03,y0,sw,s1,top-.04,Wd-sw,[.2,.21,.2],39,'b');/* the riser and the body under it, set back a little */
-    B(s0,top-.04,sw,s1,top,Wd-sw,ST,36,'b');/* chequer-plate tread */B(s0-.005,top-.045,sw,s0+.05,top+.002,Wd-sw,YL,30,'b');/* worn yellow nosing */
-    for(const[t0,t1]of[[0,sw],[Wd-sw,Wd]])B(s0,y0,t0,s1,top+.2,t1,[.36,.38,.36],39,'b')}/* stepped side plates up to the stringer line */
-  /* handrails: posts every other step, a top rail and a knee rail following the climb */
-  for(const t of[.035,Wd-.035]){const pts=[];for(let k=0;k<=n;k+=2){const s=Math.min(dd*k+dd*.5,L-.05),y=y0+rise*(Math.min(k,n-1)+1);pts.push([s,y]);uCyl(a,P(s,y,t),P(s,y+1,t),.022,YL,30,6)}
-    for(let i=0;i<pts.length-1;i++)for(const h of[1,.5])uCyl(a,P(pts[i][0],pts[i][1]+h,t),P(pts[i+1][0],pts[i+1][1]+h,t),.022,YL,30,6)}}
+    B(s0+.04,y0,.19,s1,top-.07,Wd-.19,DK,39,'b');/* the step body, dark, seen through the grating */
+    B(s0,top-.05,sw,s0+.06,top,Wd-sw,YL,36,'b');B(s0-.004,top-.12,sw,s0+.004,top-.05,Wd-sw,YL,39,'b');/* nosing angle: chequer top, a lip down the front */
+    for(const tt of[sw,Wd-sw-.03])B(s0+.06,top-.04,tt,s1,top,tt+.03,GR,39,'b');/* grating side bars */
+    for(let t=sw+.05;t<Wd-sw-.04;t+=.036)B(s0+.06,top-.035,t,s1-.005,top,t+.008,GR,33,'b');/* bearing bars on edge */
+    for(let sx=s0+.14;sx<s1-.03;sx+=.1)B(sx,top-.012,sw+.03,sx+.006,top-.002,Wd-sw-.03,GR,33,'b')}/* cross rods */
+  /* sides: stringer (web flush with the footprint edge, flanges back), recessed ribbed infill, posts */
+  const NS=Math.max(2,Math.ceil(L/.5));for(const side of[0,1]){const tw=side?Wd:0,ti=side?Wd-sw:sw,out=outT(tw),tin=side?Wd-.18:.18;
+    for(let i=0;i<NS;i++){const sa=L*i/NS,sb=L*(i+1)/NS;
+      Fq(P(sa,yb(sa),tw),P(sb,yb(sb),tw),P(sb,yt(sb),tw),P(sa,yt(sa),tw),out,STR,39);/* web */
+      Fq(P(sa,yt(sa),tw),P(sb,yt(sb),tw),P(sb,yt(sb),ti),P(sa,yt(sa),ti),[0,1,0],STR,39);Fq(P(sa,yb(sa),tw),P(sb,yb(sb),tw),P(sb,yb(sb),ti),P(sa,yb(sa),ti),[0,-1,0],STR.map(v=>v*.6),39);/* flanges */
+      if(yb(sa)>y0+.01||yb(sb)>y0+.01)Fq(P(sa,y0,tin),P(sb,y0,tin),P(sb,yb(sb),tin),P(sa,yb(sa),tin),out,[.24,.25,.25],16)}/* infill, 18 cm back */
+    Fq(P(0,y0,tw),P(0,y0,ti),P(0,yt(0),ti),P(0,yt(0),tw),[-1,0,0].map((v,j)=>P(-1,0,0)[j]-P(0,0,0)[j]),STR,39);/* the stringer's foot */
+    for(let sp=.6;sp<L-.3;sp+=1.4){const tp=side?Wd-.1:.02;B(sp,y0,tp,sp+.08,yb(sp+.04),tp+.08,STR.map(v=>v*.9),39,'b')}}
+  /* handrails on the stringers: posts, a top rail and a knee rail following the climb */
+  for(const t of[.05,Wd-.05]){const pts=[];for(let s=.2;s<=L;s+=Math.max(.6,(L-.2)/Math.max(1,Math.round((L-.2)/1.2)))){pts.push([s,yt(s)]);uCyl(a,P(s,yt(s),t),P(s,yt(s)+1,t),.022,YL,37,6)}
+    for(let i=0;i<pts.length-1;i++)for(const h of[1,.5])uCyl(a,P(pts[i][0],pts[i][1]+h,t),P(pts[i+1][0],pts[i+1][1]+h,t),.022,YL,37,6)}}
 /* ---------- Stackyard's ship-to-shore crane (Ultra) ----------
    The four 1.2 m legs are the collider (unchanged). Everything else is high overhead or out over the water: portal and sill
    girders, K-bracing, the boom (two box girders running 48 m out over the water and back over the yard), the A-frame apex with

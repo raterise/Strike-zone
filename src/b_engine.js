@@ -91,7 +91,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   vec2 cell=vec2(mod(tt,4.),floor(tt/4.)),sc=vec2(480./2048.,480./1024.),p=cell*vec2(.25,.5)+vec2(16./2048.,16./1024.)+fract(st)*sc;
   vec4 ta,tn;
 #ifdef TLOD
-  vec2 gx=dFdx(st)*sc,gy=dFdy(st)*sc;ta=texture2DGradEXT(uTA,p,gx,gy);tn=texture2DGradEXT(uTN,p,gx,gy);
+  vec2 gx=dFdx(st)*sc*(uUl>.5?.6:1.),gy=dFdy(st)*sc*(uUl>.5?.6:1.);ta=texture2DGradEXT(uTA,p,gx,gy);tn=texture2DGradEXT(uTN,p,gx,gy);
 #else
   ta=texture2D(uTA,p);tn=texture2D(uTN,p);
 #endif
@@ -151,7 +151,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   /* asphalt tile from the atlas */
   vec2 st=p/4.;vec2 sc=vec2(480./2048.,480./1024.),cp=vec2(.75,0.)+vec2(16./2048.,16./1024.)+fract(st)*sc;vec4 ta,tn;
 #ifdef TLOD
-  vec2 gx=dFdx(st)*sc,gy=dFdy(st)*sc;ta=texture2DGradEXT(uTA,cp,gx,gy);tn=texture2DGradEXT(uTN,cp,gx,gy);
+  vec2 gx=dFdx(st)*sc*.6,gy=dFdy(st)*sc*.6;ta=texture2DGradEXT(uTA,cp,gx,gy);tn=texture2DGradEXT(uTN,cp,gx,gy);
 #else
   ta=texture2D(uTA,cp);tn=texture2D(uTN,cp);
 #endif
@@ -246,7 +246,14 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  if(fq2>0.&&vert&&(m<2.5||(m>8.5&&m<10.5))){float sc=n2(uv*vec2(1.4,2.2)+11.),band=smoothstep(.15,.45,vW.y)*(1.-smoothstep(1.,1.6,vW.y));k*=1.-.16*smoothstep(.72,.92,sc)*band*fq2;
   float ws=smoothstep(.7,.95,n2(vec2(uv.x*2.,vW.y*.25+5.)))*smoothstep(.3,1.,fract(vW.y*.08+h(vec2(floor(uv.x*2.),5.))));k*=1.-.12*ws*fq2;}
  if(vert&&m<9.5)k*=mix(.58,1.,smoothstep(0.,1.5,vW.y));
- c*=k;}
+ c*=k;
+ if(uUl>.5&&!win&&(m<30.5||m>32.5)&&m!=31.){/* Ultra grit layer on everything: millimetre speckle and pitting (sharp where the textures go soft up
+   close), smudged grime in blotches, dirt rising up every wall from the ground, and soot gathering under ledges */
+  float d1=n2(vW.xz*41.+vW.y*37.),d2=n2(uv*97.+3.),bl=fb(uv*.37+vW.y*.21+5.);
+  c*=mix(1.,.84+.24*d1,fq2)*mix(1.,.9+.14*d2,fq);c=mix(c,c*vec3(.74,.69,.62),smoothstep(.42,.78,bl)*.5);
+  if(vert){float rise2=.35+.9*fb(vec2(uv.x*.6,2.));c=mix(c,c*vec3(.58,.53,.47),(1.-smoothstep(0.,rise2,vW.y))*.55);}
+  else if(n.y<-.5)c*=.72;
+  bh+=((d1-.5)*.0012*fq2+(d2-.5)*.0006*fq);}}
 #ifdef BUMP
 if(bh!=0.){float fd=1.-smoothstep(10.,30.,distance(vW,uCam));if(fd>0.){vec3 dpx=dFdx(vW),dpy=dFdy(vW);float hx=dFdx(bh)*fd*1.6,hy=dFdy(bh)*fd*1.6;vec3 r1=cross(dpy,n),r2=cross(n,dpx);float det=dot(dpx,r1);
  if(abs(det)>1e-9){vec3 gd=sign(det)*(hx*r1+hy*r2);n=normalize(abs(det)*n-gd);}}}
