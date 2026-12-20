@@ -601,7 +601,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
 
   function render(pose) {
     if (disposed || lost) return false;
-    sceneLight?.update(camera);
+    if (sceneLight) { sceneLight.update(camera); const gr = sceneLight.grade(); if (canvas.style.filter !== gr) canvas.style.filter = gr; }
     const gun = optional.get(pose.weapon);
     const useWarden=pose.weapon==='rev'&&!!authoredWarden;
     if (pose.weapon && pose.weapon !== 'ar' && !gun && !useWarden) return false;
