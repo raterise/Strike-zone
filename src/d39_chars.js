@@ -399,6 +399,25 @@ function thrTick(){if(!on||typeof players==='undefined')return;const now=perform
   /* first-person flash at the screen edges */
   if(thrFlash>0){if(!thrFlashEl){thrFlashEl=document.createElement('div');thrFlashEl.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:5;background:radial-gradient(ellipse at 50% 55%,rgba(0,0,0,0) 55%,rgba(110,190,255,.55) 100%);opacity:0';document.body.appendChild(thrFlashEl)}
     thrFlash=Math.max(0,thrFlash-dt/.28);thrFlashEl.style.opacity=(thrFlash*THR_FP).toFixed(3)}else if(thrFlashEl&&thrFlashEl.style.opacity!=='0')thrFlashEl.style.opacity='0'}
+/* hitboxes on the skeleton: capsules down each bone from the pose this player was last drawn in (within the last few
+   frames). Head, torso, upper and lower arms, thighs and shins. undefined = no recent pose, use the old boxes */
+const HBX=[['Hips','Neck',.17,0],['Spine2','Neck',.19,0],['LeftArm','LeftForeArm',.065,2],['LeftForeArm','LeftHand',.055,2],['RightArm','RightForeArm',.065,2],['RightForeArm','RightHand',.055,2],
+  ['LeftUpLeg','LeftLeg',.085,2],['LeftLeg','LeftFoot',.065,2],['RightUpLeg','RightLeg',.085,2],['RightLeg','RightFoot',.065,2]];
+function rayCap(o,d,A,B,r,maxT){/* nearest t>=0 where the ray o+t*d (d unit) meets the capsule A-B of radius r */
+  const ba=sub(B,A),oa=sub(o,A),baba=dot(ba,ba),bard=dot(ba,d),baoa=dot(ba,oa),rdoa=dot(d,oa),oaoa=dot(oa,oa);
+  const a_=baba-bard*bard;let b_=baba*rdoa-baoa*bard,c_=baba*oaoa-baoa*baoa-r*r*baba,h=b_*b_-a_*c_;let best=-1;
+  if(h>=0&&a_>1e-9){const t=(-b_-Math.sqrt(h))/a_,y=baoa+t*bard;if(y>0&&y<baba&&t>=0)best=t}
+  for(const C of[A,B]){const oc=sub(o,C),b2=dot(oc,d),c2=dot(oc,oc)-r*r,h2=b2*b2-c2;if(h2>=0){const t=-b2-Math.sqrt(h2);if(t>=0&&(best<0||t<best))best=t}}
+  return best>=0&&best<=maxT?best:-1}
+/* HB_GEN: how much fatter than the body the capsules are (1 = tight to the model). 1.25 keeps hits close to the old feel */
+let HB_GEN=1.25;
+function hitTest(o,d,q,maxT){if(!on)return undefined;const s=ST.get(q);if(!s||!s.W||!s.Mw||s.hf==null||SKF-s.hf>3)return undefined;const a=s.a,J=a.J,M=s.Mw,W=s.W;
+  const wp=n=>{const i=J[n]*16,x=W[i+12],y=W[i+13],z=W[i+14];return[M[0]*x+M[4]*y+M[8]*z+M[12],M[1]*x+M[5]*y+M[9]*z+M[13],M[2]*x+M[6]*y+M[10]*z+M[14]]};
+  const dl=Math.hypot(d[0],d[1],d[2])||1,du=[d[0]/dl,d[1]/dl,d[2]/dl],mt=maxT*dl;let best=null;
+  const Hd=wp('Head'),Nk=wp('Neck'),up=nrm(sub(Hd,Nk)),top=add(Hd,scl(up,.17));
+  {const t=rayCap(o,du,add(Hd,scl(up,.01)),top,.15*HB_GEN,mt);if(t>=0)best={t:t/dl,h:true,leg:false}}
+  for(const[a0,b0,r,kind]of HBX){if(J[a0]==null||J[b0]==null)continue;const t=rayCap(o,du,wp(a0),wp(b0),r*HB_GEN,mt);if(t>=0&&(!best||t/dl<best.t))best={t:t/dl,h:false,leg:kind===2}}
+  return best}
 let THR_FP=.35,TEX5=null;/* which atlas is on texture unit 5 right now */
 /* how far through a reload a player is: your own and local bots from the gun itself, online players from what they send */
 function rlOf(p){if(p.remote){if(!(p.rlLeft>0))return null;const left=p.rlLeft-(T-p.rlAt);return left>0&&p.rlDur>0?{left,dur:p.rlDur}:null}
@@ -524,7 +543,7 @@ function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(
   else{/* lying down near a wall: slide the drawn body clear (eased, so it doesn't jump) */
     const lying=s.wp>.5||(dead&&s.deadT>.4)||s.dv>=0;const want=lying?wallShift(p,a,s,G,yaw,s.lift||0):0;s.ws=(s.ws||0)+(want-(s.ws||0))*Math.min(1,(1/60)*12);
     Mw=modelM(x-Math.sin(yaw)*s.ws,(s.ys??y)+(s.lift||0)+(s.hd||0),z-Math.cos(yaw)*s.ws,yaw,0)}
-  gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu){const m=lodFor(a,p,shp);m.jb?drawGPU(m,s):drawGPU(a,s)}else drawIdx(s.vb,a);thrDraw(p,s,Mw);gl.uniform3fv(U.uTint,W1);
+  s.Mw=Mw;if(!shp)s.hf=SKF;gl.uniformMatrix4fv(U.uM,false,Mw);if(a.gpu){const m=lodFor(a,p,shp);m.jb?drawGPU(m,s):drawGPU(a,s)}else drawIdx(s.vb,a);thrDraw(p,s,Mw);gl.uniform3fv(U.uTint,W1);
   if(!BAND){const b=[];box(b,0,-.035,0,.115,.07,.115,[1,1,1]);BAND=mkVBO(b)}
   /* (team-colour arm bands removed: teams now have their own camo) */
   if(G){const gw=mul(Mw,G),w=curW(p),art=WS(w).akimbo?null:gunArt(w.id);if(art)drawGunArt(art,gw,shp);else{gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(w));draw(magMeshFor(w));drawAtts(w,gw)}
@@ -659,4 +678,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,set hbGen(v){HB_GEN=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();

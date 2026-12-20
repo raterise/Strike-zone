@@ -96,7 +96,7 @@ function canCrouchUp(p){return!blockedAt(p.x,p.z,.3,p.y+.6,p.y+1.15)}
 function dirOf(yaw,pitch){const cp=Math.cos(pitch);return[-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp]}
 /* CoD-style damage: flat steps by distance rather than a smooth fade */
 function dmgAt(W,dist){for(const[r,d]of W.dr)if(dist<=r)return d;return W.dr[W.dr.length-1][1]}
-function hitPlayer(o,d,q,maxT){const rh=.38;let best=null;/* body box and head box */
+function hitPlayer(o,d,q,maxT){/* skinned characters: capsules on the drawn skeleton (d39_chars.js); old boxes when there's no recent pose */if(typeof SKC!=='undefined'&&SKC.on){const r=SKC.hitTest(o,d,q,maxT);if(r!==undefined)return r}const rh=.38;let best=null;/* body box and head box */
   /* hitboxes grow with the larger skinned characters while they're being tested (?chars=new, d39_chars.js) */const K=typeof SKC!=='undefined'&&SKC.on?SKC.HB:1;
   const ch=q.crouch?.32*K:0,fx=-Math.sin(q.yaw||0),fz=-Math.cos(q.yaw||0),parts2=q.prone?/* lying down: a low, long body and the head out in front */
     [{x0:q.x-.5,x1:q.x+.5,y0:q.y,y1:q.y+.45,z0:q.z-.5,z1:q.z+.5,h:false},{x0:q.x+fx*.85-.17,x1:q.x+fx*.85+.17,y0:q.y+.12,y1:q.y+.5,z0:q.z+fz*.85-.17,z1:q.z+fz*.85+.17,h:true}]:
