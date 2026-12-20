@@ -144,7 +144,7 @@ export function createRosterArms(THREE, {scene, authored}) {
       gripPoint.add(prop.set(.021,.028,-.014).applyQuaternion(weaponQ));
       worldWrist.copy(gripPoint).sub(contactPoint.copy(data.pocket).applyQuaternion(targetQ));
       open=.10;
-    } else if (left && options.progress > .12 && options.progress < .88 && options.reloadProp) {
+    } else if (left && !options.clipLeft && options.progress > .12 && options.progress < .88 && options.reloadProp) {
       options.reloadProp.getWorldPosition(prop);
       muzzleDirection.subVectors(prop,worldWrist);
       if (muzzleDirection.lengthSq()>.001) {
@@ -187,7 +187,7 @@ export function createRosterArms(THREE, {scene, authored}) {
     wrist.quaternion.copy(parentQ.multiply(targetQ));
     wrist.updateMatrixWorld(true);
   }
-  function fitClip(view, data, side, a, b, mix) {
+  function fitClip(view, data, side, a, b, mix, noPlace) {
     const {upper,elbow,wrist,l0,l1} = data;
     upper.quaternion.copy(data.upperRest);
     elbow.quaternion.copy(data.elbowRest);
@@ -210,6 +210,34 @@ export function createRosterArms(THREE, {scene, authored}) {
       const openness = THREE.MathUtils.clamp(1-curl/1.1,0,1)*.75;
       joint.bone.quaternion.slerpQuaternions(joint.rest,joint.open,openness);
     });
+    if (!noPlace) placeArm(data);
+  }
+  // Blend a keyframed left-arm sample (gun-space wrist, elbow, shoulder, palm quaternion and
+  // finger curls) over the procedural support pose that fit() just placed.
+  const savedWrist=new THREE.Vector3(), savedElbow=new THREE.Vector3(), savedShoulder=new THREE.Vector3();
+  const savedTurn=new THREE.Quaternion(), savedFingers=fingers.Left.map(()=>new THREE.Quaternion());
+  function blendClip(view,data,h,w,first) {
+    if (w<=0) return;
+    savedWrist.copy(worldWrist); savedElbow.copy(nextElbow); savedShoulder.copy(shoulder); savedTurn.copy(targetQ);
+    fingers.Left.forEach((joint,i)=>savedFingers[i].copy(joint.bone.quaternion));
+    fitClip(view,data,'Left',h,h,0,true);
+    // fitClip set the clip's absolute palm orientation (palm basis: middle finger, index->pinky).
+    // Finger curl: the clip runs from ~2.6 rad (closed on the grip) to ~0.6 (open over the magazine).
+    fingers.Left.forEach((joint,i)=>{
+      const digit=Math.floor(i/3), curl=h[13+digit];
+      const open=digit===0 ? THREE.MathUtils.clamp((1.06-curl)/.6,0,1) : THREE.MathUtils.clamp((2.6-curl)/2,0,1);
+      joint.bone.quaternion.slerpQuaternions(joint.rest,joint.open,open*.5);
+    });
+    worldWrist.lerpVectors(savedWrist,worldWrist,w);
+    nextElbow.lerpVectors(savedElbow,nextElbow,w);
+    shoulder.lerpVectors(savedShoulder,shoulder,w);
+    // slerp from the saved pose toward the clip (not slerpQuaternions, which would alias its target).
+    targetQ.copy(relQ.copy(savedTurn).slerp(targetQ,w));
+    fingers.Left.forEach((joint,i)=>joint.bone.quaternion.copy(relQ.copy(savedFingers[i]).slerp(joint.bone.quaternion,w)));
+
+    const {upper,elbow,wrist}=data;
+    upper.quaternion.copy(data.upperRest); elbow.quaternion.copy(data.elbowRest); wrist.quaternion.copy(data.wristRest);
+    leftContact=null;
     placeArm(data);
   }
   return {
@@ -219,8 +247,21 @@ export function createRosterArms(THREE, {scene, authored}) {
       fitClip(view,profiles.Right,'Right',a[1],b[1],mix);
     },
     setVisible: visible => { mount.visible=visible; },
+    // Debug: the left palm basis (middle finger, palm normal) in a node's local frame.
+    palm(view) {
+      const g=n=>armScene.getObjectByName(n).getWorldPosition(new THREE.Vector3());
+      const w=g('LeftHand'), mid=g('LeftHandMiddle1').sub(w).normalize();
+      const across=g('LeftHandIndex1').sub(g('LeftHandPinky1'));
+      const normal=new THREE.Vector3().crossVectors(mid,across).normalize();
+      const q=view.getWorldQuaternion(new THREE.Quaternion()).invert();
+      return {mid:mid.applyQuaternion(q).toArray().map(v=>+v.toFixed(2)),normal:normal.applyQuaternion(q).toArray().map(v=>+v.toFixed(2))};
+    },
     pose(model,left,right,profile,options) {
       fit(model,profiles.Left,left,'Left',profile,options);
+      if (options.clipLeft) {
+        const t=options.clipT||0, ss=THREE.MathUtils.smoothstep;
+        blendClip(options.clipView,profiles.Left,options.clipLeft,ss(t,0,.05)*(1-ss(t,.95,1)),options.clipFirst);
+      }
       fit(model,profiles.Right,right,'Right',profile,options);
     },
     contact(camera) {

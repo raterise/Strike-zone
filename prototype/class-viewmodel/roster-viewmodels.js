@@ -56,9 +56,9 @@ export function prepareRosterWeapon(THREE, root, weapon) {
   if (mode === 'melee') required('SwingPivot');
   // The P90 asset carries its real top magazine; the glove takes it by the rear, where the release is.
   const p90 = weapon === 'smg4' && !!root.getObjectByName('P90_body');
-  if (p90) reloadGrip.position.set(-.040, .026, .205);
+  const clip = p90 ? root.userData.reloadClip : null;
   return {
-    p90,
+    p90, clip,
     weapon, root, mode, left, right: required('Grip_R'), elbowRight: required('Elbow_R'),
     elbowLeft: left ? required('Elbow_L') : null,
     sightY: sight?.getWorldPosition(new THREE.Vector3()).y ?? 0,
@@ -91,44 +91,35 @@ const EXCHANGE_PATHS = {
   ]
 };
 
-// P90 top magazine: tip the rear up about the front lug, draw it back off the
-// receiver and away; the new one hooks in nose first and the rear is pressed down.
-let p90Temp = null;
+// P90: a keyframed reload (baked from P90Reload.fbx by tools/viewmodel/bake_p90_reload.py)
+// carried in the model's extras. Tracks are relative to our gun: g gun sway, m magazine, h left arm.
+export function sampleP90Clip(THREE, clip, t, out) {
+  const n = clip.frames.length, frame = 1 + Math.min(1, Math.max(0, t)) * (clip.frames[n - 1] - 1);
+  let i = 0;
+  while (i < n - 2 && clip.frames[i + 1] <= frame) i++;
+  const k = Math.min(1, Math.max(0, (frame - clip.frames[i]) / (clip.frames[i + 1] - clip.frames[i])));
+  const mix = (track, quatAt, size) => {
+    const a = track[i], b = track[i + 1], r = new Array(size);
+    for (let j = 0; j < size; j++) r[j] = a[j] + (b[j] - a[j]) * k;
+    if (quatAt >= 0) {
+      out.qa.fromArray(a, quatAt).slerp(out.qb.fromArray(b, quatAt), k);
+      r[quatAt] = out.qa.x; r[quatAt + 1] = out.qa.y; r[quatAt + 2] = out.qa.z; r[quatAt + 3] = out.qa.w;
+    }
+    return r;
+  };
+  out.g = mix(clip.g, 0, 7); out.m = mix(clip.m, 3, 7); out.h = mix(clip.h, 9, 18); out.v = mix(clip.v, 0, 7);
+  return out;
+}
+
 function animateP90(THREE, gun, t) {
-  const s = THREE.MathUtils.smoothstep, {prop} = gun;
-  if (!p90Temp) p90Temp = {pivot: new THREE.Vector3(0, -.029, -.27), turned: new THREE.Vector3(),
-    q: new THREE.Quaternion(), r: new THREE.Quaternion(), x: new THREE.Vector3(1, 0, 0),
-    z: new THREE.Vector3(0, 0, 1), off: new THREE.Vector3()};
-  const {pivot, turned, q, r, x, z, off} = p90Temp;
-  // Grip the rear and tip it up about the front lug, draw it back off the receiver, then
-  // carry it out past the top-left of the screen. The new one returns from there, nose
-  // first, slides forward and the rear is pressed down.
-  let lift, back, up, away;
-  if (t < .50) {
-    lift = .14 * s(t, .13, .22) + .16 * s(t, .22, .32);
-    back = .12 * s(t, .24, .36);
-    up = .04 * s(t, .24, .36);
-    away = s(t, .33, .46);
-  } else {
-    away = 1 - s(t, .58, .70);
-    back = .08 * (1 - s(t, .68, .75));
-    up = .02 * (1 - s(t, .70, .75)) - .004 * Math.sin(Math.PI * s(t, .80, .85));
-    lift = .18 * (1 - s(t, .72, .77)) + .05 * (1 - s(t, .80, .84));
-  }
-  // Seated pose, rotated about the front-bottom lug: negative pitch raises the rear (+z).
-  q.setFromAxisAngle(x, -lift).premultiply(r.setFromAxisAngle(z, .6 * away));
-  turned.copy(pivot).applyQuaternion(q);
-  prop.quaternion.copy(gun.propTurn).multiply(q);
-  prop.position.copy(gun.propRest).add(pivot).sub(turned);
-  prop.position.y += up; prop.position.z += back;
-  if (away > 0) {
-    // The overlay camera sits at the origin looking down -z: this point is just past the top-left edge.
-    prop.parent.updateWorldMatrix(true, false);
-    prop.parent.worldToLocal(off.set(-.30, .60, -.62));
-    prop.position.lerp(off, away);
-  }
-  prop.visible = t < .46 || t >= .58;
-  return s(t, .02, .12) * (1 - s(t, .85, .95));
+  const {prop} = gun;
+  prop.position.copy(gun.propRest); prop.quaternion.copy(gun.propTurn); prop.visible = true;
+  const sample = gun.clipSample;
+  if (!sample || t <= 0) return 0;
+  const m = sample.m;
+  prop.position.x += m[0]; prop.position.y += m[1]; prop.position.z += m[2];
+  prop.quaternion.premultiply(sample.qa.fromArray(m, 3));
+  return 0;
 }
 
 // The game owns all ammo and reload timing. These transforms are entirely visual.
