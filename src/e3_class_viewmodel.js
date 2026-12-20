@@ -1,5 +1,6 @@
 /* Class viewmodel overlay (Three.js) for weapons migrated from the six-weapon art preview.
-   So far: the Halberd .50 (snp2), the P90 (smg4) and the M4 (ar, Colt 727) on live, preview links and local.
+   So far: the Halberd .50 (snp2), the P90 (smg4), the M4 (ar, Colt 727) and the Warden (rev) on live, preview
+   links and local.
    The P90 and M4 hand over to the legacy gun when an attachment they don't model is on.
    ?viewmodel=legacy turns it off. Other weapons go through e1_viewmodel.js unchanged.
    Art: Halberd adapted from "Barrett M82 .50 Cal Sniper Rifle" by Farsit, CC BY 4.0; gloves and arm rig from the
@@ -27,22 +28,28 @@ async function initClassViewmodel() {
       import('./viewmodel/loaders/GLTFLoader.js')
     ]);
     const loader = new GLTFLoader();
-    const [rig, hands, halberd, p90, vk12] = await Promise.all([
+    const [rig, hands, halberd, p90, vk12, warden] = await Promise.all([
       loader.loadAsync('./viewmodel/szd-kestrel-v7.glb'),
       loader.loadAsync('./viewmodel/M4_Viewmodel.glb'),
       loader.loadAsync('./viewmodel/szd-halberd-50.glb'),
       loader.loadAsync('./viewmodel/szd-p90.glb').catch(error => { console.warn('P90 viewmodel unavailable', error); return null; }),
-      loader.loadAsync('./viewmodel/szd-vk12.glb').catch(error => { console.warn('M4 viewmodel unavailable', error); return null; })
+      loader.loadAsync('./viewmodel/szd-vk12.glb').catch(error => { console.warn('M4 viewmodel unavailable', error); return null; }),
+      // Warden: authored model and motion
+      Promise.all([loader.loadAsync('./viewmodel/szd-warden-authored.glb'),
+        fetch('./viewmodel/szd-warden-motion.json').then(r => { if (!r.ok) throw new Error('Warden motion ' + r.status); return r.json(); })])
+        .then(([source, motion]) => ({source, motion})).catch(error => { console.warn('Warden viewmodel unavailable', error); return null; })
     ]);
     // the overlay takes ownership of the originals; the loadout previews get clones
     const previewModels = {snp2: halberd.scene.clone(true), ...(p90 ? {smg4: p90.scene.clone(true)} : {}),
       ...(vk12 ? {ar: vk12.scene.clone(true)} : {})};
     const overlay = createViewmodelProbe({THREE, worldCanvas: C, asset: rig.scene, scoped: {snp2: halberd.scene},
-      roster: {...(p90 ? {smg4: p90.scene} : {}), ...(vk12 ? {ar: vk12.scene} : {})}, authoredHands: hands});
+      roster: {...(p90 ? {smg4: p90.scene} : {}), ...(vk12 ? {ar: vk12.scene} : {})}, authoredHands: hands,
+      wardenAuthored: warden || undefined});
     if (p90 && overlay.hasRoster('smg4')) CLASS_VIEWMODEL_WEAPONS.push('smg4');
     else delete previewModels.smg4;
     if (vk12 && overlay.hasRoster('ar')) CLASS_VIEWMODEL_WEAPONS.push('ar');
     else delete previewModels.ar;
+    if (warden && overlay.hasRoster('rev')) CLASS_VIEWMODEL_WEAPONS.push('rev');
     if (!overlay.hasScoped('snp2')) throw new Error('Halberd viewmodel did not load');
     classViewmodel = overlay;
     try { classPreview = createClassPreview(THREE, previewModels); }

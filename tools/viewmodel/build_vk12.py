@@ -79,6 +79,22 @@ for o, m in ((body, material('VK-12 body', 'Mod_727_Mod_727')), (mag, material('
     o.data.materials.clear(); o.data.materials.append(m)
     for p in o.data.polygons: p.material_index = 0
 
+# --- rear aperture a little bigger (easier to see the target through it): the aperture's rings on the flip
+# plate are pushed out about the hole's centre, blending back to the original geometry by 7 mm out ---
+AP_K, AP_IN, AP_OUT = 1.9, .003, .0075
+_post = max((v.co for v in body.data.vertices if abs(v.co.x) < .0035 and -.70 < v.co.z < -.45 and v.co.y > BORE_Y + .04), key=lambda c: c.y)
+rear_aim_y = _post.y - .002
+_hole = [v.co for v in body.data.vertices if .0655 < v.co.z < .0725 and math.hypot(v.co.x, v.co.y - rear_aim_y) < .0015]
+hcx, hcy = sum(c.x for c in _hole) / len(_hole), sum(c.y for c in _hole) / len(_hole)
+print('rear hole centre', round(hcx, 4), round(hcy, 4), 'from', len(_hole))
+for v in body.data.vertices:
+    c = v.co
+    if not .0655 < c.z < .0725: continue
+    dx, dy = c.x - hcx, c.y - hcy; r = math.hypot(dx, dy)
+    if r == 0 or r >= AP_OUT: continue
+    r2 = r * AP_K if r <= AP_IN else AP_IN * AP_K + (r - AP_IN) * (AP_OUT - AP_IN * AP_K) / (AP_OUT - AP_IN)
+    c.x, c.y = hcx + dx / r * r2, hcy + dy / r * r2
+
 # --- sights: front post tip and the rear aperture on the same line, parallel to the bore ---
 bv = [v.co for v in body.data.vertices]
 rear_z = (R @ BONES['Bip_Rear_Sight'] * s + shift).z
@@ -99,12 +115,13 @@ vm = empty('Viewmodel'); root = empty('VK12', parent=vm)
 body.parent = root
 # tuned in game: the front point a touch low and the rear a touch high pitch the rifle so the post tip sits in the
 # middle of the aperture with just the tops of the front-sight ears showing
-empty('Sight', (0, aim_y + .003, rear_z), root)
-empty('SightFront', (0, aim_y - .009, post.z), root)
+empty('Sight', (0, rear_aim_y + .003, rear_z), root)
+empty('SightFront', (0, aim_y - .005, post.z), root)
 empty('Muzzle', (0, BORE_Y, MUZZLE_Z), root)
 # hands and elbows as on the old Kestrel
 empty('Grip_R', (.012, -.092, .133), root); empty('Elbow_R', (.205, -.304, .545), root)
-empty('Grip_L', (0, 0.0, -.40), root)   # palm under the handguard (the old Kestrel's was a vertical grip); empty('Elbow_L', (-.251, -.321, .183), root)
+empty('Grip_L', (0, 0.0, -.40), root)   # palm under the handguard (the old Kestrel's was a vertical grip)
+empty('Elbow_L', (-.251, -.321, .183), root)
 
 # magazine: rig at the top of the magazine well, the body hangs from it
 mv = [v.co for v in mag.data.vertices]
