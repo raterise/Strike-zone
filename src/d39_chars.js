@@ -221,7 +221,7 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
   /* dash: a sudden burst of speed (or the game's own dash marker on this player) */
   if((sp-s.sp0>3.5&&sp>6)||(p.dashT!=null&&p.dashT!==s.dashT0&&T-p.dashT<.1)){s.dash=0;s.dside=Math.max(-1,Math.min(1,sd/Math.max(sp,.1)))}s.dashT0=p.dashT;s.sp0=sp;if(s.dash>=0){s.dash+=dt;if(s.dash>.35)s.dash=-1}
   if(s.wa>.01&&C.jumpLoop){if((p.vy||0)>0&&C.jumpUp)sample(a,C.jumpUp,s.at*C.jumpUp.fps,Q[0],Q[1],false);else sample(a,C.jumpLoop,s.at*C.jumpLoop.fps,Q[0],Q[1],true);blendIn(a,s.q,s.t,Q[0],Q[1],s.wa)}
-  if(s.dj>=0&&C.jump2){sample(a,C.jump2,(.12+s.dj*1.6)*C.jump2.fps,Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],Math.min(1,s.dj*14,(.55-s.dj)*8))}
+  if(s.dj>=0&&C.jump2){sample(a,C.jump2,(.12+s.dj*2.1)*C.jump2.fps,Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],Math.min(1,s.dj*30,(.55-s.dj)*8))}
   if(s.lt>0&&C.jumpDown){const f=s.lt*C.jumpDown.fps*1.5;if(f<C.jumpDown.n-1){sample(a,C.jumpDown,f,Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],(1-f/(C.jumpDown.n-1))*(1-s.mv*.7))}else s.lt=0}
   /* grenade throws: any new grenade from this player starts one (same for bots and online players) */
   if(typeof nades!=='undefined'&&!dead)for(const n of nades)if(n.from===p&&!n._skt&&n.kind!=='rocket'&&n.kind!=='bolt'){n._skt=1;s.thr=0;s.thrC=pn?C.thrProne:cr?C.thrCrouch:sp>3.5?C.thrRun:C.thrStand}
@@ -253,7 +253,8 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
     sample(a,s.dc,s.deadT*s.dc.fps*(s.dc.rate||1),Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],Math.min(1,s.deadT*8))}else if(!dead)s.deadT=-1;
   /* aim: pitch spread up the spine (the arms and gun follow the chest), a little more in the neck */
   const pit=dead?0:(p.pitch||0)*(pn?.45:1),sp3=[J.Spine,J.Spine1,J.Spine2];
-  const lean=s.dash>=0?Math.sin(Math.min(1,s.dash/.35)*Math.PI)*.42:0;
+  /* dash lean: snaps in (~60 ms), then eases back over the rest of the dash */
+  const lean=s.dash>=0?(s.dash<.06?Math.sin(s.dash/.06*Math.PI/2):Math.exp(-(s.dash-.06)*9))*.5:0;
   /* foot locking: a foot that touches down is pinned to that spot on the ground and the leg bends to keep it there, until the
      animation lifts it (or it would have to stretch too far). First a plain pass to see where the animation puts the feet. */
   /* legs, while upright on the ground. Each foot: (1) pinned where it touched down until the animation lifts it (eased in and
@@ -292,7 +293,7 @@ function pose(p,a,s){const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-
     s.hd=(s.hd||0)+(Math.max(-.3,hdT)*STAIR_HIPS-(s.hd||0))*Math.min(1,dt*10);s.legsLow=hdT<-.02||s.hd<-.02}
   else{s.lk={Left:null,Right:null};s.hd=(s.hd||0)*(1-Math.min(1,dt*12));s.legsLow=false}
   fkAim(W,ik);
-  function fkAim(W,ik){fk(a,W,s.q,s.t,j=>{if(j===J.Hips&&s.dvA>.005)rotAx(W,j*16,[1,0,0],s.dvA);if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j)){if(tw)rotAx(W,j*16,[0,1,0],tw*.3);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.26)}else if(j===J.Neck){if(tw)rotAx(W,j*16,[0,1,0],tw*.1);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.12)}
+  function fkAim(W,ik){fk(a,W,s.q,s.t,j=>{if(j===J.Hips&&s.dvA>.005)rotAx(W,j*16,[1,0,0],s.dvA);if(j===J.Hips&&s.dj>=0){/* double jump: a quick tuck as the thrusters kick */const u=s.dj;rotAx(W,j*16,[1,0,0],-(u<.07?u/.07:Math.exp(-(u-.07)*7))*.32)}if(j===J.Hips&&lean)rotAx(W,j*16,s.dside?[0,0,1]:[1,0,0],s.dside?-s.dside*lean:-lean*.6);else if(sp3.includes(j)){if(tw)rotAx(W,j*16,[0,1,0],tw*.3);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.26)}else if(j===J.Neck){if(tw)rotAx(W,j*16,[0,1,0],tw*.1);rotAx(W,j*16,[Math.cos(tw),0,-Math.sin(tw)],pit*.12)}
     else if(ik&&(j===J.LeftUpLeg||j===J.RightUpLeg)){const sd=j===J.LeftUpLeg?'Left':'Right',c=ik[sd];if(!c)return;const L=a.leg[sd],A=v3(W,j*16),T=c.T;
       const E=ik2(A,T,L.l1,L.l2,c.P),kn=J[sd+'Leg'],o=[a.rt[kn*3],a.rt[kn*3+1],a.rt[kn*3+2]],i=j*16;c.Tb=T;
       rotTo(W,i,[W[i]*o[0]+W[i+4]*o[1]+W[i+8]*o[2],W[i+1]*o[0]+W[i+5]*o[1]+W[i+9]*o[2],W[i+2]*o[0]+W[i+6]*o[1]+W[i+10]*o[2]],sub(E,A))}
@@ -360,7 +361,8 @@ function thrTick(){if(!on||typeof players==='undefined')return;const now=perform
     thrFlash=Math.max(0,thrFlash-dt/.28);thrFlashEl.style.opacity=(thrFlash*THR_FP).toFixed(3)}else if(thrFlashEl&&thrFlashEl.style.opacity!=='0')thrFlashEl.style.opacity='0'}
 let THR_FP=.35;/* first-person flash strength (0 = off) */
 /* burst strength over its life: quick attack, short hold, fade */
-const thrI=f=>{const u=(T-f.t0)/f.dur;return u<.12?u/.12:u<.4?1:Math.max(0,1-(u-.4)/.6)};
+/* ignition: flares past full almost at once (a bang), settles, then dies away */
+const thrI=f=>{const u=(T-f.t0)/f.dur;return u<.06?u/.06*1.6:u<.2?1.6-(u-.06)/.14*.6:u<.4?1:Math.max(0,1-(u-.4)/.6)};
 /* nozzle positions and exhaust directions in the world: from the drawn suit when there is one, else (your own body in first
    person) roughly where the back and calves are */
 function thrNozzles(p){const st=ST.get(p),a=AS.vet;const out=[];
