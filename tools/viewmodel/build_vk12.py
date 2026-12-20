@@ -10,7 +10,7 @@ The built-in A2 carry-handle aperture and front post are the iron sights.
 Nodes: Viewmodel > VK12 > Rifle_body, Sight, SightFront, Muzzle, Grip_R, Grip_L, Elbow_R, Elbow_L,
 MagazineRig > Magazine > MagazineBody, ReloadGrip.
 """
-import sys, math, bpy, bmesh, mathutils, collections
+import sys, math, bpy, bmesh, mathutils
 V = mathutils.Vector
 SRC, TEX, DST = sys.argv[-3:]
 TEX = TEX.rstrip('/')
@@ -79,35 +79,21 @@ for o, m in ((body, material('VK-12 body', 'Mod_727_Mod_727')), (mag, material('
     o.data.materials.clear(); o.data.materials.append(m)
     for p in o.data.polygons: p.material_index = 0
 
-# --- rear aperture: the 727's flip plate has a solid round top (no real hole), which hid the front sight. That
-# disc is cut out and replaced by an open ring centred on the aim line, wide enough to frame the front sight ---
-AP_RI, AP_RO, AP_SEG = .0060, .0076, 48
+# --- rear aperture a little bigger (easier to see the target through it): the aperture's rings on the flip
+# plate are pushed out about the hole's centre, blending back to the original geometry by 7 mm out ---
+AP_K, AP_IN, AP_OUT = 1.9, .003, .0075
 _post = max((v.co for v in body.data.vertices if abs(v.co.x) < .0035 and -.70 < v.co.z < -.45 and v.co.y > BORE_Y + .04), key=lambda c: c.y)
 rear_aim_y = _post.y - .002
-bm = bmesh.new(); bm.from_mesh(body.data)
-DISC_Y, DISC_R, Z0, Z1 = rear_aim_y + .0033, .0046, .0670, .0720
-cut = [f for f in bm.faces if all(Z0 - .0003 < v.co.z < Z1 + .0003 and math.hypot(v.co.x, v.co.y - DISC_Y) < DISC_R for v in f.verts)]
-mat = collections.Counter(f.material_index for f in cut).most_common(1)[0][0] if cut else 0
-# and whatever sits behind the hole (the folded second aperture plate), so the view through it is clear
-behind = [f for f in bm.faces if f not in cut and all(.050 < v.co.z < Z0 and math.hypot(v.co.x, v.co.y - rear_aim_y) < AP_RI for v in f.verts)]
-cut += behind
-print('rear disc faces cut', len(cut), 'behind', len(behind))
-bmesh.ops.delete(bm, geom=cut, context='FACES')
-zf, zb = .0674, .0715
-rings = {}
-for key, r, z in (('of', AP_RO, zf), ('ob', AP_RO, zb), ('if', AP_RI, zf), ('ib', AP_RI, zb)):
-    rings[key] = [bm.verts.new((r * math.cos(2 * math.pi * i / AP_SEG), rear_aim_y + r * math.sin(2 * math.pi * i / AP_SEG), z)) for i in range(AP_SEG)]
-def band(A, B, flip):
-    for i in range(AP_SEG):
-        j = (i + 1) % AP_SEG
-        q = [A[i], A[j], B[j], B[i]]
-        f = bm.faces.new(q[::-1] if flip else q); f.material_index = mat; f.smooth = True
-band(rings['of'], rings['if'], False)   # face toward the shooter
-band(rings['ib'], rings['ob'], False)   # face toward the muzzle
-band(rings['ob'], rings['of'], False)   # outer edge
-band(rings['if'], rings['ib'], False)   # inner edge (the hole)
-bmesh.ops.recalc_face_normals(bm, faces=[f for f in bm.faces if f.material_index == mat and any(v in rings['of'] + rings['ob'] + rings['if'] + rings['ib'] for v in f.verts)])
-bm.to_mesh(body.data); bm.free()
+_hole = [v.co for v in body.data.vertices if .0655 < v.co.z < .0725 and math.hypot(v.co.x, v.co.y - rear_aim_y) < .0015]
+hcx, hcy = sum(c.x for c in _hole) / len(_hole), sum(c.y for c in _hole) / len(_hole)
+print('rear hole centre', round(hcx, 4), round(hcy, 4), 'from', len(_hole))
+for v in body.data.vertices:
+    c = v.co
+    if not .0655 < c.z < .0725: continue
+    dx, dy = c.x - hcx, c.y - hcy; r = math.hypot(dx, dy)
+    if r == 0 or r >= AP_OUT: continue
+    r2 = r * AP_K if r <= AP_IN else AP_IN * AP_K + (r - AP_IN) * (AP_OUT - AP_IN * AP_K) / (AP_OUT - AP_IN)
+    c.x, c.y = hcx + dx / r * r2, hcy + dy / r * r2
 
 # --- sights: front post tip and the rear aperture on the same line, parallel to the bore ---
 bv = [v.co for v in body.data.vertices]
