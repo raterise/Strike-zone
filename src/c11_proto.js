@@ -133,8 +133,7 @@ function genForest(){MAP=66;seed=9031;PS=9031;MAT=0;COLL=[];SPAWNS=[];FIRES=[];S
   for(const[x0,z0,x1,z1]of[[-2,-2,0,102],[130,-2,132,102],[-2,-2,132,0],[-2,100,132,102]])COLL.push({x0:X(x0),x1:X(x1),y0:0,y1:40,z0:Z(z0),z1:Z(z1),nd:1});
   /* ---- objectives and spawns ---- */
   const sites=[{n:'A',x:X(110),z:Z(50),y:G,r:3.6},{n:'B',x:X(100),z:Z(70),y:9,r:3.6}];bombSites(a,sites);
-  for(const st of sites){solid(a,st.x,st.y,st.z,1.5,.95,1.1,PAL.wood,PAL.wood.map(v=>v*1.12));box(a,st.x+.2,st.y+.95,st.z,.9,.6,.8,[.3,.34,.24],[.36,.4,.28]);beam(a,[st.x+1.4,st.y,st.z-.9],[st.x+1.4,st.y+2.6,st.z-.9],.08,PAL.metal);box(a,st.x+1.4,st.y+1.55,st.z-.9,1.05,1.15,.05,[.12,.11,.1]);
-    ({A:['.#.','#.#','###','#.#','#.#'],B:['##.','#.#','##.','#.#','##.']})[st.n].forEach((row,ri)=>[...row].forEach((ch,ci)=>{if(ch==='#')for(const s of[-1,1])box(a,st.x+1.1+ci*.3,st.y+2.4-ri*.2-.18,st.z-.9+s*.03,.26,.16,.012,[.82,.8,.74])}))}
+  for(const st of sites){solid(a,st.x,st.y,st.z,1.5,.95,1.1,PAL.wood,PAL.wood.map(v=>v*1.12));box(a,st.x+.2,st.y+.95,st.z,.9,.6,.8,[.3,.34,.24],[.36,.4,.28]);}
   const sp=(x,z)=>{const y=floorAt(X(x),Z(z),.5,40);if(!blockedAt(X(x),Z(z),.6,y+.1,y+2))SPAWNS.push([X(x),Z(z),y])};
   for(const[x,z]of[[6,30],[6,44],[6,58],[6,72],[14,50],[14,64],[26,52],[26,70],[22,16],[8,14],[28,80]])sp(x,z);
   for(const[x,z]of[[124,30],[124,44],[124,58],[124,72],[118,64],[116,32],[126,86],[114,90],[120,16],[96,40],[100,30]])sp(x,z);
