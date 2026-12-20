@@ -81,7 +81,24 @@ export function prepareRosterWeapon(THREE, root, weapon) {
     magazinePlate: reloadProp?.getObjectByName('MagazinePlate'),
     lengths: root.userData.magazine,
     string: root.getObjectByName('String'), releasedString: root.getObjectByName('StringReleased'),
-    breeches: mode === 'scatter' ? [required('Breech_L'), required('Breech_R')] : null
+    breeches: mode === 'scatter' ? [required('Breech_L'), required('Breech_R')] : null,
+    ...attachmentParts(THREE, root)
+  };
+}
+
+// Modelled attachments in the asset's extras (same format as the class guns): parts shown per attachment
+// ('slot:id' -> node name or names), parts it replaces (hidden), and its own sight pair.
+function attachmentParts(THREE, root) {
+  const named = name => root.getObjectByName(name);
+  return {
+    attachmentNodes: Object.entries(root.userData.attachmentNodes || {})
+      .flatMap(([key, names]) => [].concat(names).map(name => [key, named(name)])).filter(([, node]) => node),
+    attachmentHides: Object.entries(root.userData.attachmentHides || {})
+      .map(([key, names]) => [key, [].concat(names).map(named).filter(Boolean)]),
+    attachmentSights: Object.entries(root.userData.attachmentSights || {})
+      .map(([key, [rear, front]]) => [key, named(rear), named(front)])
+      .filter(([, rear, front]) => rear && front)
+      .map(([key, rear, front]) => [key, [rear, front], rear.getWorldPosition(new THREE.Vector3()).y])
   };
 }
 

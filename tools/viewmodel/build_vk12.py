@@ -10,7 +10,9 @@ The built-in A2 carry-handle aperture and front post are the iron sights.
 Nodes: Viewmodel > VK12 > Rifle_body, Sight, SightFront, Muzzle, Grip_R, Grip_L, Elbow_R, Elbow_L,
 MagazineRig > Magazine > MagazineBody, ReloadGrip.
 """
-import sys, math, bpy, bmesh, mathutils
+import sys, os, json, math, bpy, bmesh, mathutils
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from optics import load_optic
 V = mathutils.Vector
 SRC, TEX, DST = sys.argv[-3:]
 TEX = TEX.rstrip('/')
@@ -100,7 +102,7 @@ bv = [v.co for v in body.data.vertices]
 rear_z = (R @ BONES['Bip_Rear_Sight'] * s + shift).z
 # front post: the narrow blade near the front sight base, highest point within 2.5 mm of the centre line
 cand = [v for v in bv if abs(v.x) < .0035 and -.70 < v.z < -.45 and v.y > BORE_Y + .04]
-post = max(cand, key=lambda v: v.y)
+post = max(cand, key=lambda v: v.y).copy()      # copy: mesh edits below would move the original
 aim_y = post.y - .002                          # aim at the top of the post, just under its tip
 print('front post tip', [round(c, 4) for c in post], 'rear sight z', round(rear_z, 3))
 
@@ -159,6 +161,13 @@ RAIL_TOP = top1
 print('rail top', round(RAIL_TOP, 4), 'mm', round(MM, 5))
 
 
+# --- optics on the flat-top rail (sources outside the repo: SZD_OPTICS=<json list of specs, see optics.py>) ---
+optics = []
+if os.environ.get('SZD_OPTICS'):
+    for spec in json.load(open(os.environ['SZD_OPTICS'])):
+        optics.append((spec['key'],) + load_optic(spec, LENGTH, RAIL_TOP))
+
+
 def empty(name, loc=(0, 0, 0), parent=None):
     e = bpy.data.objects.new(name, None); sc.collection.objects.link(e); e.location = to_b(*loc)
     if parent: e.parent = parent
@@ -170,6 +179,11 @@ body.parent = root
 handle.parent = root; rail.parent = root
 # optics sit on the rail here (front of the receiver section), centred
 empty('OpticMount', (0, RAIL_TOP, -.06), root)
+for key, ob, win, back_z in optics:
+    ob.parent = root
+    # aim line through the window's middle, parallel to the bore (a long baseline keeps it steady)
+    empty('OpticRear_' + key, (win.x, win.y, back_z), root)
+    empty('OpticFront_' + key, (win.x, win.y, -.6), root)
 # tuned in game: the front point a touch low and the rear a touch high pitch the rifle so the post tip sits in the
 # middle of the aperture with just the tops of the front-sight ears showing
 empty('Sight', (0, rear_aim_y + .003, rear_z), root)
@@ -191,7 +205,7 @@ empty('ReloadGrip', (-.034, low * .55, 0), mpiv)
 length = -low
 print('magazine top', [round(c, 3) for c in top], 'length', round(length, 3))
 
-for o in (body, mag, handle, rail): o.data.transform(G2B)   # game axes -> Blender
+for o in [body, mag, handle, rail] + [ob for _, ob, _, _ in optics]: o.data.transform(G2B)   # game axes -> Blender
 for o in (body, mag, handle):
     for ob in bpy.context.selected_objects: ob.select_set(False)
     bpy.context.view_layer.objects.active = o; o.select_set(True)
@@ -207,7 +221,8 @@ sc['provenance'] = ('Adapted from "Colt Carbines Models 723 & 727 [Free]" by Ape
                     'markings are the author\'s fictional brand, placed for Strike Zone Delta')
 # optics go on the flat-top: the rail shows and the carry handle (with its rear sight) comes off
 OPTICS = ['reflex', 'holo', 'scope3', 'scope4', 'thermal']
-sc['attachmentNodes'] = {'optic:' + o: 'TopRail' for o in OPTICS}
+sc['attachmentNodes'] = {'optic:' + o: ['TopRail'] + ['Optic_' + k for k, *_ in optics if k == o] for o in OPTICS}
+sc['attachmentSights'] = {'optic:' + k: ['OpticRear_' + k, 'OpticFront_' + k] for k, *_ in optics}
 sc['attachmentHides'] = {'optic:' + o: ['CarryHandle'] for o in OPTICS}
 sc['license'] = 'CC BY 4.0'
 bpy.ops.export_scene.gltf(filepath=DST, export_format='GLB', export_extras=True, export_yup=True,

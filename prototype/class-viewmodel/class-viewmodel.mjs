@@ -30,7 +30,7 @@ function prepareGun(THREE, root, weapon, rootName) {
     weapon, root, rig: nodes.MagazineRig, magazine: nodes.Magazine, flashSize: flash, flashLead, flashOverHands, lengths,
     // Optional attachment meshes ('slot:id' -> node name), shown only while that attachment is equipped.
     attachmentNodes: Object.entries(root.userData.attachmentNodes || {})
-      .map(([key, name]) => [key, root.getObjectByName(name)]).filter(([, node]) => node),
+      .flatMap(([key, names]) => [].concat(names).map(name => [key, root.getObjectByName(name)])).filter(([, node]) => node),
     // Parts an attachment replaces ('slot:id' -> node names hidden while it is equipped, e.g. irons hide the scope).
     attachmentHides: Object.entries(root.userData.attachmentHides || {})
       .map(([key, names]) => [key, names.map(name => root.getObjectByName(name)).filter(Boolean)]),
@@ -48,6 +48,9 @@ function prepareGun(THREE, root, weapon, rootName) {
     muzzle: nodes.Muzzle.getWorldPosition(new THREE.Vector3())
   };
 }
+
+// Extra eye distance behind each optic's rear window when aiming, in rifle units (tuned in game).
+const OPTIC_RELIEF = {'optic:reflex': .05, 'optic:holo': .0};
 
 export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, shotgun, scoped = {}, roster = {}, authoredHands, breacherReload, wardenAuthored, knifeAuthored}) {
   const magazine = asset.getObjectByName('Magazine');
@@ -709,8 +712,16 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
         }
       }
       if (gun.weapon === 'ar') {
-        // Room around the carry-handle aperture when aiming.
-        model.matrix.elements[14] -= .12 * pose.ads;
+        const optic = (gun.attachmentSights || []).find(([key]) => (pose.attachments || []).includes(key));
+        if (optic) {
+          // An optic's window sits further forward than the carry-handle aperture: bring the rifle back so the
+          // eye is about as far behind the window as it was behind the aperture (plus the optic's own relief).
+          const ironRear = gun.root.getObjectByName('Sight').position.z, rear = optic[1][0].position.z;
+          model.matrix.elements[14] += (ironRear - rear - (OPTIC_RELIEF[optic[0]] ?? .02)) * pose.ads;
+        } else {
+          // Room around the carry-handle aperture when aiming.
+          model.matrix.elements[14] -= .12 * pose.ads;
+        }
       }
       if (gun.authored && authoredRig?.sampleReload) {
         // The glove file's own M4 reloads (Reload with a round chambered, Reload_Empty when dry), carried onto this rifle.

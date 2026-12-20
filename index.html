@@ -6844,10 +6844,16 @@ let classViewmodel = null, classPreview = null;
 const CLASS_VIEWMODEL_WEAPONS = ['snp2'];
 const ROSTER_WEAPONS = ['smg4', 'ar'];   // P90 and M4: on the class overlay when their models load
 const PREVIEW_ROSTER = [];              // guns on preview links and local only until approved
-// Roster guns have no modelled attachments yet: with anything but these, the legacy gun (which has them) is drawn.
+// Attachments each roster gun has modelled; with anything else the legacy gun (which has them all) is drawn.
 const ROSTER_ATTACHMENTS_OK = new Set(['mag:ext', 'mag:fast', 'optic:iron']);
+const ROSTER_ATTACHMENTS_BY_GUN = {ar: []};
+// Modelled but still being approved: on preview links and local only.
+const ROSTER_ATTACHMENTS_PREVIEW = {ar: ['optic:reflex', 'optic:holo']};
+let rosterPreviewAttachments = false;
 function rosterAttachmentsOk(id, keys) {
-  return !(ROSTER_WEAPONS.includes(id) || PREVIEW_ROSTER.includes(id)) || keys.every(key => ROSTER_ATTACHMENTS_OK.has(key));
+  if (!(ROSTER_WEAPONS.includes(id) || PREVIEW_ROSTER.includes(id))) return true;
+  const own = (ROSTER_ATTACHMENTS_BY_GUN[id] || []).concat(rosterPreviewAttachments ? ROSTER_ATTACHMENTS_PREVIEW[id] || [] : []);
+  return keys.every(key => ROSTER_ATTACHMENTS_OK.has(key) || own.includes(key));
 }
 async function initClassViewmodel() {
   const host = location.hostname;
@@ -6855,6 +6861,7 @@ async function initClassViewmodel() {
   const live = host === 'strike-zone-delta.vercel.app' || host === 'strike-zone-git-main-corvea-os.vercel.app';
   const preview = host.startsWith('strike-zone-') && host.endsWith('.vercel.app') && !live;
   if (new URLSearchParams(location.search).get('viewmodel') === 'legacy' || !(live || preview || local)) return;
+  rosterPreviewAttachments = !live;
   if (location.protocol !== 'https:' && !(local && location.protocol === 'http:')) return;
   try {
     const [THREE, {createViewmodelProbe}, {GLTFLoader}] = await Promise.all([
