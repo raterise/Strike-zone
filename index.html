@@ -6366,14 +6366,15 @@ function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
 /* skins: recoloured atlases of the same model (chars/<file>_<t>.jpg). A player's equipped skin shows in every mode;
    anyone without one wears their team's default (team two: Dune), and free-for-all defaults to Urban Grey.
    Textures load the first time a skin is seen; Dune loads with the model so team colours are never late */
-const SKINS={urban:{n:'Urban Grey',t:'a',r:'Common'},dune:{n:'Dune',t:'b',r:'Common'},woodland:{n:'Woodland',t:'w',r:'Common'},arctic:{n:'Arctic',t:'s',r:'Common'},night:{n:'Night Ops',t:'n',r:'Common'}};
-const SKIN_IDS=Object.keys(SKINS);
-function texFor(a,p){const sk=SKINS[p.skin];const k=sk?sk.t:(typeof MODE!=='undefined'&&MODE.team&&p.team===1)?'b':'a';if(k==='a')return a.tex;loadTex(a,k);return a.tx[k]||a.tex}
+/* urban and dune are the two teams' defaults: never pickable, and ignored if anyone sends them */
+const SKINS={urban:{n:'Urban Grey',t:'a',team:1},dune:{n:'Dune',t:'b',team:1},woodland:{n:'Woodland',t:'w',r:'Common'},arctic:{n:'Arctic',t:'s',r:'Common'},night:{n:'Night Ops',t:'n',r:'Common'}};
+const SKIN_IDS=Object.keys(SKINS).filter(k=>!SKINS[k].team);
+function texFor(a,p){const sk=SKINS[p.skin]&&!SKINS[p.skin].team?SKINS[p.skin]:null;const k=sk?sk.t:(typeof MODE!=='undefined'&&MODE.team&&p.team===1)?'b':'a';if(k==='a')return a.tex;loadTex(a,k);return a.tx[k]||a.tex}
 function loadTex(a,k){a.tx=a.tx||{};
   if(a.tx[k]===undefined){a.tx[k]=null;const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);TEX5=t;
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);a.tx[k]=t};img.src='chars/'+a.f+'_'+k+'.jpg'}}
-function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKINS[S.skin]?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
+function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
   const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;{const tx=texFor(a,p);if(tx!==TEX5){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,tx);gl.activeTexture(gl.TEXTURE0);TEX5=tx}}
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);
@@ -7590,9 +7591,10 @@ function wClick(e){const P=wPage(),a=e.target.closest('[data-a]');
 let skSel=null;/* skin highlighted in the operators tab */
 function renderOps(){$('oList').innerHTML=OP_IDS.map(id=>`<button class="orow ${id===opSel?'on':''}" data-op="${id}"><b>${OPS[id].n}</b>${id===S.op?'<i>EQUIPPED</i>':''}</button>`).join('');
   $('oList').onclick=e=>{const b=e.target.closest('[data-op]');if(!b)return;opSel=b.dataset.op;sfx('swap');renderOps()};
-  {const has=typeof SKC!=='undefined'&&SKC.on&&opSel==='vet',el=$('oSkins');el.hidden=!has;if(has){skSel=skSel||S.skin||'urban';
-    el.innerHTML='<b>SKIN</b>'+SKC.SKIN_IDS.map(k=>`<button class="osk ${k===skSel?'on':''}" data-sk="${k}" style="--sw:url(chars/vet_${SKC.SKINS[k].t}.jpg)"><i></i><span>${SKC.SKINS[k].n}</span><em>${(S.skin||'urban')===k?'EQUIPPED':SKC.SKINS[k].r}</em></button>`).join('');
-    el.onclick=e=>{const b=e.target.closest('[data-sk]');if(!b)return;skSel=b.dataset.sk;if(S.skin!==skSel||!S.skin){S.skin=skSel;save()}sfx('swap');renderOps()}}}
+  {const has=typeof SKC!=='undefined'&&SKC.on&&opSel==='vet',el=$('oSkins');el.hidden=!has;if(has){const cur=SKC.SKIN_IDS.includes(S.skin)?S.skin:'default';skSel=skSel||cur;
+    /* the picker: the unlockable skins, then Default (your team's colours) */
+    el.innerHTML='<b>SKIN</b>'+[...SKC.SKIN_IDS,'default'].map(k=>{const d=k==='default',sk=SKC.SKINS[d?'urban':k];return `<button class="osk ${k===skSel?'on':''}" data-sk="${k}" style="--sw:url(chars/vet_${sk.t}.jpg)"><i></i><span>${d?'Default':sk.n}</span><em>${cur===k?'EQUIPPED':d?'Team colours':sk.r}</em></button>`}).join('');
+    el.onclick=e=>{const b=e.target.closest('[data-sk]');if(!b)return;skSel=b.dataset.sk;S.skin=skSel==='default'?'':skSel;save();sfx('swap');renderOps()}}}
   $('oName').textContent=OPS[opSel].n;$('oDesc').textContent=OP_DESC[opSel]||'';$('oUse').textContent=S.op===opSel?'EQUIPPED':'EQUIP';$('oUse').disabled=S.op===opSel}
 
 /* ---------- live 3D previews and card pictures, drawn before the main render each frame ---------- */
@@ -7614,7 +7616,7 @@ function lobbyPreview(){if(state!=='menu'&&state!=='over'||$('menu').hidden||!st
       img.src=SNAP[k]}
     const cv=$('wCv');if(cv){const w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;const G=wPrevGun();if(!wDrag)wRot+=.004;pvBegin(w,h);if(G)pvGun(G.id,G.att,w,h,wRot);pvEnd(cv)}}
   if(lobTab==='operators'&&!$('oTab').hidden){const cv=$('oCv'),w=cv.width,h=cv.height;if(C.width<w||C.height<h)return;if(!wDrag)opRot+=.006;pvBegin(w,h);const eye=[0,1.15,3.6];const vp=mul(persp(.62,w/h,.05,30),viewM(eye,0,-.04));
-    setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uAmb,[.3,.3,.32]);gl.uniform3fv(U.uSunC,[.95,.8,.65]);const fake={skin:opSel==='vet'?(skSel||S.skin):undefined,x:0,y:0,z:0,yaw:Math.PI+opRot,vx:0,vz:0,pitch:0,col:[1,.69,.18],dead:false,crouch:false,prot:0,op:opSel,w:[{id:'ar',att:{}}],wi:0};drawChar(fake);pvEnd(cv)}
+    setWorld(vp,eye);gl.uniform1f(U.uDetail,0);gl.uniform3fv(U.uAmb,[.3,.3,.32]);gl.uniform3fv(U.uSunC,[.95,.8,.65]);const fake={skin:opSel==='vet'&&skSel!=='default'?(skSel||S.skin):undefined,x:0,y:0,z:0,yaw:Math.PI+opRot,vx:0,vz:0,pitch:0,col:[1,.69,.18],dead:false,crouch:false,prot:0,op:opSel,w:[{id:'ar',att:{}}],wi:0};drawChar(fake);pvEnd(cv)}
   }catch(e){console.warn('preview',e)}}
 /* ================= Sound pass: layered gunfire with room reverb, and generative music ================= */
 let rvbIn=null,musG=null,mus={trk:null,next:0,step:0,bar:0,fade:0};

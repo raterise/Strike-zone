@@ -447,14 +447,15 @@ function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
 /* skins: recoloured atlases of the same model (chars/<file>_<t>.jpg). A player's equipped skin shows in every mode;
    anyone without one wears their team's default (team two: Dune), and free-for-all defaults to Urban Grey.
    Textures load the first time a skin is seen; Dune loads with the model so team colours are never late */
-const SKINS={urban:{n:'Urban Grey',t:'a',r:'Common'},dune:{n:'Dune',t:'b',r:'Common'},woodland:{n:'Woodland',t:'w',r:'Common'},arctic:{n:'Arctic',t:'s',r:'Common'},night:{n:'Night Ops',t:'n',r:'Common'}};
-const SKIN_IDS=Object.keys(SKINS);
-function texFor(a,p){const sk=SKINS[p.skin];const k=sk?sk.t:(typeof MODE!=='undefined'&&MODE.team&&p.team===1)?'b':'a';if(k==='a')return a.tex;loadTex(a,k);return a.tx[k]||a.tex}
+/* urban and dune are the two teams' defaults: never pickable, and ignored if anyone sends them */
+const SKINS={urban:{n:'Urban Grey',t:'a',team:1},dune:{n:'Dune',t:'b',team:1},woodland:{n:'Woodland',t:'w',r:'Common'},arctic:{n:'Arctic',t:'s',r:'Common'},night:{n:'Night Ops',t:'n',r:'Common'}};
+const SKIN_IDS=Object.keys(SKINS).filter(k=>!SKINS[k].team);
+function texFor(a,p){const sk=SKINS[p.skin]&&!SKINS[p.skin].team?SKINS[p.skin]:null;const k=sk?sk.t:(typeof MODE!=='undefined'&&MODE.team&&p.team===1)?'b':'a';if(k==='a')return a.tex;loadTex(a,k);return a.tx[k]||a.tex}
 function loadTex(a,k){a.tx=a.tx||{};
   if(a.tx[k]===undefined){a.tx[k]=null;const img=new Image();img.onload=()=>{gl.activeTexture(gl.TEXTURE5);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);TEX5=t;
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,img);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     const an=gl.getExtension('EXT_texture_filter_anisotropic');if(an)gl.texParameterf(gl.TEXTURE_2D,an.TEXTURE_MAX_ANISOTROPY_EXT,4);gl.activeTexture(gl.TEXTURE0);a.tx[k]=t};img.src='chars/'+a.f+'_'+k+'.jpg'}}
-function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKINS[S.skin]?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
+function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if((p.bot||p===me)&&p.op!=='vet')p.op='vet';/* while testing the new models every bot, and you, are the Veteran */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;if(s.f!==SKF){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
   const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;{const tx=texFor(a,p);if(tx!==TEX5){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,tx);gl.activeTexture(gl.TEXTURE0);TEX5=tx}}
   const hot=thermalPass&&me&&p!==me&&foe(me,p)&&!dead;if(hot)gl.uniform1f(U.uEm,1);gl.uniform1f(U.uHot,hot?1:0);
