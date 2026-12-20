@@ -10,7 +10,7 @@
    Stacks two containers high (5.2 m) are walls; single containers (2.6 m) are places to stand, reached by stairs. */
 function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[],UL=gUltra();U_SEED=4711;if(UL)uDecLoad();
   /* the site offices and gate booths are portacabins: on Ultra they get painted steel cladding (material 35) instead of the concrete texture */
-  const PCAB=UL?[.58,.57,.53]:[.85,.82,.72];if(UL)MATMAP.set(PCAB,35);
+  const PCAB=UL?[.52,.52,.5]:[.85,.82,.72];if(UL)MATMAP.set(PCAB,35);
   const K=protoKit(a,g,36,29),{X,Z,S,V,SL,ROOM,glow}=K,ST=UL?(x0,z0,x1,z1,y0,y1,dir)=>{stairRun([],K.X(x0),K.X(x1),K.Z(z0),K.Z(z1),y0,y1,dir,P.metal,P.metal);uStair(a,K.X(x0),K.X(x1),K.Z(z0),K.Z(z1),y0,y1,dir)}:K.ST,W=72,D=58,P=PAL,C1=2.6,C2=5.2;
   const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
   const S2=(x0,z0,x1,z1,y0,y1,c,ct)=>{S(x0,z0,x1,z1,y0,y1,c,ct);S(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
@@ -95,8 +95,12 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
     ROOM(o0,25,o1,29.4,0,2.8,dL,PCAB,.2);ROOM(o0,25,o1,29.4,2.8,5.6,dU,PCAB,.2);
     if(UL){/* Ultra: two stacked site cabins with steel frames, framed doors and windows, the office's name, AC units, a pipe and a dish */
       const FC=[.22,.23,.24];uFrames(a,X,Z,o0,25,o1,29.4,0,dL,.2,FC);uFrames(a,X,Z,o0,25,o1,29.4,0,dU,.2,FC);/* door heights in dU are already absolute */uCabinFrame(a,X,Z,o0,25,o1,29.4,0,2.8);uCabinFrame(a,X,Z,o0,25,o1,29.4,2.8,5.6);
+      for(const zz of[Z(25),Z(29.4)]){const sz=zz===Z(25)?-1:1;uBox(a,X(o0)-.06,5.5,Math.min(zz,zz+sz*.14),X(o1)+.06,5.82,Math.max(zz,zz+sz*.14),[.3,.31,.31],39);uBox(a,X(o0)-.06,5.5,Math.min(zz+sz*.14,zz+sz*.22),X(o1)+.06,5.62,Math.max(zz+sz*.14,zz+sz*.22),[.26,.27,.27],41)}
       uSign(a,[X((o0+o1)/2),4.75,Z(25)-.03],[0,0,-1],3.2,.42,UDEC.R.sign(f?1:0),[.1,.2,.38],0);
       uSign(a,[X(m(14)+(f?-2.1:2.1)),1.55,Z(29.4)+.03],[0,0,1],1.5,.22,UDEC.R.sign(4),[.82,.82,.78],1);uSign(a,[X(m(14)+(f?-2.1:2.1)),1.2,Z(29.4)+.03],[0,0,1],1.5,.22,UDEC.R.sign(5),[.85,.7,.1],1);
+      /* bulkhead lights over the ground-floor doors: lit lenses, but too dim to count as lamps (no baked light) */
+      for(const[bx,bz,nz]of[[X(m(14)),Z(29.4)+.02,1]]){uBox(a,bx-.16,2.52,Math.min(bz,bz+nz*.1),bx+.16,2.66,Math.max(bz,bz+nz*.1),[.2,.2,.2],33);box(g,bx,2.5,bz+nz*.05,.26,.03,.07,[.95,.9,.78])}
+      {const bx=f?X(o0)-.02:X(o1)+.02,sx=f?-1:1;uBox(a,Math.min(bx,bx+sx*.1),2.52,Z(27.2)-.16,Math.max(bx,bx+sx*.1),2.66,Z(27.2)+.16,[.2,.2,.2],33);box(g,bx+sx*.05,2.5,Z(27.2),.07,.03,.26,[.95,.9,.78])}
       uAC(a,X(m(11.6)),1.9,Z(25)-.03,[0,0,-1]);uAC(a,X(m(15.2)),4.6,Z(25)-.03,[0,0,-1]);
       const dx=X(m(10.15));uCyl(a,[dx,5.75,Z(25)-.12],[dx,.15,Z(25)-.12],.05,[.3,.3,.3],33,8);uBox(a,dx-.1,5.62,Z(25)-.25,dx+.1,5.74,Z(25)-.02,[.3,.3,.3],33);
       const rx=X(m(12)),rz=Z(28.4);uCyl(a,[rx,5.8,rz],[rx,6.5,rz],.025,[.5,.5,.5],33,6);uCyl(a,[rx,6.45,rz],[rx+(f?.25:-.25),6.75,rz-.25],.35,[.75,.75,.73],30,16,true,.02);uCyl(a,[X(m(17)),5.8,Z(26)],[X(m(17)),7.6,Z(26)],.012,[.2,.2,.2],33,5)}
@@ -181,7 +185,7 @@ function genYard6(){MAP=40;seed=7272;PS=7272;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SM
   /* ======== graphics: stencils, lights, clutter ======== */
   const LAMPS=[];for(const[x0,z0]of[[18,12.5],[54,12.5],[36,29],[15,27],[57,27],[16,52],[56,52],[36,53]]){let x=x0,z=z0,y=z<20?3.4:z>45?6.6:3.2;
     /* Ultra: these three sat inside a cabin or the tower box and lit the walls from within; mount them on the outside instead */
-    if(UL&&z0===29){z=27.62;y=4.7}if(UL&&z0===27){x=x0<36?11:61;z=24.8;y=5.3}if(UL)uLamp(a,g,X(x),y,Z(z));else glow(x,y,z,.35,[2.3,2.1,1.6]);LAMPS.push([X(x),y,Z(z),.35])}
+    if(UL&&z0===29){z=27.62;y=4.7}if(UL&&z0===27)continue;/* Ultra: no work lamp inside the offices; they get bulkhead lights over the doors instead */if(UL)uLamp(a,g,X(x),y,Z(z));else glow(x,y,z,.35,[2.3,2.1,1.6]);LAMPS.push([X(x),y,Z(z),.35])}
   for(const x of[8,24,36,48,64]){if(UL)uPole(a,g,X(x),Z(1),7.6,Math.PI/2);else{glow(x,8,1,.5,[2.4,2,1.4]);LAMPS.push([X(x),8,Z(1),.5])}}
   if(UL)for(const[x,z]of[[.3,22],[.3,40],[W-.3,22],[W-.3,40],[22,45.6],[50,45.6]]){/* floodlights on the fence and the warehouse front */uLamp(a,g,X(x),4.6,Z(z),1);LAMPS.push([X(x),4.6,Z(z),.5])}
   for(let k=0;k<90;k++){const x=PR(1,71),z=PR(1,57),y=floorAt(X(x),Z(z),.2,6);if(blockedAt(X(x),Z(z),.25,y+.05,y+1.5)||!(y<.05||Math.abs(y-C1)<.05))continue;{const s1=PR(.12,.35),s2=PR(.04,.12),s3=PR(.12,.35),c=[P.wood,P.metal,P.rust,[.75,.45,.12]][k%4],ry=PR(0,3);if(UL)uDebris(a,X(x),y,Z(z),k%5,ry);else box(a,X(x),y,Z(z),s1,s2,s3,c,null,ry)}}
@@ -215,4 +219,4 @@ PROTO_MAPS.yard6=genYard6;
 {const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.yard6)ENVS.yard6=ENVS.def;
   /* Ultra: an overcast evening. A low grey deck, the sun only a faint glow behind it (weak, soft shadows), cool even skylight,
      the floodlights on and pooling warm light; no sun shafts */
-  if(!ENVS.yard6_u)ENVS.yard6_u={sky:[.44,.47,.52],fog:[.43,.45,.49],sun:[.4,.38,.35],amb:[.6,.63,.7],fd:.0085,zen:[.3,.33,.38],halo:[.62,.6,.56],cloud:2,bloom:.1,lightK:2.6,shaft:0}}}
+  if(!ENVS.yard6_u)ENVS.yard6_u={sky:[.44,.47,.52],fog:[.43,.45,.49],sun:[.4,.38,.35],amb:[.6,.63,.7],fd:.0085,zen:[.3,.33,.38],halo:[.62,.6,.56],cloud:2,bloom:.1,lightK:1.2,shaft:0}}}

@@ -137,17 +137,21 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  else if(m>34.5&&m<35.5){/* Ultra portacabin: painted steel cladding in 1.2 m panels with pressed ribs, seams, grime running down from the top and
    splashed up from the ground, a little rust at the foot; the roofs are galvanised sheet */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;
-  if(vert){/* Ultra site-cabin walls: flat steel-faced panels 1.2 m wide (no corrugation), each a touch oil-canned, joined by recessed cover strips;
-   a storey band at each floor; paint filmed with dirt, dark runs from the roof edge and the sills, mud up the base, a little rust at the foot */
+  if(vert){/* Ultra site-cabin walls: flat steel-faced panels 1.2 m wide joined by recessed cover strips, a storey band at each floor,
+   the dark steel chassis skirt along the foot; satin paint with a soft film of dirt darkening towards the base and under the roof edge, mud splash, rust at the skirt */
    vec3 T=normalize(vec3(-n.z,0.,n.x));float u0=dot(vW,T);float pid=floor(u0/1.2),px=fract(u0/1.2),hp=h(vec2(pid,4.1));
    float jw=.012/1.2,jd=min(px,1.-px);float joint=1.-smoothstep(jw*.6,jw*1.6,jd);float jedge=smoothstep(jw*1.6,jw*2.6,jd)*(1.-smoothstep(jw*2.6,jw*4.,jd));
-   float sy=fract(vW.y/2.8);float hs=1.-min(smoothstep(0.,.02,sy),smoothstep(1.,.985,sy));
-   float can=(n2(vec2(u0*1.4,vW.y*.9)+pid*5.)-.5);n=normalize(n+T*(can*.06+(px<.5?.25:-.25)*jedge*fq));an=abs(n);
-   float rc=floor(u0/.45),hr=h(vec2(rc,2.9));float yt=vW.y<2.8?2.72:5.5;float run=step(.5,hr)*smoothstep(yt-.25-1.6*hr,yt-.1-.8*hr,vW.y)*step(vW.y,yt)*(.5+.5*n2(vec2(u0*16.,vW.y*.7)));
-   float film=.8+.12*fb(uv*vec2(.6,.3))+.06*(hp-.5);float mudH=.22+.28*fb(vec2(uv.x*2.2,3.));float mud=1.-smoothstep(mudH-.05,mudH+.02,vW.y);
-   float rs=smoothstep(.72,.86,fb(uv*3.))*(1.-smoothstep(.05,.3,vW.y));float spot=smoothstep(.8,.84,n2(uv*vec2(9.,7.)+pid))*.5;
-   c*=film;c=mix(c,c*vec3(.55,.54,.51),run*.65);c=mix(c,vec3(.27,.24,.2),mud*.7);c=mix(c,vec3(.4,.22,.12),rs*.6);
-   k=(1.-.55*max(joint,hs))*(.98+.02*fine);bh=0.;rough=.78+.12*run;}
+   float yl=vW.y<2.8?vW.y:vW.y-2.8;float sy=fract(vW.y/2.8);float hs=1.-min(smoothstep(0.,.02,sy),smoothstep(1.,.985,sy));
+   float can=(n2(vec2(u0*1.4,vW.y*.9)+pid*5.)-.5);n=normalize(n+T*(can*.05+(px<.5?.25:-.25)*jedge*fq));an=abs(n);
+   float skirt=step(yl,.24)*step(vW.y,2.8);
+   float base=1.-smoothstep(.25,1.5,yl);float top=smoothstep(2.1,2.75,yl);
+   /* grime washed down from the roof edge in soft vertical tongues of uneven length, heavier at the panel joints where water runs */
+   float tl=.35+1.5*n2(vec2(u0*2.6,7.)+pid*1.7);float streak=(1.-smoothstep(2.75-tl,2.75-tl*.25,yl))*0.+smoothstep(2.75-tl,2.75-tl*.3,yl)*(.55+.45*n2(vec2(u0*9.,yl*.6)));streak=max(streak,(1.-smoothstep(.0,.05,jd*1.2))*smoothstep(.6,2.7,yl)*.8);
+   float mudH=.38+.3*fb(vec2(u0*2.2,3.));float mud=1.-smoothstep(mudH-.12,mudH+.02,yl);float scuff=smoothstep(.62,.8,fb(uv*vec2(2.2,1.4)+9.))*(1.-smoothstep(.4,1.4,yl));
+   c=c*(.88+.16*hp)*(.92+.12*fb(uv*vec2(.8,.4)));c=mix(c,c*vec3(.6,.59,.56),clamp(base*.7+top*.3,0.,1.));c=mix(c,c*vec3(.56,.55,.52),streak*.55);
+   c=mix(c,vec3(.33,.3,.26),mud*.65*(1.-skirt));c=mix(c,c*.75,scuff*.6);
+   if(skirt>.5){c=vec3(.2,.2,.2)*(.85+.3*fb(uv*vec2(3.,8.)));c=mix(c,vec3(.32,.18,.1),smoothstep(.55,.75,fb(uv*vec2(4.,6.)+1.))*.7);}
+   k=(1.-.55*max(joint,hs)*(1.-skirt))*(.98+.02*fine);bh=0.;rough=mix(.6+.2*base,.8,skirt);}
   else{float rb=sin(uv.x*25.);c=mix(c,vec3(.62,.63,.62),.7);k=.9+.06*rb+.08*fb(uv*.8);bh=rb*.005*fq2;rough=.5;}}
  else if(m>35.5&&m<36.5){/* Ultra chequer plate: raised diagonal lozenges, scuffed bright where boots go */vec2 q=uv*12.;vec2 g=fract(q)-.5;float l1=abs(g.x+g.y)<.12&&abs(g.x-g.y)<.42?1.:0.;vec2 g2=fract(q+.5)-.5;float l2=abs(g2.x-g2.y)<.12&&abs(g2.x+g2.y)<.42?1.:0.;float lz=max(l1,l2)*fq;
   float wear=smoothstep(.4,.9,fb(uv*1.5));c=mix(c,vec3(.5,.5,.5),wear*.4*lz);c=mix(c,vec3(.32,.18,.1),smoothstep(.7,.9,fb(uv*3.+2.))*.4);k=.9+.18*lz+.04*fine;bh=lz*.0025;rough=.35+.4*(1.-wear);}
@@ -372,7 +376,8 @@ if(uFireOn>.5&&uNF>.5){/* point lights: fires light what's around them (the firs
   if(float(i)<uNFd)fl+=uFC[i].rgb*uFL[i].w*(max(dot(n,l),0.)*.75+.25)/(1.+L*L*.09);
   if(wet){vec3 h=normalize(l+vv);float hx=dot(h,Tw),hy=dot(h,Bw),hz=max(dot(h,n),.05);float se=min((hx*hx*833.+hy*hy*16.7)/(hz*hz),30.);/* clamped: mediump overflows otherwise */rf+=uFC[i].rgb*uFL[i].w*exp(-se)/(1.+L*L*.01);}}
  lit+=c*fl;if(wet){lit*=1.-.25*wm;lit+=rf*(.3+.7*wm)*2.6+uFog*.5*wm*pow(1.-max(dot(n,vv),0.),4.);}}
-if(uLTOn>.5){vec2 q=clamp((vW.xz+n.xz*.6-uLTB.xy)*uLTB.zw,.002,.998);float lw=1./max(uLTN,2.);vec3 la=texture2D(uLT,vec2(q.x*lw,q.y)).rgb,lb=texture2D(uLT,vec2(lw+q.x*lw,q.y)).rgb,lc=mix(la,lb,smoothstep(2.6,3.9,vW.y));if(uLTN>3.5){lc=mix(lc,texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,smoothstep(6.,7.3,vW.y));lc=mix(lc,texture2D(uLT,vec2(3.*lw+q.x*lw,q.y)).rgb,smoothstep(9.4,10.7,vW.y));}else if(uLTN>2.5)lc=mix(texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,lc,smoothstep(-.7,-.25,vW.y));lit+=c*lc*4.*(.8+.2*max(n.y,0.))*mix(1.,occ,.5);}
+if(uLTOn>.5){vec2 q=clamp((vW.xz+n.xz*.6-uLTB.xy)*uLTB.zw,.002,.998);float lw=1./max(uLTN,2.);vec3 la=texture2D(uLT,vec2(q.x*lw,q.y)).rgb,lb=texture2D(uLT,vec2(lw+q.x*lw,q.y)).rgb,lc=mix(la,lb,smoothstep(2.6,3.9,vW.y));if(uLTN>3.5){lc=mix(lc,texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,smoothstep(6.,7.3,vW.y));lc=mix(lc,texture2D(uLT,vec2(3.*lw+q.x*lw,q.y)).rgb,smoothstep(9.4,10.7,vW.y));}else if(uLTN>2.5)lc=mix(texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,lc,smoothstep(-.7,-.25,vW.y));/* Ultra: the baked lamp light has no direction, so a wall beside a lamp lit up as if facing it; lamps hang high and point down, so walls take far less */
+if(uUl>.5)lc*=.4+.6*max(n.y,0.);lit+=c*lc*4.*(.8+.2*max(n.y,0.))*mix(1.,occ,.5);}
 lit=mix(lit,c,max(em,uEm));
 if(uUl>.5&&em<.5){/* Ultra: filmic shoulder (bright concrete no longer clips flat white) and aerial perspective: colour drains into the haze with distance */
  lit=lit/(1.+max(lit-.62,0.)*1.15);/* a working port, not a postcard: a little darker, less saturated, a touch more contrast */lit*=.93;lit=mix(vec3(dot(lit,vec3(.3,.59,.11))),lit,.84);lit=clamp((lit-.42)*1.07+.42,0.,4.);float ds=distance(vW,uCam);lit=mix(lit,vec3(dot(lit,vec3(.3,.59,.11))),smoothstep(15.,90.,ds)*.28);lit=mix(lit,uFog*.92,smoothstep(12.,120.,ds)*.18);}
