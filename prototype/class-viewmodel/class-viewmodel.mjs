@@ -626,7 +626,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     if (gun.weapon === 'smg') {
       const t = globalThis.__vmTune?.smg || {};
       return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn,
-        supportGrip: {pad: .012, margin: .004, wristRoll: 8, ...t.grip}, elbowPull: {dir: [-.25, -.75, .6], w: .9, ...t.pull}};
+        supportGrip: {pad: .012, margin: .004, wristRoll: 8, thumbOff: .0015, ...t.grip}, elbowPull: {dir: [-.25, -.75, .6], w: .9, ...t.pull}};
     }
     return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn};
   }

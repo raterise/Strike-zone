@@ -146,6 +146,24 @@ sc['supportZ'] = round(float(rig_to_game(0, -28.6, 0)[2]), 4)
 # the handguard where the palm goes, as a circle across the gun (centre x, y and radius; fitted to cross-sections: the
 # lower front end is round about a point just above the bore, 47 mm wide each side at its widest)
 sc['handguard'] = [0.0, 0.111, 0.047]
+# and its true outline there (convex hull of a cut across the gun), so the palm, fingers and thumb close onto the real
+# surface: the front end is taller than the circle, narrowing to the cocking-handle tube on top
+_bm = bmesh.new(); _bm.from_mesh(body.data); _bm.transform(G2B.inverted())   # back to game axes for the cut
+_cut = bmesh.ops.bisect_plane(_bm, geom=_bm.verts[:] + _bm.edges[:] + _bm.faces[:], plane_co=(0, 0, sc['supportZ']), plane_no=(0, 0, 1))
+_pts = sorted({(round(v.co.x, 4), round(v.co.y, 4)) for v in _cut['geom_cut'] if isinstance(v, bmesh.types.BMVert)})
+_bm.free()
+def _hull(P):
+    cross = lambda o, a, b: (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lo, hi = [], []
+    for p in P:
+        while len(lo) >= 2 and cross(lo[-2], lo[-1], p) <= 0: lo.pop()
+        lo.append(p)
+    for p in reversed(P):
+        while len(hi) >= 2 and cross(hi[-2], hi[-1], p) <= 0: hi.pop()
+        hi.append(p)
+    return lo[:-1] + hi[:-1]
+sc['handguardProfile'] = [list(p) for p in _hull(_pts)]
+print('handguard outline', len(_pts), 'points ->', len(sc['handguardProfile']), 'hull')
 sc['flash'] = [.04, .04, .07]
 sc['magazine'] = [round(length, 4), round(length * 1.25, 4)]
 sc['muzzleBlast'] = {'muzzle': list(map(float, bore_front)), 'ports': [], 'forward': .16, 'side': 0}
