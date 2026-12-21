@@ -629,7 +629,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     if (useAuthored||useWarden) {
       if (useAuthored) gun.root.visible=true;
       testState=(useWarden?authoredWarden:authoredBreacher).renderPose(pose,camera);
-      if (useWarden) handLife?.apply();
+      if (useWarden) handLife?.apply(camera);
       renderer.render(scene,camera);
       handLife?.restore();
       if (lost || renderer.getContext().isContextLost()) {
@@ -847,7 +847,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
         };
       }
     }
-    if (authoredRig) handLife?.apply();
+    if (authoredRig) handLife?.apply(camera);
     renderer.render(scene, camera);
     handLife?.restore();
     if (pose.debug && testState) testState.glError = renderer.getContext().getError();

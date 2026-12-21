@@ -11,6 +11,12 @@
                 a degree or so behind the turn
    Dev: globalThis.__HL_OFF = true turns it off, to compare. */
 const DIGITS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
+// test key, previews and localhost only (never the live site): H turns hand life off and on, to compare in a real match
+{ const h = location.hostname, dev = h === 'localhost' || h === '127.0.0.1' || (h.startsWith('strike-zone-git-') && h.endsWith('.vercel.app') && !h.startsWith('strike-zone-git-main-'));
+  if (dev && !globalThis.__HL_KEY) { globalThis.__HL_KEY = true;
+    addEventListener('keydown', e => { if (e.code !== 'KeyH' || e.repeat || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
+      globalThis.__HL_OFF = !globalThis.__HL_OFF;
+      try { msg(globalThis.__HL_OFF ? 'HAND LIFE OFF' : 'HAND LIFE ON', 'press H to switch (test key, previews only)', 1.6, true); } catch (err) {} }); } }
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 export function createHandLife(THREE, root) {
@@ -34,7 +40,7 @@ export function createHandLife(THREE, root) {
     }
     sides[side] = {hand: get(side + 'Hand'), joints};
   }
-  const q = new THREE.Quaternion(), dq = new THREE.Quaternion(), ax = new THREE.Vector3(), pw = new THREE.Quaternion(), up = new THREE.Vector3();
+  const q = new THREE.Quaternion(), dq = new THREE.Quaternion(), ax = new THREE.Vector3(), pw = new THREE.Quaternion(), up = new THREE.Vector3(), rt = new THREE.Vector3(), cq = new THREE.Quaternion();
   const st = {t: 0, grip: 0, spring: 0, springV: 0, yaw: null, pitch: null, wy: 0, wp: 0, busy: 0, lastShot: -9, flutter: 0};
   const axisOf = (j, out) => {   // the joint's curl axis (local): from open to its current pose
     dq.copy(j.open).invert().multiply(j.bone.quaternion);
@@ -47,7 +53,7 @@ export function createHandLife(THREE, root) {
       if (!st.applied) return; st.applied = false;
       for (const S of Object.values(sides)) { for (const j of S.joints) if (j.saved) j.bone.quaternion.copy(j.saved); if (S.hand && S.saved) { S.hand.quaternion.copy(S.saved); S.hand.updateMatrixWorld(true); } }
     },
-    apply() {
+    apply(camera) {
       if (globalThis.__HL_OFF || typeof me === 'undefined' || !me || me.dead) return;
       const now = performance.now() / 1000, dt = st.t ? clamp(now - st.t, 0, .1) : 0; st.t = now;
       const W = typeof curW === 'function' ? curW(me) : null;
@@ -68,6 +74,7 @@ export function createHandLife(THREE, root) {
       const vy = dt > 0 ? clamp(dy / dt, -12, 12) : 0, vp = dt > 0 ? clamp(dp / dt, -12, 12) : 0;
       st.springV += (-(st.spring) * 90 - st.springV * 14 + (Math.abs(vy) + Math.abs(vp)) * 1.2) * dt; st.spring += st.springV * dt;
       st.wy += (clamp(-vy * .012, -.035, .035) - st.wy) * Math.min(1, dt * 9); st.wp += (clamp(-vp * .012, -.035, .035) - st.wp) * Math.min(1, dt * 9);
+      if (Array.isArray(globalThis.__HL_WRIST)) [st.wy, st.wp] = globalThis.__HL_WRIST;   // dev: hold a wrist offset to look at it
       // trigger: a squeeze per shot (eased in over 35 ms, back over 120 ms)
       const shotT = typeof me.shotT === 'number' ? me.shotT : -9, since = typeof T === 'number' ? T - shotT : 9;
       let trig = since < 0 ? 0 : since < .035 ? since / .035 : Math.exp(-(since - .035) / .06);
@@ -90,11 +97,12 @@ export function createHandLife(THREE, root) {
         if (side === 'Right' && trig > .001 && midAx) {
           for (const j of S.joints) if (j.d === 'Index') j.bone.quaternion.multiply(q.setFromAxisAngle(midAx, trig * live * (j.k === 1 ? .2 : j.k === 2 ? .3 : .22)));
         }
-        // wrists: a degree or two behind the turn
-        if (S.hand && (Math.abs(st.wy) > 1e-4 || Math.abs(st.wp) > 1e-4)) {
-          S.hand.parent.getWorldQuaternion(pw);
-          up.set(0, 1, 0);
-          const wq = q.setFromAxisAngle(up, st.wy * live).multiply(dq.setFromAxisAngle(ax.set(1, 0, 0), st.wp * live));
+        // wrists: a degree or two behind the turn, about the camera's own up and right axes (a left turn leaves them turned
+        // a touch right, looking up leaves them tipped down)
+        if (S.hand && camera && (Math.abs(st.wy) > 1e-4 || Math.abs(st.wp) > 1e-4)) {
+          S.hand.parent.getWorldQuaternion(pw); camera.getWorldQuaternion(cq);
+          up.set(0, 1, 0).applyQuaternion(cq); rt.set(1, 0, 0).applyQuaternion(cq);
+          const wq = q.setFromAxisAngle(up, st.wy * live).multiply(dq.setFromAxisAngle(rt, st.wp * live));
           S.hand.quaternion.premultiply(pw.clone().invert().multiply(wq).multiply(pw));
         }
         S.hand?.updateMatrixWorld(true);
