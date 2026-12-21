@@ -129,7 +129,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   /* the dead escalator up to the north balcony: rises west, landing by the end wall */
   ST2(13,31,23,33.4,0,B,'w',C.trim,[.3,.3,.32]);S2(10.3,31,13,33.4,B-.3,B,C.floor,C.tile);GR2(10.3,33.25,13,33.4,B);
   both(m=>{for(const z of[30.95,33.45])beam(a,[X(m(23)),.9,Z(z)],[X(m(13)),B+.9,Z(z)],.08,[.6,.62,.65])});
-  GR2(13,30.85,26,31,B);GR2(10.3,41,19,41.15,B);GR2(22,41,26,41.15,B);
+  GR2(13,30.85,26,31,B);GR2(10.3,41,19,41.15,B);GR2(21.25,41,26,41.15,B);/* (starts at 21.25, not 22: the fallen slab meets the balcony at an angle and left a sliver beside it to drop through) */
   /* the fallen roof: a ramp from the floor up to the south balcony, across the section */
   DRAMP(12.4,35.2,20.5,41.4,2.6,B);DRAMP(mx(12.4),35.2,mx(20.5),41.4,2.6,B);
   /* the kiosk on the jog, and a rubble pile at the ramp's foot */
@@ -199,7 +199,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   for(let k=0;k<16;k++){const t=(k+.5)/16*6.2832,[x,z]=P(12.65,t);if(Math.abs(x-48.5)<2&&z>32&&z<47||Math.abs(x-63.5)<2&&z>32&&z<47)continue;
     S(x-.3,z-.3,x+.3,z+.3,0,B-.3,M2.col);const[bx,bz]=P(11.4,t);beam(a,[X(x),B-1.6,Z(z)],[X(bx),B-.32,Z(bz)],.22,M2.col)}
   /* stairs up from the floor on each side, onto a landing that joins the ring */
-  ST2(47.5,36.3,49.5,46,0,B,'n',C.trim,C.floor);S2(45,33,49.5,36.3,B-.3,B,C.floor,C.tile);GR2(49.35,33,49.5,36.3,B);
+  ST2(47.5,36.3,49.5,46,0,B,'n',C.trim,C.floor);S2(45,33,49.5,36.3,B-.3,B,C.floor,C.tile);GR2(49.35,33,49.5,36.3,B);GR2(46.2,36.15,47.5,36.3,B);/* closes the 0.9 m slot between the ring rail and the stair head, where you could step off the landing */
   /* rail round the inner edge, open where the landings meet it */
   for(let k=0;k<40;k++){const t0=k/40*6.283,t1=(k+1)/40*6.283,tm=(t0+t1)/2,[x,z]=P(10.05,tm);if((x>44.6&&x<49.9&&z>32.6&&z<36.7)||(x>62.1&&x<67.4&&z>32.6&&z<36.7))continue;
     const n0=COLL.length,len=2*10.05*Math.sin((t1-t0)/2),ry=Math.atan2(-Math.sin(tm),Math.cos(tm)),[xn,zn]=P(10.05,tm+6.283/40),gapN=(xn>44.6&&xn<49.9&&zn>32.6&&zn<36.7)||(xn>62.1&&xn<67.4&&zn>32.6&&zn<36.7);
