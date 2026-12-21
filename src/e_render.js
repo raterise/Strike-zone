@@ -154,7 +154,7 @@ function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw
       put(splash,x,gh+.04+ph*.06,z,.05+ph*.12,(1-ph/.35)*.45,i)}}
   else if(MAPID!=='aegean'&&MAPID!=='yard'){if(!ASH){ASH=[];for(let i=0;i<220;i++)ASH.push([Math.random()*36,Math.random()*16,Math.random()*36,Math.random()*6.28,.025+Math.random()*.035])}
   for(let ai=0;ai<ASH.length;ai+=particleStep){const a=ASH[ai];const W=36,x=eye[0]+((a[0]+rt*.7-eye[0])%W+W*1.5)%W-W/2,y=eye[1]+((a[1]-rt*.55-eye[1]+8)%16+16)%16-8,z=eye[2]+((a[2]+rt*.25+Math.sin(rt*.6+a[3])*.6-eye[2])%W+W*1.5)%W-W/2;
-    if(y<0)continue;put(ash,x,y,z,a[4],.85,a[3]+rt)}}
+    if(y<0)continue;/* Ultra Saltworks: a few faint motes of dust, not white flecks (they read as dots on the textures and stars in the sky) */if(MAPID==='saltworks'&&gUltra()){if(ai%4)continue;put(ash,x,y,z,a[4]*.8,.22,a[3]+rt);continue}put(ash,x,y,z,a[4],.85,a[3]+rt)}}
   if(typeof smokeFill==='function')smokeFill(put,ash,rt);
   const fxL=typeof fxFill==='function'?fxFill(put,pbGet,eye):[];/* hit, impact, muzzle and explosion puffs (d40_fx.js): [buffer, colour] pairs */
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform1f(U.uMode,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);

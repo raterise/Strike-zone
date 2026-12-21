@@ -61,7 +61,6 @@ float shSoft(sampler2D s,mat4 M,vec3 p,float ts,float bias,float r){/* Ultra: 12
  return o/12.;}
 
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float h9(vec3 p){return h(p.xy+p.z*17.3);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
 float fb(vec2 p){return n2(p)*.6+n2(p*2.03+7.1)*.3+n2(p*4.1+3.3)*.1;}
 /* Ultra corrugated walls: the profile (0 crest .. 1 trough) across one pitch; ty 0 = trapezoid sheet, 1 = round corrugation */
@@ -75,13 +74,23 @@ vec2 ripple(vec2 p,float t){vec2 g=vec2(0.);vec2 b=floor(p*2.);for(int j=0;j<2;j
   vec2 ctr=(cc+.2+.6*vec2(hh,h(cc+7.)))*.5;float ph=fract(t*.9+hh*7.);float r=ph*.2;vec2 d=p-ctr;float L=length(d);float w=sin((L-r)*110.)*(1.-ph)*(1.-smoothstep(0.,.035,abs(L-r)));g+=d/max(L,1e-3)*w;}return g*.3;}
 /* ---------- Saltworks Ultra (materials 70+): tex/salt_a.jpg holds real surface colours (tools/tex/gen_salt.py) ---------- */
 vec4 sA,sN;
-void sTile(float tt,vec2 st){vec2 sc=vec2(480./2048.,480./1024.),p=vec2(mod(tt,4.),floor(tt/4.))*vec2(.25,.5)+vec2(16./2048.,16./1024.)+fract(st)*sc;
+/* corrugated tin: the ray march, then one refining step so the hit doesn't land on visible slices (dotted highlights) */
+vec3 swave(float u,float vt,float vn,float P,float D){vn=max(vn,.16);float k=-vt/vn*D/P,lay=0.,x=u/P,d=wprof(x,1.),pl=0.,pd=d;for(int i=0;i<12;i++){if(lay>=d)break;pl=lay;pd=d;lay+=1./12.;x=u/P+k*lay;d=wprof(x,1.);}
+ float a0=pd-pl,b0=lay-d,t=a0/max(a0+b0,1e-4);x=u/P+k*mix(pl,lay,clamp(t,0.,1.));float e=.004;return vec3(x*P,wprof(x,1.),(wprof(x+e,1.)-wprof(x-e,1.))/(2.*e)*D/P);}
+void sTileG(float tt,vec2 st,vec2 dx,vec2 dy){vec2 sc=vec2(480./2048.,480./1024.),p=vec2(mod(tt,4.),floor(tt/4.))*vec2(.25,.5)+vec2(16./2048.,16./1024.)+fract(st)*sc;
 #ifdef TLOD
- vec2 gx=dFdx(st)*sc*.7,gy=dFdy(st)*sc*.7;sA=texture2DGradEXT(uTA,p,gx,gy);sN=texture2DGradEXT(uTN,p,gx,gy);
+ vec2 gx=dx*sc*.9,gy=dy*sc*.9;sA=texture2DGradEXT(uTA,p,gx,gy);sN=texture2DGradEXT(uTN,p,gx,gy);
 #else
  sA=texture2D(uTA,p);sN=texture2D(uTN,p);
 #endif
  if(uTex<.5){sA=vec4(tt<2.5?vec3(.55,.51,.45):tt<4.5?vec3(.27,.17,.12):vec3(.4,.37,.33),1.);sN=vec4(.5,.5,.9,1.);}sN.xy=sN.xy*2.-1.;}
+void sTile(float tt,vec2 st){
+#ifdef BUMP
+ sTileG(tt,st,dFdx(st),dFdy(st));
+#else
+ sTileG(tt,st,vec2(0.),vec2(0.));
+#endif
+}
 /* the same tile on the three axes, blended: for anything that isn't a flat wall or floor. on = the normal, returned bent */
 vec3 sTri(float tt,vec3 p,float sz,inout vec3 on){vec3 w=pow(abs(on),vec3(5.));w/=w.x+w.y+w.z;vec3 col=vec3(0.),nn=vec3(0.);float r=0.;
  if(w.y>.02){sTile(tt,p.xz/sz);col+=sA.rgb*w.y;nn+=vec3(sN.x,0.,sN.y)*w.y;r+=sN.z*w.y;}if(w.x>.02){sTile(tt,p.zy/sz);col+=sA.rgb*w.x;nn+=vec3(0.,sN.y,sN.x)*w.x;r+=sN.z*w.x;}if(w.z>.02){sTile(tt,p.xy/sz+.37);col+=sA.rgb*w.z;nn+=vec3(sN.x,sN.y,0.)*w.z;r+=sN.z*w.z;}
@@ -104,7 +113,7 @@ if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas po
 #else
  texture2D(uDec,vC.xy).r
 #endif
- -.22*smoothstep(.45,.9,n2(vW.xz*3.1+vW.y*2.3+vC.xy*40.));if(dm<.5)discard;float ti=floor(vC.z*4.+.5);
+ -(vC.z>.99?.09*(1.-smoothstep(.002,.008,length(fwidth(vC.xy)*8.))):.22)*smoothstep(.45,.9,n2(vW.xz*3.1+vW.y*2.3+vC.xy*40.));if(dm<(vC.z>.99?.44:.5))discard;float ti=floor(vC.z*4.+.5);if(ti>3.5)ti-=4.;/* +4: lettering that stays legible at a distance (Saltworks) */
  c=ti<.5?vec3(.82,.82,.78):ti<1.5?vec3(.07,.07,.07):ti<2.5?vec3(.86,.66,.12):vec3(.6,.13,.1);}
 float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}
 /* skinned characters (material 60): colour comes from the character atlas, vC carries the atlas position */
@@ -192,14 +201,14 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    if(vC.r>.55){/* loose salt and dust drifted against things: fine, pale, soft-edged */sTile(1.,vW.xz/2.3);float g9=n2(vW.xz*43.+vW.y*31.),l9=fb(mw.xz*1.7+2.);c=mix(vec3(.47,.42,.35),vec3(.66,.63,.565),l9)*(.78+.34*g9)*(.7+.75*dot(sA.rgb,vec3(.33)));n=normalize(n+vec3(sN.x,0.,sN.y)*.5);bh=g9*.0012*fq;rough=.96;}else{
    vec3 n0=n;c=sTri(2.,vW,2.,n);float h=vW.y;float gul=n2(vec2(atan(n0.x,n0.z)*7.+vW.x*3.,h*.9))*(1.-n0.y);float st=1.-smoothstep(.05,.62+.5*fb(mw.xz*1.3+mw.y),h);
    c=mix(c,c*vec3(.60,.50,.39),clamp(st*.95+smoothstep(.55,.8,gul)*.45,0.,1.));c=mix(c,c*vec3(.78,.73,.66),smoothstep(.45,.75,fb(mw.xz*1.1+mw.y*1.7+4.))*.7);c*=mix(.86,1.08,smoothstep(.2,1.,n0.y));
-   float gl9=step(.985,h9(floor(vW*190.)))*fq;c+=gl9*.12;c*=.93;rough=.8;}}
+   c*=.93;rough=.8;}}
   else if(m<72.5||(m>83.5&&m<84.5)){/* corrugated tin (84: galvanised, less far gone): 76 mm waves, 1 m sheets, zinc eaten away to rust, dark weeps, salt creeping up from the ground */
    bool rf=an.y>.7;vec3 T2=rf?vec3(1.,0.,0.):T;vec3 V=normalize(uCam-vW);float dc=distance(vW,uCam),u0=dot(vW,T2),v0=rf?vW.z:vW.y,mv=rf?mw.z:vW.y;
-   vec3 ph;if(dc<16.)ph=wpom(u0,dot(V,T2),dot(V,n),.12,.026,1.);else{float e=.004;ph=vec3(u0,wprof(u0/.12,1.),(wprof(u0/.12+e,1.)-wprof(u0/.12-e,1.))/(2.*e)*.026/.12);}
-   float aa=smoothstep(.12,.4,fwidth(u0)/.12),dep=ph.y,su=rf||abs(T.x)>.5?ph.x:abs(ph.x),sid=floor(su/.96),sf=fract(su/.96),sh=h(vec2(sid,floor(m)+3.));vec2 su2=vec2(su,mv);
-   sTile(3.,vec2(ph.x,v0)/1.5);vec3 rc=sA.rgb*1.35;float rn9=sN.z;
+   vec3 ph;if(dc<14.)ph=swave(u0,dot(V,T2),dot(V,n),.12,.026);else{float e=.004;ph=vec3(u0,wprof(u0/.12,1.),(wprof(u0/.12+e,1.)-wprof(u0/.12-e,1.))/(2.*e)*.026/.12);}
+   float aa=smoothstep(.05,.26,fwidth(u0)/.12),dep=ph.y,su=rf||abs(T.x)>.5?ph.x:abs(ph.x),sid=floor(su/.96),sf=fract(su/.96),sh=h(vec2(sid,floor(m)+3.));vec2 su2=vec2(su,mv);
+   vec2 g0=vec2(u0,v0)/1.5;sTileG(3.,vec2(ph.x,v0)/1.5,dFdx(g0),dFdy(g0));vec3 rc=sA.rgb*1.35;float rn9=sN.z;
    float cov=fb(su2*vec2(1.1,.55)+sid*3.7)*.55+fb(su2*vec2(4.6,1.7)+sid)*.3+sh*.22+.22*(1.-smoothstep(.1,1.1,v0))*(rf?0.:1.)+(rf?.12:0.);cov+=(dot(rc,vec3(.33))-.2)*.25;
-   float ru=smoothstep(m>80.?.64:.555,m>80.?.72:.63,cov);vec3 zn=vec3(.47,.475,.46)*(.74+.42*sh)*(.86+.22*n2(su2*vec2(2.2,.5)))*(.94+.12*h(floor(vW.xy*70.+vW.z*70.)*.13)*fq);zn=mix(zn,zn*vec3(.62,.57,.5),smoothstep(.35,.7,fb(su2*vec2(5.,.7)+2.)));
+   float ru=smoothstep(m>80.?.64:.555,m>80.?.72:.63,cov);vec3 zn=vec3(.47,.475,.46)*(.74+.42*sh)*(.86+.22*n2(su2*vec2(2.2,.5)));zn=mix(zn,zn*vec3(.62,.57,.5),smoothstep(.35,.7,fb(su2*vec2(5.,.7)+2.)));
    float hal=smoothstep(m>80.?.54:.44,m>80.?.66:.57,cov);zn=mix(zn,vec3(.44,.32,.22),hal*.55);c=mix(zn,rc,ru);
    float col=floor(su/.12),hc=h(vec2(col,3.7));float run=step(.45,hc)*smoothstep(.4,.7,dep)*(1.-aa)*smoothstep(4.1-3.4*h(vec2(col,8.1)),4.1,v0+(4.1-(vC.r>.6?3.:4.)))*(rf?0.:1.);c=mix(c,c*vec3(.5,.44,.38),run*.6);
    float lap=1.-smoothstep(0.,.012,min(sf,1.-sf)*.96);float bolt=0.,wp=0.;if(!rf)for(int r=0;r<3;r++){float yr=.45+1.2*float(r);float fx=fract(ph.x/.24);float dx=min(fx,1.-fx)*.24;float d=length(vec2(dx,vW.y-yr));bolt=max(bolt,(1.-smoothstep(.008,.011,d))*(1.-aa));wp=max(wp,(1.-smoothstep(.004,.014,dx))*step(vW.y,yr)*smoothstep(yr-.1-.4*hc,yr,vW.y)*(1.-aa));}
@@ -207,10 +216,10 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    /* salt: a crust to shin height with a ragged top edge, thinning into bloom */
    if(!rf){float se=.16+.42*fb(vec2(mu*1.4,3.))+.12*n2(vec2(mu*9.,vW.y*4.));float sc=1.-smoothstep(se-.12,se+.05,vW.y);float bm=smoothstep(.62,.85,n2(vec2(mu*13.,vW.y*11.)))*(1.-smoothstep(se,se+.7,vW.y));c=mix(c,vec3(.66,.62,.55)*(.72+.4*n2(wv*37.)),clamp(sc*.72+bm*.5,0.,.85));}
    vec3 sd=normalize(vec3(uSun.x,0.,uSun.z)+vec3(1e-4));float side=dot(T2,sd);side=side>=0.?max(side,.4):min(side,-.4);
-   k=mix(1.+.34*clamp(ph.z*1.5,-1.,1.)*side,1.,aa)*mix(1.-.5*dep*dep,.82,aa);n=normalize(n+T2*(ph.z*1.25*(1.-aa)+sN.x*.5+(n2(su2*vec2(.9,.7)+sid*5.)-.5)*.3)+(rf?vec3(0.,0.,1.):vec3(0.,1.,0.))*sN.y*.5);rough=mix(.55,.93,ru);}
+   k=mix(1.+.30*clamp(ph.z*1.5,-1.,1.)*side,1.,aa)*mix(1.-.42*dep*dep,.85,aa);n=normalize(n+T2*(ph.z*(.35+.45*smoothstep(.1,.45,abs(dot(n,uSun))))*(1.-aa)+sN.x*.5+(n2(su2*vec2(.9,.7)+sid*5.)-.5)*.3)+(rf?vec3(0.,0.,1.):vec3(0.,1.,0.))*sN.y*.5);rough=mix(.55,.93,ru);}
   else if(m<73.5){/* structural steel, long past painting: scale, pits and a powder of salt on every ledge */
    vec3 n0=n;c=sTri(3.,vW,1.3,n)*c*2.5;float pr=sN.z;c=mix(c,c*vec3(1.25,1.2,1.12),smoothstep(.5,.8,fb(mw.xy*vec2(1.7,.8)+mw.z))*.5);
-   float lo2=1.-smoothstep(.05,.5+.4*n2(mw.xz*3.),vW.y);lo2*=1.-max(n0.y,0.);c=mix(c,vec3(.60,.55,.48),lo2*.45*(.5+.5*n2(vW.xz*21.+vW.y*17.)));if(n0.y>.7)c=mix(c,vec3(.45,.40,.335),.12+.4*n2(vW.xz*5.));rough=pr;}
+   float lo2=1.-smoothstep(.05,.5+.4*n2(mw.xz*3.),vW.y);lo2*=1.-max(n0.y,0.);c=mix(c,vec3(.60,.55,.48),lo2*.45*(.5+.5*n2(vW.xz*21.+vW.y*17.)));if(n0.y>.7)c=mix(c,vec3(.40,.35,.29),.06+.28*n2(vW.xz*5.));rough=pr;}
   else if(m<74.5||(m>81.5&&m<82.5)){/* painted plate, blistered and peeling (vC = the paint); 82: a brine tank, with tide rings and salt weeping from the joints */
    vec3 n0=n;float sf9=max(vC.r,max(vC.g,vC.b));c=sTri(6.,vW,m>80.?2.9:1.9,n);float pt=smoothstep(.72,.95,c.b/max(c.r,.01));vec3 pc=vC*2.*dot(c,vec3(.4));if(m>80.)c*=.35+1.6*sf9;c=mix(c,pc,pt*.9);rough=sN.z;
    float ddn=n2(vec2(mu*5.,1.))*.6+n2(vec2(mu*17.,vW.y*.5))*.4;c=mix(c,c*vec3(.55,.46,.38),smoothstep(.5,.85,ddn)*.65*(1.-abs(n0.y)));
@@ -502,9 +511,9 @@ vec3 lit=c*(uAmb*(.55+.45*hemi)*occ+uSunC*d*sh*mix(1.,occ,.4));if(win)lit=wc;
 if(uUl>.5&&em<.5&&!win){/* Ultra: shadowed faces get a cooler sky fill and sunlit ones a little more punch, so light and shade separate the shapes;
   low walls and the ground at their foot lose sky light (the sky is half hidden there) */
  float sk=(.5+.5*hemi)*mix(.62,1.,smoothstep(0.,2.2,vW.y)*(1.-.5*step(.7,n.y))+.5*step(.7,n.y));vec3 cool=mix(uAmb,dot(uAmb,vec3(.33))*vec3(.82,.92,1.12),.55);
- if(m>69.5)sk=(.5+.5*hemi)*mix(.86,1.,smoothstep(0.,2.,vW.y));/* Saltworks: shade stays readable at body height */
+ if(m>69.5)sk=(.5+.5*hemi)*mix(.86,1.,smoothstep(0.,2.,vW.y));/* Saltworks: shade stays readable at body height */vec3 swB=m>69.5&&n.y<.7?c*uSunC*.17*(1.-smoothstep(0.,.35,d))*mix(.5,1.,occ):vec3(0.);
  float sd=max(dot(n,normalize(vec3(uSun.x,1.3,uSun.z))),0.);/* the sky is brighter on the sun's side: folds and edges in shade still read */
- lit=c*(cool*(.3+.5*sk+.32*sd)*occ*.95+uSunC*d*sh*mix(1.,occ,.4)*1.08);}
+ lit=c*(cool*(.3+.5*sk+.32*sd)*occ*.95+uSunC*d*sh*mix(1.,occ,.4)*1.08)+swB;}
 
 /* characters: sun highlights where the suit is shiny (tighter where shinier), and a faint sheen at grazing angles */
 if(chSp>.01){vec3 v=normalize(uCam-vW);float hs=pow(max(dot(n,normalize(uSun+v)),0.),mix(10.,80.,clamp(chSp*2.,0.,1.)));lit+=uSunC*sh*d*hs*chSp*2.2+uAmb*chSp*.35*pow(1.-max(dot(n,v),0.),3.)*occ;
