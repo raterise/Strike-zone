@@ -67,7 +67,7 @@ function mallSign(a,o,n,w,h,i,back,paint){const t=.03,r=[-n[2],0,n[0]],p0=[o[0]-
   uBox(a,Math.min(p0[0],p1[0]),o[1],Math.min(p0[1],p1[1]),Math.max(p0[0],p1[0]),o[1]+h,Math.max(p0[1],p1[1]),back,30);
   const hd=Math.min(h*.72,w*.9/5.6),wd=hd*5.6;uDecal(a,[o[0]+n[0]*(t+.001),o[1]+h/2,o[2]+n[2]*(t+.001)],null,[0,1,0],n,wd,hd,UDEC.R.shop(i),paint)}
 /* Ultra dressing for Mall (visual only; called at the end of genMall3): signage with invented names on the dead shopfronts */
-function mallUDress(a,g,X,Z){mallUOutside(a,g,X,Z);mallUService(a,g,X,Z);mallULot(a,X,Z);for(const w of MALL_WRECKS)mallUScraps(a,w[0],w[2],w[3]);if(MALL_GC){mallUGround(a,X,Z,0,0,112,18,MALL_GC[0],9173,16);mallUGround(a,X,Z,0,62,112,80,MALL_GC[1],4421,12)}const W=112,FD=[[.36,.33,.3],[.42,.2,.18],[.2,.3,.36],[.5,.42,.2],[.24,.34,.26],[.34,.24,.36]];
+function mallUDress(a,g,X,Z){mallUOutside(a,g,X,Z);mallUService(a,g,X,Z);mallULot(a,X,Z);mallUGraffiti(a,X,Z);for(const w of MALL_WRECKS)mallUScraps(a,w[0],w[2],w[3]);if(MALL_GC){mallUGround(a,X,Z,0,0,112,18,MALL_GC[0],9173,16);mallUGround(a,X,Z,0,62,112,80,MALL_GC[1],4421,12)}const W=112,FD=[[.36,.33,.3],[.42,.2,.18],[.2,.3,.36],[.5,.42,.2],[.24,.34,.26],[.34,.24,.36]];
   const both=f=>{f(x=>x);f(x=>W-x)};
   /* name bands over the open shops and the department store: [centre x, face z, normal z, base y, width, height, name, board, paint] */
   both(m=>{for(const[cx,fz,nz,y,w,h,i,bk,pt]of[[18,28.1,1,3.52,6.6,.6,1,[.42,.16,.15],0],[18,43.9,-1,3.52,5.8,.6,2,[.16,.3,.2],0],[33.5,49.9,-1,3.52,5.8,.6,3,[.15,.26,.36],0],[34.5,36.12,1,2.95,7.8,1,0,[.3,.12,.12],0]])
@@ -220,8 +220,23 @@ function mallUTrailer(a,x0,x1,za,zb){const K=[.07,.07,.075],S=[.42,.43,.44],xc=(
   uBox(a,x0+.1,.66,zb+.001,x1-.1,.9,zb+.008,[.07,.07,.07],20);uDecal(a,[xc,.78,zb+.008],null,[0,1,0],[0,0,1],x1-x0-.3,.2,UDEC.R.stripes(),3);
   for(const xx of[x0+.08,x1-.52])uBox(a,xx,.12,zb-3.25,xx+.44,.75,zb-3.23,K,20)}
 /* a steel skip bin (the map's box): a dark lid lapping the top, a pressed rib round the body, fork pockets, a shadow gap at the ground */
-function mallUSkip(a,x0,z0,x1,z1,h){const K=[.08,.08,.085],G=[.15,.27,.19];uBox(a,x0-.035,h-.07,z0-.035,x1+.035,h+.006,z1+.035,K,20);uBox(a,x0-.006,0,z0-.006,x1+.006,.09,z1+.006,[.04,.04,.04],20,'b');
-  uBox(a,x0-.03,h*.55,z0-.03,x1+.03,h*.55+.07,z1+.03,G,39,'');for(const zz of[z0+.25,z1-.47])for(const[xx,s]of[[x0,-1],[x1,1]])uBox(a,Math.min(xx,xx+s*.05),h*.55+.07,zz,Math.max(xx,xx+s*.05),h*.55+.2,zz+.22,G,39)}
+function mallUSkip(a,x0,z0,x1,z1,h){const G=[.2,.3,.22],GI=[.1,.13,.1],K=[.05,.05,.055],M=39,e=.45,si=.1,t=.035,F=(p,q,r,s_,o,c,m)=>uFace(a,p,q,r,s_,o,c||G,m||M);
+  /* outer shell: base smaller than the rim, the two ends raked */
+  const B=[[x0+e,.07,z0+si],[x1-e,.07,z0+si],[x1-e,.07,z1-si],[x0+e,.07,z1-si]],T=[[x0,h,z0],[x1,h,z0],[x1,h,z1],[x0,h,z1]],O=[[0,0,-1],[1,.4,0],[0,0,1],[-1,.4,0]];
+  for(let k=0;k<4;k++){const k2=(k+1)%4;F(B[k],B[k2],T[k2],T[k],O[k])}
+  const Bi=[[x0+e+t,.11,z0+si+t],[x1-e-t,.11,z0+si+t],[x1-e-t,.11,z1-si-t],[x0+e+t,.11,z1-si-t]],Ti=[[x0+t,h,z0+t],[x1-t,h,z0+t],[x1-t,h,z1-t],[x0+t,h,z1-t]];
+  for(let k=0;k<4;k++){const k2=(k+1)%4;F(Bi[k],Bi[k2],Ti[k2],Ti[k],O[k].map(v=>-v),GI)}
+  /* rolled rim, pressed ribs down the long sides, lifting lugs at the ends, skids underneath */
+  uBox(a,x0-.03,h-.05,z0-.03,x1+.03,h+.02,z0+t,G,M);uBox(a,x0-.03,h-.05,z1-t,x1+.03,h+.02,z1+.03,G,M);uBox(a,x0-.03,h-.05,z0+t,x0+t,h+.02,z1-t,G,M);uBox(a,x1-t,h-.05,z0+t,x1+.03,h+.02,z1-t,G,M);
+  for(const[zb,zt,sg]of[[z0+si,z0,-1],[z1-si,z1,1]])for(const u of[.3,.5,.7]){const xc=x0+(x1-x0)*u,d=.03;F([xc-.07,.2,zb+sg*(d-si*.13/h*0)],[xc+.07,.2,zb+sg*d],[xc+.07,h-.1,zt+sg*d],[xc-.07,h-.1,zt+sg*d],[0,0,sg]);
+    for(const dx of[-.07,.07])F([xc+dx,.2,zb],[xc+dx,.2,zb+sg*d],[xc+dx,h-.1,zt+sg*d],[xc+dx,h-.1,zt],[Math.sign(dx),0,0])}
+  for(const[xx,sg]of[[x0,-1],[x1,1]])for(const zz of[z0+.3,z1-.3]){uBox(a,Math.min(xx-sg*.02,xx+sg*.07),h-.42,zz-.05,Math.max(xx-sg*.02,xx+sg*.07),h-.3,zz+.05,K,33)}
+  for(const zz of[z0+si+.1,z1-si-.22])uBox(a,x0+e,0,zz,x1-e,.07,zz+.12,K,33,'b');
+  /* what is in it: black bags, broken board, rubble, to about two thirds full */
+  const fy=h*.62;F([x0+.2,fy,z0+.08],[x1-.2,fy,z0+.08],[x1-.2,fy,z1-.08],[x0+.2,fy,z1-.08],[0,1,0],[.035,.035,.04],20);
+  let sd=Math.round(Math.abs(x0*31+z0*17)*100)%2147483646+1;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  for(let k=0;k<7;k++){const bx=x0+.35+r()*(x1-x0-.7),bz=z0+.3+r()*(z1-z0-.6),q=.16+r()*.14;if(r()<.6)uCyl(a,[bx,fy-.05,bz],[bx+(r()-.5)*.1,fy+q*1.2,bz+(r()-.5)*.1],q,[.03,.03,.035],20,8,true,q*.5);else mallUChunk(a,bx,fy,bz,.3+r()*.3,.1+r()*.15,.25+r()*.2,r()*3)}
+  uLBox(a,(x0+x1)/2,fy,(z0+z1)/2,.4,-.5,0,-.05,.6,.03,.25,MU.WD.map(v=>v*.5),20,'b')}
 function mallUOutside(a,g,X,Z){const W=112,both=f=>{f(x=>x,1);f(x=>W-x,-1)},K=[.06,.06,.06],S=[.4,.41,.42];
   both((m,sg)=>{
     /* car park deck pillars: black and yellow chevrons at bumper height, a bay plate above */
@@ -238,7 +253,7 @@ function mallUOutside(a,g,X,Z){const W=112,both=f=>{f(x=>x,1);f(x=>W-x,-1)},K=[.
     for(const ax of[20,44])uDecal(a,[X(m(ax)),.007,Z(9.2)],null,[0,0,-1],[0,1,0],3,.75,UDEC.R.arrow(),0);
     /* loading dock: roller doors on the platform with rubber shelters, a number over each, steel leveller plates; LOADING BAY and KEEP CLEAR */
     let dn=1;for(const dx of[22,28,34,40,46]){const x0=X(Math.min(m(dx),m(dx+4))),x1=x0+4,z=Z(62);
-      uBox(a,x0,1.2,z,x1,4.3,z+.05,[.5,.5,.48],17,'b');uBox(a,x0,1.2,z+.05,x1,1.32,z+.075,S,33);
+      mallUShutter(a,x0,x1,1.2,4.3,z,1,dn===2?.9:dn===5?1.7:0);
       for(const[xa,xb]of[[x0-.32,x0],[x1,x1+.32]])uBox(a,xa,1.2,z,xb,4.62,z+.14,[.05,.05,.055],20,'b');uBox(a,x0-.32,4.3,z,x1+.32,4.62,z+.14,[.05,.05,.055],20);
       uSign(a,[(x0+x1)/2,4.72,z+.002],[0,0,1],.5,.5,UDEC.R.digit(sg>0?dn:10-dn>8?8:10-dn),[.1,.2,.4],0);dn++;
       uBox(a,x0+.9,1.2,z+.6,x1-.9,1.207,z+2.9,[.3,.31,.32],36,'b')}
@@ -495,7 +510,7 @@ function mallUBus(a,x0,z0,x1,z1){const M=62,C=[.5,.47,.42],D=[.2,.19,.17],K=[.08
    scraps round each wreck that you step over ---------- */
 function mallUTyres(a,x,z,n,r){for(let k=0;k<n;k++){const ox=(r()-.5)*.08,oz=(r()-.5)*.08,y=k*.205;uCyl(a,[x+ox,y,z+oz],[x+ox,y+.2,z+oz],.32,[.055,.055,.06],20,14,true);uCyl(a,[x+ox,y+.2,z+oz],[x+ox,y+.203,z+oz],.18,[.015,.015,.015],20,12,true)}}
 function mallUDrum(a,x,z,r){const c=[.42+r()*.14,.44,.46];uCyl(a,[x,0,z],[x,.88,z],.29,c,62,14,true);for(const y of[.02,.3,.58,.86])uCyl(a,[x,y,z],[x,y+.025,z],.3,c.map(v=>v*.8),62,14);uCyl(a,[x,.88,z],[x,.883,z],.26,[.2,.2,.2],62,12,true)}
-function mallUPallets(a,x,z,ry,n,r){for(let k=0;k<n;k++){const y=k*.145,t=ry+(r()-.5)*.14,W=MU.WD.map(v=>v*(.7+r()*.4));for(const u of[-.55,0,.55])uLBox(a,x,y,z,t,u-.05,0,-.5,u+.05,.1,.5,W.map(v=>v*.8),20,'b');
+function mallUPallets(a,x,z,ry,n,r){for(let k=0;k<n;k++){const y=k*.145,t=ry+(r()-.5)*.14,W=[.34,.3,.25].map(v=>v*(.75+r()*.4));/* weathered grey-brown, not fresh timber */for(const u of[-.55,0,.55])uLBox(a,x,y,z,t,u-.05,0,-.5,u+.05,.1,.5,W.map(v=>v*.8),20,'b');
     for(let j=0;j<6;j++){const w=-.5+j*.18;uLBox(a,x,y,z,t,-.6,.1,w,.6,.122,w+.1,W,20,'b')}}}
 function mallULot(a,X,Z){let s=77191;const r=()=>(s=(s*16807)%2147483647)/2147483647,W=112;
   for(const px of[24.5,87.5]){const wx=X(px),wz=Z(.02);if(!blockedAt(wx,wz+.5,.4,.05,1.6))mallUPay(a,wx,wz,1)}
@@ -542,3 +557,33 @@ function mallUPay(a,x,z,nz){const Y=[.5,.42,.12],K=[.04,.04,.045],f=z+nz*.34;uBo
   const P=(u0,y0,u1,y1,c,d)=>uBox(a,x+u0,y0,Math.min(f,f+nz*(d||.012)),x+u1,y1,Math.max(f,f+nz*(d||.012)),c,20);
   P(-.2,1.1,.2,1.38,K);P(-.2,.82,-.02,1.02,[.3,.3,.31],.02);for(let i=0;i<3;i++)for(let j=0;j<4;j++)P(-.18+i*.055,.84+j*.045,-.14+i*.055,.875+j*.045,K,.028);
   P(.06,.9,.2,.93,K);P(.06,.98,.2,1.0,K);P(-.2,.45,.2,.62,K,.03);uDecal(a,[x,1.47,f+nz*.001],null,[0,1,0],[0,0,nz],.5,.12,UDEC.R.stripes(),3)}
+
+/* ---------- graffiti: tags sprayed on walls, built from strokes (the decal sheet is full). Invented words only. Each stroke is a thin
+   quad 4 mm off the wall, wobbling like a hand; paint runs down from a few stroke ends. ---------- */
+const MALL_GLYPH={A:[[[0,0],[.5,1.4],[1,0]],[[.2,.55],[.8,.55]]],D:[[[0,0],[0,1.4],[.6,1.4],[1,1],[1,.4],[.6,0],[0,0]]],E:[[[1,1.4],[0,1.4],[0,0],[1,0]],[[0,.7],[.7,.7]]],F:[[[1,1.4],[0,1.4],[0,0]],[[0,.7],[.7,.7]]],
+  H:[[[0,0],[0,1.4]],[[1,0],[1,1.4]],[[0,.7],[1,.7]]],I:[[[.5,0],[.5,1.4]]],K:[[[0,0],[0,1.4]],[[1,1.4],[0,.6],[1,0]]],L:[[[0,1.4],[0,0],[1,0]]],M:[[[0,0],[0,1.4],[.5,.6],[1,1.4],[1,0]]],N:[[[0,0],[0,1.4],[1,0],[1,1.4]]],
+  O:[[[.3,0],[0,.4],[0,1],[.3,1.4],[.7,1.4],[1,1],[1,.4],[.7,0],[.3,0]]],R:[[[0,0],[0,1.4],[.7,1.4],[1,1.1],[.7,.7],[0,.7]],[[.5,.7],[1,0]]],S:[[[1,1.2],[.7,1.4],[.3,1.4],[0,1.1],[.3,.75],[.7,.65],[1,.3],[.7,0],[.3,0],[0,.2]]],
+  T:[[[0,1.4],[1,1.4]],[[.5,1.4],[.5,0]]],U:[[[0,1.4],[0,.3],[.3,0],[.7,0],[1,.3],[1,1.4]]],V:[[[0,1.4],[.5,0],[1,1.4]]],W:[[[0,1.4],[.25,0],[.5,.9],[.75,0],[1,1.4]]],X:[[[0,0],[1,1.4]],[[0,1.4],[1,0]]],Z:[[[0,1.4],[1,1.4],[0,0],[1,0]]],Y:[[[0,1.4],[.5,.7],[1,1.4]],[[.5,.7],[.5,0]]]};
+/* o: bottom-left of the tag on the wall, n: wall normal (horizontal), s: letter height in metres */
+function mallUTag(a,o,n,text,s,col,seed){let sd=seed;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,rt=[n[2],0,-n[0]],t=s*.075,sl=(r()-.5)*.35,e=.004;let cx=0;
+  const P=(u,v)=>[o[0]+rt[0]*u+n[0]*e,o[1]+v,o[2]+rt[2]*u+n[2]*e],seg=(p,q,w)=>{const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1,px=-dy/L*w/2,py=dx/L*w/2,ex=dx/L*w*.4,ey=dy/L*w*.4;
+    uFace(a,P(p[0]-ex+px,p[1]-ey+py),P(q[0]+ex+px,q[1]+ey+py),P(q[0]+ex-px,q[1]+ey-py),P(p[0]-ex-px,p[1]-ey-py),n,col,20)};
+  for(const ch of text){const G=MALL_GLYPH[ch];if(!G){cx+=s*.5;continue}const wS=s*(.62+r()*.12),hS=s/1.4*(.9+r()*.2),by=(r()-.5)*s*.12;
+    for(const st of G){const pts=st.map(([u,v])=>[cx+u*wS+v*hS*sl+(r()-.5)*s*.05,by+v*hS+(r()-.5)*s*.05]);for(let k=0;k<pts.length-1;k++)seg(pts[k],pts[k+1],t*(.85+r()*.3));
+      if(r()<.3){const p=pts[pts.length-1],L=s*(.15+r()*.5);seg([p[0],p[1]],[p[0]+(r()-.5)*.01,Math.max(.02-o[1]+.02,p[1]-L)],t*.3)}}
+    cx+=wS+s*.16}return cx}
+function mallUGraffiti(a,X,Z){let s=40423;const r=()=>(s=(s*16807)%2147483647)/2147483647,T=['KAOZ','RIFT','NO EXIT','VEXX','DEAD MALL','OMEN','WE WERE HERE','ASHTOWN','STAY OUT','ZERO HOUR','HELLO','RUN'],C=[[.62,.1,.08],[.06,.06,.065],[.8,.8,.76],[.1,.22,.5],[.7,.5,.08],[.15,.4,.2]];let k=0;
+  /* the car-park wall (faces +z), then the brick and concrete under the decks and the dock side of the building wherever a wall stands free */
+  for(let x=4;x<106;x+=5+r()*9){const wx=X(x),t=T[k++%T.length],h=.28+r()*.38;if(blockedAt(wx+h*t.length*.35,Z(.35),.3,.3,1.8))continue;mallUTag(a,[wx,.45+r()*.9,Z(0)],[0,0,1],t,h,C[Math.floor(r()*C.length)],1000+k*77)}
+  for(let i=0;i<400&&k<34;i++){const x=X(3+r()*106),z=r()<.5?Z(1+r()*16):Z(63+r()*16),dir=[[1,0],[-1,0],[0,1],[0,-1]][Math.floor(r()*4)],o=[x,1.3,z],w=rayWorld(o,[dir[0],0,dir[1]],6);
+    if(!w.b||w.b==='ground'||w.t<.4||w.b.gl!=null||(w.b.y1-w.b.y0)<2.2||w.b.y0>.3)continue;const b=w.b,alongX=dir[1]!==0,len=alongX?b.x1-b.x0:b.z1-b.z0;if(len<3.5)continue;
+    const t=T[Math.floor(r()*T.length)],h=.25+r()*.3,wd=h*t.length*.75,n=[-dir[0],0,-dir[1]],rt=[n[2],0,-n[0]],hx=x+dir[0]*w.t,hz=z+dir[1]*w.t;
+    /* the whole tag must lie on this collider's face */
+    const ax=p=>alongX?p[0]:p[2],p0=[hx,0,hz],p1=[hx+rt[0]*wd,0,hz+rt[2]*wd],lo=alongX?b.x0:b.z0,hi=alongX?b.x1:b.z1;if(Math.min(ax(p0),ax(p1))<lo+.3||Math.max(ax(p0),ax(p1))>hi-.3)continue;
+    if(rayWorld([p1[0]+n[0]*.5,1.3,p1[2]+n[2]*.5],[-n[0],0,-n[2]],1).b!==b)continue;mallUTag(a,[hx,.5+r()*.8,hz],n,t,h,C[Math.floor(r()*C.length)],3000+k*91);k++}}
+/* a roller shutter with real slats (each a sloped face and a return lip): x0..x1, foot y0 to head y1, on the plane z facing nz; raised
+   by `up` metres over a black opening, a steel bottom bar, a guide channel each side */
+function mallUShutter(a,x0,x1,y0,y1,z,nz,up){const S=[.47,.47,.45],p=.11,F=(d0,ya,d1,yb,o)=>uFace(a,[x0,ya,z+nz*d0],[x1,ya,z+nz*d0],[x1,yb,z+nz*d1],[x0,yb,z+nz*d1],o,S,33);
+  if(up>0){uBox(a,x0,y0,Math.min(z,z+nz*.012),x1,y0+up,Math.max(z,z+nz*.012),[.012,.012,.014],20);uBox(a,x0,y0+up-.09,Math.min(z+nz*.012,z+nz*.07),x1,y0+up,Math.max(z+nz*.012,z+nz*.07),[.3,.3,.31],33)}
+  for(let y=y0+up;y<y1-.001;y+=p){const yb=Math.min(y1,y+p*.8),yc=Math.min(y1,y+p);F(.02,y,.05,yb,[0,-.4,nz]);F(.05,yb,.02,yc,[0,1,nz*.3])}
+  for(const[xa,xb]of[[x0,x0+.07],[x1-.07,x1]])uBox(a,xa,y0,Math.min(z,z+nz*.075),xb,y1,Math.max(z,z+nz*.075),[.3,.3,.31],33,'b')}

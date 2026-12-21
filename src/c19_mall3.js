@@ -263,8 +263,8 @@ function genMall3(){const UL=gUltra();if(typeof MALL_WRECKS!=='undefined')MALL_W
   both((m,f)=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
     for(const[x0,z1,c0]of[[19,78,[.75,.75,.73]],[38,76.5,[.6,.18,.14]]]){const c=UM(c0,46);if(UL){const p=Math.min(m(x0),m(x0+2.6)),q=Math.max(m(x0),m(x0+2.6));SC(p,66.4,q,z1,1,3.8);uContainers(a,X(p),Z(66.4),X(q),Z(z1),1,2.8,c0)}else S1(x0,66.4,x0+2.6,z1,1,3.8,c,UM(c0.map(v=>v*.9),46));for(const z of[z1-1.2,z1-2.6])for(const xx of[x0+.3,x0+2.3])ncyl(a,[X(m(xx))-.1,.5,Z(z)],[X(m(xx))+.1,.5,Z(z)],.5,.5,[.08,.08,.08],10);
       S1(x0+.2,66.4,x0+2.4,66.9,0,1,[.2,.2,.2]);if(UL)mallUTrailer(a,X(Math.min(m(x0),m(x0+2.6))),X(Math.max(m(x0),m(x0+2.6))),Z(66.4),Z(z1))}
-    S1(27,73,29.2,74.6,0,1.5,UM([.18,.32,.22],39),UM([.14,.26,.18],39));for(const[cx0,cz0,cx1,cz1,ch]of[[31,77,32.6,78.6,1.3],[44,72.5,45.4,73.9,1.6],[45.4,72.5,46.6,73.7,.8]]){if(UL){const p=Math.min(m(cx0),m(cx1)),q=Math.max(m(cx0),m(cx1));SC(p,cz0,q,cz1,0,ch);uCrate(a,X(p),0,Z(cz0),X(q),ch,Z(cz1))}else S1(cx0,cz0,cx1,cz1,0,ch,[.5,.4,.25],[.55,.45,.3])}
-    S1(12,67,14,68.6,0,1.4,UM([.18,.32,.22],39),UM([.14,.26,.18],39));
+    if(UL)SC(Math.min(m(27),m(29.2)),73,Math.max(m(27),m(29.2)),74.6,0,1.5);else S1(27,73,29.2,74.6,0,1.5,UM([.18,.32,.22],39),UM([.14,.26,.18],39));for(const[cx0,cz0,cx1,cz1,ch]of[[31,77,32.6,78.6,1.3],[44,72.5,45.4,73.9,1.6],[45.4,72.5,46.6,73.7,.8]]){if(UL){const p=Math.min(m(cx0),m(cx1)),q=Math.max(m(cx0),m(cx1));SC(p,cz0,q,cz1,0,ch);uCrate(a,X(p),0,Z(cz0),X(q),ch,Z(cz1))}else S1(cx0,cz0,cx1,cz1,0,ch,[.5,.4,.25],[.55,.45,.3])}
+    if(UL)SC(Math.min(m(12),m(14)),67,Math.max(m(12),m(14)),68.6,0,1.4);else S1(12,67,14,68.6,0,1.4,UM([.18,.32,.22],39),UM([.14,.26,.18],39));
     if(UL)for(const[sx0,sz0,sx1,sz1,sh]of[[27,73,29.2,74.6,1.5],[12,67,14,68.6,1.4]])mallUSkip(a,X(Math.min(m(sx0),m(sx1))),Z(sz0),X(Math.max(m(sx0),m(sx1))),Z(sz1),sh)});
   S(53.5,70,58.5,74,0,2.2,UM([.35,.4,.45],35),UM([.3,.34,.38],35));V(54,69.9,58,70,1.2,2,[.6,.5,.24]);
   V(0,80,W,80.4,0,3.2,UM([.45,.45,.46],44));for(let x=.4;x<W;x+=3)V(x,79.94,x+.12,80.46,0,3.4,[.35,.35,.36]);
