@@ -26,9 +26,16 @@ export function createWardenViewmodel(THREE, {scene, source, motion, arms, geome
   flash.position.z = -.025;
   flash.scale.set(.65,.65,1.7);
   muzzle.add(flash);
+  // The finish read a little bright beside the M4 and P90: the frame, slide and magazine are toned down (base colour
+  // times WARDEN_SHADE, about 10% darker on screen); the brass round keeps its colour.
+  const WARDEN_SHADE = .78;
+  const shaded = new Set();
   source.scene.traverse(object => {
     if (object.geometry) geometries.add(object.geometry);
-    if (object.material) for (const material of [].concat(object.material)) materials.add(material);
+    if (object.material) for (const material of [].concat(object.material)) {
+      materials.add(material);
+      if (/^Warden (MainBody|Slide|Magazine)/.test(material.name) && !shaded.has(material)) { shaded.add(material); material.color.multiplyScalar(WARDEN_SHADE); }
+    }
   });
 
   const q = new THREE.Quaternion();
