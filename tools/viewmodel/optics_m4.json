@@ -20,13 +20,23 @@
    "base": "$OPTIC_SRC/d00dc0a4-sig-sauer-romeo3-reflex-sight/textures/Romeo3_Diffuse_(Dark_Earth).png",
    "metal": "$OPTIC_SRC/d00dc0a4-sig-sauer-romeo3-reflex-sight/textures/Romeo3_Metalness.png",
    "rough": "$OPTIC_SRC/d00dc0a4-sig-sauer-romeo3-reflex-sight/textures/Romeo3_Roughness.png",
-   "normal": "$OPTIC_SRC/d00dc0a4-sig-sauer-romeo3-reflex-sight/textures/Romeo3_Normal.png"
+   "normal": "$OPTIC_SRC/d00dc0a4-sig-sauer-romeo3-reflex-sight/textures/Romeo3_Normal.png",
+   "grade": {
+    "desat": 0.92,
+    "target": [
+     0.14,
+     0.137,
+     0.135
+    ]
+   },
+   "metal_scale": 1.43,
+   "roughness": 0.53
   },
   "tint": [
-   0.35,
    0.75,
-   0.7,
-   0.18
+   0.8,
+   0.82,
+   0.07
   ],
   "fwd": [
    1,
@@ -57,13 +67,23 @@
   "textures": {
    "base": "$OPTIC_SRC/04aa82de-eotech-xps2-1-holographic-scope/textures/scope_low1_Scope_BaseColor.png",
    "metal": "$OPTIC_SRC/04aa82de-eotech-xps2-1-holographic-scope/textures/scope_low1_Scope_Metallic.tga.png",
-   "normal": "$OPTIC_SRC/04aa82de-eotech-xps2-1-holographic-scope/textures/scope_low1_Scope_Normal.png"
+   "normal": "$OPTIC_SRC/04aa82de-eotech-xps2-1-holographic-scope/textures/scope_low1_Scope_Normal.png",
+   "grade": {
+    "desat": 0.6,
+    "target": [
+     0.14,
+     0.137,
+     0.135
+    ]
+   },
+   "metal_scale": 0.89,
+   "roughness": 0.53
   },
   "tint": [
-   0.5,
-   0.62,
-   0.72,
-   0.2
+   0.75,
+   0.8,
+   0.82,
+   0.07
   ]
  }
 ]

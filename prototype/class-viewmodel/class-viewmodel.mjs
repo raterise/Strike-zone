@@ -51,7 +51,7 @@ function prepareGun(THREE, root, weapon, rootName) {
 }
 
 // Extra eye distance behind each optic's rear window when aiming, in rifle units (tuned in game).
-const OPTIC_RELIEF = {'optic:reflex': .05, 'optic:holo': .0};
+const OPTIC_RELIEF = {'optic:reflex': -.25, 'optic:holo': -.16};
 
 export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, shotgun, scoped = {}, roster = {}, authoredHands, breacherReload, wardenAuthored, knifeAuthored}) {
   const magazine = asset.getObjectByName('Magazine');

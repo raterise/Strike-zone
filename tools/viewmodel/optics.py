@@ -41,13 +41,37 @@ def _img(path, colour):
     return im
 
 
+def _grade(im, grade):
+    """Match an optic's finish to the rifle: grey it out by grade['desat'] and scale each channel so the body's
+    median colour lands on grade['target'] (sRGB, the rifle's receiver colour). Markings keep their contrast."""
+    import numpy as np
+    w, h = im.size; px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(-1, 4)
+    rgb = px[:, :3]; lum = rgb @ np.array([.2126, .7152, .0722], np.float32)
+    rgb = rgb + (lum[:, None] - rgb) * grade.get('desat', 0)
+    body = rgb[(lum > .05) & (lum < .6)]
+    med = np.median(body, 0); k = np.array(grade['target'], np.float32) / np.maximum(med, 1e-3)
+    px[:, :3] = np.clip(rgb * k, 0, 1)
+    out = bpy.data.images.new(im.name + '_graded', w, h, alpha=True); out.pixels.foreach_set(px.ravel()); out.pack()
+    out.file_format = 'PNG'
+    return out
+
+
 def _pbr(name, tex):
     m = bpy.data.materials.new(name); m.use_nodes = True
     nt = m.node_tree; b = nt.nodes['Principled BSDF']
     def t(path, colour):
         n = nt.nodes.new('ShaderNodeTexImage'); n.image = _img(path, colour); return n
-    if tex.get('base'): nt.links.new(t(tex['base'], True).outputs['Color'], b.inputs['Base Color'])
-    if tex.get('metal'): nt.links.new(t(tex['metal'], False).outputs['Color'], b.inputs['Metallic'])
+    if tex.get('base'):
+        n = t(tex['base'], True)
+        if tex.get('grade'): n.image = _grade(n.image, tex['grade'])
+        nt.links.new(n.outputs['Color'], b.inputs['Base Color'])
+    if tex.get('metal'):
+        n = t(tex['metal'], False)
+        if tex.get('metal_scale'):   # bring the optic's metalness to the rifle's (map * scale)
+            mm = nt.nodes.new('ShaderNodeMath'); mm.operation = 'MULTIPLY'; mm.inputs[1].default_value = tex['metal_scale']
+            nt.links.new(n.outputs['Color'], mm.inputs[0]); nt.links.new(mm.outputs[0], b.inputs['Metallic'])
+        else: nt.links.new(n.outputs['Color'], b.inputs['Metallic'])
+    elif 'metallic' in tex: b.inputs['Metallic'].default_value = tex['metallic']
     if tex.get('rough'): nt.links.new(t(tex['rough'], False).outputs['Color'], b.inputs['Roughness'])
     else: b.inputs['Roughness'].default_value = tex.get('roughness', .55)
     if tex.get('normal'):
