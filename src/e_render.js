@@ -1,3 +1,17 @@
+/* movement kick for the first-person camera: double jump = a quick push down and a nod as the thrusters fire, then
+   back; dash = a roll away from the dash and the view trailing a few cm before it catches up. Snaps in, eases out.
+   Off in ADS (scaled by 1-adsK). Returns the pitch offset; moves eye; sets camRoll */
+let camRoll=0,speedWarp=[0,0,0];
+function moveKick(p,eye){speedWarp=[0,0,0];const env=t=>t<0||t>.45?0:Math.sin(Math.min(1,t/.05)*Math.PI/2)*Math.exp(-t*8),k=1-(typeof adsK==='number'?adsK*.85:0);camRoll=0;
+  if(p.dead)return 0;let pit=0;
+  /* screen-edge speed warp: snaps in, fades over ~0.3 s */
+  const wv=t=>t<0||t>.4?0:Math.min(1,t/.04)*Math.exp(-t*7);
+  const dj=env(T-(p.djT??-9));if(dj){eye[1]-=.13*dj*k;pit-=.06*dj*k}{const w=wv(T-(p.djT??-9));if(w)speedWarp=[w*k,0,.6]}
+  const da=env(T-(p.dashT??-9));if(da){const d=p.dashDir,yw=p.yaw;let ax=0,az=0;
+    if(d==='l'||d==='r'){const sg=d==='l'?-1:1;camRoll=-sg*.08*da*k;ax=Math.cos(yw)*sg;az=-Math.sin(yw)*sg}else if(d==='f'||d==='b'){const sg=d==='f'?1:-1;pit-=.05*sg*da*k;ax=-Math.sin(yw)*sg;az=-Math.cos(yw)*sg}
+    eye[0]-=ax*.12*da*k;eye[2]-=az*.12*da*k}
+  {const w=wv(T-(p.dashT??-9));if(w){const d=p.dashDir;speedWarp=[w*k,d==='l'?-.8:d==='r'?.8:0,0]}}
+  return pit}
 /* ================= Meshes ================= */
 const M={};
 function buildMeshes(){let a;const P=[.3,.29,.24],P2=[.25,.24,.2],SH=[.36,.33,.27],SK=[.62,.5,.42],DK=[.11,.1,.09],BT=[.2,.15,.11],CV=[.36,.32,.24],OL=[.3,.32,.24],GL=[.5,.75,.85];
@@ -199,10 +213,10 @@ function clearWorldTarget(r,g,b){gl.clearColor(r,g,b,1);gl.clear(gl.COLOR_BUFFER
 function clearDefaultWorldTarget(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,C.width,C.height);clearWorldTarget(...SKY)}
 function render(){specP=null;const W2=C.width,H2=C.height;
   if(!staticMesh){clearDefaultWorldTarget();threeViewmodel?.hide();return}let eye,yaw,pitch;
-  if(state==='play'&&me){const rdt=Math.min(.05,(performance.now()-(window._rT||0))/1000);window._rT=performance.now();const cr=me.prone?.42:me.slideT>0?.92:me.crouch?1.05:1.6;me.eyeH=lerp(me.eyeH||1.6,cr,1-Math.exp(-rdt*16));const sp=Math.hypot(me.vx,me.vz);me.visY=!(me.visY>-1e6)||Math.abs(me.y-me.visY)>1.4||me.dead?me.y:lerp(me.visY,me.y,1-Math.exp(-rdt*20));eye=[me.x+R(-shake,shake)*.15,me.visY+me.eyeH-landK*.13+R(-shake,shake)*.1+(me.ground?Math.sin(bob*2)*.035*Math.min(1,sp/5)*(1-adsK*.8):0),me.z];{const sw=scopeSway(me);yaw=me.yaw+sw[0];pitch=me.pitch+sw[1]+scopeKick()*adsK}if(me.dead){eye=[me.x,me.y+.6,me.z];pitch=-.3;if(MODE.snd){const sp=specTarget();if(sp){specP=sp;const e2=eyeOf(sp);eye=[e2[0],e2[1]+.05,e2[2]];yaw=sp.yaw;pitch=sp.pitch}}}}
+  if(state==='play'&&me){const rdt=Math.min(.05,(performance.now()-(window._rT||0))/1000);window._rT=performance.now();let cr=me.prone?.42:me.slideT>0?.92:me.crouch?1.05:1.6,eyeRate=16;if(typeof SKC!=='undefined'&&SKC.on){const e=SKC.eyeFor(me,cr);if(e){cr=e[0];eyeRate=e[1]}}/* skinned characters: dive arc, double-tap hold (d39_chars.js) */me.eyeH=lerp(me.eyeH||1.6,cr,1-Math.exp(-rdt*eyeRate));const sp=Math.hypot(me.vx,me.vz);me.visY=!(me.visY>-1e6)||Math.abs(me.y-me.visY)>1.4||me.dead?me.y:lerp(me.visY,me.y,1-Math.exp(-rdt*20));eye=[me.x+R(-shake,shake)*.15,me.visY+me.eyeH-landK*.13+R(-shake,shake)*.1+(me.ground?Math.sin(bob*2)*.035*Math.min(1,sp/5)*(1-adsK*.8):0),me.z];{const sw=scopeSway(me);yaw=me.yaw+sw[0];pitch=me.pitch+sw[1]+scopeKick()*adsK}{const k=moveKick(me,eye);pitch+=k}if(me.dead){eye=[me.x,me.y+.6,me.z];pitch=-.3;if(MODE.snd){const sp=specTarget();if(sp){specP=sp;const e2=eyeOf(sp);eye=[e2[0],e2[1]+.05,e2[2]];yaw=sp.yaw;pitch=sp.pitch}}}}
   else if(typeof menuCam==='function'&&(eye=menuCam())){yaw=eye.yaw;pitch=eye.pitch;eye=eye.eye}
   else{const t=performance.now()/9000,rr=Math.min(40,MAP*.9);eye=[Math.cos(t)*rr,MAP<40?9:14,Math.sin(t)*rr];yaw=Math.atan2(eye[0],eye[2]);pitch=-.22}
-  const sv=streakView();if(sv){eye=sv.eye;yaw=sv.yaw;pitch=sv.pitch}const W0=me&&!me.dead?WS(curW(me)):WEP.ar,fov=sv?sv.fov:((S.fov+(state==='play'?fovK*5*(1-adsK):0))*Math.PI/180)/(1+((pipMode()?Math.min(W0.zoom,1.2):W0.zoom)-1)*adsK);projV=persp(fov,W2/H2,.12,420);VP=mul(projV,viewM(eye,yaw,pitch));camE=eye;camY=yaw;camP=pitch;
+  const sv=streakView();if(sv){eye=sv.eye;yaw=sv.yaw;pitch=sv.pitch}const W0=me&&!me.dead?WS(curW(me)):WEP.ar,fov=sv?sv.fov:((S.fov+(state==='play'?fovK*5*(1-adsK):0))*Math.PI/180)/(1+((pipMode()?Math.min(W0.zoom,1.2):W0.zoom)-1)*adsK);projV=persp(fov,W2/H2,.12,420);VP=mul(projV,camRoll?mul(new Float32Array([Math.cos(camRoll),Math.sin(camRoll),0,0,-Math.sin(camRoll),Math.cos(camRoll),0,0,0,0,1,0,0,0,0,1]),viewM(eye,yaw,pitch)):viewM(eye,yaw,pitch));camE=eye;camY=yaw;camP=pitch;
   const thFull=state==='play'&&me&&!me.dead&&!sv&&(S.scopeMode==='full')&&adsK>.82&&!!WS(curW(me)).thermal;
   /* The post-processing pass overwrites the default framebuffer when FX is active. */
   if(PERF)PERF.mark('shadow');

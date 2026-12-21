@@ -1,3 +1,6 @@
+/* double jump and dash tuning. Double jump: was 6.2 m/s under normal gravity (1.07 m up in 0.34 s); now a harder kick
+   with extra pull while rising: ~1.3 m up in ~0.28 s. Dash: was 7.5 m/s held for 0.2 s (1.75 m); now 9 m/s held for 0.17 s (~1.9 m, and most of it sooner) */
+let DJ_V=8.7,DJ_G=27.5,DASH_V=9,DASH_HOLD=.17;
 /* ================= Settings & save ================= */
 const KEY='strikeZone1';let S={streaks:['uav','tur','bomb'],sens:7,fov:90,prim:'ar',diff:'normal',bots:7,best:0,gfx:'high',mode:'ffa',map:'ashfall',adsSens:.55,invertY:false,autoRl:true,adsMode:'hold',sprintMode:'hold',crouchMode:'both',killcam:true,xhair:'#ffffff',centerDot:0,vol:80,showFps:true,op:'soldier',binds:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)Object.assign(S,s)}catch(e){}if(!S.fpsOn){S.showFps=true;S.fpsOn=1}
@@ -62,9 +65,9 @@ function moveBody(p,dt,wx,wz,speed,jump){const g0=p.ground,tx=wx*speed,tz=wz*spe
       const hs=Math.hypot(p.vx,p.vz),lim=Math.max(hs,speed),dx=tx-p.vx,dz=tz-p.vz,dl=Math.hypot(dx,dz),a=Math.min(dl,AIRACC*dt);if(dl>0){p.vx+=dx/dl*a;p.vz+=dz/dl*a}
       /* nudges only turn you; pushing against your motion (back) is the one thing that slows you in the air */
       const h2=Math.hypot(p.vx,p.vz),fw=wx*p.vx+wz*p.vz>-.3*hs;if(h2>lim){p.vx*=lim/h2;p.vz*=lim/h2}else if(fw&&h2<hs&&h2>.01){p.vx*=hs/h2;p.vz*=hs/h2}}}
-  else if(!(pl&&(T-(p.landT||-9)<HOPWIN||T-(p.dashT||-9)<.2)&&p.vx*p.vx+p.vz*p.vz>tx*tx+tz*tz)){p.vx+=(tx-p.vx)*Math.min(1,acc*dt);p.vz+=(tz-p.vz)*Math.min(1,acc*dt)}
+  else if(!(pl&&(T-(p.landT||-9)<HOPWIN||T-(p.dashT||-9)<DASH_HOLD)&&p.vx*p.vx+p.vz*p.vz>tx*tx+tz*tz)){p.vx+=(tx-p.vx)*Math.min(1,acc*dt);p.vz+=(tz-p.vz)*Math.min(1,acc*dt)}
   if(pl){const hs=Math.hypot(p.vx,p.vz);if(hs>MAXHS){p.vx*=MAXHS/hs;p.vz*=MAXHS/hs}}
-  if(jump&&p.ground){p.vy=6.2;p.ground=false}p.vy-=18*dt;const h=p.prone?.6:p.crouch?1.15:1.75,r=.35;
+  if(jump&&p.ground){p.vy=6.2;p.ground=false}p.vy-=(p.vy>0&&T-(p.djT??-9)<.6?DJ_G:18)*dt;const h=p.prone?.6:p.crouch?1.15:1.75,r=.35;
   const sx=p.x,sy=p.y,sz=p.z,inside0=bodyInBox(p,h,r-.02);
   for(const ax of[0,2]){const d=(ax?p.vz:p.vx)*dt;if(ax)p.z+=d;else p.x+=d;
     /* boxes near the body, in COLL order; after a push the list is refreshed for the new position (later boxes only), so
@@ -93,10 +96,11 @@ function canCrouchUp(p){return!blockedAt(p.x,p.z,.3,p.y+.6,p.y+1.15)}
 function dirOf(yaw,pitch){const cp=Math.cos(pitch);return[-Math.sin(yaw)*cp,Math.sin(pitch),-Math.cos(yaw)*cp]}
 /* CoD-style damage: flat steps by distance rather than a smooth fade */
 function dmgAt(W,dist){for(const[r,d]of W.dr)if(dist<=r)return d;return W.dr[W.dr.length-1][1]}
-function hitPlayer(o,d,q,maxT){const rh=.38;let best=null;/* body box and head box */
-  const ch=q.crouch?.32:0,fx=-Math.sin(q.yaw||0),fz=-Math.cos(q.yaw||0),parts2=q.prone?/* lying down: a low, long body and the head out in front */
+function hitPlayer(o,d,q,maxT){/* skinned characters: capsules on the drawn skeleton (d39_chars.js); old boxes when there's no recent pose */if(typeof SKC!=='undefined'&&SKC.on){const r=SKC.hitTest(o,d,q,maxT);if(r!==undefined)return r}const rh=.38;let best=null;/* body box and head box */
+  /* hitboxes grow with the larger skinned characters while they're being tested (?chars=new, d39_chars.js) */const K=typeof SKC!=='undefined'&&SKC.on?SKC.HB:1;
+  const ch=q.crouch?.32*K:0,fx=-Math.sin(q.yaw||0),fz=-Math.cos(q.yaw||0),parts2=q.prone?/* lying down: a low, long body and the head out in front */
     [{x0:q.x-.5,x1:q.x+.5,y0:q.y,y1:q.y+.45,z0:q.z-.5,z1:q.z+.5,h:false},{x0:q.x+fx*.85-.17,x1:q.x+fx*.85+.17,y0:q.y+.12,y1:q.y+.5,z0:q.z+fz*.85-.17,z1:q.z+fz*.85+.17,h:true}]:
-    [{x0:q.x-rh,x1:q.x+rh,y0:q.y,y1:q.y+1.42-ch,z0:q.z-rh,z1:q.z+rh,h:false},{x0:q.x-.2,x1:q.x+.2,y0:q.y+1.42-ch,y1:q.y+1.8-ch,z0:q.z-.2,z1:q.z+.2,h:true}];
+    [{x0:q.x-rh*K,x1:q.x+rh*K,y0:q.y,y1:q.y+1.42*K-ch,z0:q.z-rh*K,z1:q.z+rh*K,h:false},{x0:q.x-.2*K,x1:q.x+.2*K,y0:q.y+1.42*K-ch,y1:q.y+1.8*K-ch,z0:q.z-.2*K,z1:q.z+.2*K,h:true}];
   for(const b of parts2){const t=rayBox(o,d,b,maxT);if(t>=0&&(!best||t<best.t)){const hl=Math.hypot(d[0],d[2])||1,lat=Math.abs((d[0]*(q.z-o[2])-d[2]*(q.x-o[0]))/hl),hy=o[1]+d[1]*t;best={t,h:b.h,leg:!b.h&&(hy<q.y+(q.crouch?.42:.78)||lat>.24)}}}return best}
 /* Pistols (not the Stubby), the Wasp-9 and the sniper rifles kick the viewmodel and settle back instead of moving the aim. */
 const usesVisualOnlyRecoil=id=>(BASE(id)==='pis'&&id!=='shorty')||id==='smg2'||BASE(id)==='dmr';
@@ -117,12 +121,13 @@ function fire(p){const c=curW(p),W=WS(c);if(W.melee){if(c.cd>0||p.dead)return fa
     if(who&&who.prot>T){for(let i=0;i<3;i++)parts.push({x:end[0],y:end[1],z:end[2],vx:R(-1.5,1.5),vy:R(0,2),vz:R(-1.5,1.5),t:.3,c:[1.4,1.6,2],s:.08})}
     else if(who){const dmg=dmgAt(W,tB)*(hs?W.hs:leg?(W.limb||.85):1);any=true;if(damage(who,dmg,p,hs))kill=true;for(let i=0;i<4;i++)parts.push({x:end[0],y:end[1],z:end[2],vx:R(-2,2),vy:R(0,3),vz:R(-2,2),t:.4,c:[.6,.05,.05],s:.12})}
     else if(w.b){if(w.b.tur)damageTurret(w.b.tur,dmgAt(W,tB),p);decalHit(w.b,end);for(let i=0;i<3;i++)parts.push({x:end[0]-d[0]*.05,y:end[1]-d[1]*.05,z:end[2]-d[2]*.05,vx:R(-1.5,1.5),vy:R(.5,2.5),vz:R(-1.5,1.5),t:.5,c:[.55,.5,.42],s:.1})}}
+  p.fireT=T;p.fireQ=!!(W.quiet||W.noflash);/* for third-person recoil and muzzle flash (d39_chars.js) */
   if(p===me){if(visualOnly)c.visualKickAt=T;else{const bk=W.bipod&&me.crouch?.4:me.prone?.75:1;recoil=Math.min(.12,recoil+W.rec*bk);me.pitch+=W.rec*bk*.55*(1-adsK*.35);me.yaw+=R(-W.rec,W.rec)*.25}flashT=W.quiet||W.noflash?0:.05;me.shotT=T;sfx(W.quiet?'qshot':'shot',c.id);if(any){hitT=.18;hitK=kill;sfx(kill?'kill':'hit')}}
   else{const d=Math.hypot(p.x-me.x,p.z-me.z);sfx('far',c.id,W.quiet?d*3:d,Math.atan2(p.x-me.x,p.z-me.z)-me.yaw);if(!W.quiet)p.lastShot=T}
   return true}
 function damage(q,dmg,from,hs){if(q.dead)return false;if(q.prot>T&&from!==q)return false;if(from&&from!==q&&!STREAK_DMG)(q.hitBy||(q.hitBy=new Map())).set(from,T);
   if(NET.on&&NET.inMatch&&!NET.host){if(from===me)netSend({t:'h',v:q.nid,k:me.nid,d:Math.round(dmg),hs:hs?1:0,ml:KILL_MELEE?1:0});return false}
-  q.hp-=dmg;q.lastHit=T;q.regenT=0;if(q===me){dmgT=.5;if(from)dmgDir.push({a:Math.atan2(from.x-me.x,from.z-me.z),t:1.2});sfx('hurt')}
+  q.hp-=dmg;q.lastHit=T;q.regenT=0;if(from&&from!==q){q.hitT=T;q.hitA=Math.atan2(from.x-q.x,from.z-q.z)}/* third-person flinch */if(q===me){dmgT=.5;if(from)dmgDir.push({a:Math.atan2(from.x-me.x,from.z-me.z),t:1.2});sfx('hurt')}
   if(q.bot&&!q.ai.tgt&&from)q.ai.alert=from;
   if(NET.on&&NET.host&&q.remote&&!q.isBot)netSend({t:'hp',i:q.nid,hp:Math.max(0,Math.round(q.hp)),f:from?from.nid:null});
   if(q.hp<=0){if(NET.on&&NET.host)netSend({t:'k',k:from?from.nid:null,v:q.nid,hs:hs?1:0,sk:STREAK_DMG||undefined,ml:KILL_MELEE?1:undefined});killFx(q,from,hs);return true}return false}

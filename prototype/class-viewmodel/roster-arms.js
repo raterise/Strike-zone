@@ -1,3 +1,4 @@
+import {dressArms} from './arm-skins.js';
 export function createRosterArms(THREE, {scene, authored}) {
   const armScene = authored.scene;
   const fingers = {};
@@ -17,6 +18,7 @@ export function createRosterArms(THREE, {scene, authored}) {
   const hand = armScene.getObjectByName('Hand_Mesh');
   const gloves = new Set();
   hand.traverse(object => { if (object.isSkinnedMesh) gloves.add(object); });
+  dressArms(THREE, [...gloves]);   // sleeve, gloves and skin colours to match the Veteran (arm-skins.js)
   armScene.traverse(object => {
     if (object.isMesh) object.visible = gloves.has(object);
     if (gloves.has(object)) object.frustumCulled = false;

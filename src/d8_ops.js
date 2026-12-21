@@ -55,7 +55,9 @@ const THEMES={
 THEMES.vet.headBase=false;
 THEMES.soldier={n:'RECON',pants:[.3,.33,.22],pants2:[.26,.29,.19],shirt:[.34,.37,.25],sleeve:[.32,.35,.24],vest:[.22,.25,.17],gear:[.3,.33,.22],glove:[.12,.12,.1],
   head:(a,D)=>{const H=[.3,.34,.22];box(a,0,.06,-.142,.22,.05,.01,[.25,.3,.18]);for(const s of[-1,1])box(a,s*.06,.16,-.142,.05,.02,.006,K);box(a,0,.21,0,.31,.1,.31,H);box(a,0,.2,0,.46,.02,.46,H.map(v=>v*.85));box(a,0,.29,0,.24,.03,.24,H);box(a,0,.23,0,.32,.03,.32,[.18,.2,.13])}};
-const OP_IDS=['vet','soldier','clown','police','knight','astro','chef','ninja','cowboy','hazmat','skeleton'];
+/* the Veteran is the only operator: the old blocky ones (Recon, Bozo, Officer, Sir Clank and the rest) were retired with the new
+   characters. Their THEMES stay only for the ?chars=old fallback. Looks now come from skins (d39_chars.js SKINS) */
+const OP_IDS=['vet'];try{if(S.op&&S.op!=='vet'){S.op='vet';save()}}catch(e){}
 const OPS={};for(const k of OP_IDS)OPS[k]={n:THEMES[k].n};
 const OP_DESC={vet:'The original Strike Zone grunt.',soldier:'Boonie hat, face paint, light kit.',clown:'Big shoes. Bigger hair.',police:'Peaked cap, badge and duty belt.',knight:'Full plate, visor and a red plume.',astro:'Gold visor and life support.',chef:'Tall toque, buttoned whites, apron.',ninja:'Black wrap, red sash, sword on the back.',cowboy:'Wide hat, bandana, holster.',hazmat:'Sealed suit, twin-filter gas mask.',skeleton:'Mostly bones.'};
 /* first-person hand in the operator's glove and sleeve colours */
@@ -63,6 +65,6 @@ function handOf(T){const SH=T.sleeve||T.shirt||[.36,.33,.27],GV=T.glove||[.15,.1
   box(a,0,-.045,-.13,.09,.09,.1,GV);box(a,0,-.035,-.17,.095,.03,.03,GV.map(v=>v*.8));box(a,0,-.04,-.04,.08,.08,.06,T.wrist||GV.map(v=>v*.9));box(a,0,-.06,.01,.125,.12,.04,SH.map(v=>v*.75));box(a,0,-.06,.03,.12,.12,.2,SH);return a}
 const OPM={};
 function opMesh(id){if(!THEMES[id])id='vet';if(!OPM[id]){const T=THEMES[id],r=opV2(T);OPM[id]={leg:mkVBO(r.leg),torso:mkVBO(r.torso),head:mkVBO(r.head),arms:mkVBO(r.arms),band:mkVBO(r.band),hand:mkVBO(handOf(T))}}return OPM[id]}
-const opOf=p=>THEMES[p&&p.op]?p.op:(p&&p.bot?(p.op=OP_IDS[Math.floor(Math.random()*OP_IDS.length)]):'vet');
+const opOf=p=>'vet';
 return{OPS,OP_IDS,OP_DESC,opMesh,opOf}})();
 const{OPS,OP_IDS,OP_DESC,opMesh,opOf}=OPAPI;

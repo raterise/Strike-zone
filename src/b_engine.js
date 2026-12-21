@@ -12,8 +12,13 @@ const gUltra=()=>typeof S!=='undefined'&&S.gfx==='ultra',gHi=()=>typeof S!=='und
 const gl=C.getContext('webgl',{antialias:MSAA_AT_START,alpha:false});
 const cl=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,R=(a,b)=>a+Math.random()*(b-a),wrapA=a=>Math.atan2(Math.sin(a),Math.cos(a));
 let seed=1;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-const VS=`invariant gl_Position;attribute vec3 aP,aN,aC;attribute float aM;uniform mat4 uVP,uM;uniform vec3 uTint;uniform vec2 uWT;varying vec3 vN,vC,vW;varying float vM;
-void main(){vec4 w=uM*vec4(aP,1.);float mm=aM;vec3 cc=aC;
+/* skinned characters (d39_chars.js): up to 24 bones as 3x4 rows, 4 per vertex; off (uSkin 0) for everything else. Shared by the main and shadow shaders. */
+const SKIN_GLSL=`attribute vec4 aJ,aW;uniform vec4 uB[72];uniform float uSkin;
+void sk1(float j,float w,vec4 p,vec3 n,inout vec3 op,inout vec3 on){int i=int(j+.5)*3;vec4 r0=uB[i],r1=uB[i+1],r2=uB[i+2];op+=w*vec3(dot(r0,p),dot(r1,p),dot(r2,p));on+=w*vec3(dot(r0.xyz,n),dot(r1.xyz,n),dot(r2.xyz,n));}
+void skin(inout vec4 p,inout vec3 n){if(uSkin<.5)return;vec3 op=vec3(0.),on=vec3(0.);sk1(aJ.x,aW.x,p,n,op,on);sk1(aJ.y,aW.y,p,n,op,on);sk1(aJ.z,aW.z,p,n,op,on);sk1(aJ.w,aW.w,p,n,op,on);p=vec4(op,1.);n=on;}
+`;
+const VS=`invariant gl_Position;attribute vec3 aP,aN,aC;attribute float aM;uniform mat4 uVP,uM;uniform vec3 uTint;uniform vec2 uWT;varying vec3 vN,vC,vW,vTn;varying float vM;
+`+SKIN_GLSL+`void main(){vec4 p0=vec4(aP,1.);vec3 n0=aN;skin(p0,n0);vec4 w=uM*p0;float mm=aM;vec3 cc=aC;
  if(aM>99999.5){/* animated neon: 1 one letter buzzing, 2 letters lighting in turn, 3 whole sign blinking */
   float q=aM-100000.,ty=floor(q/10000.),r=q-ty*10000.,sg=floor(r/100.),ix=r-sg*100.,t=uWT.x,f=1.;
   if(ty<1.5){float b=floor(t*14.+sg*5.),rn=fract(sin(b*12.9898+sg*7.233)*43758.5453),burst=step(.35,sin(t*.8+sg*2.3)+.3*sin(t*2.9+sg));f=mix(1.,rn>.45?1.:.06,burst);if(sin(t*.21+sg)>.93)f=.06;}
@@ -22,7 +27,7 @@ void main(){vec4 w=uM*vec4(aP,1.);float mm=aM;vec3 cc=aC;
   cc*=f;mm=0.;}
  else if(aM>99.5){/* wind: weight in metres-ish steps, phase travels across the map */
   float wq=floor(aM/100.);mm=aM-wq*100.;float ph=dot(w.xz,vec2(.31,.23))+w.y*.4,sw=sin(uWT.x*1.9+ph)*.65+sin(uWT.x*3.7+ph*1.7)*.35;w.x+=sw*wq*.011*uWT.y;w.z+=sw*wq*.007*uWT.y;}
- vW=w.xyz;vN=mat3(uM)*aN;vC=cc*uTint;vM=mm;gl_Position=uVP*w;}`;
+ vW=w.xyz;vN=mat3(uM)*n0;vC=(aM>39.5&&aM<40.5)?cc:cc*uTint;vTn=uTint;vM=mm;gl_Position=uVP*w;}`;
 const DERIV=gl.getExtension('OES_standard_derivatives'),TLOD=gl.getExtension('EXT_shader_texture_lod');
 /* textured props (Ultra) need a 9th texture unit: only where the GPU has one (otherwise the shader would fail to link) */
 const PROPU=gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>8&&!!DERIV,PROPU2=PROPU&&gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>9;/* PROPU2: a second prop atlas (unit 9, material 48) */
@@ -31,8 +36,8 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-varying vec3 vN,vC,vW;varying float vM;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform vec4 uFC[6];uniform float uWet,uNFd;uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
-uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ,uUl,uRain,uWTf;uniform vec4 uWB[3];uniform vec2 uWY[3];uniform vec3 uWC[3];uniform float uWN;uniform sampler2D uDec;uniform sampler2D uSkM;uniform vec4 uSkB;uniform float uSkOn;
+varying vec3 vN,vC,vW,vTn;varying float vM;uniform sampler2D uCh,uChN;uniform float uChNY,uChNOn,uSkOn,uSkG,uChF;uniform vec3 uSk0,uSk1,uSk2;uniform vec3 uSun,uFog,uCam,uSunC,uAmb,uPC,uHalo;uniform float uFogD,uEm,uMode,uFireOn,uDetail,uTherm,uHot;uniform vec4 uFL[6];uniform vec4 uFC[6];uniform float uWet,uNFd;uniform float uNF;uniform sampler2D uLT;uniform vec4 uLTB,uDK;uniform float uLTOn,uLTN;uniform float uWT2;
+uniform sampler2D uShS,uShD,uAO,uTA,uTN;uniform float uTex;uniform vec4 uTR[12];uniform mat4 uLS,uLD;uniform float uShOn,uAOOn,uHF,uHQ,uUl,uRain,uWTf;uniform vec4 uWB[3];uniform vec2 uWY[3];uniform vec3 uWC[3];uniform float uWN;uniform sampler2D uDec;uniform sampler2D uSkM;uniform vec4 uSkB;uniform float uSmOn;
 #ifdef PROPU
 uniform sampler2D uProp;
 #ifdef PROPU2
@@ -67,9 +72,9 @@ vec3 wpom(float u,float vt,float vn,float P,float D,float ty){vn=max(vn,.08);flo
   for(int i=0;i<9;i++){if(lay>=d)break;lay+=1./9.;x=u/P+k*lay;d=wprof(x,ty);}
   float e=.004,sl=(wprof(x+e,ty)-wprof(x-e,ty))/(2.*e)*D/P;return vec3(x*P,d,sl);}
 /* Ultra rain: rings spreading on standing water (2x2 neighbouring half-metre cells, one drop each per ~1.1 s); returns a normal tilt */
-/* Ultra (maps that ask for it, uSkOn): how open to the sky a point is: a map built from the colliders and blurred (c23 skyMaskBuild):
+/* Ultra (maps that ask for it, uSmOn): how open to the sky a point is: a map built from the colliders and blurred (c23 skyMaskBuild):
    R = height of what stands there / 24, G = open sky over the ground floor, B = over the upper level. 1 open, 0 under a roof */
-float skyOpenR(vec3 p,float r){if(uSkOn<.5)return 1.;vec2 q=(p.xz-uSkB.xy)*uSkB.zw;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return 1.;vec3 t=texture2D(uSkM,q).rgb;return mix(t.g,t.b,smoothstep(3.6,4.3,p.y));}
+float skyOpenR(vec3 p,float r){if(uSmOn<.5)return 1.;vec2 q=(p.xz-uSkB.xy)*uSkB.zw;if(q.x<0.||q.y<0.||q.x>1.||q.y>1.)return 1.;vec3 t=texture2D(uSkM,q).rgb;return mix(t.g,t.b,smoothstep(3.6,4.3,p.y));}
 float skyOpen(vec3 p){return skyOpenR(p,.35);}
 /* Ultra: does a reflected ray from a puddle run into something (a wall, a pillar, the roof) within 13 m? Marched through the
    same height mask in six growing steps. 1 = it sees a building, 0 = it sees sky */
@@ -101,8 +106,24 @@ if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas po
 #endif
  -.22*smoothstep(.45,.9,n2(vW.xz*3.1+vW.y*2.3+vC.xy*40.));if(dm<.5)discard;float ti=floor(vC.z*4.+.5);
  c=ti<.5?vec3(.82,.82,.78):ti<1.5?vec3(.07,.07,.07):ti<2.5?vec3(.86,.66,.12):vec3(.6,.13,.1);}
-float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}vec3 n=normalize(vN);vec3 an=abs(n);
-float m=floor(vM+.5);vec3 enc=vC;float prR=-1.,prM=0.;
+float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}
+/* skinned characters (material 60): colour comes from the character atlas, vC carries the atlas position */
+float chSp=0.;/* character shine, from the bump sheet's blue channel */
+if(vM>59.5&&vM<60.5){/* detail-level crossfade: each mesh keeps its share of a screen dither pattern */if(uChF!=0.){float dh=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uChF>0.?dh>=uChF:dh<1.+uChF)discard;}
+  c=texture2D(uCh,vC.xy).rgb;
+  /* skins: recolour the fabric and pads, keep armour, straps and metal */
+  if(uSkOn>.5&&vC.z<.5){float L=(c.r+c.g+c.b)/3.,mx=max(c.r,max(c.g,c.b)),sa=mx>0.?(mx-min(c.r,min(c.g,c.b)))/mx:0.;float k=clamp((L-.16)/.14,0.,1.)*clamp((.32-sa)/.12,0.,1.);
+    float t=pow(clamp((L-.12)/.7,0.,1.),uSkG);vec3 sc=t<.5?mix(uSk0,uSk1,t*2.):mix(uSk1,uSk2,t*2.-1.);c=mix(c,sc,k);}
+  c*=vTn;em=step(6.,vTn.r+vTn.g+vTn.b);if(em>.5)c*=.5;}vec3 n=normalize(vN);
+/* skinned characters: the model's own normal map (sheet on its own unit, same layout as the colour sheet). No tangents are stored,
+   so the surface frame comes from screen-space derivatives of position and atlas position */
+#ifdef BUMP
+if(vM>59.5&&vM<60.5&&uChNOn>.5){vec3 ts=texture2D(uChN,vC.xy).xyz;chSp=ts.z;vec3 tn=vec3(ts.xy*2.-1.,0.);tn.z=sqrt(max(0.,1.-dot(tn.xy,tn.xy)));tn.y*=uChNY;/* sheet: bump direction in red/green, shine in blue */vec3 dp1=dFdx(vW),dp2=dFdy(vW);vec2 du1=dFdx(vC.xy),du2=dFdy(vC.xy);
+  vec3 p2=cross(dp2,n),p1=cross(n,dp1),T=p2*du1.x+p1*du2.x,B=p2*du1.y+p1*du2.y;float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));
+  vec3 bn=normalize(T*im*tn.x+B*im*tn.y+n*max(tn.z,.15));n=normalize(mix(n,bn,1.-smoothstep(18.,40.,distance(vW,uCam))));}
+#endif
+vec3 an=abs(n);
+float m=floor(vM+.5);if(m>59.5&&m<60.5)m=0.;/* characters: plain from here on */vec3 enc=vC;float prR=-1.,prM=0.;
 #ifdef PROPU
 if((m>39.5&&m<40.5)||(m>47.5&&m<48.5)){vec2 puv=clamp(vC.xy,.002,.998)*.5;vec2 gx2=dFdx(vC.xy)*.5,gy2=dFdy(vC.xy)*.5;vec3 pa,pn,pr;
 #ifdef TLOD
@@ -463,11 +484,11 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  if(uUl>.5&&!win&&(m<30.5||m>32.5)&&m!=31.&&m!=35.&&m!=46.&&m!=47.&&m!=49.){/* Ultra grit layer on everything: millimetre speckle and pitting (sharp where the textures go soft up
    close), smudged grime in blotches, dirt rising up every wall from the ground, and soot gathering under ledges */
   float d1=fq2>0.?n2(vW.xz*41.+vW.y*37.):.5,d2=fq>0.?n2(uv*97.+3.):.5,bl=fb(uv*.37+vW.y*.21+5.);/* fine noise only where it can show (same result) */
-  if(uSkOn>.5){if(m<19.5||m>20.5)c*=mix(1.,.928+.108*d1,fq2)*mix(1.,.955+.063*d2,fq);}else c*=mix(1.,.84+.24*d1,fq2)*mix(1.,.9+.14*d2,fq);c=mix(c,c*vec3(.74,.69,.62),smoothstep(.42,.78,bl)*.5);
+  if(uSmOn>.5){if(m<19.5||m>20.5)c*=mix(1.,.928+.108*d1,fq2)*mix(1.,.955+.063*d2,fq);}else c*=mix(1.,.84+.24*d1,fq2)*mix(1.,.9+.14*d2,fq);c=mix(c,c*vec3(.74,.69,.62),smoothstep(.42,.78,bl)*.5);
   if(vert){float rise2=.35+.9*fb(vec2(uv.x*.6,2.));c=mix(c,c*vec3(.58,.53,.47),(1.-smoothstep(0.,rise2,vW.y))*.55);}
   else if(n.y<-.5)c*=.72;
   if(m!=43.&&m!=44.)bh+=((d1-.5)*.0012*fq2+(d2-.5)*.0006*fq);}
- if(uUl>.5&&uSkOn>.5&&!win&&m>.5){/* Ultra, Mall: an abandoned building just after rain */
+ if(uUl>.5&&uSmOn>.5&&!win&&m>.5){/* Ultra, Mall: an abandoned building just after rain */
   bool wallm=(m<2.5)||(m>9.5&&m<10.5)||(m>15.5&&m<16.5);
   if(vert&&wallm){float hy=vW.y>4.49?vW.y-4.5:vW.y,ow=skyOpenR(vW+n*.7,.5);
    /* water tracks down the wall from above: a few wide dark runs with ragged sides */
@@ -508,7 +529,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    if(m>9.5&&m<10.5)c=vec3(.33,.325,.32)*(.8+.4*fb(vW.xz*.4));/* the top of a plastered block is bare screed, not wall finish */
    float so=skyOpen(vW);if(so>0.){c*=1.-.16*so;rough=mix(rough<0.?.9:rough,.25,so*.75);
     if(m<3.5&&n.y>.99){float pw=smoothstep(.6,.63,fb(vW.xz*.11+40.))*so;wet=max(wet,pw);if(pw>0.){c=mix(c,c*.6,pw);rough=mix(rough,.04,pw);bh*=1.-pw;}}}}}}
-if(uUl>.5&&uSkOn>.5&&(m<.5||(m>13.5&&m<14.5))&&em<.5&&c.g>c.r*1.05&&c.g>c.b*1.2){float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.5)*vec3(.62,.6,.5);}/* Ultra Mall: weeds and grass under a grey sky */
+if(uUl>.5&&uSmOn>.5&&(m<.5||(m>13.5&&m<14.5))&&em<.5&&c.g>c.r*1.05&&c.g>c.b*1.2){float l=dot(c,vec3(.3,.59,.11));c=mix(vec3(l),c,.5)*vec3(.62,.6,.5);}/* Ultra Mall: weeds and grass under a grey sky */
 #ifdef BUMP
 if(bh!=0.){float fd=1.-smoothstep(10.,30.,distance(vW,uCam));if(fd>0.){vec3 dpx=dFdx(vW),dpy=dFdy(vW);float hx=dFdx(bh)*fd*1.6,hy=dFdy(bh)*fd*1.6;vec3 r1=cross(dpy,n),r2=cross(n,dpx);float det=dot(dpx,r1);
  if(abs(det)>1e-9){vec3 gd=sign(det)*(hx*r1+hy*r2);n=normalize(abs(det)*n-gd);}}}
@@ -522,15 +543,18 @@ if(uUl>.5&&em<.5&&!win){/* Ultra: shadowed faces get a cooler sky fill and sunli
   low walls and the ground at their foot lose sky light (the sky is half hidden there) */
  float sk=(.5+.5*hemi)*mix(.62,1.,smoothstep(0.,2.2,vW.y)*(1.-.5*step(.7,n.y))+.5*step(.7,n.y));vec3 cool=mix(uAmb,dot(uAmb,vec3(.33))*vec3(.82,.92,1.12),.55);
  float sd=max(dot(n,normalize(vec3(uSun.x,1.3,uSun.z))),0.);/* the sky is brighter on the sun's side: folds and edges in shade still read */
- float ao2=1.;if(uSkOn>.5)ao2=mix(.3,1.,n.y<-.5?0.:skyOpen(vW+n*.6));/* Mall: under a roof only a little of the sky reaches a surface; the bake brings the rest in from the openings */
+ float ao2=1.;if(uSmOn>.5)ao2=mix(.3,1.,n.y<-.5?0.:skyOpen(vW+n*.6));/* Mall: under a roof only a little of the sky reaches a surface; the bake brings the rest in from the openings */
  lit=c*(cool*(.3+.5*sk+.32*sd)*occ*.95*ao2+uSunC*d*sh*mix(1.,occ,.4)*1.08);}
 
+/* characters: sun highlights where the suit is shiny (tighter where shinier), and a faint sheen at grazing angles */
+if(chSp>.01){vec3 v=normalize(uCam-vW);float hs=pow(max(dot(n,normalize(uSun+v)),0.),mix(10.,80.,clamp(chSp*2.,0.,1.)));lit+=uSunC*sh*d*hs*chSp*2.2+uAmb*chSp*.35*pow(1.-max(dot(n,v),0.),3.)*occ;
+  /* reflections: shiny parts (visor, metal) pick up the sky above and the haze at the horizon */vec3 rf=reflect(-v,n);vec3 env=mix(uFog*.7,mix(uFog,uHalo,.35)*1.15,smoothstep(-.25,.5,rf.y));float fr=.25+.75*pow(1.-max(dot(n,v),0.),4.);lit+=env*chSp*chSp*fr*1.6*occ;}
 if(uHF>0.&&em<.5){vec3 v=normalize(uCam-vW);float sp2=pow(max(dot(n,normalize(uSun+v)),0.),m>4.5&&m<5.5?18.:m>7.5&&m<13.5?120.:m>6.5&&m<13.5?40.:28.);lit+=uSunC*sh*sp2*d*step(rough,-.5)*(m>4.5&&m<5.5?.16:m>7.5&&m<13.5?1.2:m>6.5&&m<13.5?.35:.07);if(m>7.5&&m<13.5&&!win){vec3 v2=normalize(uCam-vW);lit+=uFog*.35*pow(1.-max(v2.y,0.),3.);}}
 if(uHF>0.&&em<.5&&m>17.5){float gx=m>18.5&&m<19.5?1.:m>20.5&&m<21.5?.9:m>23.5&&m<24.5?.75:m>24.5?.6:m>19.5&&m<20.5?.3:0.;if(gx>0.){vec3 v=normalize(uCam-vW);float sp3=pow(max(dot(n,normalize(uSun+v)),0.),90.);
   float fr2=pow(1.-max(dot(n,v),0.),5.);lit+=uSunC*sh*sp3*d*gx*.9+mix(uFog,uHalo,.4)*fr2*gx*.45*occ+c*gx*.06*(1.-hemi*.5);}}
 if(rough>=0.&&em<.5){vec3 v=normalize(uCam-vW);float gl2=(1.-rough)*(1.-rough),pw=mix(6.,110.,gl2);float sp4=pow(max(dot(n,normalize(uSun+v)),0.),pw)*(pw+2.)/40.;
   float fr3=.04+.96*pow(1.-max(dot(n,v),0.),5.);lit+=uSunC*sh*d*sp4*gl2*fr3*1.4+mix(uFog,uHalo,.35)*fr3*gl2*.3*occ;}
-if(wet>0.){vec3 v=normalize(uCam-vW);vec2 rp=uRain>.5&&distance(uCam,vW)<25.?ripple(vW.xz,uWT2):vec2(0.);vec3 nw=normalize(vec3(rp.x,1.,rp.y));float frw=.02+.98*pow(1.-max(v.y,0.),5.);vec3 rd=reflect(-v,nw);vec3 sky=mix(uFog,uHalo,pow(max(dot(rd,uSun),0.),6.)*.6);if(uSkOn>.5)sky=mix(sky,uAmb*vec3(.34,.34,.35),max(skyHit(vW+vec3(0.,.05,0.),rd),1.-skyOpen(vW)));/* the walls and the roof mirrored in it */
+if(wet>0.){vec3 v=normalize(uCam-vW);vec2 rp=uRain>.5&&distance(uCam,vW)<25.?ripple(vW.xz,uWT2):vec2(0.);vec3 nw=normalize(vec3(rp.x,1.,rp.y));float frw=.02+.98*pow(1.-max(v.y,0.),5.);vec3 rd=reflect(-v,nw);vec3 sky=mix(uFog,uHalo,pow(max(dot(rd,uSun),0.),6.)*.6);if(uSmOn>.5)sky=mix(sky,uAmb*vec3(.34,.34,.35),max(skyHit(vW+vec3(0.,.05,0.),rd),1.-skyOpen(vW)));/* the walls and the roof mirrored in it */
  lit=mix(lit,sky*(.42+.38*occ),wet*clamp(frw*1.1+.06,0.,.85));lit+=uSunC*sh*pow(max(dot(rd,uSun),0.),300.)*6.*wet;}
 if(gdust>0.&&uUl>.5)lit=mix(lit,lit*vec3(1.04,1.,.94),(1.-occ)*.5);
 if(uHQ>.5&&em<.5&&!win){vec3 v=normalize(uCam-vW);float fr=pow(1.-max(dot(n,v),0.),4.);/* High: light bounced off the sunlit ground warms faces that look down or sideways; sky sheen at grazing angles */
@@ -575,7 +599,7 @@ if(uFireOn>.5&&uNF>.5){/* point lights: fires light what's around them (the firs
   if(wet){vec3 h=normalize(l+vv);float hx=dot(h,Tw),hy=dot(h,Bw),hz=max(dot(h,n),.05);float se=min((hx*hx*833.+hy*hy*16.7)/(hz*hz),30.);/* clamped: mediump overflows otherwise */rf+=uFC[i].rgb*uFL[i].w*exp(-se)/(1.+L*L*.01);}}
  lit+=c*fl;if(wet){lit*=1.-.25*wm;lit+=rf*(.3+.7*wm)*2.6+uFog*.5*wm*pow(1.-max(dot(n,vv),0.),4.);}}
 if(uLTOn>.5){vec2 q=clamp((vW.xz+n.xz*.6-uLTB.xy)*uLTB.zw,.002,.998);float lw=1./max(uLTN,2.);vec3 la=texture2D(uLT,vec2(q.x*lw,q.y)).rgb,lb=texture2D(uLT,vec2(lw+q.x*lw,q.y)).rgb,lc=mix(la,lb,smoothstep(2.6,3.9,vW.y));if(uLTN>3.5){lc=mix(lc,texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,smoothstep(6.,7.3,vW.y));lc=mix(lc,texture2D(uLT,vec2(3.*lw+q.x*lw,q.y)).rgb,smoothstep(9.4,10.7,vW.y));}else if(uLTN>2.5)lc=mix(texture2D(uLT,vec2(2.*lw+q.x*lw,q.y)).rgb,lc,smoothstep(-.7,-.25,vW.y));/* Ultra: the baked lamp light has no direction, so a wall beside a lamp lit up as if facing it; lamps hang high and point down, so walls take far less */
-if(uUl>.5&&uSkOn>.5&&em<.5){/* Mall: light comes from where the bake is brighter (an opening, a lamp): surfaces turned that way take more, so walls, pillars and relief have a lit side */
+if(uUl>.5&&uSmOn>.5&&em<.5){/* Mall: light comes from where the bake is brighter (an opening, a lamp): surfaces turned that way take more, so walls, pillars and relief have a lit side */
  float ly=smoothstep(2.6,3.9,vW.y);vec2 dq=1.5*uLTB.zw,qx=clamp(q+vec2(dq.x,0.),.002,.998),qz=clamp(q+vec2(0.,dq.y),.002,.998);
  float l0=dot(lc,vec3(.333)),lx=dot(mix(texture2D(uLT,vec2(qx.x*lw,qx.y)).rgb,texture2D(uLT,vec2(lw+qx.x*lw,qx.y)).rgb,ly),vec3(.333)),lz=dot(mix(texture2D(uLT,vec2(qz.x*lw,qz.y)).rgb,texture2D(uLT,vec2(lw+qz.x*lw,qz.y)).rgb,ly),vec3(.333));
  vec2 g=vec2(lx-l0,lz-l0);float gl=length(g),st=clamp(gl/(l0+.03)*2.5,0.,1.);vec3 Ld=normalize(vec3(g.x,gl*.7+1e-5,g.y));if(rough>=0.){float g2=(1.-rough)*(1.-rough);lit+=lc*4.*pow(max(dot(n,normalize(Ld+normalize(uCam-vW))),0.),mix(6.,70.,g2))*g2*st*.55;}
@@ -591,8 +615,11 @@ gl_FragColor=vec4(oc,1.);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
 const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
-const U={};for(const n of['uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uRain','uWTf','uWB','uWY','uWC','uWN','uDec','uSkM','uSkB','uSkOn','uProp','uProp2','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
-gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uDec,5);gl.uniform1i(U.uSkM,4);gl.uniform1f(U.uSkOn,0);if(PROPU)gl.uniform1i(U.uProp,8);if(PROPU2)gl.uniform1i(U.uProp2,9);gl.uniform1f(U.uTex,0);
+/* bone attributes: only switched on while a skinned character draws */const AJ=gl.getAttribLocation(prog,'aJ'),AW=gl.getAttribLocation(prog,'aW');
+const U={};for(const n of['uChF','uChN','uChNY','uChNOn','uSkOn','uSkG','uSk0','uSk1','uSk2','uCh','uB','uSkin','uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uRain','uWTf','uWB','uWY','uWC','uWN','uDec','uSkM','uSkB','uSmOn','uProp','uProp2','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
+gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uDec,5);gl.uniform1i(U.uSkM,4);gl.uniform1f(U.uSmOn,0);if(PROPU)gl.uniform1i(U.uProp,8);if(PROPU2)gl.uniform1i(U.uProp2,9);gl.uniform1f(U.uTex,0);
+/* characters: colour and bump sheets on units 10 and 11, clear of decals (5) and props (8, 9). GPUs with under 12 units: colour on 4, no bump */
+const CHU=gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>=12?10:4,CHNU=CHU===10?11:4;gl.uniform1i(U.uCh,CHU);gl.uniform1i(U.uChN,CHNU);gl.uniform1f(U.uChNY,1);gl.uniform1f(U.uChNOn,CHNU!==CHU?1:0);
 /* Map texture atlases (assets/tex/<map>_a.jpg colour detail, <map>_n.jpg normal + roughness). Loaded when a map that has them starts;
    until they arrive (or if they can't load) the map draws with its procedural surfaces as before. Units 6 and 7 are kept for them. */
 /* Per map: f = atlas file (tex/<f>_a.jpg, _n.jpg); r = rules [material, face, tile, metres per tile], first match wins (face: 0 any,

@@ -4,6 +4,7 @@ import {createWardenViewmodel} from './warden-viewmodel.js';
 /* The preview build serves this module alongside the pinned Three.js modules. */
 import {createAuthoredBreacher} from './breacher-authored.js';
 import {createRosterArms} from './roster-arms.js';
+import {createSceneLight} from './scene-light.js';
 import {ROSTER_VIEWMODELS, animateRosterWeapon, prepareRosterWeapon, sampleP90Clip} from './roster-viewmodels.js';
 export {ROSTER_VIEWMODELS};
 /* The optional gun-space assets share the overlay, canvas and lights with the rifle.
@@ -175,7 +176,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
 
   let renderer, scene, camera, model, flash, rightHandOccluder, authoredRig, authoredBreacher, authoredWarden, testState;
   let armForearm, armSleeve, armElbow, armUpperArm, armCuff, straightSleeveGeometry, kestrelSleeveGeometry;
-  let lost = false, disposed = false, visible = false;
+  let lost = false, disposed = false, visible = false, sceneLight = null;
   let width, height;
   const geometries = new Set();
   const materials = new Set();
@@ -274,10 +275,12 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       armForearm.add(armSleeve, armCuff);
       model.add(armForearm, armElbow, armUpperArm);
     }
-    scene.add(new THREE.HemisphereLight(0xffeed9, 0x647383, 2));
+    const hemiLight = new THREE.HemisphereLight(0xffeed9, 0x647383, 2);
+    scene.add(hemiLight);
     const light = new THREE.DirectionalLight(0xffeed9, 2.2);
     light.position.set(-1, 2, 1);
-    scene.add(light);
+    scene.add(light, light.target);
+    sceneLight = createSceneLight(THREE, hemiLight, light);   // map light where the player stands (scene-light.js)
     // Soft studio reflections, only for gun assets that ask for them (userData.envIntensity); others look as before.
     const reflective = guns.filter(gun => typeof gun.root.userData.envIntensity === 'number');
     if (reflective.length) {
@@ -598,6 +601,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
 
   function render(pose) {
     if (disposed || lost) return false;
+    if (sceneLight) { sceneLight.update(camera); const gr = sceneLight.grade(); if (canvas.style.filter !== gr) canvas.style.filter = gr; }
     const gun = optional.get(pose.weapon);
     const useWarden=pose.weapon==='rev'&&!!authoredWarden;
     if (pose.weapon && pose.weapon !== 'ar' && !gun && !useWarden) return false;
