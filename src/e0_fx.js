@@ -73,6 +73,9 @@ function fxDepthBegin(fb,w,h,vp){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewpo
   FX.saveU={uM:U.uM,uVP:U.uVP,uTint:U.uTint,uEm:U.uEm,uB:U.uB,uSkin:U.uSkin};U.uM=FX.dU.uM;U.uVP=FX.dU.uVP;U.uB=FX.dU.uB;U.uSkin=FX.dU.uSkin;U.uTint=null;U.uEm=null;gl.uniformMatrix4fv(FX.dU.uVP,false,vp)}
 function fxDepthEnd(){Object.assign(U,FX.saveU);gl.useProgram(prog);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 const LVIEW=lookAtM(SUN.map(v=>v*300),[0,0,0],[0,1,0]);
+/* an environment can turn the sun (ENVS.<map>.sunDir); every other map and preset gets the usual direction back */
+const SUN0=SUN.slice();let SUN_ALT=false;
+function setSunDir(d){const v=d||SUN0,l=d?Math.hypot(...d):1;if(!d&&!SUN_ALT)return;SUN_ALT=!!d;for(let i=0;i<3;i++)SUN[i]=v[i]/l;LVIEW.set(lookAtM(SUN.map(v=>v*300),[0,0,0],[0,1,0]));FX.bakedFor=null}
 /* whole-map sun shadow: rendered once per map */
 function fxBakeStatic(medium=false){const S2=Math.min(medium?2048:gUltra()?8192:4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));FX.sS=fxTarget(S2,S2,false,1,FX.sS);
   const E=MAP+8;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const x of[-E,E])for(const y of[-1,30])for(const z of[-E,E]){const p=xf(LVIEW,[x,y,z]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2])}

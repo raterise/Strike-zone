@@ -109,6 +109,8 @@ function genSaltworks(){MAP=26;seed=5150;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=
   for(const side of GFR.MAPS.saltworks.spawn)for(const[x,z]of side)SPAWNS.push([x,z]);
   for(const c of[[-19.5,0],[-19.5,-7],[-19.5,7],[19.5,0,1.2],[0,4],[0,-4],[-8,0],[8,0],[15,0],[-11,-14],[-11,14],[11,-14],[11,14]])SPAWNS.push(c);
   MAT=0;buildHills([{n:'FLAG',x:0,z:0,w:6,d:6,y:.3},{n:'PUMP HOUSE',x:-19.5,z:0,w:5,d:6,y:0},{n:'TANK ROW',x:19.5,z:0,w:4,d:8,y:1.2},{n:'NORTH YARD',x:0,z:-9,w:6,d:3,y:0},{n:'SOUTH YARD',x:0,z:9,w:6,d:3,y:0}]);
+  /* Ultra: every collider, spawn and light above stays as it is; only what gets drawn is replaced (c24_saltworks_ultra.js) */
+  if(gUltra()){const ua=[],ug=[];if(BVQ)BVQ=BVQ.filter(q=>q.a!==a&&q.a!==g);swUltra(ua,ug);staticMesh=mkChunked(ua);glowMesh=mkVBO(ug);buildNav();return}
   staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 {const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.saltworks)ENVS.saltworks={sky:[.8,.56,.46],zen:[.3,.3,.52],fog:[.72,.56,.5],sun:[1.5,1.02,.66],amb:[.44,.43,.52],fd:.0055,halo:[1,.74,.5],bloom:.22,bounce:.4,shaft:.5}}}
 genSaltworks=lightsRecord(genSaltworks);PROTO_MAPS.saltworks=genSaltworks;
