@@ -64,7 +64,7 @@ export function createHandLife(THREE, root) {
       if (live < .02) return;
       // grip: aim and recoil firm it up, sprint loosens it, a little looser when idle
       const ads = typeof adsK === 'number' ? adsK : 0, rec = typeof recoil === 'number' ? clamp(recoil * 12, 0, 1) : 0, spr = me.sprintK || 0;
-      const gripT = .07 * ads + .1 * rec - .3 * spr - .05 * (1 - ads);
+      const gripT = .16 * ads + .22 * rec - .5 * spr - .08 * (1 - ads);
       st.grip += (gripT - st.grip) * Math.min(1, dt * 8);
       if (typeof globalThis.__HL_GRIP === 'number') st.grip = globalThis.__HL_GRIP;   // dev: hold a grip to look at it
       // view turns: a spring the support fingers and wrists follow
@@ -73,7 +73,7 @@ export function createHandLife(THREE, root) {
       let dy = yaw - st.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const dp = pitch - st.pitch; st.yaw = yaw; st.pitch = pitch;
       const vy = dt > 0 ? clamp(dy / dt, -12, 12) : 0, vp = dt > 0 ? clamp(dp / dt, -12, 12) : 0;
       st.springV += (-(st.spring) * 90 - st.springV * 14 + (Math.abs(vy) + Math.abs(vp)) * 1.2) * dt; st.spring += st.springV * dt;
-      st.wy += (clamp(-vy * .012, -.035, .035) - st.wy) * Math.min(1, dt * 9); st.wp += (clamp(-vp * .012, -.035, .035) - st.wp) * Math.min(1, dt * 9);
+      st.wy += (clamp(-vy * .03, -.09, .09) - st.wy) * Math.min(1, dt * 7); st.wp += (clamp(-vp * .03, -.09, .09) - st.wp) * Math.min(1, dt * 7);
       if (Array.isArray(globalThis.__HL_WRIST)) [st.wy, st.wp] = globalThis.__HL_WRIST;   // dev: hold a wrist offset to look at it
       // trigger: a squeeze per shot (eased in over 35 ms, back over 120 ms)
       const shotT = typeof me.shotT === 'number' ? me.shotT : -9, since = typeof T === 'number' ? T - shotT : 9;
@@ -88,14 +88,14 @@ export function createHandLife(THREE, root) {
           const ang = axisOf(j, ax);
           if (ang > .05 && j.d === 'Middle' && j.k === 1) midAx = ax.clone();
           // tighter or looser along the joint's own curl, plus a slow drift; the support hand also follows view turns
-          const drift = Math.sin(now * j.sp + j.ph) * (j.d === 'Thumb' ? .06 : .04);
-          const follow = side === 'Left' ? clamp(st.spring, -.6, .6) * .08 : 0;
+          const drift = (Math.sin(now * j.sp + j.ph) + .5 * Math.sin(now * j.sp * 2.3 + j.ph * 1.7)) * (j.d === 'Thumb' ? .12 : .08);
+          const follow = side === 'Left' ? clamp(st.spring, -.8, .8) * .25 : 0;
           const t = 1 + (st.grip + drift + follow) * live;
           if (ang > .05) j.bone.quaternion.slerpQuaternions(j.open, j.bone.quaternion.clone(), t);
         }
         // trigger finger: index curls about the middle finger's curl axis
         if (side === 'Right' && trig > .001 && midAx) {
-          for (const j of S.joints) if (j.d === 'Index') j.bone.quaternion.multiply(q.setFromAxisAngle(midAx, trig * live * (j.k === 1 ? .2 : j.k === 2 ? .3 : .22)));
+          for (const j of S.joints) if (j.d === 'Index') j.bone.quaternion.multiply(q.setFromAxisAngle(midAx, trig * live * (j.k === 1 ? .32 : j.k === 2 ? .45 : .35)));
         }
         // wrists: a degree or two behind the turn, about the camera's own up and right axes (a left turn leaves them turned
         // a touch right, looking up leaves them tipped down)
