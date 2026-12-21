@@ -44,7 +44,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   const DRAMP=(sx,sz,ex,ez,w,y1)=>{const L=Math.hypot(ex-sx,ez-sz),ux=(ex-sx)/L,uz=(ez-sz)/L,px=-uz,pz=ux,T=.35,cell=.3;
     const H=t=>y1*Math.max(0,Math.min(1,t));const x0=Math.min(sx,ex)-w,x1=Math.max(sx,ex)+w,z0=Math.min(sz,ez)-w,z1=Math.max(sz,ez)+w;
     for(let x=x0;x<x1;x+=cell)for(let z=z0;z<z1;z+=cell){const cx=x+cell/2,cz=z+cell/2,t=((cx-sx)*ux+(cz-sz)*uz)/L,o=(cx-sx)*px+(cz-sz)*pz;if(t<0||t>1.02||Math.abs(o)>w/2)continue;
-      if(Math.abs(o)>w/2-.2)continue;const top=H(t)+.02,bot=top>2.3?top-T:0;COLL.push({x0:X(x),x1:X(x+cell),y0:bot,y1:top,z0:Z(z),z1:Z(z+cell),stair:3})}
+      if(Math.abs(o)>w/2-.03)continue;/* (was w/2-.2: the outer 20-30 cm of the slab you can see had nothing under it) */const top=H(t)+.02,bot=top>2.3?top-T:0;COLL.push({x0:X(x),x1:X(x+cell),y0:bot,y1:top,z0:Z(z),z1:Z(z+cell),stair:3})}
     /* what you see: the slab broke in three as it came down. Each piece rolls a little to one side and sags a few cm,
        the cracks between them show rebar, the edges are chewed off in chunks. The low end rests on rubble to the floor
        (that part blocks to the floor); the high end is only the slab, so you can walk under it. */
