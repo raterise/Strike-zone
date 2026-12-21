@@ -13,7 +13,7 @@ const FILES={vet:'vet'};/* operator id -> chars/<file> */
    _h (close), _l (far and shadows), matched to the soldier's level. EXO_ON: dev switch, SKC.exo = false shows the bare soldier.
    Later: a suit per player (loot), picked in exoOf() */
 const EXO_FILES={frame:'vet_exo'};let EXO_ON=true;
-function exoOf(p){return EXO_ON?'frame':null}
+function exoOf(p){if(!EXO_ON)return null;const e=(typeof me!=='undefined'&&p===me&&typeof S!=='undefined'?S.exo:p.exo)||'frame';return EXO_FILES[e]?e:'frame'}
 function loadExo(a,id){a.exo=a.exo||{};if(a.exo[id]!==undefined||!a.gpu)return;const E=a.exo[id]={};const f=EXO_FILES[id];
   for(const[k,suf]of[['m',''],['h','_h'],['l','_l']]){E[k]=null;fetch('chars/'+f+suf+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const m=parse(buf);if(m.nJ!==a.nJ)throw new Error('skeleton mismatch');E[k]=gpuMesh(m)}).catch(e=>console.warn('exo suit',id,k,e))}}
 function exoMesh(a,p,soldier){const id=exoOf(p);if(!id)return null;loadExo(a,id);const E=a.exo[id];if(!E)return null;
@@ -549,10 +549,35 @@ function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
 const C255=v=>v.map(x=>x/255);
 const SKINS={urban:{n:'Urban Grey',team:1},dune:{n:'Dune',team:1,p:[[22,40,62],[57,94,127],[92,148,192]].map(c=>C255(c.reverse())),g:.85},
   woodland:{n:'Woodland',r:'Common',p:[[26,30,18],[54,62,36],[98,94,66]].map(C255),g:.8},arctic:{n:'Arctic',r:'Common',p:[[104,110,120],[160,167,178],[206,211,219]].map(C255),g:.9},
-  night:{n:'Night Ops',r:'Common',p:[[10,11,13],[30,32,36],[62,65,72]].map(C255),g:.9}};
+  night:{n:'Night Ops',r:'Common',p:[[10,11,13],[30,32,36],[62,65,72]].map(C255),g:.9},
+  /* Uncommon: their own pattern sheet (pat), coloured by p. Sheets from tools/chars/build_patterns.py */
+  tiger:{n:'Tiger Stripe',r:'Uncommon',pat:'tiger',p:[[20,23,14],[56,64,34],[108,100,68]].map(C255),g:1,d:'Jungle stripes in olive and bark brown.'},
+  digital:{n:'Digital Slate',r:'Uncommon',pat:'digital',p:[[34,40,50],[78,90,106],[140,150,164]].map(C255),g:1,d:'Blocky pixel camo in cold blue-grey.'},
+  rust:{n:'Rust Yard',r:'Uncommon',pat:'rust',p:[[48,26,14],[122,64,30],[180,146,108]].map(C255),g:1,d:'Faded orange fatigues stained with grease and port grime.'},
+  blood:{n:'Bloodline',r:'Uncommon',pat:'blood',p:[[12,12,14],[40,30,32],[120,18,22]].map(C255),g:1,d:'Black fatigues with blood-red panels.'}};
+SKINS.woodland.d='Classic green and brown woodland camo.';SKINS.arctic.d='Snow and ice greys.';SKINS.night.d='Near-black fatigues for dark maps.';
+/* the Armoury's teasers: shown locked until they're built (loot crates later). Not wearable, never sent online */
+const SKIN_SOON=[['chrome','Chrome Ops','Rare'],['neon','Neon Runner','Rare'],['worn','Battle Worn','Rare'],['hazard','Hazard','Rare'],
+  ['riot','Riot Cop','Epic'],['hazmat','Hazmat','Epic'],['ghillie','Ghillie','Epic'],['diver','Diver','Epic'],
+  ['knight','Knight','Legendary'],['clown','Clown','Legendary'],['phantom','Phantom','Legendary'],['molten','Molten','Legendary']].map(([id,n,r])=>({id,n,r,soon:true}));
 const SKIN_IDS=Object.keys(SKINS).filter(k=>!SKINS[k].team);
+/* the skin this player wears: a random favourite (picked each match), or the one picked for their team, or the one for both teams.
+   '' = Default (team colours) */
+let RSK=null;
+function mySkin(){const ok=k=>!!k&&SKIN_IDS.includes(k);if(typeof S==='undefined')return '';if(S.skinRand&&RSK)return RSK==='-'?'':ok(RSK)?RSK:'';
+  const tm=typeof MODE!=='undefined'&&MODE&&MODE.team&&typeof me!=='undefined'&&me?me.team:null;
+  if(tm!=null&&S.skinT&&S.skinT[tm]!=null)return ok(S.skinT[tm])?S.skinT[tm]:'';return ok(S.skin)?S.skin:''}
+function rollSkin(){const f=(typeof S!=='undefined'&&S.skinFav||[]).filter(k=>k==='default'||SKIN_IDS.includes(k));RSK=f.length?f[Math.floor(Math.random()*f.length)]:null;if(RSK==='default')RSK='-'}
+/* pattern sheets, loaded the first time anyone wears that skin */
+const PAT={};
+function patTex(id){if(typeof CHPU==='undefined'||CHPU<0)return null;if(PAT[id]!==undefined)return PAT[id];PAT[id]=null;const img=new Image();
+  img.onload=()=>{gl.activeTexture(gl.TEXTURE0+CHPU);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,gl.LUMINANCE,gl.UNSIGNED_BYTE,img);
+    gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.activeTexture(gl.TEXTURE0);PAT[id]=t};
+  img.onerror=()=>console.warn('skin pattern',id);img.src='chars/pat_'+id+'.jpg';return null}
 function skinFor(p){const sk=SKINS[p.skin]&&!SKINS[p.skin].team?SKINS[p.skin]:null;return sk||((typeof MODE!=='undefined'&&MODE.team&&p.team===1)?SKINS.dune:SKINS.urban)}
-function setSkin(p){if(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)return;/* shadow pass: different shader, no colour */const sk=skinFor(p);if(!sk.p){gl.uniform1f(U.uSkOn,0);return}gl.uniform1f(U.uSkOn,1);gl.uniform1f(U.uSkG,sk.g);gl.uniform3fv(U.uSk0,sk.p[0]);gl.uniform3fv(U.uSk1,sk.p[1]);gl.uniform3fv(U.uSk2,sk.p[2])}
+function setSkin(p){if(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)return;/* shadow pass: different shader, no colour */const sk=skinFor(p);if(!sk.p){gl.uniform1f(U.uSkOn,0);gl.uniform1f(U.uSkPOn,0);return}gl.uniform1f(U.uSkOn,1);gl.uniform1f(U.uSkG,sk.g);gl.uniform3fv(U.uSk0,sk.p[0]);gl.uniform3fv(U.uSk1,sk.p[1]);gl.uniform3fv(U.uSk2,sk.p[2]);
+  const pt=sk.pat&&patTex(sk.pat);if(pt){gl.activeTexture(gl.TEXTURE0+CHPU);gl.bindTexture(gl.TEXTURE_2D,pt);gl.activeTexture(gl.TEXTURE0);gl.uniform1f(U.uSkPOn,1)}else gl.uniform1f(U.uSkPOn,0)}
 function texFor(a,p){return a.tex}
 let FLATNM=null,NM_OFF=false;/* a flat 1x1 normal for while the bump sheet loads */
 function flatNm(){if(!FLATNM){gl.activeTexture(gl.TEXTURE0+CHNU);FLATNM=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,FLATNM);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([128,128,0]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}return FLATNM}
@@ -618,7 +643,7 @@ function drawSkinned(p){if(!on)return false;if(p===me||p.x==null||LEGACY)return 
       const px=s.mx+s.mvx*dt,pz=s.mz+s.mvz*dt;s.mx=px+(p.x-px)*k;s.mz=pz+(p.z-pz)*k;s.my+=wrapA((p.yaw||0)-s.my)*ka;s.mp+=((p.pitch||0)-s.mp)*ka}s.mDead=p.dead}
   const ox=p.x,oz=p.z,oy=p.yaw,op=p.pitch;p.x=s.mx;p.z=s.mz;p.yaw=s.my;p.pitch=s.mp;
   try{return drawSkinned0(p)}finally{p.x=ox;p.z=oz;p.yaw=oy;p.pitch=op}}
-function drawSkinned0(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if(p.op!=='vet')p.op='vet';/* the Veteran is the only operator now (players on an older build may still send another) */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
+function drawSkinned0(p){if(!on)return false;if(p===me)me.skin=mySkin()||undefined;if(p.op!=='vet')p.op='vet';/* the Veteran is the only operator now (players on an older build may still send another) */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
   const s=stateOf(p,a);let G=null;const ce=typeof camE!=='undefined'&&camE,cd=ce?Math.hypot(p.x-ce[0],p.z-ce[2]):0,every=LEGACY&&p!==me&&s.G?(cd>45?3:cd>25?2:1):1;/* every player re-poses every frame (it's cheap now; posing distant players every 2nd/3rd frame made them step) */
   /* distant players re-pose every 2nd or 3rd frame, staggered by their own slot (s.slot: an integer; s.ph is the animation
      phase, a fraction, and keying the stagger off it froze them for good). Never staler than that: a player who was off screen
@@ -791,4 +816,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},get frame(){return SKF},get prof(){return PROF},set legacy(v){LEGACY=!!v},set exo(v){EXO_ON=!!v},get exo(){return EXO_ON},set ikFar(v){IK_FAR=v},set prof(v){PROF=v?Object.assign({pose:0,bones:0,n:0,skip:0,clk:()=>performance.now(),sec:{},last:0,mark(n){const t=this.clk();if(n)this.sec[n]=(this.sec[n]||0)+t-this.last;this.last=t}},v):null},_draw:p=>drawSkinned(p),_tick:()=>{SKF++},_poseN(p,n){const a=AS.vet,s=stateOf(p,a);const t0=PROF?PROF.clk():performance.now();for(let i=0;i<n;i++){s.t0-=16.7;pose(p,a,s);bones(a,s)}return((PROF?PROF.clk():performance.now())-t0)/n},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,drawGunAt,gunLift,gunCornersW(w,M){const C=gunCorners(w);return C&&C.map(c=>[M[0]*c[0]+M[4]*c[1]+M[8]*c[2]+M[12],M[1]*c[0]+M[5]*c[1]+M[9]*c[2]+M[13],M[2]*c[0]+M[6]*c[1]+M[10]*c[2]+M[14]])},dropAnimating,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},set headR(v){HEAD_R=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,fpSkin:()=>{if(!me)return SKINS.urban;me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;return skinFor(me)},SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},get frame(){return SKF},get prof(){return PROF},set legacy(v){LEGACY=!!v},set exo(v){EXO_ON=!!v},get exo(){return EXO_ON},mySkin,rollSkin,SKIN_SOON,EXO_FILES,set ikFar(v){IK_FAR=v},set prof(v){PROF=v?Object.assign({pose:0,bones:0,n:0,skip:0,clk:()=>performance.now(),sec:{},last:0,mark(n){const t=this.clk();if(n)this.sec[n]=(this.sec[n]||0)+t-this.last;this.last=t}},v):null},_draw:p=>drawSkinned(p),_tick:()=>{SKF++},_poseN(p,n){const a=AS.vet,s=stateOf(p,a);const t0=PROF?PROF.clk():performance.now();for(let i=0;i<n;i++){s.t0-=16.7;pose(p,a,s);bones(a,s)}return((PROF?PROF.clk():performance.now())-t0)/n},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,drawGunAt,gunLift,gunCornersW(w,M){const C=gunCorners(w);return C&&C.map(c=>[M[0]*c[0]+M[4]*c[1]+M[8]*c[2]+M[12],M[1]*c[0]+M[5]*c[1]+M[9]*c[2]+M[13],M[2]*c[0]+M[6]*c[1]+M[10]*c[2]+M[14]])},dropAnimating,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},set headR(v){HEAD_R=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,fpSkin:()=>{if(!me)return SKINS.urban;me.skin=mySkin()||undefined;return skinFor(me)},SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();

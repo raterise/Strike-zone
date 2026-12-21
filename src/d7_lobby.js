@@ -65,16 +65,17 @@ const gunImg=(id,att,cl)=>{const k=snapKey(id,att);return `<img class="snap ${cl
 /* ---------- tab bar ---------- */
 function lobbyInit(){if($('ltabs'))return;
   const nav=document.createElement('nav');nav.id='ltabs';nav.className='ltabs';
-  nav.innerHTML=[['play','PLAY'],['weapons','WEAPONS'],['operators','OPERATORS'],['settings','SETTINGS']].map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('');
+  nav.innerHTML=[['play','PLAY'],['weapons','WEAPONS'],['operators',typeof SKC!=='undefined'&&SKC.on?'ARMOURY':'OPERATORS'],['settings','SETTINGS']].map(([k,n])=>`<button data-t="${k}">${n}</button>`).join('');
   $('ngNav').appendChild(nav);$('openSet').hidden=true;
   nav.onclick=e=>{const b=e.target.closest('button');if(!b)return;sfx('swap');lobbyTab(b.dataset.t)};
   const menu=$('menu');
   const wt=document.createElement('div');wt.id='wTab';wt.className='ltab';wt.hidden=true;menu.querySelector('.mfoot').parentNode.insertBefore(wt,menu.querySelector('.mfoot'));
   const ot=document.createElement('div');ot.id='oTab';ot.className='ltab';ot.hidden=true;
-  ot.innerHTML=`<div class="ol" id="oList"></div><div class="om"><canvas id="oCv" width="560" height="620"></canvas><div class="oinfo"><h2 id="oName"></h2><p id="oDesc"></p><div class="oskins" id="oSkins"></div><button class="big" id="oUse">EQUIP</button><p class="whint">drag to turn · placeholder models</p></div></div>`;
+  if(typeof SKC!=='undefined'&&SKC.on){ot.classList.add('armt');ot.innerHTML=ARM_HTML}else ot.innerHTML=`<div class="ol" id="oList"></div><div class="om"><canvas id="oCv" width="560" height="620"></canvas><div class="oinfo"><h2 id="oName"></h2><p id="oDesc"></p><div class="oskins" id="oSkins"></div><button class="big" id="oUse">EQUIP</button><p class="whint">drag to turn · placeholder models</p></div></div>`;
+  if(ot.classList.contains('armt'))ot.addEventListener('click',armClick);
   menu.querySelector('.mfoot').parentNode.insertBefore(ot,menu.querySelector('.mfoot'));
   const oc=$('oCv');oc.onpointerdown=e=>{wDrag={x:e.clientX,r:opRot};oc.setPointerCapture(e.pointerId)};oc.onpointermove=e=>{if(wDrag)opRot=wDrag.r+(e.clientX-wDrag.x)*.012};oc.onpointerup=()=>wDrag=null;
-  $('oUse').onclick=()=>{S.op=opSel;save();sfx('swap');renderOps()};
+  if($('oUse'))$('oUse').onclick=()=>{S.op=opSel;save();sfx('swap');renderOps()};
   wt.addEventListener('click',wClick);wt.addEventListener('keydown',e=>{if(e.target.id==='wClsName'&&e.key==='Enter'){e.preventDefault();e.target.blur();wToast('Saved · '+classById(wSel).n)}});wt.addEventListener('mouseover',wOver);wt.addEventListener('input',wInput);
   wt.addEventListener('pointerdown',e=>{const cv=e.target.closest('canvas#wCv');if(!cv)return;wDrag={x:e.clientX,r:wRot};cv.setPointerCapture(e.pointerId)});
   wt.addEventListener('pointermove',e=>{if(wDrag&&e.target.id==='wCv')wRot=wDrag.r+(e.clientX-wDrag.x)*.012});wt.addEventListener('pointerup',()=>wDrag=null);
@@ -84,7 +85,7 @@ function lobbyTab(t){if(t==='settings'){openSettings(false);return}lobTab=t;
   document.querySelectorAll('#ltabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   const play=t==='play';$('crumbs').hidden=!play;document.querySelector('#menu .mfoot').style.visibility=play?'':'hidden';
   $('wTab').hidden=t!=='weapons';$('oTab').hidden=t!=='operators';goStep(menuStep);
-  if(t==='weapons'){if(!wSel||(clsEditable(wSel)&&!S.classes[+wSel.slice(1)]))wSel=S.cls||'c0';wNav=[{pg:'class'}];wHover=null;renderWeapons()}if(t==='operators'){opSel=opSel||S.op||'soldier';renderOps()}}
+  if(t==='weapons'){if(!wSel||(clsEditable(wSel)&&!S.classes[+wSel.slice(1)]))wSel=S.cls||'c0';wNav=[{pg:'class'}];wHover=null;renderWeapons()}if(t==='operators'){opSel=opSel||S.op||'soldier';if($('oTab').classList.contains('armt'))renderArmoury();else renderOps()}}
 
 /* ================= WEAPONS ================= */
 const wPage=()=>wNav[wNav.length-1];
@@ -218,6 +219,57 @@ function renderOps(){$('oList').innerHTML=OP_IDS.map(id=>`<button class="orow ${
     el.innerHTML='<b>SKIN</b>'+[...SKC.SKIN_IDS,'default'].map(k=>{const d=k==='default',sk=SKC.SKINS[d?'urban':k],pal=(sk.p||[[.2,.21,.24],[.38,.4,.44],[.62,.64,.68]]).map(c=>`rgb(${c.map(v=>Math.round(v*255)).join(',')})`);return `<button class="osk ${k===skSel?'on':''}" data-sk="${k}"><i style="background:repeating-linear-gradient(90deg,${pal[1]} 0 7px,${pal[0]} 7px 11px,${pal[2]} 11px 15px,${pal[1]} 15px 22px),${pal[1]};background-blend-mode:normal"></i><span>${d?'Default':sk.n}</span><em>${cur===k?'EQUIPPED':d?'Team colours':sk.r}</em></button>`}).join('');
     el.onclick=e=>{const b=e.target.closest('[data-sk]');if(!b)return;skSel=b.dataset.sk;S.skin=skSel==='default'?'':skSel;save();sfx('swap');renderOps()}}}
   $('oName').textContent=OPS[opSel].n;$('oDesc').textContent=OP_DESC[opSel]||'';$('oUse').textContent=S.op===opSel?'EQUIPPED':'EQUIP';$('oUse').disabled=S.op===opSel}
+
+/* ---------- ARMOURY (the skinned characters): showroom layout. Everything it lists comes from ARM below, so a new skin,
+   exo suit, thruster or knife is one more entry (skins themselves live in d39_chars.js SKINS). soon: shown locked, not usable yet.
+   Saved: S.skin (both teams), S.skinT[team] (per team), S.skinFav, S.skinRand, S.exo, S.thr, S.knifeSkin, S.armSeen ---------- */
+const TIERS=['Common','Uncommon','Rare','Epic','Legendary'],TIER_C={Common:'#a9b2bd',Uncommon:'#5fd06c',Rare:'#4aa3ff',Epic:'#b36bff',Legendary:'#ffb63a'};
+const ARM={
+  skins:{n:'SKINS',list:()=>[{id:'default',n:'Default',r:'Common',d:"Your team's colours: urban grey, or dune on the second team."},
+    ...SKC.SKIN_IDS.map(id=>({id,n:SKC.SKINS[id].n,r:SKC.SKINS[id].r||'Common',d:SKC.SKINS[id].d||''})),...SKC.SKIN_SOON]},
+  exo:{n:'EXO SUITS',key:'exo',def:'frame',list:()=>[{id:'frame',n:'Exo Frame',r:'Common',d:'Standard-issue frame: arm rings, spine and leg struts. Powers the double jump and dashes.'},
+    {id:'carbon',n:'Carbon Frame',r:'Rare',soon:1},{id:'gilded',n:'Gilded Frame',r:'Legendary',soon:1}],ic:'⛨'},
+  thr:{n:'THRUSTERS',key:'thr',def:'std',list:()=>[{id:'std',n:'Standard',r:'Common',d:'Standard thruster burn for jumps and dashes.'},
+    {id:'blue',n:'Blue Flame',r:'Rare',soon:1},{id:'plasma',n:'Plasma Trail',r:'Epic',soon:1}],ic:'✦'},
+  knife:{n:'KNIVES',key:'knifeSkin',def:'knife',list:()=>[{id:'knife',n:'Combat Knife',r:'Common',d:'The one knife everyone carries. Knife skins are on the way.'},
+    {id:'damascus',n:'Damascus',r:'Rare',soon:1},{id:'obsidian',n:'Obsidian',r:'Epic',soon:1}],ic:'⚔'}};
+const ARM_HTML=`<div class="arm"><div class="armL"><div class="armTabs" id="armTabs"></div><div class="armTier" id="armTier"></div><h2 class="armName" id="armName"></h2>
+  <p class="armDesc" id="armDesc"></p><div class="armSlots" id="armSlots"></div><div class="armAct"><button class="big" id="armEq">EQUIP</button><button class="armFav" id="armFav" title="Favourite">★</button></div></div>
+  <div class="armM"><canvas id="oCv" width="560" height="720"></canvas><div class="armRot">◀ DRAG TO ROTATE ▶</div></div>
+  <div class="armR"><h5>COLLECTION</h5><div id="armColl"></div><h5>WEAR ON</h5><div class="armTeam" id="armTeam"></div><h5>EACH MATCH</h5><button class="armRand" id="armRand"></button></div>
+  <div class="armStrip" id="armStrip"></div></div>`;
+let armCat='skins',armTeam='both';const armSel={};
+const armItems=c=>ARM[c].list().slice().sort((a,b)=>TIERS.indexOf(a.r)-TIERS.indexOf(b.r));
+/* what's worn for the current choice: skins per team scope, the rest one each */
+function armWorn(c){if(c!=='skins')return S[ARM[c].key]||ARM[c].def;const t=armTeam==='both'?null:armTeam,k=t!=null&&S.skinT&&S.skinT[t]!=null?S.skinT[t]:S.skin;return k&&SKC.SKIN_IDS.includes(k)?k:'default'}
+function armSeen(){if(!S.armSeen){S.armSeen=['default','woodland','arctic','night','frame','std','knife'];save()}return S.armSeen}
+function renderArmoury(){const items=armItems(armCat),seen=armSeen(),worn=armWorn(armCat);if(!armSel[armCat]||!items.some(i=>i.id===armSel[armCat]))armSel[armCat]=worn;
+  const sel=items.find(i=>i.id===armSel[armCat])||items[0],fav=S.skinFav||[];if(armCat==='skins'&&!sel.soon)skSel=sel.id;else if(!skSel)skSel=armWorn('skins');
+  {const cv=$('oCv'),h=Math.max(360,Math.min(720,Math.floor(innerHeight*.64),C.height||720)),w=Math.round(h*.78);if(cv.height!==h){cv.height=h;cv.width=w}}
+  $('armTabs').innerHTML=Object.keys(ARM).map(c=>`<button data-cat="${c}" class="${c===armCat?'on':''}">${ARM[c].n}</button>`).join('');
+  $('armTier').innerHTML=`◆ ${sel.r.toUpperCase()}`;$('armTier').style.color=TIER_C[sel.r];
+  $('armName').innerHTML=sel.n.toUpperCase().split(' ').join('<br>');$('armDesc').textContent=sel.soon?'Locked. Comes in loot crates, coming soon.':sel.d;
+  const nm=(c)=>{const it=ARM[c].list().find(i=>i.id===(S[ARM[c].key]||ARM[c].def));return it?it.n:''};
+  $('armSlots').innerHTML=armCat==='skins'?[['exo','EXO SUIT'],['thr','THRUSTERS']].map(([c,l])=>`<button data-cat="${c}"><small>${l}</small><b>${nm(c)}</b></button>`).join('')
+    :`<button data-cat="skins"><small>SKIN</small><b>${(armItems('skins').find(i=>i.id===armWorn('skins'))||{}).n||''}</b></button>`;
+  const eq=$('armEq'),on=sel.id===worn;eq.disabled=!!sel.soon||on;eq.textContent=sel.soon?'🔒 LOCKED':on?'EQUIPPED':armCat==='skins'&&armTeam!=='both'?`EQUIP · TEAM ${armTeam+1}`:'EQUIP';
+  const fv=$('armFav');fv.hidden=armCat!=='skins';fv.disabled=!!sel.soon;fv.classList.toggle('on',fav.includes(sel.id));
+  /* collection: owned / all, per tier (skins) */
+  const sk=armItems('skins');$('armColl').innerHTML=TIERS.map(t=>{const a=sk.filter(i=>i.r===t),o=a.filter(i=>!i.soon).length;return a.length?`<div class="armBar"><span>${t} ${o}/${a.length}</span><i><b style="width:${Math.max(3,o/a.length*100)}%;background:${TIER_C[t]}"></b></i></div>`:''}).join('');
+  $('armTeam').innerHTML=[['both','BOTH TEAMS'],[0,'TEAM 1'],[1,'TEAM 2']].map(([k,l])=>`<button data-team="${k}" class="${k===armTeam?'on':''}">${l}</button>`).join('');
+  $('armRand').innerHTML=`Random favourite <b>${S.skinRand?'ON':'OFF'}</b>`;$('armRand').classList.toggle('on',!!S.skinRand);$('armRand').title=fav.length?'':'Star some skins first';
+  /* the strip: every item, grouped by tier */
+  $('armStrip').innerHTML=TIERS.map(t=>{const a=items.filter(i=>i.r===t);if(!a.length)return'';return `<div class="armGrp"><small style="color:${TIER_C[t]}">${t.toUpperCase()}</small><div>${a.map(i=>{
+    const pic=armCat==='skins'?`<img src="chars/thumbs/${i.soon?'locked':i.id}.jpg" alt="">`:`<em>${ARM[armCat].ic}</em>`;
+    return `<button class="armCard${i.id===sel.id?' sel':''}${i.soon?' lock':''}" data-id="${i.id}" style="--t:${TIER_C[i.r]}">${pic}${i.soon?'<span class="lk">🔒</span>':''}${!i.soon&&!seen.includes(i.id)?'<span class="nw">NEW</span>':''}${i.id===worn?'<span class="eqd">EQUIPPED</span>':''}${armCat==='skins'&&fav.includes(i.id)?'<span class="st">★</span>':''}<b>${i.n}</b></button>`}).join('')}</div></div>`}).join('<i class="armSep"></i>')}
+function armClick(e){const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.cat){armCat=b.dataset.cat;sfx('swap');renderArmoury();return}
+  if(b.dataset.team!=null){armTeam=b.dataset.team==='both'?'both':+b.dataset.team;sfx('swap');renderArmoury();return}
+  if(b.dataset.id){armSel[armCat]=b.dataset.id;const sn=armSeen();if(!sn.includes(b.dataset.id)&&!b.classList.contains('lock')){sn.push(b.dataset.id);save()}sfx('swap');renderArmoury();return}
+  const sel=armSel[armCat],it=armItems(armCat).find(i=>i.id===sel);if(!it)return;
+  if(b.id==='armEq'&&!it.soon){if(armCat==='skins'){const k=sel==='default'?'':sel;if(armTeam==='both'){S.skin=k;delete S.skinT}else{S.skinT=S.skinT||{};S.skinT[armTeam]=k}}else S[ARM[armCat].key]=sel;save();sfx('swap');renderArmoury();return}
+  if(b.id==='armFav'&&!it.soon){const f=S.skinFav=S.skinFav||[],i=f.indexOf(sel);if(i<0)f.push(sel);else f.splice(i,1);if(!f.length)S.skinRand=false;save();sfx('swap');renderArmoury();return}
+  if(b.id==='armRand'){if(!(S.skinFav||[]).length){S.skinRand=false;renderArmoury();return}S.skinRand=!S.skinRand;save();sfx('swap');renderArmoury();return}}
 
 /* ---------- live 3D previews and card pictures, drawn before the main render each frame ---------- */
 const PV_BG=[.055,.094,.125];
