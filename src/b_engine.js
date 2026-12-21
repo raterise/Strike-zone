@@ -27,7 +27,7 @@ const VS=`invariant gl_Position;attribute vec3 aP,aN,aC;attribute float aM;unifo
   cc*=f;mm=0.;}
  else if(aM>99.5){/* wind: weight in metres-ish steps, phase travels across the map */
   float wq=floor(aM/100.);mm=aM-wq*100.;float ph=dot(w.xz,vec2(.31,.23))+w.y*.4,sw=sin(uWT.x*1.9+ph)*.65+sin(uWT.x*3.7+ph*1.7)*.35;w.x+=sw*wq*.011*uWT.y;w.z+=sw*wq*.007*uWT.y;}
- vW=w.xyz;vN=mat3(uM)*n0;vC=(aM>39.5&&aM<40.5)?cc:cc*uTint;vTn=uTint;vM=mm;gl_Position=uVP*w;}`;
+ vW=w.xyz;vN=mat3(uM)*n0;vC=(aM>39.5&&aM<40.5||aM>59.5&&aM<61.5)?cc:cc*uTint;vTn=uTint;vM=mm;gl_Position=uVP*w;}`;
 const DERIV=gl.getExtension('OES_standard_derivatives'),TLOD=gl.getExtension('EXT_shader_texture_lod');
 /* textured props (Ultra) need a 9th texture unit: only where the GPU has one (otherwise the shader would fail to link) */
 const PROPU=gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>8&&!!DERIV,PROPU2=PROPU&&gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>9;/* PROPU2: a second prop atlas (unit 9, material 48) */
@@ -95,15 +95,16 @@ if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas po
 float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}
 /* skinned characters (material 60): colour comes from the character atlas, vC carries the atlas position */
 float chSp=0.;/* character shine, from the bump sheet's blue channel */float chGl=0.,chPs=0.;vec3 chGc=vec3(0.);/* skin glow and painted shine (full skin sheets) */
-if(vM>59.5&&vM<60.5){/* detail-level crossfade: each mesh keeps its share of a screen dither pattern */if(uChF!=0.){float dh=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uChF>0.?dh>=uChF:dh<1.+uChF)discard;}
-  c=texture2D(uCh,vC.xy).rgb;
+if(vM>59.5&&vM<61.5){bool chF=vM>60.5;/* 61: far detail levels, a colour per vertex instead of the sheet */
+  /* detail-level crossfade: each mesh keeps its share of a screen dither pattern */if(uChF!=0.){float dh=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uChF>0.?dh>=uChF:dh<1.+uChF)discard;}
+  c=chF?vC:texture2D(uCh,vC.xy).rgb;
   /* skins: recolour the fabric and pads, keep armour, straps and metal */
-  if(uSkOn>.5&&vC.z<.5){float L=(c.r+c.g+c.b)/3.,mx=max(c.r,max(c.g,c.b)),sa=mx>0.?(mx-min(c.r,min(c.g,c.b)))/mx:0.;float k=clamp((L-.16)/.14,0.,1.)*clamp((.32-sa)/.12,0.,1.);
+  if(uSkOn>.5&&(chF||vC.z<.5)){float L=(c.r+c.g+c.b)/3.,mx=max(c.r,max(c.g,c.b)),sa=mx>0.?(mx-min(c.r,min(c.g,c.b)))/mx:0.;float k=clamp((L-.16)/.14,0.,1.)*clamp((.32-sa)/.12,0.,1.);
     /* patterned skins: the shade comes from the skin's own pattern sheet (chars/pat_<id>.jpg), same layout as the colour sheet */
-    vec3 pz=uSkPOn>.5?texture2D(uSkPat,vC.xy).rgb:vec3(0.);float t=uSkPOn>.5?pz.r:pow(clamp((L-.12)/.7,0.,1.),uSkG);vec3 sc=t<.5?mix(uSk0,uSk1,t*2.):mix(uSk1,uSk2,t*2.-1.);c=mix(c,sc,k);
+    bool pat=uSkPOn>.5&&!chF;vec3 pz=pat?texture2D(uSkPat,vC.xy).rgb:vec3(0.);float t=pat?pz.r:pow(clamp((L-.12)/.7,0.,1.),uSkG);vec3 sc=t<.5?mix(uSk0,uSk1,t*2.):mix(uSk1,uSk2,t*2.-1.);c=mix(c,sc,k);
     /* full skin sheets (Rare and up): green = grime/wear (multiplies everything, armour too), blue = paint mask: painted in the skin's
        paint colour, which can glow (neon trim) and shine (chrome) */
-    if(uSkPOn>1.5){pz.b=clamp((pz.b-.07)*1.08,0.,1.);/* JPEG noise in the mask stays unpainted */c*=pz.g;c=mix(c,uSkBC*clamp(.45+L*1.8,.3,1.25),pz.b);/* paint keeps the moulded detail underneath */chGl=pz.b*uSkBE;chGc=uSkBC;chPs=pz.b*uSkBS;}}
+    if(pat&&uSkPOn>1.5){pz.b=clamp((pz.b-.07)*1.08,0.,1.);/* JPEG noise in the mask stays unpainted */c*=pz.g;c=mix(c,uSkBC*clamp(.45+L*1.8,.3,1.25),pz.b);/* paint keeps the moulded detail underneath */chGl=pz.b*uSkBE;chGc=uSkBC;chPs=pz.b*uSkBS;}}
   c*=vTn;em=step(6.,vTn.r+vTn.g+vTn.b);if(em>.5)c*=.5;}vec3 n=normalize(vN);
 /* skinned characters: the model's own normal map (sheet on its own unit, same layout as the colour sheet). No tangents are stored,
    so the surface frame comes from screen-space derivatives of position and atlas position */
@@ -113,7 +114,7 @@ if(vM>59.5&&vM<60.5&&uChNOn>.5){vec3 ts=texture2D(uChN,vC.xy).xyz;chSp=ts.z;vec3
   vec3 bn=normalize(T*im*tn.x+B*im*tn.y+n*max(tn.z,.15));n=normalize(mix(n,bn,1.-smoothstep(18.,40.,distance(vW,uCam))));}
 #endif
 vec3 an=abs(n);
-float m=floor(vM+.5);if(m>59.5&&m<60.5)m=0.;/* characters: plain from here on */vec3 enc=vC;float prR=-1.,prM=0.;
+float m=floor(vM+.5);if(m>59.5&&m<61.5)m=0.;/* characters: plain from here on */vec3 enc=vC;float prR=-1.,prM=0.;
 #ifdef PROPU
 if((m>39.5&&m<40.5)||(m>47.5&&m<48.5)){vec2 puv=clamp(vC.xy,.002,.998)*.5;vec2 gx2=dFdx(vC.xy)*.5,gy2=dFdy(vC.xy)*.5;vec3 pa,pn,pr;
 #ifdef TLOD

@@ -38,25 +38,56 @@ function parse(buf){const dv=new DataView(buf);if(dv.getUint32(0,true)!==0x31435
   const h=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,8,jl))),b0=8+jl,TY={'<f4':Float32Array,'|u1':Uint8Array,'<u2':Uint16Array,'<i2':Int16Array};
   const arr=d=>new TY[d[1]](buf,b0+d[0],d[2].reduce((x,y)=>x*y,1));
   const a={h,nJ:h.joints.length,J:{},par:h.parent,root:new Float32Array(h.root),pos:arr(h.pos),nrm:arr(h.nrm),uv:arr(h.uv),ji:arr(h.ji),jw:arr(h.jw),idx:arr(h.idx),
-    rt:arr(h.rest_t),rr:arr(h.rest_r),ibm:arr(h.ibm),clips:h.clips.map(c=>({name:c.name,n:c.frames,fps:c.fps,rot:arr(c.rot),hips:arr(c.hips),drift:c.drift||[0,0,0]})),V:h.verts};
+    rt:arr(h.rest_t),rr:arr(h.rest_r),ibm:arr(h.ibm),col:h.col?arr(h.col):null,clips:h.clips.map(c=>({name:c.name,n:c.frames,fps:c.fps,rot:arr(c.rot),hips:arr(c.hips),drift:c.drift||[0,0,0]})),V:h.verts};
   h.joints.forEach((n,i)=>a.J[n]=i);return a}
 /* detail levels: chars/<file>_h.szc (full mesh, close up) and _l.szc (far away), mesh only; the main file is the middle level */
 /* 1 for vertices mostly on the head (the balaclava and helmet): skins leave them their own colour */
 function headV(a,v){const h=a.J.Head;if(h==null)return 0;let w=0;for(let k=0;k<4;k++)if(a.ji[v*4+k]===h)w+=a.jw[v*4+k];return w>140?1:0}
-function gpuMesh(a){const m={V:a.V,n:a.idx.length};m.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,a.idx,gl.STATIC_DRAW);
-  const tpl=new Float32Array(a.V*10),jb=new Uint8Array(a.V*8);for(let v=0;v<a.V;v++){tpl.set(a.pos.subarray(v*3,v*3+3),v*10);tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3);tpl[v*10+6]=a.uv[v*2];tpl[v*10+7]=a.uv[v*2+1];tpl[v*10+8]=headV(a,v);tpl[v*10+9]=60;jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
+function gpuMesh(a){const X=a.extra,V2=a.V+(X?X.n:0);let idx=a.idx;if(X){idx=new Uint16Array(a.idx.length+X.n);idx.set(a.idx);for(let i=0;i<X.n;i++)idx[a.idx.length+i]=a.V+i}
+  const m={V:V2,n:idx.length};m.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);
+  const tpl=new Float32Array(V2*10),jb=new Uint8Array(V2*8);
+  /* extra parts (thrusters baked in, thrBake): rigid on one bone, plain material 0 with their own colours (skins leave them alone) */
+  if(X)for(let i=0;i<X.n;i++){const v=a.V+i;tpl.set(X.pos.subarray(i*3,i*3+3),v*10);tpl.set(X.nrm.subarray(i*3,i*3+3),v*10+3);tpl.set(X.cc.subarray(i*3,i*3+3),v*10+6);tpl[v*10+9]=0;jb[v*8]=X.j[i];jb[v*8+4]=255}for(let v=0;v<a.V;v++){tpl.set(a.pos.subarray(v*3,v*3+3),v*10);tpl.set(a.nrm.subarray(v*3,v*3+3),v*10+3);if(a.col){/* far levels: a colour per vertex instead of the sheet (material 61) */tpl.set(a.col.subarray(v*3,v*3+3),v*10+6);tpl[v*10+9]=61}else{tpl[v*10+6]=a.uv[v*2];tpl[v*10+7]=a.uv[v*2+1];tpl[v*10+8]=headV(a,v);tpl[v*10+9]=60}jb.set(a.ji.subarray(v*4,v*4+4),v*8);jb.set(a.jw.subarray(v*4,v*4+4),v*8+4)}
   m.vb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.vb);gl.bufferData(gl.ARRAY_BUFFER,tpl,gl.STATIC_DRAW);m.jb=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,m.jb);gl.bufferData(gl.ARRAY_BUFFER,jb,gl.STATIC_DRAW);return m}
 function loadLod(a,k){a.lod=a.lod||{};if(a.lod[k]!==undefined||!a.gpu)return;a.lod[k]=null;
   fetch('chars/'+a.f+'_'+k+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const m=parse(buf);if(m.nJ!==a.nJ)throw new Error('skeleton mismatch');a.lod[k]=gpuMesh(m)}).catch(e=>console.warn('character detail level',k,e))}
-/* character detail (Settings > Graphics, its own setting): high = full mesh close up, bump and shine; medium = no full mesh;
-   low = far mesh beyond 6 m, flat shading */
-const CQ={high:{h:12,m:40,nm:1},medium:{h:0,m:25,nm:1},low:{h:0,m:6,nm:0}};
+/* character detail, chosen by how tall the character stands on screen (pixels), so it follows resolution, field of view and
+   zoom: a character a few hundred pixels tall gains nothing from 46k triangles (smaller than a pixel each, which graphics cards are
+   slowest at), so the full mesh is kept for real close-ups. Meshes, all on the same skeleton (tools/chars/build_char.py):
+     h   full soldier + full exo suit (vet_h, vet_exo_h)           46k triangles  close-ups (lobby, someone right in your face)
+     m   soldier + exo suit (vet, vet_exo)                         14k
+     c5  soldier and suit as one mesh (vet_c5)                     4.9k
+     k2  c5 reduced by vertex clustering (vet_k2)                  1.5k           also shadows of nearby players
+     k1  the same, coarser (vet_k1)                                700            shadows
+     k0  coarsest (vet_k0)                                         300            a few dozen pixels tall
+   k levels: tools/chars/cluster_lod.py (the ordinary simplifier can't take the suit's many small pieces that low)
+   Character detail (Settings > Graphics, its own setting): high = all of it, bump and shine; medium = no full mesh and each step
+   kept for bigger sizes; low = that again, and flat shading */
+const CQ={high:{h:1,k:1,nm:1},medium:{h:0,k:1.5,nm:1},low:{h:0,k:2.4,nm:0}};
 function charQ(){return CQ[typeof S!=='undefined'&&S.charQ]||CQ.high}
-function lodFor(a,p,shadow,s){const q=charQ();if(q.h)loadLod(a,'h');loadLod(a,'l');const L=a.lod||{};
-  const e=typeof camE!=='undefined'&&camE?camE:[p.x,p.y,p.z],d=Math.hypot(p.x-e[0],(p.y||0)-e[1],p.z-e[2]);
-  if(shadow)return L.l||a;/* shadows: the far mesh at every distance (a shadow's outline doesn't need more) */
-  /* hysteresis: keep the current level until 1 m past the switch, so standing on the line doesn't flicker */
-  const cur=s&&s.lod,hy=(lim,isCur)=>d<lim+(isCur?1:-1)*.5;let m;if(L.h&&hy(q.h,cur===L.h))m=L.h;else if(!L.l||hy(q.m,cur===a))m=a;else m=L.l;
+const LOD_PX={h:820,m:400,c5:110,k2:48,k1:22};/* the on-screen height (px) each mesh starts at, at high */
+const MERGED={c5:1,k2:1,k1:1,k0:1};
+let CVP=null,PXK=1;/* the world camera (setWorld), to measure on-screen size; PXK: dev scale (SKC.pxk) for testing at small windows */
+{const sw0=setWorld;setWorld=function(vp){CVP=vp;return sw0.apply(this,arguments)}}
+function inView(p){if(!CVP)return true;const v=CVP,x=p.x,y=(p.y||0)+.9,z=p.z,r=1.4;
+  const cx=v[0]*x+v[4]*y+v[8]*z+v[12],cy=v[1]*x+v[5]*y+v[9]*z+v[13],w=v[3]*x+v[7]*y+v[11]*z+v[15];
+  const kx=Math.hypot(v[0],v[4],v[8]),ky=Math.hypot(v[1],v[5],v[9]),kw=Math.hypot(v[3],v[7],v[11]);
+  if(w<-r*kw)return false;return Math.abs(cx)<=w+r*(kx+kw)&&Math.abs(cy)<=w+r*(ky+kw)}
+function screenPx(p){if(!CVP||typeof C==='undefined')return 1e4;const v=CVP,f=(x,y,z)=>{const w=v[3]*x+v[7]*y+v[11]*z+v[15];return[(v[1]*x+v[5]*y+v[9]*z+v[13])/w,w]};
+  const y0=p.y||0,[a,wa]=f(p.x,y0,p.z),[b,wb]=f(p.x,y0+1.8,p.z);if(wa<=.05&&wb<=.05)return 0;if(wa<=.05||wb<=.05)return 1e4;return Math.abs(b-a)*C.height*.5*PXK}
+function loadLod(a,k){a.lod=a.lod||{};if(a.lod[k]!==undefined||!a.gpu)return;a.lod[k]=null;
+  fetch('chars/'+a.f+'_'+k+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const m=parse(buf);if(m.nJ!==a.nJ)throw new Error('skeleton mismatch');if((k==='c5'||k==='k2')&&a.thr&&a.thr.length)m.extra=thrBake(a);/* the two smallest levels go without (a couple of pixels; drawn while firing) */const g=gpuMesh(m);g.k=k;g.merged=!!MERGED[k];g.thr=!!m.extra;a.lod[k]=g}).catch(e=>console.warn('character detail level',k,e))}
+let LOD_FORCE=null,LOD_OLD=false;/* dev: SKC.lod='h'|'m'|'c5'|'c2'|'c1' draws everyone at that level */
+function lodFor(a,p,shadow,s){const q=charQ();for(const k of['c5','k2','k1','k0'])loadLod(a,k);const L=a.lod||{};
+  if(LOD_OLD){/* dev: the old rule (by distance: full mesh within 12 m, soldier+suit within 40, far soldier beyond; far shadows) */loadLod(a,'h');loadLod(a,'l');
+    if(shadow)return L.l||a;const e=typeof camE!=='undefined'&&camE?camE:[p.x,p.y,p.z],d=Math.hypot(p.x-e[0],(p.y||0)-e[1],p.z-e[2]);const m=L.h&&d<12?L.h:d<40||!L.l?a:L.l;if(s)s.lod=m;return m}
+  if(shadow){const st=ST.get(p),k=st&&st.lod&&(st.lod===a||st.lod.k==='h'||st.lod.k==='c5')?'k2':'k1';return L[k]||L.k2||L.c5||a}/* shadows: a rough mesh (a shadow's outline doesn't need more), a little finer for players close by */
+  if(LOD_FORCE){loadLod(a,LOD_FORCE);const f=LOD_FORCE==='m'?a:L[LOD_FORCE];if(f)return f}
+  const menu=typeof state!=='undefined'&&state!=='play',px=menu?1e4:screenPx(p),cur=s&&s.lod;
+  /* hysteresis: stay on the current mesh until 8% past the switch, so a character on the line doesn't flicker */
+  const over=(lim,key)=>px>lim*q.k*(cur&&cur.k===key||(key==='m'&&cur===a)?.92:1.08);let m;
+  if(q.h&&(menu||over(LOD_PX.h,'h'))){loadLod(a,'h');m=L.h||a}
+  else if(over(LOD_PX.m,'m'))m=a;else if(over(LOD_PX.c5,'c5'))m=L.c5||a;else if(over(LOD_PX.k2,'k2'))m=L.k2||L.c5||a;else if(over(LOD_PX.k1,'k1'))m=L.k1||L.k2||a;else m=L.k0||L.k1||a;
   if(s){if(cur&&cur!==m){s.lodPrev=cur;s.lodT=performance.now()}s.lod=m}return m}
 function load(id){const f=FILES[id];if(!f||AS[id])return;AS[id]={ready:false};
   fetch('chars/'+f+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const a=parse(buf);
@@ -323,7 +354,7 @@ function pose(p,a,s){PROF&&PROF.mark(null);leftReach.a=a;const now=performance.n
   if(s.lg>=0&&C.slide){s.lg+=dt;const w=1-s.lg/LUNGE;if(w<=0||dead)s.lg=-1;else{sample(a,C.slide,s.lgF*C.slide.fps,Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],w*w*(3-2*w))}}
   /* past IK_FAR the feet aren't pinned or fitted to steps (a centimetre or two you can't see from there): one skeleton pass, not
      two. Hysteresis so a player hovering at the edge doesn't flip back and forth */
-  {const ce=typeof camE!=='undefined'&&camE,cd=ce&&p!==me&&p.x!=null?Math.hypot(p.x-ce[0],p.z-ce[2]):0;s.far=s.far?cd>IK_FAR-3:cd>IK_FAR+3}
+  {const ce=typeof camE!=='undefined'&&camE,cd=ce&&p!==me&&p.x!=null?Math.hypot(p.x-ce[0],p.z-ce[2]):0;s.far=s.far?cd>IK_FAR-3:cd>IK_FAR+3;/* also far: under ~110 px tall on screen (the cheapest meshes), where feet fitted to each step can't be seen */if(p!==me&&s.lod&&(s.lod.k==='k2'||s.lod.k==='k1'||s.lod.k==='k0'))s.far=true}
   const upright=!s.far&&!dead&&!pn&&!air&&s.up<0&&s.sl<0&&s.slo<0&&s.dv<0&&p.x!=null&&!!a.leg,lockable=upright&&!LOCK_OFF&&!turnStep&&!cr&&sp<LOCK_MAX,lift0=s.lift||0,base=s.ys+lift0;let ik=null;s.upr=upright;
   if(upright){if(!s.W1)s.W1=new Float32Array(a.nJ*16);PROF&&PROF.mark('feetPre');fkAim(s.W1);PROF&&PROF.mark('fk1');const W1=s.W1,cy=Math.cos(by),sy=Math.sin(by);
     const toW=v=>[p.x+cy*v[0]+sy*v[2],base+(s.hd||0)+v[1],p.z-sy*v[0]+cy*v[2]],toM=w=>{const dx=w[0]-p.x,dz=w[2]-p.z;return[cy*dx-sy*dz,w[1]-base-(s.hd||0),sy*dx+cy*dz]};
@@ -334,7 +365,7 @@ function pose(p,a,s){PROF&&PROF.mark(null);leftReach.a=a;const now=performance.n
       /* lowest point of this boot in the plain pose; the floor is at -lift in model space */
       let low=1e9;const fj=J[sd+'Foot'],tj=J[sd+'ToeBase'];for(const q of a.gj){if(q.j!==fj&&q.j!==tj)continue;const m=q.m,P=q.P;for(let i=0;i<P.length;i+=4){const y=W1[m+1]*P[i]+W1[m+5]*P[i+1]+W1[m+9]*P[i+2]+W1[m+13];if(y<low)low=y}}
       /* the step under this foot (model-space height); 0 = the player's own floor */
-      const fw_=toW(F),g=groundAt(fw_[0],fw_[2],base+.5,base-1.1),floorRaw=g==null?-lift0:g-base,floorM=floorRaw-(s.hd||0)+lift0*0;
+      const fw_=toW(F),gc=(s.gc||(s.gc={}))[sd],g=gc&&Math.abs(gc.x-fw_[0])<.02&&Math.abs(gc.z-fw_[2])<.02&&Math.abs(gc.b-base)<.01?gc.g:(s.gc[sd]={x:fw_[0],z:fw_[2],b:base,g:groundAt(fw_[0],fw_[2],base+.5,base-1.1)}).g,/* the floor under this foot, asked again only once the foot moves 2 cm (a planted foot doesn't) */floorRaw=g==null?-lift0:g-base,floorM=floorRaw-(s.hd||0)+lift0*0;
       const gf=Math.max(0,Math.min(1,1-(low+lift0)/.12));/* how planted this foot is in the animation (sole near its floor) */
       let dy=(floorM+lift0)*gf;if(low+dy<floorM+.015)dy=floorM+.015-low;dy=Math.max(-.45,Math.min(.45,dy));if(gf>.5)hdT=Math.min(hdT,floorRaw+lift0);
       let T=[F[0],F[1]+dy,F[2]],lk=s.lk[sd];
@@ -376,8 +407,8 @@ function pose(p,a,s){PROF&&PROF.mark(null);leftReach.a=a;const now=performance.n
      guard and the leg would push each other: the 'stairs' feedback loop) */
   /* upright and near, the boots look after themselves (foot fitting); otherwise (far away, crouched, prone, airborne) they count */
   const bootsOwn=s.upr;
-  let lo=0;const GJ=a.gj,ll=s.legsLow;for(let g=0;g<GJ.length;g++){const q=GJ[g];if(bootsOwn&&(ll&&s.upr?q.leg:q.foot))continue;const m=q.m;if(W[m+13]-q.r>=lo)continue;const P=q.P;
-    for(let i=0;i<P.length;i+=4){/* point is in bind-joint space: world = W x (point) since W x IBM x bind = W x local */
+  let lo=0;const GJ=a.gj,ll=s.legsLow,gst=s.lod&&s.lod.k&&s.lod.k[0]==='k'?12:4;/* small on screen: every third point is plenty */for(let g=0;g<GJ.length;g++){const q=GJ[g];if(bootsOwn&&(ll&&s.upr?q.leg:q.foot))continue;const m=q.m;if(W[m+13]-q.r>=lo)continue;const P=q.P;
+    for(let i=0;i<P.length;i+=gst){/* point is in bind-joint space: world = W x (point) since W x IBM x bind = W x local */
       const y=W[m+1]*P[i]+W[m+5]*P[i+1]+W[m+9]*P[i+2]+W[m+13]-P[i+3];if(y<lo){lo=y;s.dipBy=q.name}}}if(G){const g=Math.min(G[13]-.03,G[13]-G[9]*.55-.02);if(g<lo){lo=g;s.dipBy='gun'}}s.dip=-lo;{/* the lift eases up over ~40 ms and settles back down over ~0.2 s, rather than jumping up and sliding down; but it
      never lets anything sit more than 1.5 cm under the floor (prone, slides and dives need the full lift at once) */const l0=s.lift||0,tg=Math.max(0,-lo);s.lift=Math.max(l0+(tg-l0)*Math.min(1,dt*(tg>l0?25:6)),tg-.015)}
   PROF&&PROF.mark('guard');
@@ -405,7 +436,10 @@ function skin(a,s){const nJ=a.nJ,S=s.S,W=s.W,ib=a.ibm;for(let j=0;j<nJ;j++)mulTo
 /* bone matrices for the shader: joint world x inverse bind, as three rows each */
 function bones(a,s){const S=s.S,B=s.B;for(let j=0;j<a.nJ;j++){mulTo(S,j*16,s.W,j*16,a.ibm,j*16);const o=j*16,b=j*12;
   B[b]=S[o];B[b+1]=S[o+4];B[b+2]=S[o+8];B[b+3]=S[o+12];B[b+4]=S[o+1];B[b+5]=S[o+5];B[b+6]=S[o+9];B[b+7]=S[o+13];B[b+8]=S[o+2];B[b+9]=S[o+6];B[b+10]=S[o+10];B[b+11]=S[o+14]}}
-function drawGPU(a,s){if(!U.uB||!U.uSkin)return;gl.uniform4fv(U.uB,s.B);gl.uniform1f(U.uSkin,1);gl.bindBuffer(gl.ARRAY_BUFFER,a.jb);gl.enableVertexAttribArray(AJ);gl.enableVertexAttribArray(AW);
+let ANIM_FULL=false,ANIM_EVERY=0;/* ANIM_EVERY: dev, SKC.animEvery = n poses everyone every n frames (timing) *//* dev: SKC.animFull = true poses everyone every frame */
+function lerpM(A,B,u){const M=new Float32Array(16);for(let i=0;i<16;i++)M[i]=A[i]+(B[i]-A[i])*u;return M}
+let DEVPART=0;/* dev: SKC.part = 1 skips the body draw, 2 skips the gun and thrusters (to time each) */
+function drawGPU(a,s){if(!U.uB||!U.uSkin||DEVPART===1)return;gl.uniform4fv(U.uB,s.BU||s.B);gl.uniform1f(U.uSkin,1);gl.bindBuffer(gl.ARRAY_BUFFER,a.jb);gl.enableVertexAttribArray(AJ);gl.enableVertexAttribArray(AW);
   gl.vertexAttribPointer(AJ,4,gl.UNSIGNED_BYTE,false,8,0);gl.vertexAttribPointer(AW,4,gl.UNSIGNED_BYTE,true,8,4);drawIdx(a.vb,a);gl.disableVertexAttribArray(AJ);gl.disableVertexAttribArray(AW);gl.uniform1f(U.uSkin,0)}
 function drawIdx(vb,a){gl.bindBuffer(gl.ARRAY_BUFFER,vb);gl.vertexAttribPointer(A.P,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(A.N,3,gl.FLOAT,false,40,12);
   gl.vertexAttribPointer(A.C,3,gl.FLOAT,false,40,24);gl.vertexAttribPointer(A.M,1,gl.FLOAT,false,40,36);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,a.ib);gl.drawElements(gl.TRIANGLES,a.n,gl.UNSIGNED_SHORT,0)}
@@ -488,16 +522,18 @@ function thrEmit(p,t,dt){const f=t.fire,I=thrI(f);if(I<=0||!THR_SPARKS)return;co
     for(let i=0;i<n;i++){const sp=R(5,10)*I,life=R(.09,.2);if(t.sp.length>48)t.sp.shift();/* each spark is a draw: keep it cheap */
       t.sp.push({p:[z.pos[0]+R(-.02,.02),z.pos[1]+R(-.02,.02),z.pos[2]+R(-.02,.02)],v:[ex[0]*sp+pv[0]*.6+R(-.5,.5),ex[1]*sp+pv[1]*.12+R(-.5,.5),ex[2]*sp+pv[2]*.6+R(-.5,.5)],t:life,life,hot:i===0})}}}
 /* the hardware, plus glowing nozzles and jet cores while firing */
-let THR_MESH=null;
-function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
-  if(!THR_MESH){const DARK=[.15,.165,.19],MID=[.26,.28,.31],RIM=[.36,.38,.42];
+let THR_MESH=null,THR_LO=null,THR_SEG=16;
+/* the thrusters' meshes (built once): smooth for close up, 6 sides for smaller players; raw: their vertex lists, for baking into the
+   merged body meshes (thrBake) */
+function thrBuild(){
+  if(!THR_MESH){const build=()=>{const DARK=[.15,.165,.19],MID=[.26,.28,.31],RIM=[.36,.38,.42];
     /* turned parts: a profile of [y, radius, colour] points spun round the thruster's axis (Y), smooth-shaded.
        Thrust axis is -Y; the body is on the -Z side */
-    const lathe=(arr,P,seg=16,inside=false)=>{for(let k=0;k<P.length-1;k++){const[y0,r0,c0]=P[k],[y1,r1,c1]=P[k+1],dy=y1-y0,dr=r1-r0,L=Math.hypot(dy,dr)||1,sg=inside?-1:1,nr=-dy/L*sg,ny=dr/L*sg;/* profiles run top to bottom: this is the outward side */
+    const lathe=(arr,P,seg=THR_SEG,inside=false)=>{for(let k=0;k<P.length-1;k++){const[y0,r0,c0]=P[k],[y1,r1,c1]=P[k+1],dy=y1-y0,dr=r1-r0,L=Math.hypot(dy,dr)||1,sg=inside?-1:1,nr=-dy/L*sg,ny=dr/L*sg;/* profiles run top to bottom: this is the outward side */
       for(let i=0;i<seg;i++){const a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2,V=(y,r,a,c)=>{const ca=Math.cos(a),sa=Math.sin(a);arr.push(ca*r,y,sa*r,ca*nr,ny,sa*nr,c[0],c[1],c[2],0)};
         if(inside){V(y0,r0,a0,c0);V(y1,r1,a1,c1);V(y1,r1,a0,c1);V(y0,r0,a0,c0);V(y0,r0,a1,c0);V(y1,r1,a1,c1)}
         else{V(y0,r0,a0,c0);V(y1,r1,a0,c1);V(y1,r1,a1,c1);V(y0,r0,a0,c0);V(y1,r1,a1,c1);V(y0,r0,a1,c0)}}}};
-    const disc=(arr,y,r,c,seg=16)=>{for(let i=0;i<seg;i++){const a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;arr.push(0,y,0,0,-1,0,c[0],c[1],c[2],0,Math.cos(a1)*r,y,Math.sin(a1)*r,0,-1,0,c[0],c[1],c[2],0,Math.cos(a0)*r,y,Math.sin(a0)*r,0,-1,0,c[0],c[1],c[2],0)}};
+    const disc=(arr,y,r,c,seg=THR_SEG)=>{for(let i=0;i<seg;i++){const a0=i/seg*Math.PI*2,a1=(i+1)/seg*Math.PI*2;arr.push(0,y,0,0,-1,0,c[0],c[1],c[2],0,Math.cos(a1)*r,y,Math.sin(a1)*r,0,-1,0,c[0],c[1],c[2],0,Math.cos(a0)*r,y,Math.sin(a0)*r,0,-1,0,c[0],c[1],c[2],0)}};
     const DK=[.12,.13,.15],GM=[.24,.26,.29],ST=[.42,.44,.48],HOT=[.3,.24,.2];/* dark shell, gunmetal, bright steel edges, heat-tinted nozzle */
     /* one thruster, scaled by k: mounting plate and two struts against the body, domed cylinder with cooling fins,
        a steel collar, then a flared bell (outside and its darker throat) */
@@ -520,12 +556,31 @@ function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
     for(let k=0;k<ring.length-1;k++)for(let i=0;i<SEG;i++){const a0=i/SEG*Math.PI*2,a1=(i+1)/SEG*Math.PI*2,[y0,r0,c0]=ring[k],[y1,r1,c1]=ring[k+1];
       vtx(y0,r0,a0,c0);vtx(y1,r1,a0,c1);vtx(y1,r1,a1,c1);vtx(y0,r0,a0,c0);vtx(y1,r1,a1,c1);vtx(y0,r0,a1,c0)}
     for(let i=0;i<SEG;i++){const a0=i/SEG*Math.PI*2,a1=(i+1)/SEG*Math.PI*2;vtx(0,0,0,[.95,1,1.05]);vtx(0,.55,a1,[.95,1,1.05]);vtx(0,.55,a0,[.95,1,1.05])}
-    THR_MESH={pod:mkVBO(pod),noz:mkVBO(noz),core:mkVBO(core),vent:mkVBO(vent),vnoz:mkVBO(vnoz),flame:mkVBO(fl)}}
+    return {pod:mkVBO(pod),noz:mkVBO(noz),core:mkVBO(core),vent:mkVBO(vent),vnoz:mkVBO(vnoz),flame:mkVBO(fl),raw:{pod,noz,vent,vnoz}}};
+    /* two builds: smooth (16 sides) for close up, 6 sides for anyone under ~400 px tall (they're a few dozen pixels there) */THR_SEG=16;THR_MESH=build();THR_SEG=6;THR_LO=build();THR_SEG=16}}
+/* the thrusters as part of a merged body mesh (6-sided version): each vertex taken to the skeleton's rest pose on the thruster's
+   bone (rest-pose bone = inverse of its inverse bind matrix), so bending the mesh carries it exactly where thrDraw would draw it.
+   Saves several draws per player; only a firing thruster's flame is drawn on its own */
+function thrBake(a){thrBuild();const R=THR_LO.raw,P=[],N=[],Cc=[],J=[];
+  for(const n of a.thr){const M=mul(inv4(a.ibm.subarray(n.j*16,n.j*16+16)),n.O),g=.3;
+    for(const[arr,t]of[[n.kind==='pod'?R.pod:R.vent,[1,1,1]],[n.kind==='pod'?R.noz:R.vnoz,[.45*g,.75*g,1.1*g]]])
+      for(let i=0;i<arr.length;i+=10){const x=arr[i],y=arr[i+1],z=arr[i+2],nx=arr[i+3],ny=arr[i+4],nz=arr[i+5];
+        P.push(M[0]*x+M[4]*y+M[8]*z+M[12],M[1]*x+M[5]*y+M[9]*z+M[13],M[2]*x+M[6]*y+M[10]*z+M[14]);
+        const qx=M[0]*nx+M[4]*ny+M[8]*nz,qy=M[1]*nx+M[5]*ny+M[9]*nz,qz=M[2]*nx+M[6]*ny+M[10]*nz,L=Math.hypot(qx,qy,qz)||1;N.push(qx/L,qy/L,qz/L);
+        Cc.push(arr[i+6]*t[0],arr[i+7]*t[1],arr[i+8]*t[2]);J.push(n.j)}}
+  return {n:J.length,pos:new Float32Array(P),nrm:new Float32Array(N),cc:new Float32Array(Cc),j:new Uint8Array(J)}}
+function thrDraw(p,s,Mw){const a=s.a;if(!a.thr||!a.thr.length)return;s.Mw=Mw;
+  thrBuild();
   const t=TH.get(p),f=t&&t.fire,I=f?thrI(f):0,W1=s.W,flames=[],shadowPass=typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM;
-  for(const n of a.thr){const M=mul(Mw,mul(W1.subarray(n.j*16,n.j*16+16),n.O));gl.uniformMatrix4fv(U.uM,false,M);gl.uniform3fv(U.uTint,[1,1,1]);
-    draw(n.kind==='pod'?THR_MESH.pod:THR_MESH.vent);
+    /* with the standard frame, shadows come from the body mesh (k2 has the thrusters baked in, k1 for small players goes without);
+     on screen, the c5 and k2 meshes have them baked in, and the two smallest levels show them only while firing */
+  const lk=s.lod&&s.lod.k,frame=exoOf(p)==='frame',baked=frame&&!!(lk&&MERGED[lk]&&s.lod.thr);
+  if(frame&&shadowPass)return;if(I<=.02&&(baked||(p!==me&&(lk==='k1'||lk==='k0'))))return;
+  const TM=p===me||!lk||lk==='h'?THR_MESH:THR_LO;
+  for(const n of a.thr){const M=mul(Mw,mul(W1.subarray(n.j*16,n.j*16+16),n.O));if(!baked){gl.uniformMatrix4fv(U.uM,false,M);gl.uniform3fv(U.uTint,[1,1,1]);
+    draw(n.kind==='pod'?TM.pod:TM.vent);
     /* nozzle: a dim blue glow at rest, bright while firing */
-    const g=.3+I*1.5;gl.uniform3fv(U.uTint,[.45*g,.75*g,1.1*g]);draw(n.kind==='pod'?THR_MESH.noz:THR_MESH.vnoz);
+    const g=.3+I*1.5;gl.uniform3fv(U.uTint,[.45*g,.75*g,1.1*g]);draw(n.kind==='pod'?TM.noz:TM.vnoz)}/* baked: the body mesh has them (the nozzles at their resting glow) */
     if(I>.02&&!shadowPass){/* see-through blue flame, added onto the scene (like real exhaust): a longer faint outer flame and a short
          bright core, flickering a little in length. Not in the shadow pass */
       const ph=n.j*1.7+(n.side||0)*2.3,fk=1+.1*Math.sin(T*47+ph)+.06*Math.sin(T*83+ph*2),pod=n.kind==='pod',L=(pod?THR.len[0]:THR.len[1])*I*fk,w=(pod?.04:.028)*(.8+.2*I),o=pod?-.134:-.134*.68;
@@ -638,7 +693,8 @@ function drawGunArt(g,gw,shp){gl.uniformMatrix4fv(U.uM,false,g.off?mul(gw,g.off)
    same way, so bots don't snap round. Only the drawing moves: the game keeps the true position, and the hitboxes are built from
    the drawn skeleton, so what you see is what you hit. A teleport (respawn, more than 1.5 m off) snaps. */
 const SMOOTH_T=.05,SMOOTH_A=.06,SMOOTH_V=.06;/* position, facing, and the velocity the position runs on */
-function drawSkinned(p){if(!on)return false;if(p===me||p.x==null||LEGACY)return drawSkinned0(p);
+let SKIP=false;/* dev: SKC.skip = true draws no skinned characters at all (to time what they cost) */
+function drawSkinned(p){if(!on)return false;if(SKIP)return true;if(p===me||p.x==null||LEGACY)return drawSkinned0(p);
   const a=AS[opOf(p)];if(!a||!a.ready)return drawSkinned0(p);const s=stateOf(p,a),now=performance.now()/1000,dt=s.mt==null?0:Math.min(.1,now-s.mt);
   if(dt>0||s.mx==null){s.mt=now;
     if(s.mx==null||p.dead!==s.mDead||Math.hypot(p.x-s.mx,p.z-s.mz)>1.5){s.mx=p.x;s.mz=p.z;s.my=p.yaw||0;s.mp=p.pitch||0;s.mvx=p.vx||0;s.mvz=p.vz||0}
@@ -648,12 +704,25 @@ function drawSkinned(p){if(!on)return false;if(p===me||p.x==null||LEGACY)return 
   const ox=p.x,oz=p.z,oy=p.yaw,op=p.pitch;p.x=s.mx;p.z=s.mz;p.yaw=s.my;p.pitch=s.mp;
   try{return drawSkinned0(p)}finally{p.x=ox;p.z=oz;p.yaw=oy;p.pitch=op}}
 function drawSkinned0(p){if(!on)return false;if(p===me)me.skin=mySkin()||undefined;if(p.op!=='vet')p.op='vet';/* the Veteran is the only operator now (players on an older build may still send another) */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
-  const s=stateOf(p,a);let G=null;const ce=typeof camE!=='undefined'&&camE,cd=ce?Math.hypot(p.x-ce[0],p.z-ce[2]):0,every=LEGACY&&p!==me&&s.G?(cd>45?3:cd>25?2:1):1;/* every player re-poses every frame (it's cheap now; posing distant players every 2nd/3rd frame made them step) */
+  const s=stateOf(p,a);let G=null;const ce=typeof camE!=='undefined'&&camE,cd=ce?Math.hypot(p.x-ce[0],p.z-ce[2]):0;
+  /* animation detail: players big on screen re-pose every frame; small ones (by their mesh level, i.e. on-screen size) every 2nd,
+     3rd or 4th frame, and in between their bones and gun blend from the previous pose to the newest (so they move smoothly, just
+     one pose step behind: posing distant players less often without the blend made them step). Position and facing still
+     update every frame (they're not part of the pose) */
+  const lk=s.lod&&s.lod.k,every=LEGACY&&p!==me&&s.G?(cd>45?3:cd>25?2:1):ANIM_EVERY?ANIM_EVERY:s.off&&p!==me?8:/* off screen: an occasional pose (for its shadow) */p===me||!lk||ANIM_FULL?1:lk==='k2'?2:lk==='k1'?3:lk==='k0'?4:1;
   /* distant players re-pose every 2nd or 3rd frame, staggered by their own slot (s.slot: an integer; s.ph is the animation
      phase, a fraction, and keying the stagger off it froze them for good). Never staler than that: a player who was off screen
      or out of turn re-poses on the first frame they're drawn */
   if(s.slot==null)s.slot=(typeof players!=='undefined'?Math.max(0,players.indexOf(p)):0)%6;
-  if(s.f!==SKF&&(every===1||(SKF+s.slot)%every===0||SKF-(s.f??-99)>=every)){const t0=PROF&&PROF.clk();G=pose(p,a,s);const t1=PROF&&PROF.clk();if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G;if(PROF){PROF.pose+=t1-t0;PROF.bones+=PROF.clk()-t1;PROF.n++}}else{G=s.G;if(PROF)PROF.skip++}
+  if(s.f!==SKF&&(every===1||(SKF+s.slot)%every===0||SKF-(s.f??-99)>=every)){const t0=PROF&&PROF.clk();
+    if(every>1&&a.gpu&&s.B){/* keep the pose being left, to blend from */if(!s.Bp)s.Bp=new Float32Array(s.B.length);s.Bp.set(s.BU||s.B);s.Gp=s.Gd||s.G;s.bev=every}else s.bev=1;
+    G=pose(p,a,s);const t1=PROF&&PROF.clk();if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.bf=SKF;s.G=G;if(s.bev>1){/* show the pose being left now, easing to the new one by the next pose */s.BU=s.Bp;s.Gd=s.Gp||G;G=s.Gd}else{s.BU=s.B;s.Gd=G}if(PROF){PROF.pose+=t1-t0;PROF.bones+=PROF.clk()-t1;PROF.n++}}
+  else if(s.f!==SKF&&s.bev>1&&s.Bp&&a.gpu){/* between poses: blend */const u=Math.min(1,(SKF-s.bf)/s.bev);if(!s.Bd)s.Bd=new Float32Array(s.B.length);const Bd=s.Bd,B0=s.Bp,B1=s.B;for(let i=0;i<Bd.length;i++)Bd[i]=B0[i]+(B1[i]-B0[i])*u;s.BU=Bd;
+    G=s.G&&s.Gp?lerpM(s.Gp,s.G,u):s.G;s.Gd=G;s.f=SKF;if(PROF)PROF.skip++}
+  else{G=s.Gd||s.G;if(PROF)PROF.skip++}
+  /* off screen (behind you or off to the side, with a generous margin): nothing to draw. Its hitboxes fall back to the plain boxes
+     until it's drawn again (hitTest only trusts a pose from the last few frames), as for anyone you've never seen */
+  if(!(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)&&p!==me&&typeof state!=='undefined'&&state==='play'&&!LEGACY){s.off=!inView(p);if(s.off)return true}
   /* bump sheet on unit 4 (the post-processing passes use that unit too, so it's bound every time) */
   if(CHNU!==CHU&&!(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)){gl.activeTexture(gl.TEXTURE0+CHNU);gl.bindTexture(gl.TEXTURE_2D,(!NM_OFF&&charQ().nm&&a.tx&&a.tx.nm)||flatNm());gl.activeTexture(gl.TEXTURE0)}setSkin(p);
   const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;{const tx=texFor(a,p);if(tx!==TEX5){gl.activeTexture(gl.TEXTURE0+CHU);gl.bindTexture(gl.TEXTURE_2D,tx);gl.activeTexture(gl.TEXTURE0);TEX5=tx}}
@@ -664,11 +733,11 @@ function drawSkinned0(p){if(!on)return false;if(p===me)me.skin=mySkin()||undefin
     const lying=s.wp>.5||(dead&&s.deadT>.4)||s.dv>=0;const want=lying?wallShift(p,a,s,G,yaw,s.lift||0):0;s.ws=(s.ws||0)+(want-(s.ws||0))*Math.min(1,(1/60)*12);
     Mw=modelM(x-Math.sin(yaw)*s.ws,(s.ys??y)+(s.lift||0)+(s.hd||0),z-Math.cos(yaw)*s.ws,yaw,0)}
   s.Mw=Mw;if(!shp)s.hf=SKF;gl.uniformMatrix4fv(U.uM,false,Mw);
-  if(a.gpu){const m=lodFor(a,p,shp,shp?null:s),dm=x=>{x&&x.jb?drawGPU(x,s):drawGPU(a,s);const e=exoMesh(a,p,x);if(e)drawGPU(e,s)};/* the soldier, then their exo suit at the same detail */
+  if(a.gpu){const m=lodFor(a,p,shp,shp?null:s),dm=x=>{if(x&&x.merged){if(exoOf(p)==='frame'){drawGPU(x,s);return}x=(a.lod&&a.lod.l)||a}x&&x.jb?drawGPU(x,s):drawGPU(a,s);const e=exoMesh(a,p,x);if(e)drawGPU(e,s)};/* the soldier, then their exo suit at the same detail; merged meshes already wear the standard frame */
     /* level change: the new mesh dithers in over 0.35 s while the old one dithers out */
     const f=!shp&&s.lodPrev&&s.lodT?Math.min(1,(performance.now()-s.lodT)/350):1;
     if(f<1){gl.uniform1f(U.uChF,Math.max(.001,f));dm(m);gl.uniform1f(U.uChF,f-1);dm(s.lodPrev);gl.uniform1f(U.uChF,0)}else{if(!shp)s.lodPrev=null;dm(m)}}
-  else drawIdx(s.vb,a);thrDraw(p,s,Mw);gl.uniform3fv(U.uTint,W1);
+  else drawIdx(s.vb,a);if(DEVPART===2)return true;thrDraw(p,s,Mw);gl.uniform3fv(U.uTint,W1);
   if(!BAND){const b=[];box(b,0,-.035,0,.115,.07,.115,[1,1,1]);BAND=mkVBO(b)}
   /* (team-colour arm bands removed: teams now have their own camo) */
   /* death: the gun leaves the hands a moment in and tumbles to the floor (world space), until respawn */
@@ -687,7 +756,7 @@ function drawSkinned0(p){if(!on)return false;if(p===me)me.skin=mySkin()||undefin
       fk=.8+.4*Math.random(),L=.32*fk,wd=.07*fk,F=mul(B,new Float32Array([wd,0,0,0, 0,0,L,0, 0,-wd,0,0, mz[0],mz[1],mz[2],1]));
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.uniformMatrix4fv(U.uM,false,F);gl.uniform3fv(U.uTint,[2.6,1.7,.7]);draw(THR_MESH.flame);
     gl.uniformMatrix4fv(U.uM,false,mul(F,new Float32Array([2.2,0,0,0,0,.25,0,0,0,0,2.2,0,0,0,0,1])));gl.uniform3fv(U.uTint,[1.6,1,.45]);draw(THR_MESH.flame);gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform3fv(U.uTint,W1)}
-  if(G){const gw=mul(Mw,G),w=s.sw!=null&&s.sw<SWAP_T*.5&&s.swPrev&&WEP[s.swPrev]?{id:s.swPrev,att:{}}:curW(p),art=WS(w).akimbo?null:gunArt(w.id);if(art)drawGunArt(art,gw,shp);else{gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(w));draw(magMeshFor(w));drawAtts(w,gw)}
+  if(G){const gw=mul(Mw,G),w=s.sw!=null&&s.sw<SWAP_T*.5&&s.swPrev&&WEP[s.swPrev]?{id:s.swPrev,att:{}}:curW(p),tiny=lk==='k1'||lk==='k0',art=WS(w).akimbo||tiny?null:gunArt(w.id);/* a few dozen pixels tall: the simple gun */if(art)drawGunArt(art,gw,shp);else{gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(w));if(!tiny){draw(magMeshFor(w));drawAtts(w,gw)}}
     if(WS(w).akimbo){const gw2=mul(gw,modelM(-.27,0,.02,0,0));gl.uniformMatrix4fv(U.uM,false,gw2);draw(gunMeshFor(w));const mm2=magMeshFor(w);if(mm2)draw(mm2)}}
   return true}
 /* prone against a wall: you can't turn so far that your lying body would go into it. Turning comes from the mouse, pad, aim
@@ -820,4 +889,4 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},get frame(){return SKF},get prof(){return PROF},set legacy(v){LEGACY=!!v},set exo(v){EXO_ON=!!v},get exo(){return EXO_ON},mySkin,rollSkin,SKIN_SOON,EXO_FILES,set ikFar(v){IK_FAR=v},set prof(v){PROF=v?Object.assign({pose:0,bones:0,n:0,skip:0,clk:()=>performance.now(),sec:{},last:0,mark(n){const t=this.clk();if(n)this.sec[n]=(this.sec[n]||0)+t-this.last;this.last=t}},v):null},_draw:p=>drawSkinned(p),_tick:()=>{SKF++},_poseN(p,n){const a=AS.vet,s=stateOf(p,a);const t0=PROF?PROF.clk():performance.now();for(let i=0;i<n;i++){s.t0-=16.7;pose(p,a,s);bones(a,s)}return((PROF?PROF.clk():performance.now())-t0)/n},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,drawGunAt,gunLift,gunCornersW(w,M){const C=gunCorners(w);return C&&C.map(c=>[M[0]*c[0]+M[4]*c[1]+M[8]*c[2]+M[12],M[1]*c[0]+M[5]*c[1]+M[9]*c[2]+M[13],M[2]*c[0]+M[6]*c[1]+M[10]*c[2]+M[14]])},dropAnimating,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},set headR(v){HEAD_R=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,fpSkin:()=>{if(!me)return SKINS.urban;me.skin=mySkin()||undefined;return skinFor(me)},SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},get frame(){return SKF},get prof(){return PROF},set legacy(v){LEGACY=!!v},set exo(v){EXO_ON=!!v},get exo(){return EXO_ON},set skip(v){SKIP=!!v},set lod(v){LOD_FORCE=v||null},set animFull(v){ANIM_FULL=!!v},set animEvery(v){ANIM_EVERY=v|0},set pxk(v){PXK=+v||1},set part(v){DEVPART=v|0},set lodOld(v){LOD_OLD=!!v},screenPx,mySkin,rollSkin,SKIN_SOON,EXO_FILES,set ikFar(v){IK_FAR=v},set prof(v){PROF=v?Object.assign({pose:0,bones:0,n:0,skip:0,clk:()=>performance.now(),sec:{},last:0,mark(n){const t=this.clk();if(n)this.sec[n]=(this.sec[n]||0)+t-this.last;this.last=t}},v):null},_draw:p=>drawSkinned(p),_tick:()=>{SKF++},_poseN(p,n){const a=AS.vet,s=stateOf(p,a);const t0=PROF?PROF.clk():performance.now();for(let i=0;i<n;i++){s.t0-=16.7;pose(p,a,s);bones(a,s)}return((PROF?PROF.clk():performance.now())-t0)/n},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,drawGunAt,gunLift,gunCornersW(w,M){const C=gunCorners(w);return C&&C.map(c=>[M[0]*c[0]+M[4]*c[1]+M[8]*c[2]+M[12],M[1]*c[0]+M[5]*c[1]+M[9]*c[2]+M[13],M[2]*c[0]+M[6]*c[1]+M[10]*c[2]+M[14]])},dropAnimating,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},set headR(v){HEAD_R=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,fpSkin:()=>{if(!me)return SKINS.urban;me.skin=mySkin()||undefined;return skinFor(me)},SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();

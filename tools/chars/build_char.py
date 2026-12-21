@@ -139,10 +139,36 @@ def clips_from_json(path, joint_names, rest_t, rest_r):
     return out
 
 
+# --error E: how far (fraction of the part's size) the simplified surface may stray (default .02); --sloppy: ignore seams (shadow meshes)
+ERROR = float(sys.argv[sys.argv.index('--error') + 1]) if '--error' in sys.argv else .02
+SLOPPY = '--sloppy' in sys.argv
+FREE = '--free-borders' in sys.argv   # far meshes: piece outlines may move too
+# --drop-small M: leave out separate pieces whose size (box diagonal, model units) is under M: straps, buckles and rings that
+# vanish at a distance anyway, and that the simplifier can't shrink (it keeps each piece's outline)
+DROP = float(sys.argv[sys.argv.index('--drop-small') + 1]) if '--drop-small' in sys.argv else 0
+
+
+def drop_small(pos, idx, lim):
+    if not lim or not len(idx): return idx
+    t = idx.reshape(-1, 3); _, inv = np.unique(np.round(pos * 1e4).astype(np.int64), axis=0, return_inverse=True); inv = inv.reshape(-1)
+    par = np.arange(inv.max() + 1)
+    def find(x):
+        while par[x] != x: par[x] = par[par[x]]; x = par[x]
+        return x
+    for a, b, c in inv[t]:
+        ra, rb, rc = find(a), find(b), find(c); par[rb] = ra; par[find(rc)] = ra
+    root = np.array([find(v) for v in inv[t[:, 0]]])
+    keep = np.ones(len(t), bool)
+    for r in np.unique(root):
+        m = root == r; p = pos[t[m].reshape(-1)]
+        if np.linalg.norm(p.max(0) - p.min(0)) < lim: keep[m] = False
+    return t[keep].reshape(-1)
+
+
 def simplify(pos, idx, ratio):
     with tempfile.TemporaryDirectory() as td:
         pos.astype(np.float32).tofile(td + '/p.f32'); idx.astype(np.uint32).tofile(td + '/i.u32')
-        json.dump({'pos': td + '/p.f32', 'idx': td + '/i.u32', 'ratio': ratio, 'error': .02}, open(td + '/a.json', 'w'))
+        json.dump({'pos': td + '/p.f32', 'idx': td + '/i.u32', 'ratio': ratio, 'error': ERROR, 'sloppy': SLOPPY, 'free': FREE}, open(td + '/a.json', 'w'))
         subprocess.run(['node', HERE + '/simplify.mjs', td + '/a.json', td + '/o.u32'], check=True, cwd=HERE)
         return np.fromfile(td + '/o.u32', np.uint32)
 
@@ -230,6 +256,8 @@ def main():
             a = p['attributes']; pos = g.acc(a['POSITION']); idx = keep_tris(mn, g.acc(p['indices'])[:, 0].astype(np.uint32))
             if not len(idx): continue
             n0 = len(idx) // 3
+            if DROP: idx = drop_small(pos, idx, DROP)
+            if os.environ.get('SZDBG'): print('  part size', mn, pos.min(0).round(2), pos.max(0).round(2))
             if target: idx = simplify(pos, idx, min(1, target / total_tris)) if target < total_tris else idx
             elif mn in SIMPLIFY: idx = simplify(pos, idx, SIMPLIFY[mn])
             used = np.unique(idx); rm = -np.ones(len(pos), np.int64); rm[used] = np.arange(len(used))
