@@ -44,7 +44,7 @@ function genMall3(){const UL=gUltra();if(typeof MALL_WRECKS!=='undefined')MALL_W
   const DRAMP=(sx,sz,ex,ez,w,y1)=>{const L=Math.hypot(ex-sx,ez-sz),ux=(ex-sx)/L,uz=(ez-sz)/L,px=-uz,pz=ux,T=.35,cell=.3;
     const H=t=>y1*Math.max(0,Math.min(1,t));const x0=Math.min(sx,ex)-w,x1=Math.max(sx,ex)+w,z0=Math.min(sz,ez)-w,z1=Math.max(sz,ez)+w;
     for(let x=x0;x<x1;x+=cell)for(let z=z0;z<z1;z+=cell){const cx=x+cell/2,cz=z+cell/2,t=((cx-sx)*ux+(cz-sz)*uz)/L,o=(cx-sx)*px+(cz-sz)*pz;if(t<0||t>1.02||Math.abs(o)>w/2)continue;
-      if(Math.abs(o)>w/2-.03)continue;/* (was w/2-.2: the outer 20-30 cm of the slab you can see had nothing under it) */const top=H(t)+.02,bot=top>2.3?top-T:0;COLL.push({x0:X(x),x1:X(x+cell),y0:bot,y1:top,z0:Z(z),z1:Z(z+cell),stair:3})}
+      if(Math.abs(o)>w/2-.03)continue;/* (was w/2-.2: the outer 20-30 cm of the slab you can see had nothing under it) */const top=H(t)+.02,bot=top>2.3?top-T:0;const cb={x0:X(x),x1:X(x+cell),y0:bot,y1:top,z0:Z(z),z1:Z(z+cell),stair:3};if(Math.abs(o)>w/2-.2)cb.hqx=1;COLL.push(cb)}
     /* what you see: the slab broke in three as it came down. Each piece rolls a little to one side and sags a few cm,
        the cracks between them show rebar, the edges are chewed off in chunks. The low end rests on rubble to the floor
        (that part blocks to the floor); the high end is only the slab, so you can walk under it. */
@@ -199,7 +199,7 @@ function genMall3(){const UL=gUltra();if(typeof MALL_WRECKS!=='undefined')MALL_W
   for(let k=0;k<16;k++){const t=(k+.5)/16*6.2832,[x,z]=P(12.65,t);if(Math.abs(x-48.5)<2&&z>32&&z<47||Math.abs(x-63.5)<2&&z>32&&z<47)continue;
     S(x-.3,z-.3,x+.3,z+.3,0,B-.3,M2.col);const[bx,bz]=P(11.4,t);beam(a,[X(x),B-1.6,Z(z)],[X(bx),B-.32,Z(bz)],.22,M2.col)}
   /* stairs up from the floor on each side, onto a landing that joins the ring */
-  ST2(47.5,36.3,49.5,46,0,B,'n',C.trim,C.floor);S2(45,33,49.5,36.3,B-.3,B,C.floor,C.tile);GR2(49.35,33,49.5,36.3,B);GR2(46.2,36.15,47.5,36.3,B);/* closes the 0.9 m slot between the ring rail and the stair head, where you could step off the landing */
+  ST2(47.5,36.3,49.5,46,0,B,'n',C.trim,C.floor);S2(45,33,49.5,36.3,B-.3,B,C.floor,C.tile);GR2(49.35,33,49.5,36.3,B);GR2(46.2,36.15,47.5,36.3,B);COLL[COLL.length-1].hqx=COLL[COLL.length-2].hqx=1;/* closes the 0.9 m slot between the ring rail and the stair head, where you could step off the landing */
   /* rail round the inner edge, open where the landings meet it */
   for(let k=0;k<40;k++){const t0=k/40*6.283,t1=(k+1)/40*6.283,tm=(t0+t1)/2,[x,z]=P(10.05,tm);if((x>44.6&&x<49.9&&z>32.6&&z<36.7)||(x>62.1&&x<67.4&&z>32.6&&z<36.7))continue;
     const n0=COLL.length,len=2*10.05*Math.sin((t1-t0)/2),ry=Math.atan2(-Math.sin(tm),Math.cos(tm)),[xn,zn]=P(10.05,tm+6.283/40),gapN=(xn>44.6&&xn<49.9&&zn>32.6&&zn<36.7)||(xn>62.1&&xn<67.4&&zn>32.6&&zn<36.7);
@@ -299,6 +299,7 @@ function genMall3(){const UL=gUltra();if(typeof MALL_WRECKS!=='undefined')MALL_W
   ROAMS=[[36,8.5,8,6,3.2,14],[76,8.5,8,6,3.2,14],[56,28.4,6,2,B,12],[56,51.6,6,2,B,12],[34,22,6,4,B,12],[78,22,6,4,B,12],[17,42.5,6,2,B,10],[95,42.5,6,2,B,10],[24,64,8,2,1.2,8],[88,64,8,2,1.2,8]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
   MAT=0;buildHills([{n:'ATRIUM',x:X(56),z:Z(40),w:12,d:12,y:0},{n:'WEST CAR PARK',x:X(36),z:Z(8.5),w:10,d:8,y:3.2},{n:'LOADING DOCK',x:X(56),z:Z(63.5),w:12,d:2.6,y:1.2},
     {n:'EAST CAR PARK',x:X(76),z:Z(8.5),w:10,d:8,y:3.2},{n:'RING',x:X(56),z:Z(28.4),w:8,d:2.6,y:B}]);
-  if(UL)mallUDress(a,g,X,Z);if(typeof hqDress==='function')hqDress(a,g);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
+  if(UL)mallUDress(a,g,X,Z);if(typeof hqDress==='function'){/* the weeds, stains and ivy on Medium and High are scattered by a walk that reads the colliders: hide the ones added for the
+     drop-through fixes (hqx) while it runs, so that scatter lands exactly where it always did */const C0=COLL;if(!UL)COLL=C0.filter(b=>!b.hqx);try{hqDress(a,g)}finally{COLL=C0}}staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 M2.burnt=[.22,.2,.19];MATMAP.set(M2.burnt,5);
 PROTO_MAPS.mall2=genMall2;PROTO_MAPS.mall=genMall3;
