@@ -383,6 +383,13 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
     c*=mix(.45,1.,smoothstep(0.,.09,.34-hf1));rough=.95;bh=n2(p1*30.)*.005;}
    else{c=vec3(.62,.58,.52)*(.75+.35*n2(p1*90.));n=normalize(vec3(0.,.35,0.)-uvW(vec3(0.,1.,0.),dv)/max(length(dv),1e-4));rough=.8;}}
   else{float cr=1.-smoothstep(0.,.02,abs(n2(p*5.+3.)-.5)),g=1.-smoothstep(.47,.49,max(abs(e.x),abs(e.y)));c*=.56*(.85+.25*n2(p*40.))*(.8+.3*fb(p*.33+8.));c=mix(c,vec3(.07),max(cr*.75,(1.-g)*.85));c=mix(c,vec3(.14,.19,.09),smoothstep(.34,.4,hf)*(1.-smoothstep(.4,.47,hf))*.0+smoothstep(.55,.75,fb(p*4.))*.35);rough=.5;bh-=cr*.004;}}
+ else if(m>58.5&&m<59.5){/* Ultra mall rubble: broken concrete, the same whichever way the lump lies (noise in space, not on a face): cement, stone, dust in the hollows */
+  k=1.;float a1=n3(vW*3.1),a2=n3(vW*17.),a3=n3(vW*46.);c*=.72+.45*a1;c=mix(c,vec3(.56,.54,.5),smoothstep(.58,.7,a2)*.55);c=mix(c,c*.55,smoothstep(.6,.75,a3)*.6);c=mix(c,vec3(.6,.58,.54),max(n.y,0.)*.25);rough=.95;bh=a2*.006+a3*.003;}
+ else if(m>60.5&&m<61.5){/* Ultra mall bark (the tree, its limbs and roots): deep furrows that run the length of an upright trunk and break up elsewhere, pale ridges,
+   moss and lichen on what faces up, dark where it is wet */
+  k=1.;float up=1.-abs(n.y);vec3 q=vec3(vW.x*11.,vW.y*mix(11.,1.7,up),vW.z*11.);float f=n3(q)*.65+n3(q*2.3+4.)*.35,fur=smoothstep(.52,.36,f),rd=smoothstep(.55,.8,f);
+  c*=.7+.5*n3(vW*2.2);c=mix(c,c*.3,fur);c=mix(c,c*1.5+.03,rd*.6);float ms=smoothstep(.2,.7,n.y)*smoothstep(.4,.65,n3(vW*4.+9.));c=mix(c,vec3(.17,.24,.1)*(.7+.6*n3(vW*31.)),ms*.75);
+  c=mix(c,vec3(.5,.52,.45),smoothstep(.72,.8,n3(vW*7.+3.))*.3*(1.-fur));rough=mix(.9,.55,fur*.3);bh=-fur*.02+rd*.008;}
  else if(m>37.5&&m<38.5&&!vert){/* Ultra yard ground: worn asphalt with patched repairs, sealed and open cracks, tyre tracks,
    oil spills, dust and grit, shallow puddles */
   vec2 p=vW.xz;vec3 V=normalize(uCam-vW);

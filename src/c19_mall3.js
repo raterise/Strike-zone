@@ -19,7 +19,7 @@ const MALLPAL={C:MC,M:M2};
 /* on High the floor stains become soft, textured patches (c18 hqMall); elsewhere they stay simple flats */
 let MALL_PATCH=[];const mPatch=(a,x0,z0,x1,z1,y,c)=>{if(typeof hqOn==='function'&&hqOn())MALL_PATCH.push({x:(x0+x1)/2,z:(z0+z1)/2,r:Math.max(Math.abs(x1-x0),Math.abs(z1-z0))/2,y,c});else flat(a,x0,z0,x1,z1,y,c)};
 function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[];MAP=58;seed=5353;PS=5353;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SPAWN_AX=0;const a=[],g=[];
-  const K=protoKit(a,g,56,40),{X,Z,V,SL,ROOM}=K,glow=UL?mallUGlow(a,g,K.glow,X,Z):K.glow,PL=UL?mallUPal():MALLPAL,RAIL=UL?(x0,z0,x1,z1,y,h,c)=>K.RAIL(x0,z0,x1,z1,y,h,c===PL.C.trim?PL.C.rail:c):K.RAIL,NOV=()=>{},S=UL?(x0,z0,x1,z1,y0,y1,c,ct)=>{if(c===PL.C.rack){SC(x0,z0,x1,z1,y0,y1);mallUShelf(a,X(x0),Z(z0),X(x1),Z(z1),y0,y1);return}K.S(x0,z0,x1,z1,y0,y1,c,ct);if(c===PL.M.col&&y0===0)mallUCol(a,X(x0),Z(z0),X(x1),Z(z1),y1)}:K.S,ST=UL?(x0,z0,x1,z1,y0,y1,dir,c,ct)=>{K.ST(x0,z0,x1,z1,y0,y1,dir,c,ct);mallUStair(a,X(x0),X(x1),Z(z0),Z(z1),y0,y1,dir,z0===31&&y1===4.5)}:K.ST,SC=(x0,z0,x1,z1,y0,y1)=>solid([],X((x0+x1)/2),y0,Z((z0+z1)/2),x1-x0,y1-y0,z1-z0,PL.C.trim,PL.C.trim),UM=UL?(c,m)=>{const k=c.join()+'|'+m;if(!PL.U[k]){PL.U[k]=c.slice();MATMAP.set(PL.U[k],m)}return PL.U[k]}:c=>c,W=112,B=4.5,RF=9,CX=56,CZ=40;
+  const K=protoKit(a,g,56,40),{X,Z,V,SL,ROOM}=K,glow=UL?mallUGlow(a,g,K.glow,X,Z):K.glow,PL=UL?mallUPal():MALLPAL,RAIL=UL?(x0,z0,x1,z1,y,h,c)=>K.RAIL(x0,z0,x1,z1,y,h,c===PL.C.trim?PL.C.rail:c):K.RAIL,NOV=()=>{},RB=UL?(a_,x,y,z,sx,sy,sz,c,ct,ry)=>mallUChunk(a,x,y,z,sx,sy,sz,ry||0):box,RS=UL?(a_,x,y,z,sx,sy,sz,c,ct,ry)=>{rotSolid([],x,y,z,sx,sy,sz,c,ct,ry);mallUChunk(a,x,y,z,sx,sy,sz,ry)}:rotSolid,S=UL?(x0,z0,x1,z1,y0,y1,c,ct)=>{if(c===PL.C.rack){SC(x0,z0,x1,z1,y0,y1);mallUShelf(a,X(x0),Z(z0),X(x1),Z(z1),y0,y1);return}K.S(x0,z0,x1,z1,y0,y1,c,ct);if(c===PL.M.col&&y0===0)mallUCol(a,X(x0),Z(z0),X(x1),Z(z1),y1)}:K.S,ST=UL?(x0,z0,x1,z1,y0,y1,dir,c,ct)=>{K.ST(x0,z0,x1,z1,y0,y1,dir,c,ct);mallUStair(a,X(x0),X(x1),Z(z0),Z(z1),y0,y1,dir,z0===31&&y1===4.5)}:K.ST,SC=(x0,z0,x1,z1,y0,y1)=>solid([],X((x0+x1)/2),y0,Z((z0+z1)/2),x1-x0,y1-y0,z1-z0,PL.C.trim,PL.C.trim),UM=UL?(c,m)=>{const k=c.join()+'|'+m;if(!PL.U[k]){PL.U[k]=c.slice();MATMAP.set(PL.U[k],m)}return PL.U[k]}:c=>c,W=112,B=4.5,RF=9,CX=56,CZ=40;
   const mx=x=>W-x,md=d=>d==='e'?'w':d==='w'?'e':d;
   const S2=(x0,z0,x1,z1,y0,y1,c,ct)=>{S(x0,z0,x1,z1,y0,y1,c,ct);S(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
   const V2=(x0,z0,x1,z1,y0,y1,c,ct)=>{V(x0,z0,x1,z1,y0,y1,c,ct);V(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
@@ -56,7 +56,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
       /* cracks across the surface */
       for(let k=0;k<3;k++){const t=PR(ta+.04,tb-.04),dt=PR(-.03,.03);let prev=W(t,-hw+.2,roll,sag,.03);for(let j=1;j<=4;j++){const o=-hw+.2+(w-.4)*j/4,q=W(t+dt*j/4+PR(-.008,.008),o,roll,sag,.03);beam(a,prev,q,.035,[.1,.1,.1]);prev=q}}
       /* chunks broken off along the edges, lying against the slab */
-      for(let k=0;k<3;k++){const t=PR(ta+.03,tb-.03),side=PR(0,1)<.5?-1:1,p=W(t,side*(hw+.12),roll,sag,0),s2=PR(.25,.45);if(H(t)>2.3)continue;box(a,p[0],Math.max(0,p[1]-s2*.8),p[2],s2,s2,s2*PR(.7,1.2),C.conc2,C.trim,PR(0,3))}}
+      for(let k=0;k<3;k++){const t=PR(ta+.03,tb-.03),side=PR(0,1)<.5?-1:1,p=W(t,side*(hw+.12),roll,sag,0),s2=PR(.25,.45);if(H(t)>2.3)continue;RB(a,p[0],Math.max(0,p[1]-s2*.8),p[2],s2,s2,s2*PR(.7,1.2),C.conc2,C.trim,PR(0,3))}}
     /* rebar across each crack and out of the torn top end */
     for(const tc of[.345,.66])for(let k=0;k<9;k++){const o=-hw+w*(k+.5)/9,p0=W(tc-.02,o,0,0,-.1),p1=W(tc+.02,o,0,-.04,-.1);beam(a,p0,[p1[0]+PR(-.08,.08),p1[1]+PR(-.05,.08),p1[2]+PR(-.08,.08)],.025,[.32,.2,.12])}
     for(let k=0;k<8;k++){const o=-hw+w*(k+.5)/8,p=W(1,o,.025,-.015,-.15);beam(a,p,[p[0]+ux*PR(.3,.8)+PR(-.15,.15),p[1]+PR(.1,.5),p[2]+uz*PR(.3,.8)+PR(-.15,.15)],.025,[.32,.2,.12])}
@@ -64,7 +64,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
     {const p=W(.9,-hw*.6,0,0,-.4),q=W(.9,hw*.6,0,0,-.4);beam(a,p,q,.04,[.7,.7,.68]);for(const o of[-.5,0,.5]){const r=W(.9,o*hw,0,0,-.4);beam(a,r,[r[0]-ux*.3,r[1]-1.1-PR(0,.5),r[2]-uz*.3],.03,[.7,.7,.68])}
       for(let k=0;k<3;k++){const r=W(.86,PR(-hw,hw)*.6,0,0,-.4);box(a,r[0],r[1]-.6-PR(0,.4),r[2],.6,.02,.6,[.82,.8,.76],null,PR(0,3))}}
     /* a heap of rubble round the foot, and dust down the slab */
-    for(let k=0;k<9;k++){const o=PR(-hw-.6,hw+.6),b=PR(-.9,.15),x=sx+ux*b+px*o,z=sz+uz*b+pz*o,s2=PR(.2,.5);box(a,X(x),0,Z(z),s2*PR(.8,1.4),s2*PR(.4,.8),s2,prnd()<.5?C.conc2:C.trim,null,PR(0,3))}
+    for(let k=0;k<9;k++){const o=PR(-hw-.6,hw+.6),b=PR(-.9,.15),x=sx+ux*b+px*o,z=sz+uz*b+pz*o,s2=PR(.2,.5);RB(a,X(x),0,Z(z),s2*PR(.8,1.4),s2*PR(.4,.8),s2,prnd()<.5?C.conc2:C.trim,null,PR(0,3))}
     /* the hole it came out of: a ragged edge of slab and rebar hanging round the opening */
     {const hx0=Math.min(sx,ex)-1.6,hx1=Math.max(sx,ex)+1.6,hz0=Math.min(sz,ez)-2.2,hz1=Math.max(sz,ez)+1.6;}};
   /* a rotated wall/rail piece (collision approximated in chunks) */
@@ -133,7 +133,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   /* the kiosk on the jog, and a rubble pile at the ramp's foot */
   both((m,f)=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
     if(UL){const p=Math.min(m(23.2),m(27)),q=Math.max(m(23.2),m(27));SC(p,38.6,q,41.8,0,1.2);mallUKiosk(a,X(p),Z(38.6),X(q),Z(41.8))}else{S1(23.2,38.6,27,41.8,0,1.2,C.shopB,C.trim);V(Math.min(m(23.4),m(26.8)),38.8,Math.max(m(23.4),m(26.8)),41.6,2.3,2.5,C.shopB);for(const x of[23.5,26.7])V(Math.min(m(x-.08),m(x+.08)),38.8,Math.max(m(x-.08),m(x+.08)),38.95,1.2,2.3,C.trim)}
-    for(let k=0;k<5;k++)rotSolid(a,X(m(PR(16.5,19))),0,Z(PR(33.5,35)),PR(.6,1.2),PR(.3,.7),PR(.6,1.1),C.conc2,C.conc,PR(0,3))});
+    for(let k=0;k<5;k++)RS(a,X(m(PR(16.5,19))),0,Z(PR(33.5,35)),PR(.6,1.2),PR(.3,.7),PR(.6,1.1),C.conc2,C.conc,PR(0,3))});
 
   /* ======== the department stores (x 26-43, z 18.3-36) ======== */
   ROOM2(26,18.3,43,36,0,4.2,[['w',34.5,3,0,2.8],['s',30,3,0,2.8],['s',39,3,0,2.8],['n',34.5,17.4,0,4.2]],M2.rend);
@@ -151,10 +151,10 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   /* ground floor stock: rack rows, a perfume counter, mannequins; the car through the front */
   both((m,f)=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
     for(const[x,z]of[[28.5,22],[31,22],[28.5,30.5],[31.5,31]])S1(x-.3,z-1.6,x+.3,z+1.6,0,1.5,C.rack);
-    S1(37.5,28.5,41,30,0,1.1,C.ctr||C.trim,C.ctrT||C.wall);S1(39.5,22,41.5,25,0,1.2,C.shopE,C.trim);
+    S1(37.5,28.5,41,30,0,1.1,C.ctr||C.trim,C.ctrT||C.wall);S1(39.5,22,41.5,25,0,1.2,UL?C.ctrK:C.shopE,UL?C.ctrT:C.trim);
     for(const[x,z]of[[37,31.5],[38.6,33.5],[30,25.6]]){if(UL)uMannequin(a,X(m(x)),0,Z(z),x*1.7+(f?1:0));else ncyl(a,[X(m(x)),0,Z(z)],[X(m(x)),1.75,Z(z)],.22,.18,[.85,.82,.78],8);COLL.push({x0:X(m(x))-.22,x1:X(m(x))+.22,y0:0,y1:1.75,z0:Z(z)-.22,z1:Z(z)+.22})}
     /* upstairs: beds and sofas on the north half, racks on the galleries */
-    for(const[x,z]of[[28.5,21],[32,21.5],[38,22],[41,20.5]])S1(x-.9,z-.8,x+.9,z+.8,B,B+.55,[.42,.32,.3],[.6,.56,.5]);
+    for(const[x,z]of[[28.5,21],[32,21.5],[38,22],[41,20.5]]){if(UL){const p=Math.min(m(x-.9),m(x+.9)),q=Math.max(m(x-.9),m(x+.9));SC(p,z-.8,q,z+.8,B,B+.55);mallUBed(a,X(p),Z(z-.8),X(q),Z(z+.8),B)}else S1(x-.9,z-.8,x+.9,z+.8,B,B+.55,[.42,.32,.3],[.6,.56,.5])}
     S1(36.8,24,40.4,24.9,B,B+1.4,C.rack);S1(26.4,32.4,27.1,35.4,B,B+1.5,C.rack);S1(41.9,32.4,42.6,35.4,B,B+1.5,C.rack);
     /* the car: nose through the shopfront, rubble round it */
     const cx=m(38.6),ry=f?-.45:.45;rotSolid(UL?[]:a,X(cx),0,Z(17.4),1.9,1.25,4.3,C.car2,C.car2.map(v=>v*.85),ry);if(UL)uCar(a,X(cx),0,Z(17.4),ry,C.car2,false);else box(a,X(cx),1.25,Z(17.4),1.6,.55,2.3,C.dark,null,ry);
