@@ -251,7 +251,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   const car=(x,z,ry,c)=>{rotSolid(UL?[]:a,X(x),0,Z(z),1.9,1.25,4.3,c,c.map(v=>v*.85),ry);if(UL)uCar(a,X(x),0,Z(z),ry,c,c===M2.burnt);else box(a,X(x),1.25,Z(z),1.6,.55,2.3,c===M2.burnt?[.06,.06,.06]:C.dark,null,ry)};
   both((m,f)=>{const s=f?-1:1;for(const[x,z,ry,c]of[[31,5.5,0,C.car3],[34.5,12,0,C.car1],[40.5,6,.1,C.car2],[5,4.6,.5,C.car1],[9.2,4.6,.5,M2.burnt],[13.4,4.6,.5,C.car3],[5,13.4,-.5,C.car2],[13.4,13.4,-.5,C.car1],[22.5,6,1.3,M2.burnt]])car(m(x),z,ry*s,c)});
   if(UL){SC(50,7.2,62,9.8,0,2.9);mallUBus(a,X(50),Z(7.2),X(62),Z(9.8))}else S(50,7.2,62,9.8,0,2.9,M2.burnt,[.2,.19,.18]);for(let x=50.8;x<61.4;x+=1.4)if(!UL)V(x,7.15,x+.9,9.85,1.5,2.3,[.06,.06,.06]);for(const xx of[51.5,60.5])for(const z of[7.2,9.8])ncyl(a,[X(xx),.5,Z(z)],[X(xx),.5,Z(z)+(z<8?-.12:.12)],.5,.5,[.08,.08,.08],10);glow(56,.4,8.5,.6,[2.2,.9,.3]);
-  both(m=>{for(const[x,z]of[[12,9],[48.5,16]])beam(a,[X(m(x)),0,Z(z)],[X(m(x)),7,Z(z)],.12,[.4,.4,.42]);const x0=Math.min(m(2),m(6)),x1=Math.max(m(2),m(6));RAIL(x0,8.2,x1,8.35,0,1,UM([.6,.6,.62],41));RAIL(x0,9.6,x1,9.75,0,1,UM([.6,.6,.62],41))});
+  both(m=>{for(const[x,z]of[[12,9],[48.5,16]])beam(a,[X(m(x)),0,Z(z)],[X(m(x)),7,Z(z)],.12,[.4,.4,.42]);const x0=Math.min(m(2),m(6)),x1=Math.max(m(2),m(6));for(const z of[8.2,9.6]){if(UL){SC(x0,z,x1,z+.15,0,1);uRailing(a,X(x0),X(x1),Z(z+.075))}else RAIL(x0,z,x1,z+.15,0,1,[.6,.6,.62])}});
   for(let x=2;x<W;x+=PR(5,9))V(x,-3,x+PR(5,9),-.5,0,PR(5,12),C.far2||[.4,.39,.38]);
   V(-.6,-.6,W+.6,0,0,3,C.conc2);for(let x=0;x<W;x+=3)V(x,-.7,x+.15,-.6,3,3.4,[.4,.4,.42]);
   for(const[x0,x1]of[[-.6,0],[W,W+.6]])for(const[z0,z1]of[[0,28],[52,80]])V(x0,z0,x1,z1,0,3,C.conc2);

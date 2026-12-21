@@ -386,6 +386,13 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   else{float cr=1.-smoothstep(0.,.02,abs(nzm(p*5.+3.)-.5)),g=1.-smoothstep(.47,.49,max(abs(e.x),abs(e.y)));c*=.56*(.85+.25*nzm(p*40.))*(.8+.3*fbm(p*.33+8.));c=mix(c,vec3(.07),max(cr*.75,(1.-g)*.85));c=mix(c,vec3(.14,.19,.09),smoothstep(.34,.4,hf)*(1.-smoothstep(.4,.47,hf))*.0+smoothstep(.55,.75,fbm(p*4.))*.35);rough=.5;bh-=cr*.004;}}
  else if(m>58.5&&m<59.5){/* Ultra mall rubble: broken concrete, the same whichever way the lump lies (noise in space, not on a face): cement, stone, dust in the hollows */
   k=1.;float a1=n3m(vW*3.1),a2=n3m(vW*17.),a3=n3m(vW*46.);c*=.72+.45*a1;c=mix(c,vec3(.56,.54,.5),smoothstep(.58,.7,a2)*.55);c=mix(c,c*.55,smoothstep(.6,.75,a3)*.6);c=mix(c,vec3(.6,.58,.54),max(n.y,0.)*.25);rough=.95;bh=a2*.006+a3*.003;}
+ else if(m>61.5&&m<62.5){/* Ultra burnt-out vehicle steel (the colour carries how dark the part is, .5 = the outer shell): rust in two browns, pale ash where
+   the paint cooked off, soot in black drifts, blistered and scaled up close */
+  k=1.;float a1=fbm(uv*1.1+vW.y*.6),a2=fbm(uv*3.7+3.),a3=nzm(uv*29.),a4=nzm(uv*9.+1.7),st=fbm(uv*.6+vW.y*.9+7.);
+  vec3 rst=mix(vec3(.15,.085,.055),vec3(.34,.19,.11),smoothstep(.35,.7,a2));rst=mix(rst,vec3(.42,.27,.15),smoothstep(.62,.8,a4)*.5);
+  vec3 b=mix(rst,vec3(.47,.46,.44)*(.8+.3*a3),smoothstep(.46,.62,a1)*.85);/* ash-grey where the paint cooked off */
+  b=mix(b,vec3(.03,.027,.026),smoothstep(.52,.74,st)*.85+smoothstep(.75,1.05,vW.y-n.y*.2)*.35);/* soot in drifts, and round the window line */
+  b*=.74+.45*a3;c=b*c*2.;rough=.92;bh=(a3*.003+smoothstep(.55,.75,a2)*.005)*(1.-smoothstep(5.,12.,distance(uCam,vW)));}
  else if(m>60.5&&m<61.5){/* Ultra mall bark (the tree, its limbs and roots): deep furrows that run the length of an upright trunk and break up elsewhere, pale ridges,
    moss and lichen on what faces up, dark where it is wet */
   k=1.;float up=1.-abs(n.y);vec3 q=vec3(vW.x*11.,vW.y*mix(11.,1.7,up),vW.z*11.);float f=n3m(q)*.65+n3m(q*2.3+4.)*.35,fur=smoothstep(.52,.36,f),rd=smoothstep(.55,.8,f);

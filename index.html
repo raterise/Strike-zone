@@ -1009,6 +1009,13 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   else{float cr=1.-smoothstep(0.,.02,abs(nzm(p*5.+3.)-.5)),g=1.-smoothstep(.47,.49,max(abs(e.x),abs(e.y)));c*=.56*(.85+.25*nzm(p*40.))*(.8+.3*fbm(p*.33+8.));c=mix(c,vec3(.07),max(cr*.75,(1.-g)*.85));c=mix(c,vec3(.14,.19,.09),smoothstep(.34,.4,hf)*(1.-smoothstep(.4,.47,hf))*.0+smoothstep(.55,.75,fbm(p*4.))*.35);rough=.5;bh-=cr*.004;}}
  else if(m>58.5&&m<59.5){/* Ultra mall rubble: broken concrete, the same whichever way the lump lies (noise in space, not on a face): cement, stone, dust in the hollows */
   k=1.;float a1=n3m(vW*3.1),a2=n3m(vW*17.),a3=n3m(vW*46.);c*=.72+.45*a1;c=mix(c,vec3(.56,.54,.5),smoothstep(.58,.7,a2)*.55);c=mix(c,c*.55,smoothstep(.6,.75,a3)*.6);c=mix(c,vec3(.6,.58,.54),max(n.y,0.)*.25);rough=.95;bh=a2*.006+a3*.003;}
+ else if(m>61.5&&m<62.5){/* Ultra burnt-out vehicle steel (the colour carries how dark the part is, .5 = the outer shell): rust in two browns, pale ash where
+   the paint cooked off, soot in black drifts, blistered and scaled up close */
+  k=1.;float a1=fbm(uv*1.1+vW.y*.6),a2=fbm(uv*3.7+3.),a3=nzm(uv*29.),a4=nzm(uv*9.+1.7),st=fbm(uv*.6+vW.y*.9+7.);
+  vec3 rst=mix(vec3(.15,.085,.055),vec3(.34,.19,.11),smoothstep(.35,.7,a2));rst=mix(rst,vec3(.42,.27,.15),smoothstep(.62,.8,a4)*.5);
+  vec3 b=mix(rst,vec3(.47,.46,.44)*(.8+.3*a3),smoothstep(.46,.62,a1)*.85);/* ash-grey where the paint cooked off */
+  b=mix(b,vec3(.03,.027,.026),smoothstep(.52,.74,st)*.85+smoothstep(.75,1.05,vW.y-n.y*.2)*.35);/* soot in drifts, and round the window line */
+  b*=.74+.45*a3;c=b*c*2.;rough=.92;bh=(a3*.003+smoothstep(.55,.75,a2)*.005)*(1.-smoothstep(5.,12.,distance(uCam,vW)));}
  else if(m>60.5&&m<61.5){/* Ultra mall bark (the tree, its limbs and roots): deep furrows that run the length of an upright trunk and break up elsewhere, pale ridges,
    moss and lichen on what faces up, dark where it is wet */
   k=1.;float up=1.-abs(n.y);vec3 q=vec3(vW.x*11.,vW.y*mix(11.,1.7,up),vW.z*11.);float f=n3m(q)*.65+n3m(q*2.3+4.)*.35,fur=smoothstep(.52,.36,f),rd=smoothstep(.55,.8,f);
@@ -4161,7 +4168,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   const car=(x,z,ry,c)=>{rotSolid(UL?[]:a,X(x),0,Z(z),1.9,1.25,4.3,c,c.map(v=>v*.85),ry);if(UL)uCar(a,X(x),0,Z(z),ry,c,c===M2.burnt);else box(a,X(x),1.25,Z(z),1.6,.55,2.3,c===M2.burnt?[.06,.06,.06]:C.dark,null,ry)};
   both((m,f)=>{const s=f?-1:1;for(const[x,z,ry,c]of[[31,5.5,0,C.car3],[34.5,12,0,C.car1],[40.5,6,.1,C.car2],[5,4.6,.5,C.car1],[9.2,4.6,.5,M2.burnt],[13.4,4.6,.5,C.car3],[5,13.4,-.5,C.car2],[13.4,13.4,-.5,C.car1],[22.5,6,1.3,M2.burnt]])car(m(x),z,ry*s,c)});
   if(UL){SC(50,7.2,62,9.8,0,2.9);mallUBus(a,X(50),Z(7.2),X(62),Z(9.8))}else S(50,7.2,62,9.8,0,2.9,M2.burnt,[.2,.19,.18]);for(let x=50.8;x<61.4;x+=1.4)if(!UL)V(x,7.15,x+.9,9.85,1.5,2.3,[.06,.06,.06]);for(const xx of[51.5,60.5])for(const z of[7.2,9.8])ncyl(a,[X(xx),.5,Z(z)],[X(xx),.5,Z(z)+(z<8?-.12:.12)],.5,.5,[.08,.08,.08],10);glow(56,.4,8.5,.6,[2.2,.9,.3]);
-  both(m=>{for(const[x,z]of[[12,9],[48.5,16]])beam(a,[X(m(x)),0,Z(z)],[X(m(x)),7,Z(z)],.12,[.4,.4,.42]);const x0=Math.min(m(2),m(6)),x1=Math.max(m(2),m(6));RAIL(x0,8.2,x1,8.35,0,1,UM([.6,.6,.62],41));RAIL(x0,9.6,x1,9.75,0,1,UM([.6,.6,.62],41))});
+  both(m=>{for(const[x,z]of[[12,9],[48.5,16]])beam(a,[X(m(x)),0,Z(z)],[X(m(x)),7,Z(z)],.12,[.4,.4,.42]);const x0=Math.min(m(2),m(6)),x1=Math.max(m(2),m(6));for(const z of[8.2,9.6]){if(UL){SC(x0,z,x1,z+.15,0,1);uRailing(a,X(x0),X(x1),Z(z+.075))}else RAIL(x0,z,x1,z+.15,0,1,[.6,.6,.62])}});
   for(let x=2;x<W;x+=PR(5,9))V(x,-3,x+PR(5,9),-.5,0,PR(5,12),C.far2||[.4,.39,.38]);
   V(-.6,-.6,W+.6,0,0,3,C.conc2);for(let x=0;x<W;x+=3)V(x,-.7,x+.15,-.6,3,3.4,[.4,.4,.42]);
   for(const[x0,x1]of[[-.6,0],[W,W+.6]])for(const[z0,z1]of[[0,28],[52,80]])V(x0,z0,x1,z1,0,3,C.conc2);
@@ -5816,6 +5823,76 @@ function mallUBarrier(a,x0,z0,x1,z1,y,c,m){const zc=(z0+z1)/2,P=[[.3,0],[.3,.09]
   uFace(a,V(x0,3,-1),V(x1,3,-1),V(x1,3,1),V(x0,3,1),[0,1,0],c,m);
   for(const[x,sx]of[[x0,-1],[x1,1]])for(let i=0;i<3;i++)uFace(a,V(x,i,-1),V(x,i,1),V(x,i+1,1),V(x,i+1,-1),[sx,0,0],c,m);
   for(const u of[.22,.78]){const xs=x0+(x1-x0)*u;for(const s of[-1,1])uBox(a,xs-.16,y,Math.min(zc+s*.3,zc+s*.303),xs+.16,y+.075,Math.max(zc+s*.3,zc+s*.303),[.03,.03,.035],20,'b')}}
+
+/* ---------- burnt-out vehicles (material 62). Every car and the bus outside is a gutted shell: no glass, no tyres, sitting on its rims,
+   open window frames you can see through to the charred inside. Each sits inside the box collider the map already has. ---------- */
+function uWreck(a,x,y,z,ry,col,sooty){const co=Math.cos(ry),si=Math.sin(ry),T=(u,v,w)=>[x+u*co+w*si,y+v,z-u*si+w*co],N=(u,v,w)=>[u*co+w*si,v,-u*si+w*co],M=62;
+  let s=Math.round(Math.abs(x*37+z*91)*100)%2147483646+1;const r=(p,q)=>p+(q-p)*((s=(s*16807)%2147483647)/2147483647);
+  const g=r(.42,.56),av=(col[0]+col[1]+col[2])/3,pk=sooty?0:r(.15,.4),C=[0,1,2].map(i=>Math.max(.05,g+(col[i]-av)*pk)),D=C.map(v=>v*.4),K=C.map(v=>v*.16);/* shell, inside, deep shadow */
+  const Q=(p,q,r_,s_,o,c)=>uFace(a,T(...p),T(...q),T(...r_),T(...s_),N(...o),c,M),LB=(x0,y0,z0,x1,y1,z1,c,sk)=>uLBox(a,x,y,z,ry,x0,y0,z0,x1,y1,z1,c,M,sk);
+  const FW=-1.3,RW=1.25,AR=.4,RY=.21,hood=r(0,1)<.3,boot=!hood&&r(0,1)<.2,sag=r(.01,.08);
+  const bot=w=>{let b=.2;for(const wc of[FW,RW]){const d=w-wc;if(Math.abs(d)<AR)b=Math.max(b,RY+.02+Math.sqrt(AR*AR-d*d)*.95)}if(w<-1.95)b=Math.max(b,.2+(-1.95-w)*.6);if(w>1.95)b=Math.max(b,.2+(w-1.95)*.6);return b};
+  const top=w=>w<-1.9?.56+(w+2.1)*.6:w<-.75?.68+(w+1.9)*.087:w<1.35?.78:w<2?.78-(w-1.35)*.07:.7345-(w-2)*1.2,hw=w=>.88-Math.max(0,Math.abs(w)-1.6)*.2;
+  /* the sides, sill to belt line, cut round the wheel arches; the same again facing inward where the cabin and boot are open */
+  for(const sd of[-1,1])for(let k=0;k<60;k++){const w0=-2.1+k*.07,w1=w0+.07,h0=hw(w0),h1=hw(w1);Q([sd*h0,bot(w0),w0],[sd*h1,bot(w1),w1],[sd*(h1-.05),top(w1),w1],[sd*(h0-.05),top(w0),w0],[sd,0,0],C);
+    if(w0>-.76&&(w1<1.36||boot))Q([sd*(h0-.03),Math.max(.3,bot(w0)),w0],[sd*(h1-.03),Math.max(.3,bot(w1)),w1],[sd*(h1-.08),top(w1),w1],[sd*(h0-.08),top(w0),w0],[-sd,0,0],D)}
+  /* arch liners */
+  for(const sd of[-1,1])for(const wc of[FW,RW])for(let k=0;k<10;k++){const t0=k/10*Math.PI,t1=(k+1)/10*Math.PI,P=t=>[wc+AR*Math.cos(t),RY+.02+AR*.95*Math.sin(t)],[wa,va]=P(t0),[wb,vb]=P(t1),tm=(t0+t1)/2;
+    Q([sd*hw(wa),va,wa],[sd*hw(wb),vb,wb],[sd*.5,vb,wb],[sd*.5,va,wa],[0,-Math.sin(tm),-Math.cos(tm)],K)}
+  /* bonnet and boot lid (shut, or thrown open over a black bay), nose and tail */
+  const deck=(wa,wb,open,hinge)=>{if(!open){for(let w=wa;w<wb-.001;w+=.15){const w1=Math.min(wb,w+.15);Q([-(hw(w)-.05),top(w),w],[hw(w)-.05,top(w),w],[hw(w1)-.05,top(w1),w1],[-(hw(w1)-.05),top(w1),w1],[0,1,0],C)}return}
+    Q([-.8,.46,wa],[.8,.46,wa],[.8,.46,wb],[-.8,.46,wb],[0,1,0],K);LB(-.35,.46,(wa+wb)/2-.3,.35,.62,(wa+wb)/2+.3,K,'b');
+    const L=Math.abs(wb-wa)-.08,an=r(.9,1.15),dir=hinge===wb?-1:1,e=[hinge+dir*L*Math.cos(an),top(hinge)+L*Math.sin(an)];
+    for(const[o,c]of[[[0,1,-dir],C],[[0,-1,dir],D]])Q([-.8,top(hinge),hinge],[.8,top(hinge),hinge],[.78,e[1],e[0]],[-.78,e[1],e[0]],o,c)};
+  deck(-2.1,-.75,hood,-.75);deck(1.35,2.1,boot,1.35);
+  {const f=-2.1,b0=bot(f),t0=top(f);Q([-.78,b0,f],[.78,b0,f],[.78,b0+.1,f],[-.78,b0+.1,f],[0,0,-1],C);Q([-.78,b0+.1,f],[.78,b0+.1,f],[.78,t0-.05,f],[-.78,t0-.05,f],[0,0,-1],K);Q([-.78,t0-.05,f],[.78,t0-.05,f],[.78,t0,f],[-.78,t0,f],[0,0,-1],C);
+    const e=2.1,b1=bot(e),t1=top(e);Q([-.78,b1,e],[.78,b1,e],[.78,t1,e],[-.78,t1,e],[0,0,1],C);for(const sd of[-1,1])Q([sd*.5,b1+.14,e+.004],[sd*.74,b1+.14,e+.004],[sd*.74,b1+.25,e+.004],[sd*.5,b1+.25,e+.004],[0,0,1],K)}
+  /* the cabin: dash, floor, parcel shelf */
+  Q([-.83,.78,-.75],[.83,.78,-.75],[.83,.76,-.45],[-.83,.76,-.45],[0,1,0],D);Q([-.83,.3,-.45],[.83,.3,-.45],[.83,.76,-.45],[-.83,.76,-.45],[0,0,1],D);Q([-.83,.3,-.45],[.83,.3,-.45],[.83,.3,1.05],[-.83,.3,1.05],[0,1,0],K);
+  Q([-.83,.78,1.05],[.83,.78,1.05],[.83,.78,1.35],[-.83,.78,1.35],[0,1,0],D);Q([-.83,.3,1.05],[.83,.3,1.05],[.83,.78,1.05],[-.83,.78,1.05],[0,0,-1],D);
+  /* roof (sagged in the middle by the heat) on six pillars */
+  {const RT=1.19,U=[-.64,0,.64],Wz=[-.22,.39,1],V=(i,j)=>RT-(i===1&&j===1?sag:i===1||j===1?sag*.4:0),th=.035;
+    for(let i=0;i<2;i++)for(let j=0;j<2;j++){const p=(ii,jj,d)=>[U[ii],V(ii,jj)-d,Wz[jj]];Q(p(i,j,0),p(i+1,j,0),p(i+1,j+1,0),p(i,j+1,0),[0,1,0],C);Q(p(i,j,th),p(i+1,j,th),p(i+1,j+1,th),p(i,j+1,th),[0,-1,0],D)}
+    for(let i=0;i<2;i++){for(const[j,o]of[[0,[0,0,-1]],[2,[0,0,1]]])Q([U[i],V(i,j),Wz[j]],[U[i+1],V(i+1,j),Wz[j]],[U[i+1],V(i+1,j)-th,Wz[j]],[U[i],V(i,j)-th,Wz[j]],o,C);
+      for(const[k,o]of[[0,[-1,0,0]],[2,[1,0,0]]])Q([U[k],V(k,i),Wz[i]],[U[k],V(k,i+1),Wz[i+1]],[U[k],V(k,i+1)-th,Wz[i+1]],[U[k],V(k,i)-th,Wz[i]],o,C)}
+    const PIL=(b,t,dw)=>{const du=.05,c=(p,a_,b_)=>[p[0]+a_*du/2,p[1],p[2]+b_*dw/2],sd=Math.sign(b[0]);
+      for(const[a0,b0,a1,b1,o]of[[sd,-1,sd,1,[sd,0,0]],[-sd,-1,-sd,1,[-sd,0,0]],[-1,-1,1,-1,[0,0,-1]],[-1,1,1,1,[0,0,1]]])Q(c(b,a0,b0),c(b,a1,b1),c(t,a1,b1),c(t,a0,b0),o,o[0]===-sd?D:C)};
+    for(const sd of[-1,1]){PIL([sd*.81,.77,-.72],[sd*.63,RT-.02,-.2],.09);PIL([sd*.82,.77,.33],[sd*.63,RT-.02,.37],.1);PIL([sd*.81,.77,1.3],[sd*.63,RT-.02,.95],.14)}}
+  /* seat frames, steering column and wheel */
+  for(const sd of[-1,1]){LB(sd*.4-.22,.3,-.15,sd*.4+.22,.41,.33,D,'b');LB(sd*.4-.2,.41,.27,sd*.4+.2,.97,.33,D,'b')}LB(-.72,.3,.68,.72,.42,1.05,D,'b');LB(-.72,.42,.98,.72,.88,1.05,D,'b');
+  uCyl(a,T(-.4,.6,-.47),T(-.4,.74,-.27),.02,K,M,6);uCyl(a,T(-.4,.735,-.277),T(-.4,.752,-.253),.17,K,M,12,false);
+  /* bare rims, the tyres burnt away */
+  for(const sd of[-1,1])for(const wc of[FW,RW]){uCyl(a,T(sd*.64,RY,wc),T(sd*.86,RY,wc),RY-.004,C,M,12,true);uCyl(a,T(sd*.86,RY,wc),T(sd*.874,RY,wc),.075,K,M,8,true)}}
+{const uc=uCar;uCar=function(a,x,y,z,ry,col,burnt){uWreck(a,x,y,z,ry,col,burnt)}}
+
+/* the bus (12 x 2.6 m collider along x, 2.9 high), burnt out the same way: open window frames between posts, the inside gutted to bare
+   seat frames, a doorway near the front on the mall side, bare rims */
+function mallUBus(a,x0,z0,x1,z1){const M=62,C=[.5,.47,.42],D=[.2,.19,.17],K=[.08,.075,.07],zc=(z0+z1)/2,F=(p,q,r,s,o,c)=>uFace(a,p,q,r,s,o,c,M);
+  const WX=[x0+1.9,x1-2.4],AR=.6,RY=.3,bot=x=>{let b=.42;for(const wc of WX){const d=x-wc;if(Math.abs(d)<AR)b=Math.max(b,RY+.03+Math.sqrt(AR*AR-d*d)*.95)}return b},D0=x0+2.25,D1=x0+3.42;
+  uBox(a,x0+.35,.12,z0+.25,x1-.35,.42,z1-.25,K,M);
+  for(const[zz,sd]of[[z0,-1],[z1,1]]){
+    for(let x=x0;x<x1-.001;x+=.15){const xa=x,xb=Math.min(x1,x+.15);if(sd>0&&xa>=D0-.001&&xb<=D1+.001)continue;
+      F([xa,bot(xa),zz],[xb,bot(xb),zz],[xb,1.3,zz],[xa,1.3,zz],[0,0,sd],C);F([xa,Math.max(.78,bot(xa)),zz-sd*.05],[xb,Math.max(.78,bot(xb)),zz-sd*.05],[xb,1.3,zz-sd*.05],[xa,1.3,zz-sd*.05],[0,0,-sd],D)}
+    F([x0,1.3,zz],[x1,1.3,zz],[x1,1.3,zz-sd*.05],[x0,1.3,zz-sd*.05],[0,1,0],D);/* sill */
+    for(let x=x0+.06;x<x1;x+=1.32){const xa=x-.06,xb=x+.06;if(sd>0&&xb>D0&&xa<D1)continue;uBox(a,xa,1.3,Math.min(zz,zz-sd*.06),xb,2.25,Math.max(zz,zz-sd*.06),C,M,'bt')}
+    F([x0,2.25,zz],[x1,2.25,zz],[x1,2.6,zz],[x0,2.6,zz],[0,0,sd],C);F([x0,2.25,zz-sd*.05],[x1,2.25,zz-sd*.05],[x1,2.6,zz-sd*.05],[x0,2.6,zz-sd*.05],[0,0,-sd],D);F([x0,2.25,zz],[x1,2.25,zz],[x1,2.25,zz-sd*.05],[x0,2.25,zz-sd*.05],[0,-1,0],D);
+    for(const wc of WX)for(let k=0;k<10;k++){const t0=k/10*Math.PI,t1=(k+1)/10*Math.PI,P=t=>[wc+AR*Math.cos(t),RY+.03+AR*.95*Math.sin(t)],[xa,va]=P(t0),[xb,vb]=P(t1),tm=(t0+t1)/2;F([xa,va,zz],[xb,vb,zz],[xb,vb,zz-sd*.5],[xa,va,zz-sd*.5],[-Math.cos(tm),-Math.sin(tm),0],K)}
+    for(const wc of WX){uCyl(a,[wc,RY,zz-sd*.34],[wc,RY,zz-sd*.03],RY-.004,C,M,14,true);uCyl(a,[wc,RY,zz-sd*.03],[wc,RY,zz-sd*.012],.11,K,M,8,true)}}
+  /* roof: canted edges, sagging along the middle; the ceiling inside */
+  {const c=.3,N=8,sg=k=>-.1*Math.sin(Math.PI*k/N)**2;for(let k=0;k<N;k++){const xa=x0+(x1-x0)*k/N,xb=x0+(x1-x0)*(k+1)/N,ya=2.85+sg(k),yb=2.85+sg(k+1);
+      F([xa,2.6,z0],[xb,2.6,z0],[xb,yb,z0+c],[xa,ya,z0+c],[0,.6,-1],C);F([xa,2.6,z1],[xb,2.6,z1],[xb,yb,z1-c],[xa,ya,z1-c],[0,.6,1],C);F([xa,ya,z0+c],[xb,yb,z0+c],[xb,yb,z1-c],[xa,ya,z1-c],[0,1,0],C);
+      F([xa,ya-.06,z0+.05],[xb,yb-.06,z0+.05],[xb,yb-.06,z1-.05],[xa,ya-.06,z1-.05],[0,-1,0],K)}
+    for(const[x,s]of[[x0,-1],[x1,1]])F([x,2.6,z0],[x,2.6,z1],[x,2.85,z1-c],[x,2.85,z0+c],[s,0,0],C)}
+  /* floor, front and back: bumper, grille, an open windscreen between corner posts, the destination box; engine louvres and a rear window */
+  F([x0+.05,.78,z0+.05],[x1-.05,.78,z0+.05],[x1-.05,.78,z1-.05],[x0+.05,.78,z1-.05],[0,1,0],K);
+  for(const[x,s]of[[x0,-1],[x1,1]]){F([x,.42,z0],[x,.42,z1],[x,.62,z1],[x,.62,z0],[s,0,0],K);F([x,.62,z0],[x,.62,z1],[x,1.3,z1],[x,1.3,z0],[s,0,0],C);F([x-s*.05,.78,z0],[x-s*.05,.78,z1],[x-s*.05,1.3,z1],[x-s*.05,1.3,z0],[-s,0,0],D);
+    F([x,2.25,z0],[x,2.25,z1],[x,2.6,z1],[x,2.6,z0],[s,0,0],s<0?K:C);F([x-s*.05,2.25,z0],[x-s*.05,2.25,z1],[x-s*.05,2.6,z1],[x-s*.05,2.6,z0],[-s,0,0],D);
+    for(const zz of s<0?[z0+.05,z1-.05]:[z0+.05,z0+.87,z1-.87,z1-.05])uBox(a,Math.min(x,x-s*.06),1.3,zz-.05,Math.max(x,x-s*.06),2.25,zz+.05,C,M,'bt');
+    if(s<0){uBox(a,x-.012,.86,zc-.7,x,1.2,zc+.7,K,M);for(const zz of[z0+.38,z1-.38])uBox(a,x-.012,.68,zz-.16,x,.84,zz+.16,K,M)}else for(let k=0;k<6;k++)uBox(a,x,.72+k*.09,zc-.85,x+.012,.77+k*.09,zc+.85,K,M)}
+  /* the doorway: jambs and a step; inside, the driver's seat and wheel, then rows of bare seat frames either side of the aisle */
+  for(const xx of[D0,D1-.07])uBox(a,xx,.42,z1-.06,xx+.07,2.25,z1,C,M,'bt');uBox(a,D0,.42,z1-.5,D1,.6,z1,K,M);
+  uBox(a,x0+.9,.78,z0+.25,x0+1.4,1.2,z0+.8,D,M,'b');uBox(a,x0+1.34,1.2,z0+.25,x0+1.4,1.75,z0+.8,D,M,'b');uCyl(a,[x0+.55,1.15,z0+.52],[x0+.75,1.35,z0+.52],.025,K,M,6);uCyl(a,[x0+.745,1.345,z0+.52],[x0+.765,1.365,z0+.52],.22,K,M,12,false);
+  for(let x=x0+4.1;x<x1-1.3;x+=.86)for(const[za,zb]of[[z0+.1,z0+.98],[z1-.98,z1-.1]]){uBox(a,x,1.12,za,x+.42,1.17,zb,D,M);uBox(a,x+.38,1.17,za,x+.42,1.72,zb,D,M,'b');for(const zz of[za+.08,zb-.12])uBox(a,x+.18,.78,zz,x+.22,1.12,zz+.04,K,M,'bt')}}
 /* ===== c10: living maps, the parts baked at map build =====
    - Neon: apartment windows in the empty slots of the tall facades (night rooms drawn by the shader, material 13)
    - every map: a list of window glass (for bullet cracks)
