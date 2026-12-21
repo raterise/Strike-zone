@@ -160,12 +160,14 @@ def rhead(z0, z1):
 while z - 10 * MM > RZ0 - 1e-6:                                                 # teeth 4.7 mm long, 5.3 mm slots
     rhead(z - 4.7 * MM, z); z -= 10 * MM
 rbox(-7 * MM, 7 * MM, top0, top1 - .8 * MM, RZ0, RZ1)                           # slot floors
+# rail and optic mounts take the receiver's own anodised finish: a clean, long patch of the rifle's atlas
+# (the upper receiver's flank, between its edge wear lines), so colour, wear, roughness and normals all match
+RAIL_PATCH = (.2805, .286, .25, .33)
+from optics import patch_uv
+uvl = rb.loops.layers.uv.new()
+patch_uv(list(rb.faces), uvl, RAIL_PATCH, RZ0, RZ1)
 rme = bpy.data.meshes.new('TopRail'); rb.to_mesh(rme); rb.free()
-rail_mat = bpy.data.materials.new('RailAnodised'); rail_mat.use_nodes = True
-bsdf = rail_mat.node_tree.nodes.get('Principled BSDF')
-bsdf.inputs['Base Color'].default_value = (.035, .036, .038, 1); bsdf.inputs['Metallic'].default_value = .7
-bsdf.inputs['Roughness'].default_value = .5
-rme.materials.append(rail_mat)
+rme.materials.append(body.data.materials[0])
 rail = bpy.data.objects.new('TopRail', rme); sc.collection.objects.link(rail)
 RAIL_TOP = top1
 print('rail top', round(RAIL_TOP, 4), 'mm', round(MM, 5))
@@ -175,7 +177,7 @@ print('rail top', round(RAIL_TOP, 4), 'mm', round(MM, 5))
 optics = []
 if os.environ.get('SZD_OPTICS'):
     for spec in json.load(open(os.environ['SZD_OPTICS'])):
-        optics.append((spec['key'],) + load_optic(spec, LENGTH, RAIL_TOP))
+        optics.append((spec['key'],) + load_optic(spec, LENGTH, RAIL_TOP, (body.data.materials[0], RAIL_PATCH)))
 
 
 def empty(name, loc=(0, 0, 0), parent=None):

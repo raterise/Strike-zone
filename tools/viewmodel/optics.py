@@ -56,6 +56,22 @@ def _grade(im, grade):
     return out
 
 
+def patch_uv(faces, uvl, patch, z0, z1, across=.045):
+    """Texture added parts (rail, mounts) from a clean patch of the rifle's own atlas: length along z runs down the
+    patch's long side, the cross-section (x on tops and ends, height on the sides) across its short side.
+    patch = (u0, u1, v0, v1)."""
+    u0, u1, v0, v1 = patch
+    for f in faces:
+        f.normal_update(); n = f.normal
+        for l in f.loops:
+            c = l.vert.co
+            t = c.y if abs(n.x) > .5 else c.x
+            if abs(n.z) > .7: s_ = .5 + c.y / across          # end faces: height down the patch
+            else: s_ = (c.z - z0) / max(z1 - z0, 1e-6)
+            tt = .5 + t / across
+            l[uvl].uv = (u0 + (u1 - u0) * (tt % 1.0), v0 + (v1 - v0) * min(max(s_, 0), 1))
+
+
 def _rail_mount(bm, mm, rail_top, lift, z0, z1):
     """A Picatinny riser mount: a block of height `lift` on the rail, clamp jaws down both sides that wrap under the
     rail head's lower bevel, and a cross-bolt with a knob on the right. Returns the new faces."""
@@ -123,7 +139,8 @@ def _glass(name, tint):
     return m
 
 
-def load_optic(spec, length, rail_top):
+def load_optic(spec, length, rail_top, finish=None):
+    """finish: (material, uv patch) of the rifle, so a mount the optic needs is textured like the receiver."""
     before = set(bpy.data.objects)
     f = spec['file']
     if f.lower().endswith('.fbx'): bpy.ops.import_scene.fbx(filepath=f)
@@ -190,10 +207,15 @@ def load_optic(spec, length, rail_top):
         bm = bmesh.new(); bm.from_mesh(ob.data)
         n = len(ob.data.materials)
         res = _rail_mount(bm, mm, rail_top, lift, z0 + (z1 - z0) * .05, z1 - (z1 - z0) * .05)
-        riser = bpy.data.materials.new('Riser_' + spec['key']); riser.use_nodes = True
-        rb = riser.node_tree.nodes['Principled BSDF']
-        rb.inputs['Base Color'].default_value = (.035, .036, .038, 1); rb.inputs['Metallic'].default_value = .7; rb.inputs['Roughness'].default_value = .5
-        ob.data.materials.append(riser)
+        if finish:
+            ob.data.materials.append(finish[0])
+            uvl = bm.loops.layers.uv.active or bm.loops.layers.uv.new()
+            patch_uv(res, uvl, finish[1], z0, z1)
+        else:
+            riser = bpy.data.materials.new('Riser_' + spec['key']); riser.use_nodes = True
+            rb = riser.node_tree.nodes['Principled BSDF']
+            rb.inputs['Base Color'].default_value = (.035, .036, .038, 1); rb.inputs['Metallic'].default_value = .7; rb.inputs['Roughness'].default_value = .5
+            ob.data.materials.append(riser)
         for f in res: f.material_index = n
         bm.to_mesh(ob.data); bm.free()
     front_g += shift
