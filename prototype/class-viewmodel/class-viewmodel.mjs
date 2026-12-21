@@ -64,6 +64,30 @@ const GRADE_GLSL = `
   }`;
 // open edges that can face the camera: the sleeve's cut end in the P90 reload, the Warden's slide underside when it locks back
 const KEEP_TWO_SIDED = new Set(['VeteranArms', 'Warden Slide']);
+// How worn the guns look (0 clean, 1 full dust and grime), and materials left clean (brass, sleeves, flash).
+const GUN_WEAR = .7, WEAR_SKIP = /Bullet|brass|Flash|flash|Sleeve|Glove|Hand/;
+
+// Wear on the guns (not the arms): the guns read factory-clean beside the Ultra maps' weathered steel. Dust settles
+// on the upward faces in patches, and grime breaks up the finish everywhere, in object space so it stays put on the
+// gun; dusty spots go matt and lose their metal sheen. Pure shader math, no extra textures.
+const WEAR_GLSL_HEAD = `
+varying vec3 vSzP; uniform float szWear;
+float szH(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float szN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(szH(i), szH(i + vec3(1,0,0)), f.x), mix(szH(i + vec3(0,1,0)), szH(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(szH(i + vec3(0,0,1)), szH(i + vec3(1,0,1)), f.x), mix(szH(i + vec3(0,1,1)), szH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+`;
+const WEAR_GLSL = `
+  {
+    float szUp = smoothstep(.1, .8, normalize(vNormal).y);
+    float szD = szN(vSzP * 60.) * .4 + szN(vSzP * 210.) * .6;
+    float szDust = szWear * clamp(szUp * smoothstep(.42, .8, szD) + .25 * smoothstep(.62, .92, szN(vSzP * 31. + 7.)) * smoothstep(.45, .8, szD), 0., 1.);
+    diffuseColor.rgb *= mix(1., .86 + .28 * szN(vSzP * 14. + 3.), szWear);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.06, .055, .047), szDust * .7);
+    roughnessFactor = mix(roughnessFactor, 1., szDust * .9);
+    metalnessFactor = mix(metalnessFactor, 0., szDust * .8);
+  }`;
+const wearOn = {value: GUN_WEAR};
 function tuneMaterials(THREE, root, gradeOn, done) {
   root.traverse(o => {
     if (!o.isMesh) return;
@@ -76,8 +100,14 @@ function tuneMaterials(THREE, root, gradeOn, done) {
         prev.call(this, sh, r);
         sh.uniforms.szGrade = gradeOn;
         sh.fragmentShader = 'uniform float szGrade;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>' + GRADE_GLSL);
+        if (wear) {
+          sh.uniforms.szWear = wearOn;
+          sh.vertexShader = 'varying vec3 vSzP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSzP = transformed;');
+          sh.fragmentShader = WEAR_GLSL_HEAD + sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + WEAR_GLSL);
+        }
       };
-      m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|szGrade'; };
+      const wear = !o.isSkinnedMesh && m.isMeshStandardMaterial && !m.transparent && !WEAR_SKIP.test(m.name || '');
+      m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|szGrade' + (wear ? '|wear' : ''); };
       m.needsUpdate = true;
     }
   });
@@ -654,6 +684,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     if (disposed || lost) return false;
     if (sceneLight) { sceneLight.update(camera); gradeOn.value = sceneLight.grade() ? 1 : 0; }
     if (canvas.style.filter) canvas.style.filter = '';
+    if (globalThis.__vmTune?.wear != null) wearOn.value = globalThis.__vmTune.wear;
     if (tunedFor !== pose.weapon) { tuneMaterials(THREE, scene, gradeOn, tuned); tunedFor = pose.weapon; }
     const gun = optional.get(pose.weapon);
     const useWarden=pose.weapon==='rev'&&!!authoredWarden;
