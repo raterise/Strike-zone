@@ -698,7 +698,7 @@ vec2 ripple(vec2 p,float t){vec2 g=vec2(0.);vec2 b=floor(p*2.);for(int j=0;j<2;j
 /* ---------- Saltworks Ultra (materials 70+): tex/salt_a.jpg holds real surface colours (tools/tex/gen_salt.py) ---------- */
 vec4 sA,sN;
 /* corrugated tin: the ray march, then one refining step so the hit doesn't land on visible slices (dotted highlights) */
-vec3 swave(float u,float vt,float vn,float P,float D){vn=max(vn,.16);float k=-vt/vn*D/P,lay=0.,x=u/P,d=wprof(x,1.),pl=0.,pd=d;for(int i=0;i<12;i++){if(lay>=d)break;pl=lay;pd=d;lay+=1./12.;x=u/P+k*lay;d=wprof(x,1.);}
+vec3 swave(float u,float vt,float vn,float P,float D){vn=max(vn,.16);float k=-vt/vn*D/P,lay=0.,x=u/P,d=wprof(x,1.),pl=0.,pd=d;for(int i=0;i<9;i++){if(lay>=d)break;pl=lay;pd=d;lay+=1./9.;x=u/P+k*lay;d=wprof(x,1.);}
  float a0=pd-pl,b0=lay-d,t=a0/max(a0+b0,1e-4);x=u/P+k*mix(pl,lay,clamp(t,0.,1.));float e=.004;return vec3(x*P,wprof(x,1.),(wprof(x+e,1.)-wprof(x-e,1.))/(2.*e)*D/P);}
 void sTileG(float tt,vec2 st,vec2 dx,vec2 dy){vec2 sc=vec2(480./2048.,480./1024.),p=vec2(mod(tt,4.),floor(tt/4.))*vec2(.25,.5)+vec2(16./2048.,16./1024.)+fract(st)*sc;
 #ifdef TLOD
@@ -715,9 +715,11 @@ void sTile(float tt,vec2 st){
 #endif
 }
 /* the same tile on the three axes, blended: for anything that isn't a flat wall or floor. on = the normal, returned bent */
-vec3 sTri(float tt,vec3 p,float sz,inout vec3 on){vec3 w=pow(abs(on),vec3(5.));w/=w.x+w.y+w.z;vec3 col=vec3(0.),nn=vec3(0.);float r=0.;
- if(w.y>.02){sTile(tt,p.xz/sz);col+=sA.rgb*w.y;nn+=vec3(sN.x,0.,sN.y)*w.y;r+=sN.z*w.y;}if(w.x>.02){sTile(tt,p.zy/sz);col+=sA.rgb*w.x;nn+=vec3(0.,sN.y,sN.x)*w.x;r+=sN.z*w.x;}if(w.z>.02){sTile(tt,p.xy/sz+.37);col+=sA.rgb*w.z;nn+=vec3(sN.x,sN.y,0.)*w.z;r+=sN.z*w.z;}
- on=normalize(on+nn*1.15);sN.z=r;return col/max(1e-3,step(.02,w.x)*w.x+step(.02,w.y)*w.y+step(.02,w.z)*w.z);}
+vec3 sTri(float tt,vec3 p,float sz,inout vec3 on){vec3 w=pow(abs(on),vec3(6.));w/=w.x+w.y+w.z;vec3 col=vec3(0.),nn=vec3(0.);float r=0.;
+ if(w.y>.07){sTile(tt,p.xz/sz);col+=sA.rgb*w.y;nn+=vec3(sN.x,0.,sN.y)*w.y;r+=sN.z*w.y;}if(w.x>.07){sTile(tt,p.zy/sz);col+=sA.rgb*w.x;nn+=vec3(0.,sN.y,sN.x)*w.x;r+=sN.z*w.x;}if(w.z>.07){sTile(tt,p.xy/sz+.37);col+=sA.rgb*w.z;nn+=vec3(sN.x,sN.y,0.)*w.z;r+=sN.z*w.z;}
+ on=normalize(on+nn*1.15);sN.z=r;return col/max(1e-3,step(.07,w.x)*w.x+step(.07,w.y)*w.y+step(.07,w.z)*w.z);}
+/* two octaves: for broad patches, where fb's third can't be seen */
+float fb2(vec2 p){return n2(p)*.65+n2(p*2.03+7.1)*.35;}
 vec3 fogit(vec3 lit){vec3 v=normalize(vW-uCam);float sd=max(dot(v,uSun),0.);vec3 fc=mix(uFog,uHalo,pow(sd,5.)*.55);float dist=distance(vW,uCam);float f=1.-exp(-pow(dist*uFogD,1.6));float hf=(1.-exp(-dist*.022))*exp(-max(min(vW.y,uCam.y),0.)*.3)*uHF;f=1.-(1.-f)*(1.-hf);return mix(lit,fc,clamp(f,0.,.94));}
 void main(){
 if(uMode>2.5){/* cracked glass round a bullet strike */vec2 q=vC.xy*2.-1.;float r=length(q),an=atan(q.y,q.x)/6.2832*9.+.2*sin(r*7.),si=floor(an),arc=abs(fract(an)-.5)*r*.7;
@@ -803,31 +805,34 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  else if(m>69.5){/* ================= Saltworks Ultra. Large patches use |z|, so both halves of the (mirrored) map carry the same ones ================= */
   vec3 mw=vec3(vW.x,vW.y,abs(vW.z));vec3 T=normalize(vec3(-n.z,0.,n.x)+vec3(1e-5,0.,0.));vec2 wv=vec2(dot(vW,T),vW.y);float mu=dot(mw,abs(T));k=1.;bh=0.;
   if(m<70.5){/* the yard: salt pan crust broken through to dirty hardstanding, blown salt against the walls, dried brine rings, tyre marks */
-   vec2 p=vW.xz,q=mw.xz;float ao=1.-texture2D(uAO,(p-uAOM.xy)*uAOM.z).r;ao*=step(abs(p.x),26.)*step(q.y,26.);
+   vec2 p=vW.xz,q=mw.xz;bool in9=abs(p.x)<26.6&&q.y<26.6;/* the plain outside the fence: no close-up detail */float ao=0.;if(in9)ao=1.-texture2D(uAO,(p-uAOM.xy)*uAOM.z).r;ao*=step(abs(p.x),26.)*step(q.y,26.);
    sTile(1.,p*mat2(.809,.588,-.588,.809)/3.2);vec3 dc=sA.rgb,dn=sN.xyz;dn.xy=mat2(.809,-.588,.588,.809)*dn.xy;sTile(0.,p/3.2);vec3 cc=sA.rgb,cn=sN.xyz;
-   float M=fb(q*.17+3.)*.62+fb(q*.61+9.)*.38;float lane=min(abs(abs(p.x)-3.)*.35,abs(abs(p.x)-14.6)*.5);M+=.1*smoothstep(0.,1.,lane)-.05;
+   float M=fb2(q*.17+3.)*.62+fb2(q*.61+9.)*.38;
+   /* trampled ways from the bay exits round to the flag: crust worn through to dark, packed dirt */
+   vec2 ax9=vec2(abs(p.x),q.y),s0=vec2(1.8,-7.8),s1=vec2(-7.,-6.3);float d9=min(length(ax9-vec2(8.6,16.3)-s0*clamp(dot(ax9-vec2(8.6,16.3),s0)/64.1,0.,1.)),length(ax9-vec2(10.4,8.5)-s1*clamp(dot(ax9-vec2(10.4,8.5),s1)/88.7,0.,1.)));
+   float pth=1.-smoothstep(.35,1.25,d9+(n2(q*1.4)-.5)*.9);M-=pth*.34;
    float cr=smoothstep(.43,.66,M+(dot(cc,vec3(.33))-.5)*.6);cr*=1.-.75*smoothstep(.25,.6,ao)*n2(q*1.7);
    c=mix(dc,cc,cr);vec3 tnv=mix(dn,cn,cr);rough=tnv.z;
-   c*=mix(vec3(.66,.63,.59),vec3(.91,.905,.89),fb(q*.09+31.)*.6+fb(q*.8)*.4);
-   float bl=smoothstep(.5,.78,fb(q*.42+17.));c=mix(c,c*vec3(.68,.62,.55),bl*.7);
-   /* tyre marks down the open lanes (x = +-14.6 and +-3 m), pressed into the crust */
-   float tx=abs(p.x)-14.6+.25*sin(q.y*.21);float tr=(1.-smoothstep(.10,.17,abs(abs(tx)-.78)))*step(p.x,30.)*step(0.,p.x);float cl=abs(fract(p.y*5.5+abs(tx)*2.)-.5);c=mix(c,c*vec3(.62,.57,.5),tr*(.35+.45*smoothstep(.2,.3,cl))*(.45+.55*n2(q*1.3)));
+   c*=mix(vec3(.66,.63,.59),vec3(.91,.905,.89),fb2(q*.09+31.)*.6+fb2(q*.8)*.4);
+   float bl=smoothstep(.5,.78,fb2(q*.42+17.));c=mix(c,c*vec3(.68,.62,.55),max(bl*.7,pth*.75));
+   /* where the lorry came in (x -12.5 and -10.9): ruts pressed through the crust, chevron tread, sunk at the edges */
+   if(p.x<-10.4&&p.x>-13.&&q.y<10.4){float tx=abs(p.x+11.7+.03*sin(q.y*3.))-.78,rw=1.-smoothstep(.12,.17,abs(tx)),fd9=(1.-smoothstep(9.2,10.3,q.y))*(.5+.5*smoothstep(.25,.5,n2(q*1.1)));float cl=abs(fract(p.y*5.5+abs(tx)*3.)-.5);c=mix(c,dc*vec3(.74,.70,.64)*(.8+.4*smoothstep(.2,.3,cl)),rw*fd9*.85);tnv.xy=mix(tnv.xy,dn.xy,rw*fd9);tnv.x+=sign(p.x+11.7)*sign(tx)*smoothstep(.09,.13,abs(tx))*(1.-smoothstep(.15,.2,abs(tx)))*.7*fd9;}
    /* evaporated brine: a pool that shrank in stages, each stage leaving a ring. The last of it is still there, still and dark */
    float pf=fb(q*.31+41.)+(n2(q*2.3)-.5)*.05+(dot(cc,vec3(.33))-.5)*.05-.045;float pool=smoothstep(.685,.70,pf)*(1.-smoothstep(.02,.2,ao));
    if(pool>0.){float rg=(pf-.685)*62.;float ln=1.-smoothstep(.06,.3,abs(fract(rg)-.5)*2.*.5+.12*n2(p*9.));float dep=clamp((pf-.70)*9.,0.,1.);
     vec3 pc=mix(vec3(.60,.545,.465),vec3(.40,.315,.255),dep)*(.75+.5*dot(cc,vec3(.4)));pc=mix(pc,vec3(.80,.77,.71)*(.8+.3*n2(p*31.)),ln*(.75-.35*dep));c=mix(c,pc,pool*.9);tnv.xy*=1.-.45*pool;
     float br=smoothstep(.755,.763,pf)*pool;c=mix(c,vec3(.17,.145,.12),br*.8);wet=br*.8;rough=mix(rough,.2,br);tnv.xy*=1.-br;}
    /* salt and dust blown up against whatever stands there */
-   float dr=smoothstep(.12,.5,ao+.25*(fb(q*1.9+5.)-.5));c=mix(c,mix(vec3(.52,.46,.38),vec3(.72,.69,.63),n2(q*2.7+3.))*(.82+.3*n2(p*47.)),dr*.55);tnv.xy*=1.-.4*dr;
+   float dr=smoothstep(.12,.5,ao+.25*(fb2(q*1.9+5.)-.5));c=mix(c,mix(vec3(.52,.46,.38),vec3(.72,.69,.63),n2(q*2.7+3.))*(.82+.3*n2(p*47.)),dr*.55);tnv.xy*=1.-.4*dr;
    n=normalize(n+vec3(tnv.x,0.,tnv.y)*1.25*(1.-smoothstep(30.,60.,distance(vW,uCam))));}
   else if(m<71.5){/* caked salt: bleached and crisp on top, stained grey-brown and damp-dark at the foot, rain gullies down the sides */
-   if(vC.r>.55){/* loose salt and dust drifted against things: fine, pale, soft-edged */sTile(1.,vW.xz/2.3);float g9=n2(vW.xz*43.+vW.y*31.),l9=fb(mw.xz*1.7+2.);c=mix(vec3(.47,.42,.35),vec3(.66,.63,.565),l9)*(.78+.34*g9)*(.7+.75*dot(sA.rgb,vec3(.33)));n=normalize(n+vec3(sN.x,0.,sN.y)*.5);bh=g9*.0012*fq;rough=.96;}else{
+   if(vC.r>.55){/* loose salt and dust drifted against things: fine, pale, soft-edged */sTile(1.,vW.xz/2.3);float g9=n2(vW.xz*43.+vW.y*31.),l9=fb(mw.xz*1.7+2.);c=mix(vec3(.47,.42,.35),vec3(.66,.63,.565),l9)*(.78+.34*g9)*(.7+.75*dot(sA.rgb,vec3(.33)));if(vC.r>.65)c=mix(sA.rgb*1.05,c*.86,smoothstep(.006,.034,vW.y+(n2(vW.xz*11.)-.5)*.014));n=normalize(n+vec3(sN.x,0.,sN.y)*.5);bh=g9*.0012*fq;rough=.96;}else{
    vec3 n0=n;c=sTri(2.,vW,2.,n);float h=vW.y;float gul=n2(vec2(atan(n0.x,n0.z)*7.+vW.x*3.,h*.9))*(1.-n0.y);float st=1.-smoothstep(.05,.62+.5*fb(mw.xz*1.3+mw.y),h);
    c=mix(c,c*vec3(.60,.50,.39),clamp(st*.95+smoothstep(.55,.8,gul)*.45,0.,1.));c=mix(c,c*vec3(.78,.73,.66),smoothstep(.45,.75,fb(mw.xz*1.1+mw.y*1.7+4.))*.7);c*=mix(.86,1.08,smoothstep(.2,1.,n0.y));
    c*=.93;rough=.8;}}
   else if(m<72.5||(m>83.5&&m<84.5)){/* corrugated tin (84: galvanised, less far gone): 76 mm waves, 1 m sheets, zinc eaten away to rust, dark weeps, salt creeping up from the ground */
    bool rf=an.y>.7;vec3 T2=rf?vec3(1.,0.,0.):T;vec3 V=normalize(uCam-vW);float dc=distance(vW,uCam),u0=dot(vW,T2),v0=rf?vW.z:vW.y,mv=rf?mw.z:vW.y;
-   vec3 ph;if(dc<14.)ph=swave(u0,dot(V,T2),dot(V,n),.12,.026);else{float e=.004;ph=vec3(u0,wprof(u0/.12,1.),(wprof(u0/.12+e,1.)-wprof(u0/.12-e,1.))/(2.*e)*.026/.12);}
+   vec3 ph;if(dc<10.)ph=swave(u0,dot(V,T2),dot(V,n),.12,.026);else{float e=.004;ph=vec3(u0,wprof(u0/.12,1.),(wprof(u0/.12+e,1.)-wprof(u0/.12-e,1.))/(2.*e)*.026/.12);}
    float aa=smoothstep(.05,.26,fwidth(u0)/.12),dep=ph.y,su=rf||abs(T.x)>.5?ph.x:abs(ph.x),sid=floor(su/.96),sf=fract(su/.96),sh=h(vec2(sid,floor(m)+3.));vec2 su2=vec2(su,mv);
    vec2 g0=vec2(u0,v0)/1.5;sTileG(3.,vec2(ph.x,v0)/1.5,dFdx(g0),dFdy(g0));vec3 rc=sA.rgb*1.35;float rn9=sN.z;
    float cov=fb(su2*vec2(1.1,.55)+sid*3.7)*.55+fb(su2*vec2(4.6,1.7)+sid)*.3+sh*.22+.22*(1.-smoothstep(.1,1.1,v0))*(rf?0.:1.)+(rf?.12:0.);cov+=(dot(rc,vec3(.33))-.2)*.25;
@@ -865,7 +870,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    rough=sN.z;if(m>80.){float wr=smoothstep(.34,.44,fb(vW.xz*3.1+vW.y*2.7)*.6+n2(vW.xz*17.+vW.y*13.)*.4);c=mix(c,vC*(.7+1.0*dot(sA.rgb,vec3(.33))),wr*.8);}else c*=vC*2.;}
   else if(m<79.5&&m>77.5){/* grey timber: 78 boards lie along the wall, 79 stand up */
    vec2 tu=an.y>.7?vW.xz:wv;if(m>78.5)tu=tu.yx;sTile(7.,tu/1.6);c=sA.rgb*vC*2.;vec3 U=an.y>.7?vec3(1.,0.,0.):T,W2=an.y>.7?vec3(0.,0.,1.):vec3(0.,1.,0.);n=normalize(n+(m>78.5?W2:U)*sN.x+(m>78.5?U:W2)*sN.y);rough=sN.z;
-   float se=.1+.3*fb(vec2(mu*1.8,6.));c=mix(c,vec3(.62,.58,.5)*(.75+.35*n2(wv*31.)),(1.-smoothstep(se-.08,se+.06,vW.y))*.65);if(an.y>.7)c=mix(c,vec3(.6,.56,.48),.35*smoothstep(.4,.7,fb(vW.xz*3.)));}
+   float se=.1+.3*fb(vec2(mu*1.8,6.));c=mix(c,vec3(.62,.58,.5)*(.75+.35*n2(wv*31.)),((1.-smoothstep(se-.08,se+.06,vW.y))*.65+(an.y>.7?.3*smoothstep(.4,.7,fb(vW.xz*3.)):0.))*(vC.r<.45?.3*smoothstep(.45,.7,n2(vW.xz*4.)):1.));/* sleepers (darker vC): only a dusting */}
   else if(m<80.5&&m>79.5){/* woven sacks: coarse weave, stained and stiff with salt */
    vec2 w9=vec2(dot(vW,normalize(T+vec3(0.,.02,0.))),vW.y+(an.y>.6?vW.z:0.))*170.;float wv9=(sin(w9.x)*.5+.5)*.5+(sin(w9.y)*.5+.5)*.5;float wf=fq;
 #ifdef BUMP
@@ -4757,15 +4762,20 @@ function merWet(p){const onPlat=p.x<-50&&p.x>-55.7&&p.z>-7.6&&p.z<7.6;return p.y
      east  (x 15..24):   TANK ROW, a raised loading dock (1.2 m, steps at both ends) beside the brine tanks (the only height)
    Connectors cross between the lanes near the middle and near each spawn, so no lane is a dead end.
    Lights are emissive boxes; lightsRecord bakes them into the map's light texture, so they cost nothing per frame. */
-const SWC={salt:[.86,.84,.8],salt2:[.8,.78,.74],crust:[.72,.7,.66],brine:[.32,.47,.5],brine2:[.42,.58,.6],tank:[.62,.6,.56],tank2:[.5,.48,.45],
+/* salt must stay under 2.5 in total: at 2.5 the shader takes a colour for a light, and [.86,.84,.8] sat exactly on it (striped, speckled salt) */
+const SWC={salt:[.85,.83,.79],salt2:[.8,.78,.74],crust:[.72,.7,.66],brine:[.32,.47,.5],brine2:[.42,.58,.6],tank:[.62,.6,.56],tank2:[.5,.48,.45],
   rust:[.52,.29,.16],rust2:[.4,.24,.15],steel:[.38,.4,.42],dark:[.11,.1,.1],tin:[.46,.47,.46],tin2:[.38,.39,.38],brick:[.5,.36,.28],pad:[.6,.58,.54],
-  stripe:[.85,.65,.12],belt:[.16,.15,.15],lampS:[2.3,1.45,.62],lampW:[1.9,1.85,1.7],lampR:[2.4,.5,.3],sky:[.3,.26,.32],hill:[.48,.42,.42],hill2:[.4,.36,.38]};
+  stripe:[.85,.65,.12],belt:[.16,.15,.15],lampS:[2.3,1.45,.62],lampW:[1.9,1.85,1.7],lampR:[2.4,.5,.3],sky:[.3,.26,.32],/* each end's own paint (same brightness, so neither stands out more): north blue, south red-oxide */endN:[.16,.36,.58],endS:[.62,.26,.12],num:[.8,.78,.72],hill:[.48,.42,.42],hill2:[.4,.36,.38]};
 (function(){for(const k of['salt2','crust','pad'])MATMAP.set(SWC[k],2);MATMAP.set(SWC.salt,4);for(const k of['brine','brine2'])MATMAP.set(SWC[k],8);for(const k of['rust','rust2','steel','tin','tin2','tank','tank2'])MATMAP.set(SWC[k],5);
   MATMAP.set(SWC.brick,1);for(const k of['hill','hill2'])MATMAP.set(SWC[k],9)})();
 /* sandbag wall and burning barrel drawn without overlapping faces (the shared helpers stack two tops at one height) */
 function swBags(a,x,z,len){const n=Math.round(len/1.1);for(let r=0;r<2;r++)for(let k=0;k<n+(r?0:0);k++){const u=-len/2+.55+k*1.1+(r?.28:0);if(u>len/2-.3)continue;box(a,x+u,r*.42,z,1.04,.42,.6,PAL.sand,PAL.sand.map(v=>v*1.08))}
   COLL.push({x0:x-len/2,x1:x+len/2,y0:0,y1:.84,z0:z-.3,z1:z+.3})}
 function swBarrel(a,g,x,z){solid(a,x,0,z,.7,1,.7,SWC.rust,SWC.rust2);box(g,x,1,z,.5,.42,.5,[1.8,.9,.3]);box(g,x,1.42,z,.3,.45,.3,[1.9,1.4,.4]);FIRES.push([x,1.4,z])}
+/* a bay number (1 north, 2 south) on a painted board: x,y = its centre, z = the wall face, f = the way it faces along z, h = board height */
+const SW_BAY=s=>s<0?1:2,SW_PAINT=s=>s<0?SWC.endN:SWC.endS;
+function swBoard(a,s,x,y,z,f,h){const n=SW_BAY(s),q=h*.13,P=(u,v,w,t)=>box(a,x+f*u*h,y+v*h-t*h/2,z+f*.05,w*h,t*h,.05,SWC.num);box(a,x,y-h/2,z+f*.02,h,h,.05,SW_PAINT(s));
+  if(n===1){P(.02,0,.13,.66);P(-.09,.22,.12,.13)}else{P(0,.27,.44,.12);P(.16,.14,.12,.16);P(0,0,.44,.12);P(-.16,-.14,.12,.16);P(0,-.27,.44,.12)}}
 function genSaltworks(){MAP=26;seed=5150;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SITES=[];const a=[],g=[];
   /* place a piece at z and its mirror at -z (sz>0 pieces only; centred pieces go in once) */
   const both=(fn,z)=>{fn(z,1);if(Math.abs(z)>.01)fn(-z,-1)};
@@ -4787,11 +4797,13 @@ function genSaltworks(){MAP=26;seed=5150;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=
     /* salt silo: covers the middle exit of the bay */
     solid(a,0,0,s*13.5,5.2,6.5,4,SWC.tank,SWC.tank2);box(a,0,6.5,s*13.5,4.2,1.2,3,SWC.tank2);box(a,0,7.7,s*13.5,1,2.5,1,SWC.rust);
     for(const x of[-2.7,2.7])box(a,x,.3,s*13.5,.12,5.6,.12,SWC.rust2);/* ladder rails (decor) */
-    box(a,0,5.6,s*(13.5-2.05),1.4,.5,.1,SWC.stripe);/* the side's marker band */
+    box(a,0,5.6,s*(13.5-2.05),1.4,.5,.1,SW_PAINT(s));/* the side's marker band */
+    /* bay numbers on the silo, toward the yard and toward the bay, and on the baffle walls facing the lanes: the two ends are the same shape, so paint tells them apart */
+    swBoard(a,s,0,4.1,s*11.5,-s,1.7);swBoard(a,s,0,4.1,s*15.5,s,1.7);
     /* the bay fence: closes the bay off from the rest of the map, three exits (behind the silo, and one either side
        behind a baffle wall), so nobody can see into a bay from the other one */
-    for(const[x0,x1]of[[-24.9,-14.6],[-11.4,-1.6],[1.6,11.4],[14.6,24.9]]){solid(a,(x0+x1)/2,0,s*17.4,x1-x0,3,.4,SWC.tin2,SWC.tin);for(let x=x0+.1;x<x1;x+=2.4)box(a,x,0,s*(17.4-s*.25),.18,3.15,.12,SWC.rust2);box(a,(x0+x1)/2,2.4,s*(17.4-s*.22),x1-x0,.12,.04,SWC.stripe)}
-    for(const x of[-13,13]){solid(a,x,0,s*15.3,7,2.6,.5,SWC.pad,SWC.crust);box(a,x,2.6,s*15.3,7.2,.15,.6,SWC.rust2)}
+    for(const[x0,x1]of[[-24.9,-14.6],[-11.4,-1.6],[1.6,11.4],[14.6,24.9]]){solid(a,(x0+x1)/2,0,s*17.4,x1-x0,3,.4,SWC.tin2,SWC.tin);for(let x=x0+.1;x<x1;x+=2.4)box(a,x,0,s*(17.4-s*.25),.18,3.15,.12,SWC.rust2);box(a,(x0+x1)/2,2.4,s*(17.4-s*.22),x1-x0,.12,.04,SW_PAINT(s))}
+    for(const x of[-13,13]){solid(a,x,0,s*15.3,7,2.6,.5,SWC.pad,SWC.crust);box(a,x,2.6,s*15.3,7.2,.15,.6,SWC.rust2);swBoard(a,s,x,1.55,s*15.05,-s,1.2)}
     /* blast barriers: cover just outside the middle exit */
     for(const x of[-6.5,6.5])barrier(a,x,s*11,0);
     /* a burning barrel in each bay corner and a sodium floodlight on the shelter */
@@ -4848,6 +4860,10 @@ function genSaltworks(){MAP=26;seed=5150;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=
   both((z,s)=>{solid(a,22.6,0,s*11.5,4.2,4.4,4.2,SWC.tank,SWC.tank2);box(a,22.6,4.4,s*11.5,3.4,.5,3.4,SWC.tank2);beam(a,[20.4,1,s*11.5],[17.2,1,s*11.5],.4,SWC.rust);
     solid(a,16.5,0,s*10.2,1.3,1.1,1.3,SWC.rust,SWC.rust2);/* valve housing: cover at the bottom of the steps */
     box(g,22.6,3.9,s*(11.5-2.13),.6,.25,.05,SWC.lampR)},11.5);
+  /* a salt cart left on its rails halfway along the lane beside the dock: crouch-high cover in what was 30 m of nothing.
+     Centred on z = 0, so it's the same for both teams, with 1.35 m or more to pass on either side */
+  solid(a,14.9,0,0,1.5,1.1,2,SWC.rust,SWC.rust2);box(a,14.9,1.1,0,1.3,.12,1.8,SWC.salt);for(const x of[-.78,.78])for(const z of[-.6,.6])box(a,14.9+x*.9,.05,z,.16,.36,.36,SWC.dark);
+  for(const x of[-.3,.3])flat(a,14.87+x,-12.5,14.93+x,12.5,.022,SWC.rust2);
   /* pipe run along the fence (decor, above head height) */
   beam(a,[25.2,3.1,-24],[25.2,3.1,24],.45,SWC.rust2);beam(a,[24.6,3.6,-24],[24.6,3.6,24],.3,SWC.steel);for(let z=-21;z<=21;z+=6)box(a,25.3,2.85,z,1.6,.9,.12,SWC.rust);/* brackets off the fence */
   /* ---------- atmosphere ---------- */
@@ -4855,12 +4871,12 @@ function genSaltworks(){MAP=26;seed=5150;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=
   for(const[x,z]of[[-120,-60],[110,40],[-40,130]])SMOKE.push({x,y:0,z,h:70,s:16,n:10,r:.03});
   /* ---------- spawns, points of interest, nav ---------- */
   for(const side of GFR.MAPS.saltworks.spawn)for(const[x,z]of side)SPAWNS.push([x,z]);
-  for(const c of[[-19.5,0],[-19.5,-7],[-19.5,7],[19.5,0,1.2],[0,4],[0,-4],[-8,0],[8,0],[15,0],[-11,-14],[-11,14],[11,-14],[11,14]])SPAWNS.push(c);
+  for(const c of[[-19.5,0],[-19.5,-7],[-19.5,7],[19.5,0,1.2],[0,4],[0,-4],[-8,0],[8,0],[13.3,0],[-11,-14],[-11,14],[11,-14],[11,14]])SPAWNS.push(c);
   MAT=0;buildHills([{n:'FLAG',x:0,z:0,w:6,d:6,y:.3},{n:'PUMP HOUSE',x:-19.5,z:0,w:5,d:6,y:0},{n:'TANK ROW',x:19.5,z:0,w:4,d:8,y:1.2},{n:'NORTH YARD',x:0,z:-9,w:6,d:3,y:0},{n:'SOUTH YARD',x:0,z:9,w:6,d:3,y:0}]);
   /* Ultra: every collider, spawn and light above stays as it is; only what gets drawn is replaced (c24_saltworks_ultra.js) */
   if(gUltra()){const ua=[],ug=[];if(BVQ)BVQ=BVQ.filter(q=>q.a!==a&&q.a!==g);swUltra(ua,ug);staticMesh=mkChunked(ua);glowMesh=mkVBO(ug);buildNav();return}
   staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
-{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.saltworks)ENVS.saltworks={sky:[.8,.56,.46],zen:[.3,.3,.52],fog:[.72,.56,.5],sun:[1.5,1.02,.66],amb:[.44,.43,.52],fd:.0055,halo:[1,.74,.5],bloom:.22,bounce:.4,shaft:.5}}}
+{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.saltworks)ENVS.saltworks={sky:[.8,.56,.46],zen:[.3,.3,.52],fog:[.72,.56,.5],sun:[1.5,1.02,.66],/* due east at the usual height: from behind the south bay it shone straight in the north team's eyes */sunDir:[.784,.621,0],amb:[.44,.43,.52],fd:.0055,halo:[1,.74,.5],bloom:.22,bounce:.4,shaft:.5}}}
 genSaltworks=lightsRecord(genSaltworks);PROTO_MAPS.saltworks=genSaltworks;
 /* ================= Ultra map detail: shared builders =================
    Visual only: nothing here pushes a collider, so a player on Ultra stands, shoots and hides exactly where a player on
@@ -5428,6 +5444,13 @@ function swMirror(h,a){for(let t=0;t<h.length;t+=30){for(let k=0;k<30;k++)a.push
 const SWC_CHAR=33;
 /* the shared crate, in old grey-brown timber instead of its per-plank tints */
 function swCrate(a,...b){const o=a.length;uCrate(a,...b);for(let i=o;i<a.length;i+=10){const l=Math.max(.2,(a[i+6]+a[i+7]+a[i+8])*.42);/* the gaps between planks: dark, not black (they broke into dashes) */a[i+6]=l*1.1;a[i+7]=l;a[i+8]=l*.86}}
+/* everything from vertex o on sways: w(x,y,z) = how far, about 0.5 cm a step (the shader's wind, b_engine.js VS) */
+function swSway(a,o,w){for(let i=o;i<a.length;i+=10)a[i+9]+=100*Math.max(0,Math.round(w(a[i],a[i+1],a[i+2])))}
+/* a narrow-gauge cart track sunk in the crust: two worn rails a few cm proud on half-buried sleepers. ax = the way it runs, c = its centre line */
+function swTrack(a,ax,u0,u1,c){const P=(u,w)=>ax==='x'?[u,c+w]:[c+w,u],bx=(ua,ub,wa,wb,y0,y1,m,cc)=>{const p=P(ua,wa),q=P(ub,wb);swB(a,p[0],y0,p[1],q[0],y1,q[1],cc||SWN,m,'b')};
+  for(let u=u0+.3;u<u1-.1;u+=.62){if(swH(u*3.7,c)<.16)continue;const o=uR(-.05,.05),l=uR(.44,.52);bx(u-.09,u+.09,-l+o,l+o,-.01,uR(.006,.016),ax==='x'?SWM.woodV:SWM.wood,[.36,.34,.31])}
+  for(const s of[-1,1]){bx(u0,u1,s*.3-.026,s*.3+.026,-.01,.036,SWM.steel);bx(u0,u1,s*.3-.055,s*.3+.055,-.01,.012,SWM.steel);
+    /* crust heaved up along the outside of each rail */swGrid(a,Math.round((u1-u0)/.5),3,(t,v)=>{const u=u0+(u1-u0)*t,w=.03+.05*swN(u*1.9,s*3)+v*(.05+.17*swN(u*2.1,s+5)),y=(.042*Math.max(0,swN(u*1.7,s*7+c)-.3)*1.5)*Math.sin(Math.min(1,v*1.2)*Math.PI*.8)*(t<.01||t>.99?0:1)-.004-(v>.99||v<.01?.008:0),p=P(u,s*(.3+w));return[p[0],y,p[1]]},()=>[0,1,0],[.7,.7,.7],SWM.salt)}}
 function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[],g=[],M=SWM,B=(x0,y0,z0,x1,y1,z1,c,m,skip,ct)=>swB(a,x0,y0,z0,x1,y1,z1,c,m,skip,ct),V=(x0,y0,z0,x1,y1,z1,b,c,m)=>swBev(a,x0,y0,z0,x1,y1,z1,b,c,m,y0<.02),S=(...q)=>swSheet(a,...q);
   /* text goes on both sides separately, so it reads the right way round on each */
   const text=(o,n,w,h,rect,paint)=>{for(const s of[1,-1])uDecal(A,[o[0],o[1],o[2]*s],0,[0,1,0],[n[0],n[1],n[2]*s],w,h,rect,paint)};
@@ -5437,8 +5460,9 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
   for(const[x0,z0,x1,z1]of[[-170,26,170,170],[-170,0,-26,26],[26,0,170,26]])uFace(a,[x0,-.02,z0],[x1,-.02,z0],[x1,-.02,z1],[x0,-.02,z1],[0,1,0],SWN,M.ground);
   /* evaporation pans, and beyond them low hills and the works' great salt stacks */
   for(let i=0;i<=3;i++)for(const s of[-1,1]){const cx=s*(40+i%2*2),z0=i?i*16-6.5:0,z1=i*16+6.5;uFace(a,[cx-6,-.01,z0],[cx+6,-.01,z0],[cx+6,-.01,z1],[cx-6,-.01,z1],[0,1,0],[.32,.33,.31],8);if(i)B(cx-6.2,-.02,z0-.4,cx+6.2,.35,z0,SWN,M.conc,'b');B(cx-6.2,-.02,z1,cx+6.2,.35,z1+.4,SWN,M.conc,'b')}
-  swGrid(a,60,5,(t,v)=>{const an=t*Math.PI,r=105+v*50,h=(7+17*swN(Math.cos(an)*5+9,Math.sin(an)*5)+5*swN(Math.cos(an)*17,Math.sin(an)*17+4));return[Math.cos(an)*r,v===0?-1:h*Math.sin(Math.min(1,v*1.25)*Math.PI*.5),Math.sin(an)*r]},p=>[-p[0]/150,.7,-p[2]/150],[.36,.30,.285],M.far);
+  const oF=a.length;swGrid(a,120,5,(t,v)=>{const an=t*Math.PI,r=105+v*50,h=(7+17*swN(Math.cos(an)*5+9,Math.sin(an)*5)+5*swN(Math.cos(an)*17,Math.sin(an)*17+4));return[Math.cos(an)*r,v===0?-1:h*Math.sin(Math.min(1,v*1.25)*Math.PI*.5),Math.sin(an)*r]},p=>[-p[0]/150,.7,-p[2]/150],[.36,.30,.285],M.far);
   for(const[x,z,r,h]of[[-62,52,15,11],[-46,70,18,14],[66,44,14,10],[20,78,20,15]])swGrid(a,20,4,(t,v)=>{const an=t*6.2832;return[x+Math.cos(an)*r*(1-v)*(1+.08*swN(an*3,v*3)),v*h*(1-.12*v)-.02,z+Math.sin(an)*r*(1-v)]},p=>[(p[0]-x)/r,.6,(p[2]-z)/r],SWN,M.salt);
+  swSway(a,oF,(x,y)=>y>1?70:0);/* the skyline shimmers in the heat (a pixel or two) */
   /* ---------- perimeter fence: corrugated sheets on H-posts, rails behind, salt at the foot ---------- */
   S('x',-26.05,26.05,26.05,26.55,0,4,M.tin,{jag:1,one:-1});for(const s of[-1,1]){const n=9;for(let k=0;k<n;k++){const z0=26.05*k/n,z1=26.05*(k+1)/n;swSheet(a,'z',z0,z1,s<0?-26.55:26.05,s<0?-26.05:26.55,0,4,M.tin,{jag:1,one:-s})}}
   uFace(a,[-27,0,26.55],[27,0,26.55],[27,4,26.55],[-27,4,26.55],[0,0,1],SWN,M.tin);for(const s of[-1,1])uFace(a,[s*26.55,0,0],[s*26.55,0,26.55],[s*26.55,4,26.55],[s*26.55,4,0],[s,0,0],SWN,M.tin);
@@ -5449,7 +5473,7 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
   /* ---------- the spawn bay ---------- */
   /* its fence: tin both sides of a steel frame, a capping, posts, a hazard-yellow rail long since worn through */
   for(const[x0,x1]of[[-24.9,-14.6],[-11.4,-1.6],[1.6,11.4],[14.6,24.9]]){S('x',x0,x1,17.2,17.6,0,3,M.tin,{cap:1});for(let x=x0+.1;x<x1;x+=2.4)for(const z of[17.16,17.64])swH2(a,x,z,0,3.12,.13,.09,SWN,M.steel);
-    for(const s of[-1,1]){const f=17.4+s*.2;B(x0,2.38,f,x1,2.52,f+s*.03,SWP.yel,M.plate);B(x0,.5,f,x1,.57,f+s*.03,SWN,M.steel);for(let u=x0+.2;u<x1-1;u+=uR(1.8,3.4))swDrift(a,u,f+s*.02,Math.min(x1-.1,u+uR(1.4,3)),f+s*.02,[0,s],uR(.25,.55),uR(.07,.2))}}
+    for(const s of[-1,1]){const f=17.4+s*.2;for(const e of[-1,1])swB(A,x0,2.38,e*f,x1,2.52,e*(f+s*.03),SW_PAINT(e),M.plate);B(x0,.5,f,x1,.57,f+s*.03,SWN,M.steel);for(let u=x0+.2;u<x1-1;u+=uR(1.8,3.4))swDrift(a,u,f+s*.02,Math.min(x1-.1,u+uR(1.4,3)),f+s*.02,[0,s],uR(.25,.55),uR(.07,.2))}}
   /* baffle walls: three precast panels each, joints open, steel capping rusted through its paint */
   for(const cx of[-13,13]){for(let k=0;k<3;k++){const x0=cx-3.5+k*7/3;V(x0+(k?.012:0),0,15.05,x0+7/3-(k<2?.012:0),2.6,15.55,.035,SWN,M.conc);for(const x of[x0+.55,x0+1.78]){uCyl(a,[x,1.95,15.045],[x,1.95,15.06],.06,[.12,.11,.1],M.steel,10,true);uCyl(a,[x,1.95,15.54],[x,1.95,15.555],.06,[.12,.11,.1],M.steel,10,true)}}
     B(cx-3.42,.05,15.085,cx+3.42,2.55,15.515,[.3,.29,.28],M.conc);B(cx-3.6,2.6,15,cx+3.6,2.625,15.6,SWN,M.steel);for(const s of[-1,1])B(cx-3.6,2.5,15.3+s*.27,cx+3.6,2.75,15.3+s*.3,SWN,M.steel);B(cx-3.6,2.72,15.03,cx+3.6,2.75,15.57,SWN,M.steel);
@@ -5474,7 +5498,7 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
     B(-.6,yt-.02,12.9,.6,9.6,14.1,SWN,M.tin);for(const yy of[8.35,9.55])B(-.66,yy,12.84,.66,yy+.09,14.16,SWN,M.steel);B(-.75,9.6,12.75,.75,9.68,14.25,SWN,M.steel);uCyl(a,[0,9.68,13.5],[0,10.2,13.5],.2,SWN,M.steel,14,true);uCyl(a,[0,10.2,13.5],[0,10.34,13.5],.34,SWN,M.steel,14,true,.06);
     /* ladders where the rails always were */for(const s of[-1,1]){const x=s*2.76;for(const z of[13.28,13.72])uCyl(a,[x,.3,z],[x,6.9,z],.022,SWN,M.steel,8,true);for(let yy=.55;yy<6.8;yy+=.3)uCyl(a,[x,yy,13.28],[x,yy,13.72],.013,SWN,M.steel,6);for(const yy of[1.2,3.8,6.2])for(const z of[13.28,13.72])uCyl(a,[x,yy,z],[s*2.62,yy,z],.015,SWN,M.steel,6)}
     /* outlet door and the works' name on the yard side */V(-.75,.5,11.4,.75,1.55,11.5,.02,SWP.grey,M.plate);for(const x of[-.66,.66])swBolts(a,[[x,.6,11.4],[x,1.02,11.4],[x,1.44,11.4]],[0,0,-1],.022);swWheel(a,[0,1.02,11.33],[0,0,-1],.17,SWP.red);
-    B(-1.1,5.35,11.4,1.1,6.05,11.43,SWP.yel,M.plate);text([0,5.7,11.398],[0,0,-1],2.0,.5,SWD.R.silo,5);text([0,4.05,15.572],[0,0,1],4.4,.55,SWD.R.co,7);
+    text([0,5.7,11.396],[0,0,-1],2.0,.5,SWD.R.silo,4);text([0,5.62,15.572],[0,0,1],4.4,.55,SWD.R.co,7);
     for(const[u0,u1,z,n]of[[-2.5,-.4,11.45,-1],[.2,2.4,11.45,-1],[-2.2,2.3,15.55,1]])swDrift(a,u0,z,u1,z,[0,n],.55,.2);for(const s of[-1,1])swDrift(a,s*2.65,11.7,s*2.65,15.2,[s,0],.5,.18)}
   /* blast barriers: cast blocks with lifting slots, corners knocked off */
   for(const x of[-6.5,6.5]){V(x-.35,0,9.5,x+.35,1.05,12.5,.05,SWN,M.conc);B(x-.2,1.05,9.49,x+.2,1.07,12.51,SWP.yel,M.paint);for(const z of[10.2,11.8])for(const s of[-1,1]){B(x+s*.351,.0,z-.22,x+s*.36,.16,z+.22,[.24,.22,.2],M.conc);uCyl(a,[x+s*.12,1.06,z],[x+s*.12,1.13,z],.014,SWN,M.steel,6)}for(const s of[-1,1])swDrift(a,x+s*.35,9.7,x+s*.35,12.3,[s,0],.4,.13)}
@@ -5577,11 +5601,34 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
   for(let k=0;k<420;k++){const x=uR(-25.5,25.5),z=uR(.2,25.5);if(COLL.some(b=>x>b.x0-.05&&x<b.x1+.05&&z>b.z0-.05&&z<b.z1+.05&&b.y0<.1)||x<-14.9&&x>-23.6&&z<9.3)continue;swCrumb(a,x,z,uR(.01,.045)*(uR(0,1)<.1?1.7:1),0,k%4?M.salt:M.conc)}
   for(const[x,z,ry]of[[9.6,16.3,.3],[-16.6,12.4,1.2],[14.2,20.6,2.2],[-9.6,2.8,.7],[14.9,5.2,1.5],[-20,20.2,2.8]]){const c=Math.cos(ry),s=Math.sin(ry);swGrid(a,8,2,(t,v)=>{const u=(t-.5)*1.1,w=(v-.5)*.62,y=.006+.035*swN(u*2+x,w*2)*(1-Math.pow(Math.abs(v*2-1),4))*(1-Math.pow(Math.abs(t*2-1),4));return[x+u*c+w*s,y,z-u*s+w*c]},()=>[0,1,0],SWN,M.steel)}
   for(const[x,z,ry,l]of[[-12.2,8.6,.4,1.6],[10.4,8.9,2.0,1.4],[15.6,15.2,.2,1.8],[-17.2,16.2,1.4,1.5],[-5.4,14.6,2.5,1.3]]){const c=Math.cos(ry)*l/2,s=Math.sin(ry)*l/2;MAT=M.wood;beam(a,[x-c,.034,z-s],[x+c,.034,z+s],.075,SWN);MAT=M.steel}
+  /* ---------- the cart lines ---------- */
+  swTrack(a,'x',-14.95,11.7,6.25);swDrift(a,11.3,6.6,12.2,6.6,[0,-1],.7,.1);
+  swTrack(a,'z',0,13.2,14.9);
+  /* the cart in the lane: a riveted tub on a spoked-wheel chassis, still loaded */
+  {const x=14.9,pc=SWP.red.map(v=>v*1.05),X=(q,y,z)=>[x+q,y,z];for(const s of[-1,1]){uFace(a,X(s*.66,.3,0),X(s*.66,.3,.95),X(s*.735,1.02,.97),X(s*.735,1.02,0),[s,-.1,0],pc,M.plate);uFace(a,X(s*.70,1.02,0),X(s*.70,1.02,.94),X(s*.67,.85,.94),X(s*.67,.85,0),[-s,0,0],pc,M.plate);
+      B(x+s*.70,1.0,0,x+s*.76,1.07,1.0,SWN,M.steel);for(const z of[.32,.92])swRib(a,X(s*.70,.66,z),[s*.1,.995,0],[s*.995,-.1,0],.7,.045,.03,pc,M.plate);
+      uCyl(a,X(s*.44,.2,.6),X(s*.56,.2,.6),.2,SWN,M.steel,20,true);uCyl(a,X(s*.40,.2,.6),X(s*.44,.2,.6),.235,SWN,M.steel,20,true);uCyl(a,X(s*.56,.2,.6),X(s*.60,.2,.6),.06,SWN,M.steel,10,true);B(x+s*.60,.13,.46,x+s*.68,.36,.74,SWN,M.steel);B(x+s*.60,.24,0,x+s*.68,.34,.98,SWN,M.steel)}
+    uFace(a,X(-.66,.3,.95),X(.66,.3,.95),X(.735,1.02,.97),X(-.735,1.02,.97),[0,-.05,1],pc,M.plate);B(x-.76,1.0,.94,x+.76,1.07,1.0,SWN,M.steel);B(x-.58,.05,0,x+.58,.32,.93,[.2,.19,.18],M.steel,'b');for(const s of[-1,1]){uCyl(a,X(s*.42,.3,.95),X(s*.42,.3,1.0),.07,SWN,M.steel,12,true);swRib(a,X(s*.4,.66,.96),[0,1,0],[0,0,1],.62,.045,.03,pc,M.plate)}
+    swGrid(a,16,8,(t,v)=>[x-.7+1.4*t,.99+.2*Math.sin(t*Math.PI)*Math.pow(1-v*v,.6)*(.7+.5*swN(t*5+2,v*4)),v*.95],()=>[0,1,0],SWN,M.salt);swDrift(a,x-.7,1.0,x+.7,1.0,[0,1],.35,.1);for(let k=0;k<16;k++)swCrumb(a,x+uR(-1.1,1.1),uR(.9,1.6),uR(.012,.05))}
+  /* ruts from the last lorry in: crust pushed up in broken ridges either side of each wheel track (the tracks are in the ground shader) */
+  for(const x of[-12.48,-10.92])for(const e of[-1,1])for(let z=.4;z<9.8;z+=uR(1.2,2.2)){const z1=Math.min(10,z+uR(.8,1.9)),x0=x+e*.17;swGrid(a,5,3,(t,v)=>[x0+e*(.02+v*.2)+.03*Math.sin(z*3+t*4),(.045*swN(z*2+t*3,x+e))*Math.sin(Math.min(1,v*1.15)*Math.PI*.85)*Math.sin(t*Math.PI)-.003-(v>.99||v<.01||t<.01||t>.99?.008:0),z+(z1-z)*t],()=>[0,1,0],[.7,.7,.7],M.salt)}
+  /* ---------- things that move a little in the wind ---------- */
+  {/* a dead cage lamp on its cable under the gantry */const o=a.length,x=-1.365,z=.45;uCyl(a,[x,3.64,z],[x,2.98,z],.014,[.2,.2,.2],M.belt,6);uCyl(a,[x,2.98,z],[x,2.86,z],.05,SWN,M.steel,10,true);uCyl(a,[x,2.86,z],[x,2.76,z],.05,SWP.grey,M.plate,14,true,.17);for(let k=0;k<6;k++){const an=k/6*6.283;uCyl(a,[x+Math.cos(an)*.09,2.77,z+Math.sin(an)*.09],[x+Math.cos(an)*.06,2.6,z+Math.sin(an)*.06],.008,SWN,M.steel,5)}uCyl(a,[x,2.61,z],[x,2.595,z],.075,SWN,M.steel,10,true);swSway(a,o,(X,y)=>(3.62-y)*17)}
+  {/* chain off the torn end */const o=a.length;for(let k=0;k<9;k++){const y=2.28-k*.062,q=k%2;swB(a,9.24-(q?.022:.007),y-.07,.71-(q?.007:.022),9.24+(q?.022:.007),y,.71+(q?.007:.022),SWN,M.steel)}swSway(a,o,(X,y)=>(2.3-y)*26)}
+  /* rags of old sacking along the lean-to's edge, warning tape torn loose on the barriers, a lifted roof sheet */
+  for(const[x,w,l]of[[-5.9,.42,.55],[-3.7,.3,.4],[1.1,.36,.5],[4.8,.46,.62]]){const o=a.length;for(const f of[-1,1])swGrid(a,3,5,(t,v)=>[x+w*(t-.5)*(1-.35*v*swN(t*4,x)),3.48-l*v*(.75+.25*swN(t*6+x,3)),22.592+.03*v*Math.sin(t*7+v*3)],()=>[0,0,f],[.34,.3,.24],M.sack);swSway(a,o,(X,y)=>(3.48-y)*20)}
+  for(const s of[-1,1]){const o=a.length,x=s*6.5;for(const f of[-1,1])swGrid(a,8,1,(t,v)=>[x-.36-.02*t,.98-.5*t+.05*v,9.7+.34*t+.05*Math.sin(t*9)],()=>[f,0,0],SWP.yel,M.paint);swSway(a,o,(X,y,z)=>(z-9.7)*45)}
+  {const o=a.length;for(const f of[-1,1])swGrid(a,6,4,(t,v)=>[3.2+.96*t,3.6+.34*Math.pow(1-v,2)*(.4+.6*t),22.52+.9*v],()=>[0,f,-.3*f],SWN,M.steel);swSway(a,o,(X,y)=>(y-3.62)*24)}
   MAT=0;swMirror(a,A);swMirror(g,G);
-  /* the hanging end and torn belt are centred, and everything else is a mirror pair: nothing on this map favours a side */}
-/* Ultra light: the same low, warm afternoon sun, but due east (High's comes from behind the south bay, straight into the
-   north team's eyes). Side-on it lights both halves alike and rakes along the corrugation. */
-{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.saltworks_u)ENVS.saltworks_u={sky:[.74,.55,.47],zen:[.32,.33,.46],fog:[.64,.52,.455],sun:[1.36,1.02,.72],sunDir:[.79,.60,0],amb:[1.12,1.07,1.1],fd:.0058,halo:[.95,.72,.5],cloud:.28,bloom:.12,bounce:.42,lightK:1,shaft:.35}}}
+  /* ---------- each end's paint: bay numbers on boards, on the silo and the baffles ---------- */
+  for(const s of[-1,1]){const n=SW_BAY(s),c=SW_PAINT(s),R=SWD.R['n'+n],bd=(x,y,z,f,h)=>{swBev(A,x-h/2,y-h/2,Math.min(z,z+f*.075),x+h/2,y+h/2,Math.max(z,z+f*.075),.012,c,M.plate);uDecal(A,[x,y,z+f*.078],0,[0,1,0],[0,0,f],h*.86,h*.86,R,4)};
+    bd(0,4.1,s*11.5,-s,1.6);bd(0,4.1,s*15.5,s,1.6);for(const x of[-13,13])bd(x,1.55,s*15.05-(-s)*.04,-s,1.15);swB(A,-1.1,5.35,s*11.4,1.1,6.05,s*11.425,c,M.plate)}
+  /* everything but the paint is a mirror pair: nothing on this map favours a side */}
+/* dust blowing low across the yard: big soft faint puffs at shin height, thickest mid-drift. Kept under knee height and under 7% so nobody is hidden */
+function swDust(put,arr,rt,eye){for(let i=0;i<22;i++){const h1=swH(i,1.7),h2=swH(i,5.3),k=(h1+rt*(.014+.008*h2))%1,x=-26+52*k,zz=.8+24*h2,z=(i%2?1:-1)*zz+1.3*Math.sin(rt*.13+i);if(x<-14.4&&Math.abs(z)<9.6)continue;if((x-eye[0])**2+(z-eye[2])**2<4)continue;const gust=.55+.45*Math.sin(rt*.35+i*1.9);put(arr,x,.2+.12*h1,z,.7+.7*h1,.065*Math.sin(k*3.1416)*gust,i+rt*.1)}}
+/* Ultra light: golden hour. The sun is lower and warmer than on High (same side-on direction, so both halves are lit alike),
+   the sky overhead dustier. Ambient stays up so a player in the long shadows is still easy to see. */
+{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.saltworks_u)ENVS.saltworks_u={sky:[.80,.58,.44],zen:[.41,.385,.455],fog:[.70,.535,.425],sun:[1.62,1.03,.60],sunDir:[.89,.456,0],amb:[1.1,1.04,1.08],fd:.0062,halo:[1.05,.72,.42],cloud:.3,bloom:.13,bounce:.42,lightK:1,shaft:.45,aa:1}}}
 /* ===== c10: living maps, the parts baked at map build =====
    - Neon: apartment windows in the empty slots of the tall facades (night rooms drawn by the shader, material 13)
    - every map: a list of window glass (for bullet cracks)
@@ -6752,25 +6799,37 @@ const FX={ok:false,on:false};
     void main(){gl_FragColor=vec4((tap(vec2(-1.,-1.))+tap(vec2(1.,-1.))+tap(vec2(-1.,1.))+tap(vec2(1.,1.)))*.25,1.);}`,[['aQ',A.P]]);
   FX.blur=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT;uniform vec2 uD;
     void main(){vec3 c=texture2D(uT,vU).rgb*.227;c+=(texture2D(uT,vU+uD*1.385).rgb+texture2D(uT,vU-uD*1.385).rgb)*.316;c+=(texture2D(uT,vU+uD*3.23).rgb+texture2D(uT,vU-uD*3.23).rgb)*.07;gl_FragColor=vec4(c,1.);}`,[['aQ',A.P]]);
-  FX.fin=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT,uB;uniform vec2 uPx;uniform float uTime,uBl,uExp;uniform vec3 uWarp;
+  FX.fin=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT,uB;uniform vec2 uPx;uniform float uTime,uBl,uExp,uAA;uniform vec3 uWarp;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     vec3 fxaa(vec2 uv){vec3 L=vec3(.299,.587,.114);vec3 nw=texture2D(uT,uv+vec2(-1.,-1.)*uPx).rgb,ne=texture2D(uT,uv+vec2(1.,-1.)*uPx).rgb,sw=texture2D(uT,uv+vec2(-1.,1.)*uPx).rgb,se=texture2D(uT,uv+vec2(1.,1.)*uPx).rgb,m=texture2D(uT,uv).rgb;
       float a=dot(nw,L),b=dot(ne,L),c=dot(sw,L),d=dot(se,L),e=dot(m,L),mn=min(e,min(min(a,b),min(c,d))),mx=max(e,max(max(a,b),max(c,d)));if(mx-mn<max(.0312,mx*.125))return m;/* not an edge: the 4 further reads would change nothing */
       vec2 dir=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float dr=max((a+b+c+d)*.03125,1./128.);dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+dr),-8.,8.)*uPx;
       vec3 A2=.5*(texture2D(uT,uv+dir*(-1./6.)).rgb+texture2D(uT,uv+dir*(1./6.)).rgb);vec3 B2=A2*.5+.25*(texture2D(uT,uv-dir*.5).rgb+texture2D(uT,uv+dir*.5).rgb);float lb=dot(B2,L);return(lb<mn||lb>mx)?A2:B2;}
+    /* Saltworks Ultra: walks along each edge to find how long its steps are, so long shallow edges (handrails, sheet tops) come out
+       smooth, and blends lone pixels into their surroundings so hairline parts don't break into dots */
+    float lm(vec2 u){return dot(texture2D(uT,u).rgb,vec3(.299,.587,.114));}
+    vec3 aaL(vec2 uv){vec3 m3=texture2D(uT,uv).rgb;float m=dot(m3,vec3(.299,.587,.114)),n=lm(uv+vec2(0.,uPx.y)),s=lm(uv-vec2(0.,uPx.y)),e=lm(uv+vec2(uPx.x,0.)),w=lm(uv-vec2(uPx.x,0.));
+      float mx=max(m,max(max(n,s),max(e,w))),mn=min(m,min(min(n,s),min(e,w))),rg=mx-mn;if(rg<max(.028,mx*.1))return m3;
+      float ne=lm(uv+uPx),sw=lm(uv-uPx),nw=lm(uv+vec2(-uPx.x,uPx.y)),se=lm(uv+vec2(uPx.x,-uPx.y));
+      float eh=abs(nw+sw-2.*w)+2.*abs(n+s-2.*m)+abs(ne+se-2.*e),ev=abs(nw+ne-2.*n)+2.*abs(w+e-2.*m)+abs(sw+se-2.*s);bool hz=eh>=ev;
+      float l1=hz?s:w,l2=hz?n:e,g1=abs(l1-m),g2=abs(l2-m),st=hz?uPx.y:uPx.x,gs=max(g1,g2)*.25,la;if(g1>=g2){st=-st;la=.5*(l1+m);}else la=.5*(l2+m);
+      vec2 c0=uv+(hz?vec2(0.,st*.5):vec2(st*.5,0.)),of=hz?vec2(uPx.x,0.):vec2(0.,uPx.y),a=c0-of,b=c0+of;float da=lm(a)-la,db=lm(b)-la;bool ra=abs(da)>=gs,rb=abs(db)>=gs;
+      for(int i=0;i<7;i++){if(ra&&rb)break;float k=i<3?1.:i<5?2.:5.;if(!ra){a-=of*k;da=lm(a)-la;ra=abs(da)>=gs;}if(!rb){b+=of*k;db=lm(b)-la;rb=abs(db)>=gs;}}
+      float d1=hz?uv.x-a.x:uv.y-a.y,d2=hz?b.x-uv.x:b.y-uv.y,d=min(d1,d2),off=((d1<d2?da:db)<0.)!=(m<la)?.5-d/(d1+d2):0.;
+      float sub=clamp(abs((2.*(n+s+e+w)+ne+nw+se+sw)/12.-m)/rg,0.,1.);sub=sub*sub*(3.-2.*sub);off=max(off,sub*sub*.7);return texture2D(uT,uv+(hz?vec2(0.,off*st):vec2(off*st,0.))).rgb;}
     /* speed warp for dashes and double jumps: x strength, yz the screen direction of travel. The edges bulge slightly
        inward, streak outward from a point nudged toward where you're going, and split a little red/blue. Centre untouched */
     vec3 warp(){vec2 ctr=vec2(.5)+uWarp.yz*.14,d=vU-ctr;float e=length(vec2(d.x*1.3,d.y)),m=smoothstep(.14,.6,e)*uWarp.x;
       vec2 uv=vU-d*m*.05,st=d*m*.11,ca=d*m*.009;vec3 a=texture2D(uT,uv).rgb*.24;for(int i=1;i<7;i++)a+=texture2D(uT,uv-st*float(i)/6.).rgb*(.2-float(i)*.02);a/=.24+1.2-.42;
       a.r=mix(a.r,texture2D(uT,uv+ca).r,min(1.,m*2.));a.b=mix(a.b,texture2D(uT,uv-ca).b,min(1.,m*2.));return a;}
-    void main(){vec3 c=((uWarp.x>.002?warp():fxaa(vU))+texture2D(uB,vU).rgb*uBl)*uExp;
+    void main(){vec3 c=((uWarp.x>.002?warp():uAA>.5?aaL(vU):fxaa(vU))+texture2D(uB,vU).rgb*uBl)*uExp;
       float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,.9);
       c=mix(c*vec3(.93,.99,1.05),c*vec3(1.07,1.,.9),smoothstep(.15,.75,l));
       c=max((c-.5)*1.1+.5,0.);c=mix(c,.8+.2*(1.-exp(-(c-.8)*5.)),step(.8,c));
       vec2 q=vU-.5;c*=1.-.32*pow(length(q*vec2(1.15,1.))*1.35,2.4);c*=1.04;
       c+=(h(vU*vec2(1931.,1373.)+uTime)-.5)*.022;gl_FragColor=vec4(c,1.);}`,[['aQ',A.P]]);
   const loc=(p,ns)=>{const o={};for(const n of ns)o[n]=gl.getUniformLocation(p,n);return o};
-  FX.skyU=loc(FX.sky,['uF','uR','uUp','uSun','uFog','uT','uZen','uHalo','uCl','uTm','uZK']);FX.brU=loc(FX.bright,['uT','uPx']);FX.blU=loc(FX.blur,['uT','uD']);FX.fiU=loc(FX.fin,['uT','uB','uPx','uTime','uBl','uExp','uWarp']);
+  FX.skyU=loc(FX.sky,['uF','uR','uUp','uSun','uFog','uT','uZen','uHalo','uCl','uTm','uZK']);FX.brU=loc(FX.bright,['uT','uPx']);FX.blU=loc(FX.blur,['uT','uD']);FX.fiU=loc(FX.fin,['uT','uB','uPx','uTime','uBl','uExp','uAA','uWarp']);
   FX.quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,FX.quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);
   /* 1x1 white texture so unused samplers never point at nothing */
   FX.white=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,FX.white);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
@@ -6840,7 +6899,7 @@ function fxEnd(){if(!FX.on)return;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND)
   for(let k=0;k<blurPasses;k++){gl.useProgram(FX.blur);gl.uniform1i(FX.blU.uT,0);gl.bindFramebuffer(gl.FRAMEBUFFER,b1.fb);gl.bindTexture(gl.TEXTURE_2D,b0.tex);gl.uniform2f(FX.blU.uD,(1+k)/b0.w,0);fxQuad(FX.blur);
     gl.bindFramebuffer(gl.FRAMEBUFFER,b0.fb);gl.bindTexture(gl.TEXTURE_2D,b1.tex);gl.uniform2f(FX.blU.uD,0,(1+k)/b0.h);fxQuad(FX.blur)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,C.width,C.height);gl.useProgram(FX.fin);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.tex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,b0.tex);
-  gl.uniform1i(FX.fiU.uT,0);gl.uniform1i(FX.fiU.uB,1);gl.uniform2f(FX.fiU.uPx,1/s.w,1/s.h);gl.uniform1f(FX.fiU.uTime,(performance.now()%10000)/1000);gl.uniform1f(FX.fiU.uBl,LIGHT.bloom!=null?LIGHT.bloom:.65);gl.uniform1f(FX.fiU.uExp,LIGHT.exp||1);gl.uniform3fv(FX.fiU.uWarp,typeof speedWarp!=='undefined'&&state==='play'?speedWarp:[0,0,0]);fxQuad(FX.fin);
+  gl.uniform1i(FX.fiU.uT,0);gl.uniform1i(FX.fiU.uB,1);gl.uniform2f(FX.fiU.uPx,1/s.w,1/s.h);gl.uniform1f(FX.fiU.uTime,(performance.now()%10000)/1000);gl.uniform1f(FX.fiU.uBl,LIGHT.bloom!=null?LIGHT.bloom:.65);gl.uniform1f(FX.fiU.uExp,LIGHT.exp||1);gl.uniform1f(FX.fiU.uAA,gUltra()&&LIGHT.aa?1:0);gl.uniform3fv(FX.fiU.uWarp,typeof speedWarp!=='undefined'&&state==='play'?speedWarp:[0,0,0]);fxQuad(FX.fin);
   gl.activeTexture(gl.TEXTURE0);gl.useProgram(prog);gl.enable(gl.DEPTH_TEST)}
 /* ---------- bullet holes and scorch marks ---------- */
 let DECALS=[],decalDirty=true;const dbuf=gl.createBuffer();
@@ -7028,7 +7087,7 @@ const SKY=[.62,.5,.4],FOG=[.58,.48,.39],LIGHT={sun:[1.2,.95,.7],amb:[.46,.45,.48
 const ENVS={aegean:{sky:[.5,.68,.9],fog:[.66,.77,.9],sun:[1.28,1.2,1.04],amb:[.5,.55,.64],fd:.0022,zen:[.22,.45,.84],halo:[.95,.9,.8],cloud:1,bloom:.16},def:{sky:[.62,.5,.4],fog:[.58,.48,.39],sun:[1.2,.95,.7],amb:[.46,.45,.48],fd:.0068},ashfall:{sky:[.62,.5,.4],fog:[.58,.48,.39],sun:[1.2,.95,.7],amb:[.46,.45,.48],fd:.0068,bounce:.5,lightK:0},neon:{sky:[.06,.05,.11],fog:[.11,.08,.18],sun:[.55,.56,.82],amb:[.66,.6,.86],fd:.01,exp:1.2,lightK:2.1,spawnLamps:1,signs:1}};
 /* Ultra can give a map its own time of day (ENVS[id+'_u']) */
 function envOf(id){return(gUltra()&&ENVS[id+'_u'])||ENVS[id]||ENVS.def}
-function applyEnv(id){const E=envOf(id);setSunDir(E.sunDir);SKY.splice(0,3,...E.sky);FOG.splice(0,3,...E.fog);LIGHT.sun=E.sun;LIGHT.amb=E.amb;LIGHT.fd=E.fd;LIGHT.zen=E.zen||null;LIGHT.halo=E.halo||null;LIGHT.cloud=E.cloud||0;LIGHT.bloom=E.bloom!=null?E.bloom:null;LIGHT.exp=E.exp||1;LIGHT.shaft=E.shaft!=null?E.shaft:null;LIGHT.ssao=E.ssao!=null?E.ssao:null}
+function applyEnv(id){const E=envOf(id);setSunDir(E.sunDir);SKY.splice(0,3,...E.sky);FOG.splice(0,3,...E.fog);LIGHT.sun=E.sun;LIGHT.amb=E.amb;LIGHT.fd=E.fd;LIGHT.zen=E.zen||null;LIGHT.halo=E.halo||null;LIGHT.cloud=E.cloud||0;LIGHT.bloom=E.bloom!=null?E.bloom:null;LIGHT.exp=E.exp||1;LIGHT.aa=E.aa||0;LIGHT.shaft=E.shaft!=null?E.shaft:null;LIGHT.ssao=E.ssao!=null?E.ssao:null}
 function setWorld(vp,eye){gl.uniformMatrix4fv(U.uVP,false,vp);if(typeof TEXA!=='undefined'){/* surface textures: High only (Medium keeps the cheaper procedural surfaces and never downloads them), and not in the thermal view, which recolours everything */const hi=gHi(),tk=texKey(MAPID);if(hi)texLoad(tk);gl.uniform1f(U.uTex,hi&&!thermalPass&&TEXA.ready&&TEXA.map===tk?1:0)}gl.uniform3fv(U.uCam,eye);gl.uniform3fv(U.uSun,SUN_ALT?SUN:[.45,.62,.64].map(v=>v/1.01));{const xk=FX.on?1:(LIGHT.exp||1);gl.uniform3fv(U.uSunC,LIGHT.sun.map(v=>v*xk));gl.uniform3fv(U.uAmb,LIGHT.amb.map(v=>v*xk))}gl.uniform3fv(U.uFog,FOG);gl.uniform3fv(U.uHalo,LIGHT.halo||[.9,.62,.38]);gl.uniform1f(U.uFogD,LIGHT.fd);gl.uniform1f(U.uTherm,typeof thermalPass!=='undefined'&&thermalPass?1:0);gl.uniform1f(U.uHot,0);gl.uniform1f(U.uEm,0);gl.uniform1f(U.uMode,0);gl.uniform1f(U.uDetail,S.gfx==='low'?0:1);
   /* point lights, up to 6 a frame (each is a per-pixel loop): fires (all presets; Low the 3 nearest) and, on Neon on Medium and High, the signs (reflections only).
      Fire glow is ~2% at 28 m. The last light picked fades out as it nears the next one in line, so nothing pops. */
@@ -7083,7 +7142,7 @@ function partPass(eye,yaw,pitch){const rt=performance.now()/1000,cy=Math.cos(yaw
       put(splash,x,gh+.04+ph*.06,z,.05+ph*.12,(1-ph/.35)*.45,i)}}
   else if(MAPID!=='aegean'&&MAPID!=='yard'){if(!ASH){ASH=[];for(let i=0;i<220;i++)ASH.push([Math.random()*36,Math.random()*16,Math.random()*36,Math.random()*6.28,.025+Math.random()*.035])}
   for(let ai=0;ai<ASH.length;ai+=particleStep){const a=ASH[ai];const W=36,x=eye[0]+((a[0]+rt*.7-eye[0])%W+W*1.5)%W-W/2,y=eye[1]+((a[1]-rt*.55-eye[1]+8)%16+16)%16-8,z=eye[2]+((a[2]+rt*.25+Math.sin(rt*.6+a[3])*.6-eye[2])%W+W*1.5)%W-W/2;
-    if(y<0)continue;/* Ultra Saltworks: a few faint motes of dust, not white flecks (they read as dots on the textures and stars in the sky) */if(MAPID==='saltworks'&&gUltra()){if(ai%4)continue;put(ash,x,y,z,a[4]*.8,.22,a[3]+rt);continue}put(ash,x,y,z,a[4],.85,a[3]+rt)}}
+    if(y<0)continue;/* Ultra Saltworks: a few faint motes of dust, not white flecks (they read as dots on the textures and stars in the sky) */if(MAPID==='saltworks'&&gUltra()){if(ai%4)continue;put(ash,x,y,z,a[4]*.8,.22,a[3]+rt);continue}put(ash,x,y,z,a[4],.85,a[3]+rt)}if(MAPID==='saltworks'&&gUltra())swDust(put,ash,rt,eye)}
   if(typeof smokeFill==='function')smokeFill(put,ash,rt);
   const fxL=typeof fxFill==='function'?fxFill(put,pbGet,eye):[];/* hit, impact, muzzle and explosion puffs (d40_fx.js): [buffer, colour] pairs */
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.uniform1f(U.uMode,1);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);

@@ -9,15 +9,20 @@
      east  (x 15..24):   TANK ROW, a raised loading dock (1.2 m, steps at both ends) beside the brine tanks (the only height)
    Connectors cross between the lanes near the middle and near each spawn, so no lane is a dead end.
    Lights are emissive boxes; lightsRecord bakes them into the map's light texture, so they cost nothing per frame. */
-const SWC={salt:[.86,.84,.8],salt2:[.8,.78,.74],crust:[.72,.7,.66],brine:[.32,.47,.5],brine2:[.42,.58,.6],tank:[.62,.6,.56],tank2:[.5,.48,.45],
+/* salt must stay under 2.5 in total: at 2.5 the shader takes a colour for a light, and [.86,.84,.8] sat exactly on it (striped, speckled salt) */
+const SWC={salt:[.85,.83,.79],salt2:[.8,.78,.74],crust:[.72,.7,.66],brine:[.32,.47,.5],brine2:[.42,.58,.6],tank:[.62,.6,.56],tank2:[.5,.48,.45],
   rust:[.52,.29,.16],rust2:[.4,.24,.15],steel:[.38,.4,.42],dark:[.11,.1,.1],tin:[.46,.47,.46],tin2:[.38,.39,.38],brick:[.5,.36,.28],pad:[.6,.58,.54],
-  stripe:[.85,.65,.12],belt:[.16,.15,.15],lampS:[2.3,1.45,.62],lampW:[1.9,1.85,1.7],lampR:[2.4,.5,.3],sky:[.3,.26,.32],hill:[.48,.42,.42],hill2:[.4,.36,.38]};
+  stripe:[.85,.65,.12],belt:[.16,.15,.15],lampS:[2.3,1.45,.62],lampW:[1.9,1.85,1.7],lampR:[2.4,.5,.3],sky:[.3,.26,.32],/* each end's own paint (same brightness, so neither stands out more): north blue, south red-oxide */endN:[.16,.36,.58],endS:[.62,.26,.12],num:[.8,.78,.72],hill:[.48,.42,.42],hill2:[.4,.36,.38]};
 (function(){for(const k of['salt2','crust','pad'])MATMAP.set(SWC[k],2);MATMAP.set(SWC.salt,4);for(const k of['brine','brine2'])MATMAP.set(SWC[k],8);for(const k of['rust','rust2','steel','tin','tin2','tank','tank2'])MATMAP.set(SWC[k],5);
   MATMAP.set(SWC.brick,1);for(const k of['hill','hill2'])MATMAP.set(SWC[k],9)})();
 /* sandbag wall and burning barrel drawn without overlapping faces (the shared helpers stack two tops at one height) */
 function swBags(a,x,z,len){const n=Math.round(len/1.1);for(let r=0;r<2;r++)for(let k=0;k<n+(r?0:0);k++){const u=-len/2+.55+k*1.1+(r?.28:0);if(u>len/2-.3)continue;box(a,x+u,r*.42,z,1.04,.42,.6,PAL.sand,PAL.sand.map(v=>v*1.08))}
   COLL.push({x0:x-len/2,x1:x+len/2,y0:0,y1:.84,z0:z-.3,z1:z+.3})}
 function swBarrel(a,g,x,z){solid(a,x,0,z,.7,1,.7,SWC.rust,SWC.rust2);box(g,x,1,z,.5,.42,.5,[1.8,.9,.3]);box(g,x,1.42,z,.3,.45,.3,[1.9,1.4,.4]);FIRES.push([x,1.4,z])}
+/* a bay number (1 north, 2 south) on a painted board: x,y = its centre, z = the wall face, f = the way it faces along z, h = board height */
+const SW_BAY=s=>s<0?1:2,SW_PAINT=s=>s<0?SWC.endN:SWC.endS;
+function swBoard(a,s,x,y,z,f,h){const n=SW_BAY(s),q=h*.13,P=(u,v,w,t)=>box(a,x+f*u*h,y+v*h-t*h/2,z+f*.05,w*h,t*h,.05,SWC.num);box(a,x,y-h/2,z+f*.02,h,h,.05,SW_PAINT(s));
+  if(n===1){P(.02,0,.13,.66);P(-.09,.22,.12,.13)}else{P(0,.27,.44,.12);P(.16,.14,.12,.16);P(0,0,.44,.12);P(-.16,-.14,.12,.16);P(0,-.27,.44,.12)}}
 function genSaltworks(){MAP=26;seed=5150;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=[];SITES=[];const a=[],g=[];
   /* place a piece at z and its mirror at -z (sz>0 pieces only; centred pieces go in once) */
   const both=(fn,z)=>{fn(z,1);if(Math.abs(z)>.01)fn(-z,-1)};
@@ -39,11 +44,13 @@ function genSaltworks(){MAP=26;seed=5150;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=
     /* salt silo: covers the middle exit of the bay */
     solid(a,0,0,s*13.5,5.2,6.5,4,SWC.tank,SWC.tank2);box(a,0,6.5,s*13.5,4.2,1.2,3,SWC.tank2);box(a,0,7.7,s*13.5,1,2.5,1,SWC.rust);
     for(const x of[-2.7,2.7])box(a,x,.3,s*13.5,.12,5.6,.12,SWC.rust2);/* ladder rails (decor) */
-    box(a,0,5.6,s*(13.5-2.05),1.4,.5,.1,SWC.stripe);/* the side's marker band */
+    box(a,0,5.6,s*(13.5-2.05),1.4,.5,.1,SW_PAINT(s));/* the side's marker band */
+    /* bay numbers on the silo, toward the yard and toward the bay, and on the baffle walls facing the lanes: the two ends are the same shape, so paint tells them apart */
+    swBoard(a,s,0,4.1,s*11.5,-s,1.7);swBoard(a,s,0,4.1,s*15.5,s,1.7);
     /* the bay fence: closes the bay off from the rest of the map, three exits (behind the silo, and one either side
        behind a baffle wall), so nobody can see into a bay from the other one */
-    for(const[x0,x1]of[[-24.9,-14.6],[-11.4,-1.6],[1.6,11.4],[14.6,24.9]]){solid(a,(x0+x1)/2,0,s*17.4,x1-x0,3,.4,SWC.tin2,SWC.tin);for(let x=x0+.1;x<x1;x+=2.4)box(a,x,0,s*(17.4-s*.25),.18,3.15,.12,SWC.rust2);box(a,(x0+x1)/2,2.4,s*(17.4-s*.22),x1-x0,.12,.04,SWC.stripe)}
-    for(const x of[-13,13]){solid(a,x,0,s*15.3,7,2.6,.5,SWC.pad,SWC.crust);box(a,x,2.6,s*15.3,7.2,.15,.6,SWC.rust2)}
+    for(const[x0,x1]of[[-24.9,-14.6],[-11.4,-1.6],[1.6,11.4],[14.6,24.9]]){solid(a,(x0+x1)/2,0,s*17.4,x1-x0,3,.4,SWC.tin2,SWC.tin);for(let x=x0+.1;x<x1;x+=2.4)box(a,x,0,s*(17.4-s*.25),.18,3.15,.12,SWC.rust2);box(a,(x0+x1)/2,2.4,s*(17.4-s*.22),x1-x0,.12,.04,SW_PAINT(s))}
+    for(const x of[-13,13]){solid(a,x,0,s*15.3,7,2.6,.5,SWC.pad,SWC.crust);box(a,x,2.6,s*15.3,7.2,.15,.6,SWC.rust2);swBoard(a,s,x,1.55,s*15.05,-s,1.2)}
     /* blast barriers: cover just outside the middle exit */
     for(const x of[-6.5,6.5])barrier(a,x,s*11,0);
     /* a burning barrel in each bay corner and a sodium floodlight on the shelter */
@@ -100,6 +107,10 @@ function genSaltworks(){MAP=26;seed=5150;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=
   both((z,s)=>{solid(a,22.6,0,s*11.5,4.2,4.4,4.2,SWC.tank,SWC.tank2);box(a,22.6,4.4,s*11.5,3.4,.5,3.4,SWC.tank2);beam(a,[20.4,1,s*11.5],[17.2,1,s*11.5],.4,SWC.rust);
     solid(a,16.5,0,s*10.2,1.3,1.1,1.3,SWC.rust,SWC.rust2);/* valve housing: cover at the bottom of the steps */
     box(g,22.6,3.9,s*(11.5-2.13),.6,.25,.05,SWC.lampR)},11.5);
+  /* a salt cart left on its rails halfway along the lane beside the dock: crouch-high cover in what was 30 m of nothing.
+     Centred on z = 0, so it's the same for both teams, with 1.35 m or more to pass on either side */
+  solid(a,14.9,0,0,1.5,1.1,2,SWC.rust,SWC.rust2);box(a,14.9,1.1,0,1.3,.12,1.8,SWC.salt);for(const x of[-.78,.78])for(const z of[-.6,.6])box(a,14.9+x*.9,.05,z,.16,.36,.36,SWC.dark);
+  for(const x of[-.3,.3])flat(a,14.87+x,-12.5,14.93+x,12.5,.022,SWC.rust2);
   /* pipe run along the fence (decor, above head height) */
   beam(a,[25.2,3.1,-24],[25.2,3.1,24],.45,SWC.rust2);beam(a,[24.6,3.6,-24],[24.6,3.6,24],.3,SWC.steel);for(let z=-21;z<=21;z+=6)box(a,25.3,2.85,z,1.6,.9,.12,SWC.rust);/* brackets off the fence */
   /* ---------- atmosphere ---------- */
@@ -107,10 +118,10 @@ function genSaltworks(){MAP=26;seed=5150;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=
   for(const[x,z]of[[-120,-60],[110,40],[-40,130]])SMOKE.push({x,y:0,z,h:70,s:16,n:10,r:.03});
   /* ---------- spawns, points of interest, nav ---------- */
   for(const side of GFR.MAPS.saltworks.spawn)for(const[x,z]of side)SPAWNS.push([x,z]);
-  for(const c of[[-19.5,0],[-19.5,-7],[-19.5,7],[19.5,0,1.2],[0,4],[0,-4],[-8,0],[8,0],[15,0],[-11,-14],[-11,14],[11,-14],[11,14]])SPAWNS.push(c);
+  for(const c of[[-19.5,0],[-19.5,-7],[-19.5,7],[19.5,0,1.2],[0,4],[0,-4],[-8,0],[8,0],[13.3,0],[-11,-14],[-11,14],[11,-14],[11,14]])SPAWNS.push(c);
   MAT=0;buildHills([{n:'FLAG',x:0,z:0,w:6,d:6,y:.3},{n:'PUMP HOUSE',x:-19.5,z:0,w:5,d:6,y:0},{n:'TANK ROW',x:19.5,z:0,w:4,d:8,y:1.2},{n:'NORTH YARD',x:0,z:-9,w:6,d:3,y:0},{n:'SOUTH YARD',x:0,z:9,w:6,d:3,y:0}]);
   /* Ultra: every collider, spawn and light above stays as it is; only what gets drawn is replaced (c24_saltworks_ultra.js) */
   if(gUltra()){const ua=[],ug=[];if(BVQ)BVQ=BVQ.filter(q=>q.a!==a&&q.a!==g);swUltra(ua,ug);staticMesh=mkChunked(ua);glowMesh=mkVBO(ug);buildNav();return}
   staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
-{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.saltworks)ENVS.saltworks={sky:[.8,.56,.46],zen:[.3,.3,.52],fog:[.72,.56,.5],sun:[1.5,1.02,.66],amb:[.44,.43,.52],fd:.0055,halo:[1,.74,.5],bloom:.22,bounce:.4,shaft:.5}}}
+{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.saltworks)ENVS.saltworks={sky:[.8,.56,.46],zen:[.3,.3,.52],fog:[.72,.56,.5],sun:[1.5,1.02,.66],/* due east at the usual height: from behind the south bay it shone straight in the north team's eyes */sunDir:[.784,.621,0],amb:[.44,.43,.52],fd:.0055,halo:[1,.74,.5],bloom:.22,bounce:.4,shaft:.5}}}
 genSaltworks=lightsRecord(genSaltworks);PROTO_MAPS.saltworks=genSaltworks;

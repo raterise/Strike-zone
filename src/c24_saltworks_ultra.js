@@ -72,6 +72,13 @@ function swMirror(h,a){for(let t=0;t<h.length;t+=30){for(let k=0;k<30;k++)a.push
 const SWC_CHAR=33;
 /* the shared crate, in old grey-brown timber instead of its per-plank tints */
 function swCrate(a,...b){const o=a.length;uCrate(a,...b);for(let i=o;i<a.length;i+=10){const l=Math.max(.2,(a[i+6]+a[i+7]+a[i+8])*.42);/* the gaps between planks: dark, not black (they broke into dashes) */a[i+6]=l*1.1;a[i+7]=l;a[i+8]=l*.86}}
+/* everything from vertex o on sways: w(x,y,z) = how far, about 0.5 cm a step (the shader's wind, b_engine.js VS) */
+function swSway(a,o,w){for(let i=o;i<a.length;i+=10)a[i+9]+=100*Math.max(0,Math.round(w(a[i],a[i+1],a[i+2])))}
+/* a narrow-gauge cart track sunk in the crust: two worn rails a few cm proud on half-buried sleepers. ax = the way it runs, c = its centre line */
+function swTrack(a,ax,u0,u1,c){const P=(u,w)=>ax==='x'?[u,c+w]:[c+w,u],bx=(ua,ub,wa,wb,y0,y1,m,cc)=>{const p=P(ua,wa),q=P(ub,wb);swB(a,p[0],y0,p[1],q[0],y1,q[1],cc||SWN,m,'b')};
+  for(let u=u0+.3;u<u1-.1;u+=.62){if(swH(u*3.7,c)<.16)continue;const o=uR(-.05,.05),l=uR(.44,.52);bx(u-.09,u+.09,-l+o,l+o,-.01,uR(.006,.016),ax==='x'?SWM.woodV:SWM.wood,[.36,.34,.31])}
+  for(const s of[-1,1]){bx(u0,u1,s*.3-.026,s*.3+.026,-.01,.036,SWM.steel);bx(u0,u1,s*.3-.055,s*.3+.055,-.01,.012,SWM.steel);
+    /* crust heaved up along the outside of each rail */swGrid(a,Math.round((u1-u0)/.5),3,(t,v)=>{const u=u0+(u1-u0)*t,w=.03+.05*swN(u*1.9,s*3)+v*(.05+.17*swN(u*2.1,s+5)),y=(.042*Math.max(0,swN(u*1.7,s*7+c)-.3)*1.5)*Math.sin(Math.min(1,v*1.2)*Math.PI*.8)*(t<.01||t>.99?0:1)-.004-(v>.99||v<.01?.008:0),p=P(u,s*(.3+w));return[p[0],y,p[1]]},()=>[0,1,0],[.7,.7,.7],SWM.salt)}}
 function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[],g=[],M=SWM,B=(x0,y0,z0,x1,y1,z1,c,m,skip,ct)=>swB(a,x0,y0,z0,x1,y1,z1,c,m,skip,ct),V=(x0,y0,z0,x1,y1,z1,b,c,m)=>swBev(a,x0,y0,z0,x1,y1,z1,b,c,m,y0<.02),S=(...q)=>swSheet(a,...q);
   /* text goes on both sides separately, so it reads the right way round on each */
   const text=(o,n,w,h,rect,paint)=>{for(const s of[1,-1])uDecal(A,[o[0],o[1],o[2]*s],0,[0,1,0],[n[0],n[1],n[2]*s],w,h,rect,paint)};
@@ -81,8 +88,9 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
   for(const[x0,z0,x1,z1]of[[-170,26,170,170],[-170,0,-26,26],[26,0,170,26]])uFace(a,[x0,-.02,z0],[x1,-.02,z0],[x1,-.02,z1],[x0,-.02,z1],[0,1,0],SWN,M.ground);
   /* evaporation pans, and beyond them low hills and the works' great salt stacks */
   for(let i=0;i<=3;i++)for(const s of[-1,1]){const cx=s*(40+i%2*2),z0=i?i*16-6.5:0,z1=i*16+6.5;uFace(a,[cx-6,-.01,z0],[cx+6,-.01,z0],[cx+6,-.01,z1],[cx-6,-.01,z1],[0,1,0],[.32,.33,.31],8);if(i)B(cx-6.2,-.02,z0-.4,cx+6.2,.35,z0,SWN,M.conc,'b');B(cx-6.2,-.02,z1,cx+6.2,.35,z1+.4,SWN,M.conc,'b')}
-  swGrid(a,60,5,(t,v)=>{const an=t*Math.PI,r=105+v*50,h=(7+17*swN(Math.cos(an)*5+9,Math.sin(an)*5)+5*swN(Math.cos(an)*17,Math.sin(an)*17+4));return[Math.cos(an)*r,v===0?-1:h*Math.sin(Math.min(1,v*1.25)*Math.PI*.5),Math.sin(an)*r]},p=>[-p[0]/150,.7,-p[2]/150],[.36,.30,.285],M.far);
+  const oF=a.length;swGrid(a,120,5,(t,v)=>{const an=t*Math.PI,r=105+v*50,h=(7+17*swN(Math.cos(an)*5+9,Math.sin(an)*5)+5*swN(Math.cos(an)*17,Math.sin(an)*17+4));return[Math.cos(an)*r,v===0?-1:h*Math.sin(Math.min(1,v*1.25)*Math.PI*.5),Math.sin(an)*r]},p=>[-p[0]/150,.7,-p[2]/150],[.36,.30,.285],M.far);
   for(const[x,z,r,h]of[[-62,52,15,11],[-46,70,18,14],[66,44,14,10],[20,78,20,15]])swGrid(a,20,4,(t,v)=>{const an=t*6.2832;return[x+Math.cos(an)*r*(1-v)*(1+.08*swN(an*3,v*3)),v*h*(1-.12*v)-.02,z+Math.sin(an)*r*(1-v)]},p=>[(p[0]-x)/r,.6,(p[2]-z)/r],SWN,M.salt);
+  swSway(a,oF,(x,y)=>y>1?70:0);/* the skyline shimmers in the heat (a pixel or two) */
   /* ---------- perimeter fence: corrugated sheets on H-posts, rails behind, salt at the foot ---------- */
   S('x',-26.05,26.05,26.05,26.55,0,4,M.tin,{jag:1,one:-1});for(const s of[-1,1]){const n=9;for(let k=0;k<n;k++){const z0=26.05*k/n,z1=26.05*(k+1)/n;swSheet(a,'z',z0,z1,s<0?-26.55:26.05,s<0?-26.05:26.55,0,4,M.tin,{jag:1,one:-s})}}
   uFace(a,[-27,0,26.55],[27,0,26.55],[27,4,26.55],[-27,4,26.55],[0,0,1],SWN,M.tin);for(const s of[-1,1])uFace(a,[s*26.55,0,0],[s*26.55,0,26.55],[s*26.55,4,26.55],[s*26.55,4,0],[s,0,0],SWN,M.tin);
@@ -93,7 +101,7 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
   /* ---------- the spawn bay ---------- */
   /* its fence: tin both sides of a steel frame, a capping, posts, a hazard-yellow rail long since worn through */
   for(const[x0,x1]of[[-24.9,-14.6],[-11.4,-1.6],[1.6,11.4],[14.6,24.9]]){S('x',x0,x1,17.2,17.6,0,3,M.tin,{cap:1});for(let x=x0+.1;x<x1;x+=2.4)for(const z of[17.16,17.64])swH2(a,x,z,0,3.12,.13,.09,SWN,M.steel);
-    for(const s of[-1,1]){const f=17.4+s*.2;B(x0,2.38,f,x1,2.52,f+s*.03,SWP.yel,M.plate);B(x0,.5,f,x1,.57,f+s*.03,SWN,M.steel);for(let u=x0+.2;u<x1-1;u+=uR(1.8,3.4))swDrift(a,u,f+s*.02,Math.min(x1-.1,u+uR(1.4,3)),f+s*.02,[0,s],uR(.25,.55),uR(.07,.2))}}
+    for(const s of[-1,1]){const f=17.4+s*.2;for(const e of[-1,1])swB(A,x0,2.38,e*f,x1,2.52,e*(f+s*.03),SW_PAINT(e),M.plate);B(x0,.5,f,x1,.57,f+s*.03,SWN,M.steel);for(let u=x0+.2;u<x1-1;u+=uR(1.8,3.4))swDrift(a,u,f+s*.02,Math.min(x1-.1,u+uR(1.4,3)),f+s*.02,[0,s],uR(.25,.55),uR(.07,.2))}}
   /* baffle walls: three precast panels each, joints open, steel capping rusted through its paint */
   for(const cx of[-13,13]){for(let k=0;k<3;k++){const x0=cx-3.5+k*7/3;V(x0+(k?.012:0),0,15.05,x0+7/3-(k<2?.012:0),2.6,15.55,.035,SWN,M.conc);for(const x of[x0+.55,x0+1.78]){uCyl(a,[x,1.95,15.045],[x,1.95,15.06],.06,[.12,.11,.1],M.steel,10,true);uCyl(a,[x,1.95,15.54],[x,1.95,15.555],.06,[.12,.11,.1],M.steel,10,true)}}
     B(cx-3.42,.05,15.085,cx+3.42,2.55,15.515,[.3,.29,.28],M.conc);B(cx-3.6,2.6,15,cx+3.6,2.625,15.6,SWN,M.steel);for(const s of[-1,1])B(cx-3.6,2.5,15.3+s*.27,cx+3.6,2.75,15.3+s*.3,SWN,M.steel);B(cx-3.6,2.72,15.03,cx+3.6,2.75,15.57,SWN,M.steel);
@@ -118,7 +126,7 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
     B(-.6,yt-.02,12.9,.6,9.6,14.1,SWN,M.tin);for(const yy of[8.35,9.55])B(-.66,yy,12.84,.66,yy+.09,14.16,SWN,M.steel);B(-.75,9.6,12.75,.75,9.68,14.25,SWN,M.steel);uCyl(a,[0,9.68,13.5],[0,10.2,13.5],.2,SWN,M.steel,14,true);uCyl(a,[0,10.2,13.5],[0,10.34,13.5],.34,SWN,M.steel,14,true,.06);
     /* ladders where the rails always were */for(const s of[-1,1]){const x=s*2.76;for(const z of[13.28,13.72])uCyl(a,[x,.3,z],[x,6.9,z],.022,SWN,M.steel,8,true);for(let yy=.55;yy<6.8;yy+=.3)uCyl(a,[x,yy,13.28],[x,yy,13.72],.013,SWN,M.steel,6);for(const yy of[1.2,3.8,6.2])for(const z of[13.28,13.72])uCyl(a,[x,yy,z],[s*2.62,yy,z],.015,SWN,M.steel,6)}
     /* outlet door and the works' name on the yard side */V(-.75,.5,11.4,.75,1.55,11.5,.02,SWP.grey,M.plate);for(const x of[-.66,.66])swBolts(a,[[x,.6,11.4],[x,1.02,11.4],[x,1.44,11.4]],[0,0,-1],.022);swWheel(a,[0,1.02,11.33],[0,0,-1],.17,SWP.red);
-    B(-1.1,5.35,11.4,1.1,6.05,11.43,SWP.yel,M.plate);text([0,5.7,11.398],[0,0,-1],2.0,.5,SWD.R.silo,5);text([0,4.05,15.572],[0,0,1],4.4,.55,SWD.R.co,7);
+    text([0,5.7,11.396],[0,0,-1],2.0,.5,SWD.R.silo,4);text([0,5.62,15.572],[0,0,1],4.4,.55,SWD.R.co,7);
     for(const[u0,u1,z,n]of[[-2.5,-.4,11.45,-1],[.2,2.4,11.45,-1],[-2.2,2.3,15.55,1]])swDrift(a,u0,z,u1,z,[0,n],.55,.2);for(const s of[-1,1])swDrift(a,s*2.65,11.7,s*2.65,15.2,[s,0],.5,.18)}
   /* blast barriers: cast blocks with lifting slots, corners knocked off */
   for(const x of[-6.5,6.5]){V(x-.35,0,9.5,x+.35,1.05,12.5,.05,SWN,M.conc);B(x-.2,1.05,9.49,x+.2,1.07,12.51,SWP.yel,M.paint);for(const z of[10.2,11.8])for(const s of[-1,1]){B(x+s*.351,.0,z-.22,x+s*.36,.16,z+.22,[.24,.22,.2],M.conc);uCyl(a,[x+s*.12,1.06,z],[x+s*.12,1.13,z],.014,SWN,M.steel,6)}for(const s of[-1,1])swDrift(a,x+s*.35,9.7,x+s*.35,12.3,[s,0],.4,.13)}
@@ -221,8 +229,31 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
   for(let k=0;k<420;k++){const x=uR(-25.5,25.5),z=uR(.2,25.5);if(COLL.some(b=>x>b.x0-.05&&x<b.x1+.05&&z>b.z0-.05&&z<b.z1+.05&&b.y0<.1)||x<-14.9&&x>-23.6&&z<9.3)continue;swCrumb(a,x,z,uR(.01,.045)*(uR(0,1)<.1?1.7:1),0,k%4?M.salt:M.conc)}
   for(const[x,z,ry]of[[9.6,16.3,.3],[-16.6,12.4,1.2],[14.2,20.6,2.2],[-9.6,2.8,.7],[14.9,5.2,1.5],[-20,20.2,2.8]]){const c=Math.cos(ry),s=Math.sin(ry);swGrid(a,8,2,(t,v)=>{const u=(t-.5)*1.1,w=(v-.5)*.62,y=.006+.035*swN(u*2+x,w*2)*(1-Math.pow(Math.abs(v*2-1),4))*(1-Math.pow(Math.abs(t*2-1),4));return[x+u*c+w*s,y,z-u*s+w*c]},()=>[0,1,0],SWN,M.steel)}
   for(const[x,z,ry,l]of[[-12.2,8.6,.4,1.6],[10.4,8.9,2.0,1.4],[15.6,15.2,.2,1.8],[-17.2,16.2,1.4,1.5],[-5.4,14.6,2.5,1.3]]){const c=Math.cos(ry)*l/2,s=Math.sin(ry)*l/2;MAT=M.wood;beam(a,[x-c,.034,z-s],[x+c,.034,z+s],.075,SWN);MAT=M.steel}
+  /* ---------- the cart lines ---------- */
+  swTrack(a,'x',-14.95,11.7,6.25);swDrift(a,11.3,6.6,12.2,6.6,[0,-1],.7,.1);
+  swTrack(a,'z',0,13.2,14.9);
+  /* the cart in the lane: a riveted tub on a spoked-wheel chassis, still loaded */
+  {const x=14.9,pc=SWP.red.map(v=>v*1.05),X=(q,y,z)=>[x+q,y,z];for(const s of[-1,1]){uFace(a,X(s*.66,.3,0),X(s*.66,.3,.95),X(s*.735,1.02,.97),X(s*.735,1.02,0),[s,-.1,0],pc,M.plate);uFace(a,X(s*.70,1.02,0),X(s*.70,1.02,.94),X(s*.67,.85,.94),X(s*.67,.85,0),[-s,0,0],pc,M.plate);
+      B(x+s*.70,1.0,0,x+s*.76,1.07,1.0,SWN,M.steel);for(const z of[.32,.92])swRib(a,X(s*.70,.66,z),[s*.1,.995,0],[s*.995,-.1,0],.7,.045,.03,pc,M.plate);
+      uCyl(a,X(s*.44,.2,.6),X(s*.56,.2,.6),.2,SWN,M.steel,20,true);uCyl(a,X(s*.40,.2,.6),X(s*.44,.2,.6),.235,SWN,M.steel,20,true);uCyl(a,X(s*.56,.2,.6),X(s*.60,.2,.6),.06,SWN,M.steel,10,true);B(x+s*.60,.13,.46,x+s*.68,.36,.74,SWN,M.steel);B(x+s*.60,.24,0,x+s*.68,.34,.98,SWN,M.steel)}
+    uFace(a,X(-.66,.3,.95),X(.66,.3,.95),X(.735,1.02,.97),X(-.735,1.02,.97),[0,-.05,1],pc,M.plate);B(x-.76,1.0,.94,x+.76,1.07,1.0,SWN,M.steel);B(x-.58,.05,0,x+.58,.32,.93,[.2,.19,.18],M.steel,'b');for(const s of[-1,1]){uCyl(a,X(s*.42,.3,.95),X(s*.42,.3,1.0),.07,SWN,M.steel,12,true);swRib(a,X(s*.4,.66,.96),[0,1,0],[0,0,1],.62,.045,.03,pc,M.plate)}
+    swGrid(a,16,8,(t,v)=>[x-.7+1.4*t,.99+.2*Math.sin(t*Math.PI)*Math.pow(1-v*v,.6)*(.7+.5*swN(t*5+2,v*4)),v*.95],()=>[0,1,0],SWN,M.salt);swDrift(a,x-.7,1.0,x+.7,1.0,[0,1],.35,.1);for(let k=0;k<16;k++)swCrumb(a,x+uR(-1.1,1.1),uR(.9,1.6),uR(.012,.05))}
+  /* ruts from the last lorry in: crust pushed up in broken ridges either side of each wheel track (the tracks are in the ground shader) */
+  for(const x of[-12.48,-10.92])for(const e of[-1,1])for(let z=.4;z<9.8;z+=uR(1.2,2.2)){const z1=Math.min(10,z+uR(.8,1.9)),x0=x+e*.17;swGrid(a,5,3,(t,v)=>[x0+e*(.02+v*.2)+.03*Math.sin(z*3+t*4),(.045*swN(z*2+t*3,x+e))*Math.sin(Math.min(1,v*1.15)*Math.PI*.85)*Math.sin(t*Math.PI)-.003-(v>.99||v<.01||t<.01||t>.99?.008:0),z+(z1-z)*t],()=>[0,1,0],[.7,.7,.7],M.salt)}
+  /* ---------- things that move a little in the wind ---------- */
+  {/* a dead cage lamp on its cable under the gantry */const o=a.length,x=-1.365,z=.45;uCyl(a,[x,3.64,z],[x,2.98,z],.014,[.2,.2,.2],M.belt,6);uCyl(a,[x,2.98,z],[x,2.86,z],.05,SWN,M.steel,10,true);uCyl(a,[x,2.86,z],[x,2.76,z],.05,SWP.grey,M.plate,14,true,.17);for(let k=0;k<6;k++){const an=k/6*6.283;uCyl(a,[x+Math.cos(an)*.09,2.77,z+Math.sin(an)*.09],[x+Math.cos(an)*.06,2.6,z+Math.sin(an)*.06],.008,SWN,M.steel,5)}uCyl(a,[x,2.61,z],[x,2.595,z],.075,SWN,M.steel,10,true);swSway(a,o,(X,y)=>(3.62-y)*17)}
+  {/* chain off the torn end */const o=a.length;for(let k=0;k<9;k++){const y=2.28-k*.062,q=k%2;swB(a,9.24-(q?.022:.007),y-.07,.71-(q?.007:.022),9.24+(q?.022:.007),y,.71+(q?.007:.022),SWN,M.steel)}swSway(a,o,(X,y)=>(2.3-y)*26)}
+  /* rags of old sacking along the lean-to's edge, warning tape torn loose on the barriers, a lifted roof sheet */
+  for(const[x,w,l]of[[-5.9,.42,.55],[-3.7,.3,.4],[1.1,.36,.5],[4.8,.46,.62]]){const o=a.length;for(const f of[-1,1])swGrid(a,3,5,(t,v)=>[x+w*(t-.5)*(1-.35*v*swN(t*4,x)),3.48-l*v*(.75+.25*swN(t*6+x,3)),22.592+.03*v*Math.sin(t*7+v*3)],()=>[0,0,f],[.34,.3,.24],M.sack);swSway(a,o,(X,y)=>(3.48-y)*20)}
+  for(const s of[-1,1]){const o=a.length,x=s*6.5;for(const f of[-1,1])swGrid(a,8,1,(t,v)=>[x-.36-.02*t,.98-.5*t+.05*v,9.7+.34*t+.05*Math.sin(t*9)],()=>[f,0,0],SWP.yel,M.paint);swSway(a,o,(X,y,z)=>(z-9.7)*45)}
+  {const o=a.length;for(const f of[-1,1])swGrid(a,6,4,(t,v)=>[3.2+.96*t,3.6+.34*Math.pow(1-v,2)*(.4+.6*t),22.52+.9*v],()=>[0,f,-.3*f],SWN,M.steel);swSway(a,o,(X,y)=>(y-3.62)*24)}
   MAT=0;swMirror(a,A);swMirror(g,G);
-  /* the hanging end and torn belt are centred, and everything else is a mirror pair: nothing on this map favours a side */}
-/* Ultra light: the same low, warm afternoon sun, but due east (High's comes from behind the south bay, straight into the
-   north team's eyes). Side-on it lights both halves alike and rakes along the corrugation. */
-{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.saltworks_u)ENVS.saltworks_u={sky:[.74,.55,.47],zen:[.32,.33,.46],fog:[.64,.52,.455],sun:[1.36,1.02,.72],sunDir:[.79,.60,0],amb:[1.12,1.07,1.1],fd:.0058,halo:[.95,.72,.5],cloud:.28,bloom:.12,bounce:.42,lightK:1,shaft:.35}}}
+  /* ---------- each end's paint: bay numbers on boards, on the silo and the baffles ---------- */
+  for(const s of[-1,1]){const n=SW_BAY(s),c=SW_PAINT(s),R=SWD.R['n'+n],bd=(x,y,z,f,h)=>{swBev(A,x-h/2,y-h/2,Math.min(z,z+f*.075),x+h/2,y+h/2,Math.max(z,z+f*.075),.012,c,M.plate);uDecal(A,[x,y,z+f*.078],0,[0,1,0],[0,0,f],h*.86,h*.86,R,4)};
+    bd(0,4.1,s*11.5,-s,1.6);bd(0,4.1,s*15.5,s,1.6);for(const x of[-13,13])bd(x,1.55,s*15.05-(-s)*.04,-s,1.15);swB(A,-1.1,5.35,s*11.4,1.1,6.05,s*11.425,c,M.plate)}
+  /* everything but the paint is a mirror pair: nothing on this map favours a side */}
+/* dust blowing low across the yard: big soft faint puffs at shin height, thickest mid-drift. Kept under knee height and under 7% so nobody is hidden */
+function swDust(put,arr,rt,eye){for(let i=0;i<22;i++){const h1=swH(i,1.7),h2=swH(i,5.3),k=(h1+rt*(.014+.008*h2))%1,x=-26+52*k,zz=.8+24*h2,z=(i%2?1:-1)*zz+1.3*Math.sin(rt*.13+i);if(x<-14.4&&Math.abs(z)<9.6)continue;if((x-eye[0])**2+(z-eye[2])**2<4)continue;const gust=.55+.45*Math.sin(rt*.35+i*1.9);put(arr,x,.2+.12*h1,z,.7+.7*h1,.065*Math.sin(k*3.1416)*gust,i+rt*.1)}}
+/* Ultra light: golden hour. The sun is lower and warmer than on High (same side-on direction, so both halves are lit alike),
+   the sky overhead dustier. Ambient stays up so a player in the long shadows is still easy to see. */
+{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.saltworks_u)ENVS.saltworks_u={sky:[.80,.58,.44],zen:[.41,.385,.455],fog:[.70,.535,.425],sun:[1.62,1.03,.60],sunDir:[.89,.456,0],amb:[1.1,1.04,1.08],fd:.0062,halo:[1.05,.72,.42],cloud:.3,bloom:.13,bounce:.42,lightK:1,shaft:.45,aa:1}}}
