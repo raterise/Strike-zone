@@ -15,15 +15,22 @@
    Off with ?chars=old (SKC.on false): the arms stay as authored. */
 const ARM_BONE = /^(Left|Right)(Arm|ForeArm)$/;
 const RECOLOUR = `
-uniform float uSkOn, uSkG; uniform vec3 uSk0, uSk1, uSk2;
-vec3 skinRecolour(vec3 c) {
+uniform float uSkOn, uSkG, uSkPOn, uSkBE, uSkBS; uniform vec3 uSk0, uSk1, uSk2, uSkBC; uniform sampler2D uSkPat;
+float skGlow = 0., skShine = 0.;
+vec3 skinRecolourP(vec3 c, vec2 uv, float usePat) {
   if (uSkOn < .5) return c;
   float L = (c.r + c.g + c.b) / 3., mx = max(c.r, max(c.g, c.b)), sa = mx > 0. ? (mx - min(c.r, min(c.g, c.b))) / mx : 0.;
   float k = clamp((L - .16) / .14, 0., 1.) * clamp((.32 - sa) / .12, 0., 1.);
-  float t = pow(clamp((L - .12) / .7, 0., 1.), uSkG);
+  bool pat = usePat > .5 && uSkPOn > .5;
+  vec3 pz = pat ? texture2D(uSkPat, uv).rgb : vec3(0.);
+  float t = pat ? pz.r : pow(clamp((L - .12) / .7, 0., 1.), uSkG);
   vec3 sc = t < .5 ? mix(uSk0, uSk1, t * 2.) : mix(uSk1, uSk2, t * 2. - 1.);
-  return mix(c, sc, k);
-}`;
+  c = mix(c, sc, k);
+  // full skin sheets (Rare and up), as on the body (b_engine.js): green = grime, blue = paint that can glow and shine
+  if (pat && uSkPOn > 1.5) { pz.b = clamp((pz.b - .07) * 1.08, 0., 1.); c *= pz.g; c = mix(c, uSkBC * clamp(.45 + L * 1.8, .3, 1.25), pz.b); skGlow = pz.b * uSkBE; skShine = pz.b * uSkBS; }
+  return c;
+}
+vec3 skinRecolour(vec3 c) { return skinRecolourP(c, vec2(0.), 0.); }`;
 
 export function dressArms(THREE, meshes) {
   const skc = typeof SKC !== 'undefined' ? SKC : null;
@@ -33,9 +40,18 @@ export function dressArms(THREE, meshes) {
   sleeve.wrapS = sleeve.wrapT = THREE.MirroredRepeatWrapping;
   sleeve.anisotropy = 4;
   const U = {
-    uSkOn: {value: 0}, uSkG: {value: 1},
+    uSkOn: {value: 0}, uSkG: {value: 1}, uSkPOn: {value: 0}, uSkBE: {value: 0}, uSkBS: {value: 0},
+    uSkBC: {value: new THREE.Vector3()}, uSkPat: {value: null},
     uSk0: {value: new THREE.Vector3()}, uSk1: {value: new THREE.Vector3()}, uSk2: {value: new THREE.Vector3()},
     uSleeve: {value: sleeve}, uSleeveK: {value: new THREE.Vector2(5, 5)}, uHideArm: {value: 0}
+  };
+  const pats = {};
+  const sleevePat = id => {
+    if (pats[id] !== undefined) return pats[id];
+    pats[id] = null;
+    new THREE.TextureLoader().load('chars/fppat_' + id + '.jpg', t => { t.flipY = false; t.anisotropy = 8; t.needsUpdate = true; pats[id] = t; lastFrame = -1; },
+      undefined, () => console.warn('sleeve pattern', id));
+    return null;
   };
   let lastFrame = -1;
   const refresh = () => {
@@ -45,6 +61,10 @@ export function dressArms(THREE, meshes) {
     if (!sk || !sk.p) { U.uSkOn.value = 0; return; }
     U.uSkOn.value = 1; U.uSkG.value = sk.g;
     U.uSk0.value.fromArray(sk.p[0]); U.uSk1.value.fromArray(sk.p[1]); U.uSk2.value.fromArray(sk.p[2]);
+    // patterned skins: the sleeve's own sheet (chars/fppat_<id>.jpg, same layout as chars/vet_fp.jpg), loaded when first worn
+    const pt = sk.pat ? sleevePat(sk.pat) : null;
+    U.uSkPOn.value = pt ? (sk.rgb ? 2 : 1) : 0; U.uSkPat.value = pt;
+    if (pt && sk.rgb) { U.uSkBC.value.fromArray(sk.bc); U.uSkBE.value = sk.be; U.uSkBS.value = sk.bs; }
   };
   for (const mesh of meshes) {
     const src = mesh.material, name = src && src.name || '';
@@ -115,7 +135,13 @@ async function vetArms(THREE, hand, authored, U, refresh) {
   m.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U);
     sh.fragmentShader = RECOLOUR + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-  diffuseColor.rgb = pow(skinRecolour(pow(max(diffuseColor.rgb, 0.), vec3(1. / 2.2))), vec3(2.2));`);
+  diffuseColor.rgb = pow(skinRecolourP(pow(max(diffuseColor.rgb, 0.), vec3(1. / 2.2)), vMapUv, 1.), vec3(2.2));`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+  roughnessFactor = mix(roughnessFactor, .16, skShine);`)
+      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
+  metalnessFactor = mix(metalnessFactor, .85, skShine);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  totalEmissiveRadiance += pow(uSkBC, vec3(2.2)) * skGlow;`);
   };
   m.customProgramCacheKey = () => 'szArmV';
   const mesh = new THREE.SkinnedMesh(g, m);

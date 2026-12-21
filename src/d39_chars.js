@@ -554,11 +554,15 @@ const SKINS={urban:{n:'Urban Grey',team:1},dune:{n:'Dune',team:1,p:[[22,40,62],[
   tiger:{n:'Tiger Stripe',r:'Uncommon',pat:'tiger',p:[[20,23,14],[56,64,34],[108,100,68]].map(C255),g:1,d:'Jungle stripes in olive and bark brown.'},
   digital:{n:'Digital Slate',r:'Uncommon',pat:'digital',p:[[34,40,50],[78,90,106],[140,150,164]].map(C255),g:1,d:'Blocky pixel camo in cold blue-grey.'},
   rust:{n:'Rust Yard',r:'Uncommon',pat:'rust',p:[[48,26,14],[122,64,30],[180,146,108]].map(C255),g:1,d:'Faded orange fatigues stained with grease and port grime.'},
-  blood:{n:'Bloodline',r:'Uncommon',pat:'blood',p:[[12,12,14],[40,30,32],[120,18,22]].map(C255),g:1,d:'Black fatigues with blood-red panels.'}};
+  blood:{n:'Bloodline',r:'Uncommon',pat:'blood',p:[[12,12,14],[40,30,32],[120,18,22]].map(C255),g:1,d:'Black fatigues with blood-red panels.'},
+  /* Rare: full skin sheets (rgb): shade, grime, and a paint mask in bc that can glow (be) and shine (bs). tools/chars/build_patterns.py */
+  worn:{n:'Battle Worn',r:'Rare',pat:'worn',rgb:1,p:[[30,30,22],[74,72,52],[128,120,92]].map(C255),g:1,bc:C255([74,58,38]),be:0,bs:0,d:'Mud, scuffs and scorch marks from too many fights.'},
+  chrome:{n:'Chrome Ops',r:'Rare',pat:'chrome',rgb:1,p:[[16,17,20],[38,40,46],[78,82,90]].map(C255),g:1,bc:C255([92,96,104]),be:0,bs:1,d:'Charcoal fatigues with polished chrome plates.'},
+  neon:{n:'Neon Runner',r:'Rare',pat:'neon',rgb:1,p:[[6,7,9],[16,18,22],[34,38,44]].map(C255),g:1,bc:C255([40,225,255]),be:1.6,bs:.3,d:'Black suit with glowing cyan piping. Hard to miss.'},
+  hazard:{n:'Hazard',r:'Rare',pat:'hazard',rgb:1,p:[[22,24,28],[50,54,60],[92,96,104]].map(C255),g:1,bc:C255([240,188,24]),be:0,bs:.15,d:'Industrial yellow-and-black chevrons on every plate.'}};
 SKINS.woodland.d='Classic green and brown woodland camo.';SKINS.arctic.d='Snow and ice greys.';SKINS.night.d='Near-black fatigues for dark maps.';
 /* the Armoury's teasers: shown locked until they're built (loot crates later). Not wearable, never sent online */
-const SKIN_SOON=[['chrome','Chrome Ops','Rare'],['neon','Neon Runner','Rare'],['worn','Battle Worn','Rare'],['hazard','Hazard','Rare'],
-  ['riot','Riot Cop','Epic'],['hazmat','Hazmat','Epic'],['ghillie','Ghillie','Epic'],['diver','Diver','Epic'],
+const SKIN_SOON=[['riot','Riot Cop','Epic'],['hazmat','Hazmat','Epic'],['ghillie','Ghillie','Epic'],['diver','Diver','Epic'],
   ['knight','Knight','Legendary'],['clown','Clown','Legendary'],['phantom','Phantom','Legendary'],['molten','Molten','Legendary']].map(([id,n,r])=>({id,n,r,soon:true}));
 const SKIN_IDS=Object.keys(SKINS).filter(k=>!SKINS[k].team);
 /* the skin this player wears: a random favourite (picked each match), or the one picked for their team, or the one for both teams.
@@ -571,13 +575,13 @@ function rollSkin(){const f=(typeof S!=='undefined'&&S.skinFav||[]).filter(k=>k=
 /* pattern sheets, loaded the first time anyone wears that skin */
 const PAT={};
 function patTex(id){if(typeof CHPU==='undefined'||CHPU<0)return null;if(PAT[id]!==undefined)return PAT[id];PAT[id]=null;const img=new Image();
-  img.onload=()=>{gl.activeTexture(gl.TEXTURE0+CHPU);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,gl.LUMINANCE,gl.UNSIGNED_BYTE,img);
+  img.onload=()=>{gl.activeTexture(gl.TEXTURE0+CHPU);const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);const fm=SKINS[id]&&SKINS[id].rgb?gl.RGB:gl.LUMINANCE;gl.texImage2D(gl.TEXTURE_2D,0,fm,fm,gl.UNSIGNED_BYTE,img);
     gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);gl.activeTexture(gl.TEXTURE0);PAT[id]=t};
   img.onerror=()=>console.warn('skin pattern',id);img.src='chars/pat_'+id+'.jpg';return null}
 function skinFor(p){const sk=SKINS[p.skin]&&!SKINS[p.skin].team?SKINS[p.skin]:null;return sk||((typeof MODE!=='undefined'&&MODE.team&&p.team===1)?SKINS.dune:SKINS.urban)}
 function setSkin(p){if(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)return;/* shadow pass: different shader, no colour */const sk=skinFor(p);if(!sk.p){gl.uniform1f(U.uSkOn,0);gl.uniform1f(U.uSkPOn,0);return}gl.uniform1f(U.uSkOn,1);gl.uniform1f(U.uSkG,sk.g);gl.uniform3fv(U.uSk0,sk.p[0]);gl.uniform3fv(U.uSk1,sk.p[1]);gl.uniform3fv(U.uSk2,sk.p[2]);
-  const pt=sk.pat&&patTex(sk.pat);if(pt){gl.activeTexture(gl.TEXTURE0+CHPU);gl.bindTexture(gl.TEXTURE_2D,pt);gl.activeTexture(gl.TEXTURE0);gl.uniform1f(U.uSkPOn,1)}else gl.uniform1f(U.uSkPOn,0)}
+  const pt=sk.pat&&patTex(sk.pat);if(pt){gl.activeTexture(gl.TEXTURE0+CHPU);gl.bindTexture(gl.TEXTURE_2D,pt);gl.activeTexture(gl.TEXTURE0);gl.uniform1f(U.uSkPOn,sk.rgb?2:1);if(sk.rgb){gl.uniform3fv(U.uSkBC,sk.bc);gl.uniform1f(U.uSkBE,sk.be);gl.uniform1f(U.uSkBS,sk.bs)}}else gl.uniform1f(U.uSkPOn,0)}
 function texFor(a,p){return a.tex}
 let FLATNM=null,NM_OFF=false;/* a flat 1x1 normal for while the bump sheet loads */
 function flatNm(){if(!FLATNM){gl.activeTexture(gl.TEXTURE0+CHNU);FLATNM=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,FLATNM);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([128,128,0]));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)}return FLATNM}
