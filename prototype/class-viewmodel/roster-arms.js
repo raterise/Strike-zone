@@ -533,7 +533,7 @@ export function createRosterArms(THREE, {scene, authored}) {
     }
   }
   return {
-    root: armScene,
+    root: armScene,   // the rig's skeleton, for hand-life.js
     calibrateAuthored: calibrate,
     useCalibration: cal => { packCal = cal; },
     rigScale: () => packGun.getWorldScale(_v).x,

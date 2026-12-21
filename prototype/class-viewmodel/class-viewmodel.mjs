@@ -6,6 +6,7 @@ import {createKnifeViewmodel} from './knife-viewmodel.js';
 import {createAuthoredBreacher} from './breacher-authored.js';
 import {createRosterArms} from './roster-arms.js';
 import {createSceneLight} from './scene-light.js';
+import {createHandLife} from './hand-life.js';
 import {ROSTER_VIEWMODELS, animateRosterWeapon, prepareRosterWeapon, sampleP90Clip} from './roster-viewmodels.js';
 export {ROSTER_VIEWMODELS};
 /* The optional gun-space assets share the overlay, canvas and lights with the rifle.
@@ -215,7 +216,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
 
   let renderer, scene, camera, model, flash, rightHandOccluder, authoredRig, authoredBreacher, authoredWarden, authoredKnife, testState;
   let armForearm, armSleeve, armElbow, armUpperArm, armCuff, straightSleeveGeometry, kestrelSleeveGeometry;
-  let lost = false, disposed = false, visible = false, sceneLight = null, tunedFor = null;
+  let lost = false, disposed = false, visible = false, sceneLight = null, handLife = null, tunedFor = null;
   const gradeOn = {value: 0}, tuned = new WeakSet();
   let width, height;
   const geometries = new Set();
@@ -347,7 +348,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
         });
       }
     }
-    if (authoredHands) authoredRig = createRosterArms(THREE, {scene, authored:authoredHands});
+    if (authoredHands) { authoredRig = createRosterArms(THREE, {scene, authored:authoredHands}); handLife = createHandLife(THREE, authoredRig.root); }   // small finger and wrist motion on the finished pose (hand-life.js)
     if (wardenAuthored) {
       authoredWarden=createWardenViewmodel(THREE,{
         scene,source:wardenAuthored.source,motion:wardenAuthored.motion,arms:authoredRig,geometries,materials
@@ -682,8 +683,10 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     if (useAuthored||useWarden||useKnife) {
       if (useAuthored) gun.root.visible=true;
       testState=(useKnife?authoredKnife:useWarden?authoredWarden:authoredBreacher).renderPose(pose,camera);
+      if (useWarden) handLife?.apply(camera);
       renderer.render(scene,camera);
       gradeOn.value = 0;
+      handLife?.restore();
       if (lost || renderer.getContext().isContextLost()) {
         show(false);
         return false;
@@ -927,8 +930,10 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
         };
       }
     }
+    if (authoredRig) handLife?.apply(camera);
     renderer.render(scene, camera);
     gradeOn.value = 0;
+    handLife?.restore();
     if (pose.debug && testState) testState.glError = renderer.getContext().getError();
     if (lost || renderer.getContext().isContextLost()) {
       show(false);
