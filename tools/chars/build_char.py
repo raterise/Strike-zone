@@ -197,7 +197,15 @@ def main():
 
     # gather parts
     if '--target' in sys.argv: TILES.clear()
-    total_tris = sum(g.j['accessors'][p['indices']]['count'] // 3 for n in j['nodes'] if 'mesh' in n for p in j['meshes'][n['mesh']]['primitives'])
+    # --pieces FILE --keep s|e: build only the soldier ('s') or only the exo suit ('e'). FILE maps each material to one letter
+    # per vertex (tools/chars/vet_pieces.json, made by sorting the model's separate pieces); a triangle goes with its first vertex.
+    # The atlas is laid out per material, so the soldier and the suit share one colour sheet.
+    PIECES = json.load(open(sys.argv[sys.argv.index('--pieces') + 1])) if '--pieces' in sys.argv else None
+    KEEP = sys.argv[sys.argv.index('--keep') + 1] if '--keep' in sys.argv else None
+    def keep_tris(mn, idx):
+        if PIECES is None or KEEP is None or mn not in PIECES: return idx
+        lab = PIECES[mn]; t = idx.reshape(-1, 3); m = np.array([lab[int(v)] == KEEP for v in t[:, 0]], bool); return t[m].reshape(-1)
+    total_tris = sum(len(keep_tris(j['materials'][p['material']]['name'], g.acc(p['indices'])[:, 0].astype(np.uint32))) // 3 for n in j['nodes'] if 'mesh' in n for p in j['meshes'][n['mesh']]['primitives'])
     atlas = Image.new('RGB', (AW, AH), (128, 128, 128)); mapper = {}
     natlas = Image.new('RGB', (AW, AH), (128, 128, 255)) if normals else None
     P, N, UV, JI, JW, IDX = [], [], [], [], [], []; base = 0; report = []
@@ -219,7 +227,8 @@ def main():
                 else:
                     c = tuple(int(255 * min(1, v ** (1 / 2.2))) for v in pbr.get('baseColorFactor', [.5, .5, .5, 1])[:3])
                     mapper[mn] = tile_paste(atlas, Image.new('RGB', (64, 64), c), SOLID_TILE)
-            a = p['attributes']; pos = g.acc(a['POSITION']); idx = g.acc(p['indices'])[:, 0].astype(np.uint32)
+            a = p['attributes']; pos = g.acc(a['POSITION']); idx = keep_tris(mn, g.acc(p['indices'])[:, 0].astype(np.uint32))
+            if not len(idx): continue
             n0 = len(idx) // 3
             if target: idx = simplify(pos, idx, min(1, target / total_tris)) if target < total_tris else idx
             elif mn in SIMPLIFY: idx = simplify(pos, idx, SIMPLIFY[mn])
