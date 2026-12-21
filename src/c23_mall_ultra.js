@@ -67,7 +67,7 @@ function mallSign(a,o,n,w,h,i,back,paint){const t=.03,r=[-n[2],0,n[0]],p0=[o[0]-
   uBox(a,Math.min(p0[0],p1[0]),o[1],Math.min(p0[1],p1[1]),Math.max(p0[0],p1[0]),o[1]+h,Math.max(p0[1],p1[1]),back,30);
   const hd=Math.min(h*.72,w*.9/5.6),wd=hd*5.6;uDecal(a,[o[0]+n[0]*(t+.001),o[1]+h/2,o[2]+n[2]*(t+.001)],null,[0,1,0],n,wd,hd,UDEC.R.shop(i),paint)}
 /* Ultra dressing for Mall (visual only; called at the end of genMall3): signage with invented names on the dead shopfronts */
-function mallUDress(a,g,X,Z){mallUOutside(a,g,X,Z);mallUService(a,g,X,Z);const W=112,FD=[[.36,.33,.3],[.42,.2,.18],[.2,.3,.36],[.5,.42,.2],[.24,.34,.26],[.34,.24,.36]];
+function mallUDress(a,g,X,Z){mallUOutside(a,g,X,Z);mallUService(a,g,X,Z);mallULot(a,X,Z);for(const w of MALL_WRECKS)mallUScraps(a,w[0],w[2],w[3]);const W=112,FD=[[.36,.33,.3],[.42,.2,.18],[.2,.3,.36],[.5,.42,.2],[.24,.34,.26],[.34,.24,.36]];
   const both=f=>{f(x=>x);f(x=>W-x)};
   /* name bands over the open shops and the department store: [centre x, face z, normal z, base y, width, height, name, board, paint] */
   both(m=>{for(const[cx,fz,nz,y,w,h,i,bk,pt]of[[18,28.1,1,3.52,6.6,.6,1,[.42,.16,.15],0],[18,43.9,-1,3.52,5.8,.6,2,[.16,.3,.2],0],[33.5,49.9,-1,3.52,5.8,.6,3,[.15,.26,.36],0],[34.5,36.12,1,2.95,7.8,1,0,[.3,.12,.12],0]])
@@ -447,7 +447,7 @@ function uWreck(a,x,y,z,ry,col,sooty){const co=Math.cos(ry),si=Math.sin(ry),T=(u
   uCyl(a,T(-.4,.6,-.47),T(-.4,.74,-.27),.02,K,M,6);uCyl(a,T(-.4,.735,-.277),T(-.4,.752,-.253),.17,K,M,12,false);
   /* bare rims, the tyres burnt away */
   for(const sd of[-1,1])for(const wc of[FW,RW]){uCyl(a,T(sd*.64,RY,wc),T(sd*.86,RY,wc),RY-.004,C,M,12,true);uCyl(a,T(sd*.86,RY,wc),T(sd*.874,RY,wc),.075,K,M,8,true)}}
-{const uc=uCar;uCar=function(a,x,y,z,ry,col,burnt){uWreck(a,x,y,z,ry,col,burnt)}}
+let MALL_WRECKS=[];{const uc=uCar;uCar=function(a,x,y,z,ry,col,burnt){uWreck(a,x,y,z,ry,col,burnt);if(y<.1)MALL_WRECKS.push([x,y,z,ry])}}
 
 /* the bus (12 x 2.6 m collider along x, 2.9 high), burnt out the same way: open window frames between posts, the inside gutted to bare
    seat frames, a doorway near the front on the mall side, bare rims */
@@ -477,3 +477,21 @@ function mallUBus(a,x0,z0,x1,z1){const M=62,C=[.5,.47,.42],D=[.2,.19,.17],K=[.08
   for(const xx of[D0,D1-.07])uBox(a,xx,.42,z1-.06,xx+.07,2.25,z1,C,M,'bt');uBox(a,D0,.42,z1-.5,D1,.6,z1,K,M);
   uBox(a,x0+.9,.78,z0+.25,x0+1.4,1.2,z0+.8,D,M,'b');uBox(a,x0+1.34,1.2,z0+.25,x0+1.4,1.75,z0+.8,D,M,'b');uCyl(a,[x0+.55,1.15,z0+.52],[x0+.75,1.35,z0+.52],.025,K,M,6);uCyl(a,[x0+.745,1.345,z0+.52],[x0+.765,1.365,z0+.52],.22,K,M,12,false);
   for(let x=x0+4.1;x<x1-1.3;x+=.86)for(const[za,zb]of[[z0+.1,z0+.98],[z1-.98,z1-.1]]){uBox(a,x,1.12,za,x+.42,1.17,zb,D,M);uBox(a,x+.38,1.17,za,x+.42,1.72,zb,D,M,'b');for(const zz of[za+.08,zb-.12])uBox(a,x+.18,.78,zz,x+.22,1.12,zz+.04,K,M,'bt')}}
+
+/* ---------- clutter outside (visual only): hard against the car-park wall and the dock fence where nobody walks, and low burnt
+   scraps round each wreck that you step over ---------- */
+function mallUTyres(a,x,z,n,r){for(let k=0;k<n;k++){const ox=(r()-.5)*.08,oz=(r()-.5)*.08,y=k*.205;uCyl(a,[x+ox,y,z+oz],[x+ox,y+.2,z+oz],.32,[.055,.055,.06],20,14,true);uCyl(a,[x+ox,y+.2,z+oz],[x+ox,y+.203,z+oz],.18,[.015,.015,.015],20,12,true)}}
+function mallUDrum(a,x,z,r){const c=[.42+r()*.14,.44,.46];uCyl(a,[x,0,z],[x,.88,z],.29,c,62,14,true);for(const y of[.02,.3,.58,.86])uCyl(a,[x,y,z],[x,y+.025,z],.3,c.map(v=>v*.8),62,14);uCyl(a,[x,.88,z],[x,.883,z],.26,[.2,.2,.2],62,12,true)}
+function mallUPallets(a,x,z,ry,n,r){for(let k=0;k<n;k++){const y=k*.145,t=ry+(r()-.5)*.14,W=MU.WD.map(v=>v*(.7+r()*.4));for(const u of[-.55,0,.55])uLBox(a,x,y,z,t,u-.05,0,-.5,u+.05,.1,.5,W.map(v=>v*.8),20,'b');
+    for(let j=0;j<6;j++){const w=-.5+j*.18;uLBox(a,x,y,z,t,-.6,.1,w,.6,.122,w+.1,W,20,'b')}}}
+function mallULot(a,X,Z){let s=77191;const r=()=>(s=(s*16807)%2147483647)/2147483647,W=112;
+  for(const[zp,dz]of[[.48,1],[79.5,-1]])for(let x=2.5+r()*3;x<W-2;x+=2.2+r()*5.5){const wx=X(x),wz=Z(zp);if(blockedAt(wx,wz,.42,.05,1.6)||floorAt(wx,wz,.4,.5)>.05){continue}const t=r();
+    if(t<.22)mallUTyres(a,wx,wz,1+Math.floor(r()*4),r);else if(t<.42){mallUDrum(a,wx,wz,r);if(r()<.5)mallUDrum(a,wx+.62,wz+(r()-.5)*.1,r)}
+    else if(t<.62)mallUPallets(a,wx,wz+dz*.12,Math.PI/2+(r()-.5)*.2,1+Math.floor(r()*4),r);
+    else if(t<.85)for(let k=0;k<4;k++)mallUChunk(a,wx+(r()-.5)*1.4,0,wz+(r()-.3)*.3*dz,.3+r()*.5,.12+r()*.3,.25+r()*.4,r()*3);
+    else{mallUTyres(a,wx,wz,2,r);mallUChunk(a,wx+.8,0,wz,.5,.2,.4,r()*3)}}}
+/* scraps round a wreck: curled panels and small burnt lumps on the ground beside it, a rim that rolled off */
+function mallUScraps(a,x,z,ry){let s=Math.round(Math.abs(x*53+z*29)*100)%2147483646+1;const r=()=>(s=(s*16807)%2147483647)/2147483647,co=Math.cos(ry),si=Math.sin(ry);
+  for(let k=0;k<7;k++){const u=(r()<.5?-1:1)*(1.15+r()*.9),w=(r()-.5)*4.6,px=x+u*co+w*si,pz=z-u*si+w*co;if(blockedAt(px,pz,.2,.05,1))continue;const g=.3+r()*.25;
+    uLBox(a,px,0,pz,r()*3,-.08-r()*.2,0,-.06-r()*.14,.08+r()*.2,.012+r()*.05,.06+r()*.14,[g,g,g],62,'b')}
+  if(r()<.4){const u=(r()<.5?-1:1)*(1.5+r()*.6),w=(r()-.5)*3,px=x+u*co+w*si,pz=z-u*si+w*co;if(!blockedAt(px,pz,.3,.05,1)){uCyl(a,[px,0,pz],[px,.17,pz],.2,[.5,.5,.5],62,12,true);uCyl(a,[px,.17,pz],[px,.173,pz],.12,[.12,.12,.12],62,10,true)}}}
