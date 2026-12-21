@@ -73,7 +73,7 @@ function genMall3(){const UL=gUltra();if(typeof MALL_WRECKS!=='undefined')MALL_W
   const RW=(x,z,len,th,y0,y1,ry,c,ct)=>rotSolid(a,X(x),y0,Z(z),th,y1-y0,len,c,ct||c,ry),RWc=(x,z,len,th,y0,y1,ry,c,ct)=>rotSolid([],X(x),y0,Z(z),th,y1-y0,len,c,ct||c,ry);
 
   /* ---- ground ---- */
-  flat(a,-260,-260,260,260,-.02,M2.out);flat(a,X(0),Z(0),X(W),Z(18),.005,C.asph);flat(a,X(0),Z(62),X(W),Z(80),.005,M2.dock);
+  if(UL){flat(a,-260,-260,260,260,-.2,M2.out);MALL_GC=[C.asph,M2.dock]}/* (Ultra draws the car park and the dock as relief, in mallUDress) */else{flat(a,-260,-260,260,260,-.02,M2.out);flat(a,X(0),Z(0),X(W),Z(18),.005,C.asph);flat(a,X(0),Z(62),X(W),Z(80),.005,M2.dock)}
   {/* Ultra: the floor is its own material (50: tiles, silt, damp, puddles); its 4 m joint strips are drawn by the shader instead */
   flat(a,X(0),Z(18),X(W),Z(62),.006,FL);for(let x=10;x<102;x+=4)if(!UL)flat(a,X(x),Z(18),X(x+.06),Z(62),.01,FL2);for(let z=18;z<62;z+=4)if(!UL)flat(a,X(10),Z(z),X(102),Z(z+.06),.01,FL2);}
   for(let k=0;k<26;k++){const x=PR(12,100),z=PR(28,52);mPatch(a,X(x),Z(z),X(x+PR(1,3)),Z(z+PR(1,3)),.0145,DIRT)}

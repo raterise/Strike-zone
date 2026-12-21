@@ -413,13 +413,13 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   if(uSmOn>.5){float ag=nzm(p*21.),ag2=nzm(p*6.1+3.);c*=.86*(.72+.5*ag)*(.84+.32*ag2);c=mix(c,vec3(.42,.4,.37),smoothstep(.74,.9,nzm(p*47.))*.5*fq2);bh+=(ag-.5)*.004*fq2;}/* Mall: old open-graded asphalt, the stone showing pale where the binder has worn off */
   c=mix(c,c*vec3(.86,.8,.72),smoothstep(.4,.8,fb(p*.21+6.))*.6);/* grime blotches */
   /* repairs: rectangles of newer, darker asphalt with a tar seal round the edge */
-  vec2 rc=floor(p/7.+.3);float rh=h(rc+9.1);if(rh<.3){vec2 rq=fract(p/7.+.3);vec2 lo=vec2(.1+.3*h(rc+1.),.1+.3*h(rc+2.)),hi=lo+vec2(.25+.3*h(rc+3.),.2+.3*h(rc+4.));
+  vec2 rc=floor(p/7.+.3);float rh=h(rc+9.1);if(rh<.3&&uSmOn<.5){/* (not on Mall: one continuous worn surface there, no square-cut patches) */vec2 rq=fract(p/7.+.3);vec2 lo=vec2(.1+.3*h(rc+1.),.1+.3*h(rc+2.)),hi=lo+vec2(.25+.3*h(rc+3.),.2+.3*h(rc+4.));
    float inR=step(lo.x,rq.x)*step(rq.x,hi.x)*step(lo.y,rq.y)*step(rq.y,hi.y);float edge=inR*(1.-min(min(smoothstep(0.,.006,rq.x-lo.x),smoothstep(0.,.006,hi.x-rq.x)),min(smoothstep(0.,.006,rq.y-lo.y),smoothstep(0.,.006,hi.y-rq.y))));
    c=mix(c,c*vec3(.68,.68,.7),inR*.8);c=mix(c,vec3(.05,.05,.05),edge*.9);rough=mix(rough,.55,edge);}
   /* cracks: a network in tired areas, long cracks elsewhere; some sealed with tar (black, a little glossy) */
-  float tired=uSmOn>.5?smoothstep(.4,.6,fb(p*.06+4.)):smoothstep(.55,.75,fb(p*.06+4.));vec2 vp=p*.9;vec2 vi=floor(vp);float m1=9.,m2=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g2=vi+vec2(float(i),float(j));vec2 o2=g2+vec2(h(g2),h(g2+3.3));float dd2=length(vp-o2);if(dd2<m1){m2=m1;m1=dd2;}else if(dd2<m2)m2=dd2;}
-  float net=(1.-smoothstep(.0,.05,m2-m1))*tired;float lc=1.-smoothstep(0.,.012,abs(n2(p*vec2(.12,.5)+fb(p*.7)*.6)-.5));float lc2=1.-smoothstep(0.,.01,abs(n2(p*vec2(.45,.1)+7.+fb(p*.9)*.5)-.5));
-  float crack=max(net,max(lc*step(.5,n2(p*.05+2.)),lc2*step(.55,n2(p*.04+8.))))*fq2;float sealed=step(.5,n2(floor(p*.2)+1.));
+  float tired=smoothstep(.55,.75,fb(p*.06+4.));vec2 vp=p*.9;if(uSmOn>.5)vp=p*1.7+vec2(fbm(p*.45),fbm(p*.45+9.))*1.6;/* Mall: the cracking bends and wanders instead of running in straight-sided cells */vec2 vi=floor(vp);float m1=9.,m2=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g2=vi+vec2(float(i),float(j));vec2 o2=g2+vec2(h(g2),h(g2+3.3));float dd2=length(vp-o2);if(dd2<m1){m2=m1;m1=dd2;}else if(dd2<m2)m2=dd2;}
+  float net=(1.-smoothstep(.0,uSmOn>.5?.022:.05,m2-m1))*tired;float lc=1.-smoothstep(0.,.012,abs(n2(p*vec2(.12,.5)+fb(p*.7)*.6)-.5));float lc2=1.-smoothstep(0.,.01,abs(n2(p*vec2(.45,.1)+7.+fb(p*.9)*.5)-.5));
+  float crack=max(net,max(lc*step(.5,n2(p*.05+2.)),lc2*step(.55,n2(p*.04+8.))))*fq2;float sealed=uSmOn>.5?0.:step(.5,n2(floor(p*.2)+1.));
   c=mix(c,sealed>.5?vec3(.03,.03,.03):c*.35,crack*.85);bh-=crack*(sealed>.5?-.001:.006);rough=mix(rough,sealed>.5?.4:.95,crack);
   /* tyre tracks along the lanes: two dark rubbery bands, wandering */
   float tz=p.y+sin(p.x*.13)*1.3+sin(p.x*.031+1.)*2.;float lane=fract(tz/11.);float tyre=(1.-smoothstep(.0,.025,abs(lane-.42)))+(1.-smoothstep(.0,.025,abs(lane-.58)));
@@ -431,7 +431,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   gdust=smoothstep(.45,.85,fb(p*.13+21.))*.55+smoothstep(.7,.95,fb(p*1.6+2.))*.25;c=mix(c,vec3(.5,.45,.38),gdust*(1.-ol)*.6);
   c=mix(c,vec3(.34,.2,.11),smoothstep(.72,.9,fb(p*.5+31.))*.35*(1.-ol));
   /* shallow puddles in the low spots: wet dark ring, a mirror in the middle */
-  float pd=fb(p*.09+40.);float pw,dmp;if(uSmOn>.5){pw=smoothstep(.635,.66,pd);dmp=smoothstep(.5,.62,pd);float dry=smoothstep(.42,.6,fbm(p*.19+11.));c*=1.-.3*max(dmp,1.-dry);rough=mix(.5,.92,dry*(1.-dmp));c=mix(c,c*vec3(.8,.72,.6),smoothstep(.6,.8,fbm(p*.33+17.))*.5*dry);/* silt left where water stood */wet=max(wet,pw);}else{
+  float pd=fb(p*.09+40.);float pw,dmp;if(uSmOn>.5){pw=smoothstep(.635,.66,pd);dmp=smoothstep(.5,.62,pd);float dry=smoothstep(.42,.6,fbm(p*.19+11.));c*=1.-.3*max(dmp,1.-dry);rough=mix(.5,.92,dry*(1.-dmp));c=mix(c,c*vec3(.8,.72,.6),smoothstep(.6,.8,fbm(p*.33+17.))*.5*dry);/* silt left where water stood */wet=max(wet,max(pw*.0,smoothstep(-.024,-.032,vW.y)));/* water stands in the real hollows of the relief, not in painted patches */}else{
    pw=smoothstep(.72-.07*uRain,.745-.07*uRain,pd);dmp=smoothstep(.62-.2*uRain,.72-.12*uRain,pd);c*=1.-.3*dmp;/* rain: the whole slab damp and darker, puddles spread */c*=1.-.14*uRain;rough=mix(rough,.42,.5*uRain);rough=mix(rough,.35,dmp);wet=max(wet,pw);}
   k=1.;if(wet>0.){c=mix(c,c*.55,wet);rough=mix(rough,.03,wet);bh*=1.-wet;}}
  else if(m>27.5&&m<28.5){k=1.;bh=0.;}/* flowing water (fountain jets and sheets): streaks added after lighting */

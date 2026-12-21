@@ -1036,13 +1036,13 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   if(uSmOn>.5){float ag=nzm(p*21.),ag2=nzm(p*6.1+3.);c*=.86*(.72+.5*ag)*(.84+.32*ag2);c=mix(c,vec3(.42,.4,.37),smoothstep(.74,.9,nzm(p*47.))*.5*fq2);bh+=(ag-.5)*.004*fq2;}/* Mall: old open-graded asphalt, the stone showing pale where the binder has worn off */
   c=mix(c,c*vec3(.86,.8,.72),smoothstep(.4,.8,fb(p*.21+6.))*.6);/* grime blotches */
   /* repairs: rectangles of newer, darker asphalt with a tar seal round the edge */
-  vec2 rc=floor(p/7.+.3);float rh=h(rc+9.1);if(rh<.3){vec2 rq=fract(p/7.+.3);vec2 lo=vec2(.1+.3*h(rc+1.),.1+.3*h(rc+2.)),hi=lo+vec2(.25+.3*h(rc+3.),.2+.3*h(rc+4.));
+  vec2 rc=floor(p/7.+.3);float rh=h(rc+9.1);if(rh<.3&&uSmOn<.5){/* (not on Mall: one continuous worn surface there, no square-cut patches) */vec2 rq=fract(p/7.+.3);vec2 lo=vec2(.1+.3*h(rc+1.),.1+.3*h(rc+2.)),hi=lo+vec2(.25+.3*h(rc+3.),.2+.3*h(rc+4.));
    float inR=step(lo.x,rq.x)*step(rq.x,hi.x)*step(lo.y,rq.y)*step(rq.y,hi.y);float edge=inR*(1.-min(min(smoothstep(0.,.006,rq.x-lo.x),smoothstep(0.,.006,hi.x-rq.x)),min(smoothstep(0.,.006,rq.y-lo.y),smoothstep(0.,.006,hi.y-rq.y))));
    c=mix(c,c*vec3(.68,.68,.7),inR*.8);c=mix(c,vec3(.05,.05,.05),edge*.9);rough=mix(rough,.55,edge);}
   /* cracks: a network in tired areas, long cracks elsewhere; some sealed with tar (black, a little glossy) */
-  float tired=uSmOn>.5?smoothstep(.4,.6,fb(p*.06+4.)):smoothstep(.55,.75,fb(p*.06+4.));vec2 vp=p*.9;vec2 vi=floor(vp);float m1=9.,m2=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g2=vi+vec2(float(i),float(j));vec2 o2=g2+vec2(h(g2),h(g2+3.3));float dd2=length(vp-o2);if(dd2<m1){m2=m1;m1=dd2;}else if(dd2<m2)m2=dd2;}
-  float net=(1.-smoothstep(.0,.05,m2-m1))*tired;float lc=1.-smoothstep(0.,.012,abs(n2(p*vec2(.12,.5)+fb(p*.7)*.6)-.5));float lc2=1.-smoothstep(0.,.01,abs(n2(p*vec2(.45,.1)+7.+fb(p*.9)*.5)-.5));
-  float crack=max(net,max(lc*step(.5,n2(p*.05+2.)),lc2*step(.55,n2(p*.04+8.))))*fq2;float sealed=step(.5,n2(floor(p*.2)+1.));
+  float tired=smoothstep(.55,.75,fb(p*.06+4.));vec2 vp=p*.9;if(uSmOn>.5)vp=p*1.7+vec2(fbm(p*.45),fbm(p*.45+9.))*1.6;/* Mall: the cracking bends and wanders instead of running in straight-sided cells */vec2 vi=floor(vp);float m1=9.,m2=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g2=vi+vec2(float(i),float(j));vec2 o2=g2+vec2(h(g2),h(g2+3.3));float dd2=length(vp-o2);if(dd2<m1){m2=m1;m1=dd2;}else if(dd2<m2)m2=dd2;}
+  float net=(1.-smoothstep(.0,uSmOn>.5?.022:.05,m2-m1))*tired;float lc=1.-smoothstep(0.,.012,abs(n2(p*vec2(.12,.5)+fb(p*.7)*.6)-.5));float lc2=1.-smoothstep(0.,.01,abs(n2(p*vec2(.45,.1)+7.+fb(p*.9)*.5)-.5));
+  float crack=max(net,max(lc*step(.5,n2(p*.05+2.)),lc2*step(.55,n2(p*.04+8.))))*fq2;float sealed=uSmOn>.5?0.:step(.5,n2(floor(p*.2)+1.));
   c=mix(c,sealed>.5?vec3(.03,.03,.03):c*.35,crack*.85);bh-=crack*(sealed>.5?-.001:.006);rough=mix(rough,sealed>.5?.4:.95,crack);
   /* tyre tracks along the lanes: two dark rubbery bands, wandering */
   float tz=p.y+sin(p.x*.13)*1.3+sin(p.x*.031+1.)*2.;float lane=fract(tz/11.);float tyre=(1.-smoothstep(.0,.025,abs(lane-.42)))+(1.-smoothstep(.0,.025,abs(lane-.58)));
@@ -1054,7 +1054,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   gdust=smoothstep(.45,.85,fb(p*.13+21.))*.55+smoothstep(.7,.95,fb(p*1.6+2.))*.25;c=mix(c,vec3(.5,.45,.38),gdust*(1.-ol)*.6);
   c=mix(c,vec3(.34,.2,.11),smoothstep(.72,.9,fb(p*.5+31.))*.35*(1.-ol));
   /* shallow puddles in the low spots: wet dark ring, a mirror in the middle */
-  float pd=fb(p*.09+40.);float pw,dmp;if(uSmOn>.5){pw=smoothstep(.635,.66,pd);dmp=smoothstep(.5,.62,pd);float dry=smoothstep(.42,.6,fbm(p*.19+11.));c*=1.-.3*max(dmp,1.-dry);rough=mix(.5,.92,dry*(1.-dmp));c=mix(c,c*vec3(.8,.72,.6),smoothstep(.6,.8,fbm(p*.33+17.))*.5*dry);/* silt left where water stood */wet=max(wet,pw);}else{
+  float pd=fb(p*.09+40.);float pw,dmp;if(uSmOn>.5){pw=smoothstep(.635,.66,pd);dmp=smoothstep(.5,.62,pd);float dry=smoothstep(.42,.6,fbm(p*.19+11.));c*=1.-.3*max(dmp,1.-dry);rough=mix(.5,.92,dry*(1.-dmp));c=mix(c,c*vec3(.8,.72,.6),smoothstep(.6,.8,fbm(p*.33+17.))*.5*dry);/* silt left where water stood */wet=max(wet,max(pw*.0,smoothstep(-.024,-.032,vW.y)));/* water stands in the real hollows of the relief, not in painted patches */}else{
    pw=smoothstep(.72-.07*uRain,.745-.07*uRain,pd);dmp=smoothstep(.62-.2*uRain,.72-.12*uRain,pd);c*=1.-.3*dmp;/* rain: the whole slab damp and darker, puddles spread */c*=1.-.14*uRain;rough=mix(rough,.42,.5*uRain);rough=mix(rough,.35,dmp);wet=max(wet,pw);}
   k=1.;if(wet>0.){c=mix(c,c*.55,wet);rough=mix(rough,.03,wet);bh*=1.-wet;}}
  else if(m>27.5&&m<28.5){k=1.;bh=0.;}/* flowing water (fountain jets and sheets): streaks added after lighting */
@@ -3992,7 +3992,7 @@ function genMall3(){const UL=gUltra();if(typeof MALL_WRECKS!=='undefined')MALL_W
   const RW=(x,z,len,th,y0,y1,ry,c,ct)=>rotSolid(a,X(x),y0,Z(z),th,y1-y0,len,c,ct||c,ry),RWc=(x,z,len,th,y0,y1,ry,c,ct)=>rotSolid([],X(x),y0,Z(z),th,y1-y0,len,c,ct||c,ry);
 
   /* ---- ground ---- */
-  flat(a,-260,-260,260,260,-.02,M2.out);flat(a,X(0),Z(0),X(W),Z(18),.005,C.asph);flat(a,X(0),Z(62),X(W),Z(80),.005,M2.dock);
+  if(UL){flat(a,-260,-260,260,260,-.2,M2.out);MALL_GC=[C.asph,M2.dock]}/* (Ultra draws the car park and the dock as relief, in mallUDress) */else{flat(a,-260,-260,260,260,-.02,M2.out);flat(a,X(0),Z(0),X(W),Z(18),.005,C.asph);flat(a,X(0),Z(62),X(W),Z(80),.005,M2.dock)}
   {/* Ultra: the floor is its own material (50: tiles, silt, damp, puddles); its 4 m joint strips are drawn by the shader instead */
   flat(a,X(0),Z(18),X(W),Z(62),.006,FL);for(let x=10;x<102;x+=4)if(!UL)flat(a,X(x),Z(18),X(x+.06),Z(62),.01,FL2);for(let z=18;z<62;z+=4)if(!UL)flat(a,X(10),Z(z),X(102),Z(z+.06),.01,FL2);}
   for(let k=0;k<26;k++){const x=PR(12,100),z=PR(28,52);mPatch(a,X(x),Z(z),X(x+PR(1,3)),Z(z+PR(1,3)),.0145,DIRT)}
@@ -5485,7 +5485,7 @@ function mallSign(a,o,n,w,h,i,back,paint){const t=.03,r=[-n[2],0,n[0]],p0=[o[0]-
   uBox(a,Math.min(p0[0],p1[0]),o[1],Math.min(p0[1],p1[1]),Math.max(p0[0],p1[0]),o[1]+h,Math.max(p0[1],p1[1]),back,30);
   const hd=Math.min(h*.72,w*.9/5.6),wd=hd*5.6;uDecal(a,[o[0]+n[0]*(t+.001),o[1]+h/2,o[2]+n[2]*(t+.001)],null,[0,1,0],n,wd,hd,UDEC.R.shop(i),paint)}
 /* Ultra dressing for Mall (visual only; called at the end of genMall3): signage with invented names on the dead shopfronts */
-function mallUDress(a,g,X,Z){mallUOutside(a,g,X,Z);mallUService(a,g,X,Z);mallULot(a,X,Z);for(const w of MALL_WRECKS)mallUScraps(a,w[0],w[2],w[3]);const W=112,FD=[[.36,.33,.3],[.42,.2,.18],[.2,.3,.36],[.5,.42,.2],[.24,.34,.26],[.34,.24,.36]];
+function mallUDress(a,g,X,Z){mallUOutside(a,g,X,Z);mallUService(a,g,X,Z);mallULot(a,X,Z);for(const w of MALL_WRECKS)mallUScraps(a,w[0],w[2],w[3]);if(MALL_GC){mallUGround(a,X,Z,0,0,112,18,MALL_GC[0],9173,16);mallUGround(a,X,Z,0,62,112,80,MALL_GC[1],4421,12)}const W=112,FD=[[.36,.33,.3],[.42,.2,.18],[.2,.3,.36],[.5,.42,.2],[.24,.34,.26],[.34,.24,.36]];
   const both=f=>{f(x=>x);f(x=>W-x)};
   /* name bands over the open shops and the department store: [centre x, face z, normal z, base y, width, height, name, board, paint] */
   both(m=>{for(const[cx,fz,nz,y,w,h,i,bk,pt]of[[18,28.1,1,3.52,6.6,.6,1,[.42,.16,.15],0],[18,43.9,-1,3.52,5.8,.6,2,[.16,.3,.2],0],[33.5,49.9,-1,3.52,5.8,.6,3,[.15,.26,.36],0],[34.5,36.12,1,2.95,7.8,1,0,[.3,.12,.12],0]])
@@ -5876,7 +5876,8 @@ function uWreck(a,x,y,z,ry,col,sooty){const co=Math.cos(ry),si=Math.sin(ry),T=(u
   for(const sd of[-1,1]){LB(sd*.4-.22,.3,-.15,sd*.4+.22,.41,.33,D,'b');LB(sd*.4-.2,.41,.27,sd*.4+.2,.97,.33,D,'b')}LB(-.72,.3,.68,.72,.42,1.05,D,'b');LB(-.72,.42,.98,.72,.88,1.05,D,'b');
   uCyl(a,T(-.4,.6,-.47),T(-.4,.74,-.27),.02,K,M,8);uCyl(a,T(-.4,.735,-.277),T(-.4,.752,-.253),.17,K,M,18,false);
   /* bare rims, the tyres burnt away */
-  for(const sd of[-1,1])for(const wc of[FW,RW]){uCyl(a,T(sd*.6,RY,wc),T(sd*.84,RY,wc),RY-.004,C,M,20,true);uCyl(a,T(sd*.84,RY,wc),T(sd*.854,RY,wc),.075,K,M,10,true)}}
+  const gone=r(0,1)<.3?Math.floor(r(0,3.99)):-1;let wn=0;for(const sd of[-1,1])for(const wc of[FW,RW]){if(wn++===gone){uCyl(a,T(sd*.72,RY,wc),T(sd*.8,RY,wc),.11,K,M,10,true);continue}uCyl(a,T(sd*.6,RY,wc),T(sd*.84,RY,wc),RY-.004,C,M,20,true);uCyl(a,T(sd*.84,RY,wc),T(sd*.854,RY,wc),.075,K,M,10,true)}
+  if(r(0,1)<.3&&y<.1){const sd=r(0,1)<.5?-1:1,u=sd*r(1.3,1.6),w=r(-.6,.4),p=T(u,0,w);if(!blockedAt(p[0],p[2],.55,.03,.8))uLBox(a,p[0],y,p[2],ry+r(-.5,.5),-.5,0,-.42,.5,.04,.42,C,M,'b')}}
 let MALL_WRECKS=[];{const uc=uCar;uCar=function(a,x,y,z,ry,col,burnt){uWreck(a,x,y,z,ry,col,burnt);if(y<.1)MALL_WRECKS.push([x,y,z,ry])}}
 
 /* the bus (12 x 2.6 m collider along x, 2.9 high), burnt out the same way: open window frames between posts, the inside gutted to bare
@@ -5915,6 +5916,13 @@ function mallUDrum(a,x,z,r){const c=[.42+r()*.14,.44,.46];uCyl(a,[x,0,z],[x,.88,
 function mallUPallets(a,x,z,ry,n,r){for(let k=0;k<n;k++){const y=k*.145,t=ry+(r()-.5)*.14,W=MU.WD.map(v=>v*(.7+r()*.4));for(const u of[-.55,0,.55])uLBox(a,x,y,z,t,u-.05,0,-.5,u+.05,.1,.5,W.map(v=>v*.8),20,'b');
     for(let j=0;j<6;j++){const w=-.5+j*.18;uLBox(a,x,y,z,t,-.6,.1,w,.6,.122,w+.1,W,20,'b')}}}
 function mallULot(a,X,Z){let s=77191;const r=()=>(s=(s*16807)%2147483647)/2147483647,W=112;
+  for(const px of[24.5,87.5]){const wx=X(px),wz=Z(.02);if(!blockedAt(wx,wz+.5,.4,.05,1.6))mallUPay(a,wx,wz,1)}
+  for(let x=9;x<W;x+=13.5){const wx=X(x);if(!blockedAt(wx,Z(.3),.25,1.2,2.4))uDecal(a,[wx,1.9,Z(0)+.004],null,[0,1,0],[0,0,1],.9,.6,UDEC.R.sign(Math.floor(r()*6)),2)}
+  for(let k=0,n=0;k<60&&n<3;k++){const x=X(8+r()*96),z=Z(3+r()*12),ang=r()*6.28;let ok=true;for(let t=-.3;t<=7.6&&ok;t+=.6)if(blockedAt(x+Math.sin(ang)*t,z+Math.cos(ang)*t,.45,.03,.6)||Math.abs(floorAt(x+Math.sin(ang)*t,z+Math.cos(ang)*t,.2,.3))>.02||Z(18)-(z+Math.cos(ang)*t)<1||z+Math.cos(ang)*t-Z(0)<1)ok=false;if(ok){mallUFallenLamp(a,x,z,ang);n++}}
+  /* barbed wire sagging between the posts on top of the car-park wall, some strands down */
+  for(let x=0;x<W-3;x+=3)for(let k=0;k<3;k++){if(r()<.18)continue;const y=3.12+k*.11,sg=.03+r()*.05,xa=X(x+.075),xb=X(x+3.075),xm=(xa+xb)/2,z=Z(-.65);
+    uCyl(a,[xa,y,z],[xm,y-sg,z],.007,[.3,.27,.24],33,4);uCyl(a,[xm,y-sg,z],[xb,y,z],.007,[.3,.27,.24],33,4)}
+  for(let k=0;k<160;k++){const wx=X(3+r()*106),wz=Z(63+r()*16);if(blockedAt(wx,wz,.75,.03,1.2)||!blockedAt(wx,wz,1.5,.03,1.2)||Math.abs(floorAt(wx,wz,.6,.3))>.02)continue;if(r()<.5)mallUPallets(a,wx,wz,r()*3,1,r);else mallUTyres(a,wx,wz,1,r)}
   for(const[zp,dz]of[[.48,1],[79.5,-1]])for(let x=2.5+r()*3;x<W-2;x+=2.2+r()*5.5){const wx=X(x),wz=Z(zp);if(blockedAt(wx,wz,.42,.05,1.6)||floorAt(wx,wz,.4,.5)>.05){continue}const t=r();
     if(t<.22)mallUTyres(a,wx,wz,1+Math.floor(r()*4),r);else if(t<.42){mallUDrum(a,wx,wz,r);if(r()<.5)mallUDrum(a,wx+.62,wz+(r()-.5)*.1,r)}
     else if(t<.62)mallUPallets(a,wx,wz+dz*.12,Math.PI/2+(r()-.5)*.2,1+Math.floor(r()*4),r);
@@ -5923,6 +5931,35 @@ function mallULot(a,X,Z){let s=77191;const r=()=>(s=(s*16807)%2147483647)/214748
 /* scraps round a wreck: curled panels and small burnt lumps on the ground beside it, a rim that rolled off */
 function mallUScraps(a,x,z,ry){let s=Math.round(Math.abs(x*53+z*29)*100)%2147483646+1;const r=()=>(s=(s*16807)%2147483647)/2147483647,co=Math.cos(ry),si=Math.sin(ry);
   if(r()<.4){const u=(r()<.5?-1:1)*(1.5+r()*.6),w=(r()-.5)*3,px=x+u*co+w*si,pz=z-u*si+w*co;if(!blockedAt(px,pz,.3,.05,1)){uCyl(a,[px,0,pz],[px,.17,pz],.2,[.5,.5,.5],62,12,true);uCyl(a,[px,.17,pz],[px,.173,pz],.12,[.12,.12,.12],62,10,true)}}}
+
+/* ---------- the ground outside as real relief (visual only; you still walk on the flat y=0): one continuous sheet that rolls a little,
+   sinks into potholes that hold water (below -2.8 cm the asphalt shader draws standing water), heaves up round their rims, and is
+   burnt black under each wreck. Potholes keep clear of painted lines, arrows and anything standing on the ground. ---------- */
+let MALL_GC=null;
+function mallUGround(a,X,Z,px0,pz0,px1,pz1,c,seed,nHoles){const m=MATMAP.has(c)?MATMAP.get(c):MAT,x0=X(px0),z0=Z(pz0),x1=X(px1),z1=Z(pz1),nx=Math.round((x1-x0)/.45),nz=Math.round((z1-z0)/.45),dx=(x1-x0)/nx,dz=(z1-z0)/nz;
+  const occ=new Set(),ci=x=>Math.floor((x-x0)/dx),cj=z=>Math.floor((z-z0)/dz);
+  for(let t=0;t<a.length;t+=30){if(a[t+4]<.9)continue;const ys=[a[t+1],a[t+11],a[t+21]];if(Math.min(...ys)<.006||Math.max(...ys)>.09)continue;const xs=[a[t],a[t+10],a[t+20]],zs=[a[t+2],a[t+12],a[t+22]];
+    const i0=ci(Math.min(...xs))-1,i1=ci(Math.max(...xs))+1,j0=cj(Math.min(...zs))-1,j1=cj(Math.max(...zs))+1;if(i1<0||j1<0||i0>nx||j0>nz||(i1-i0)*(j1-j0)>20000)continue;for(let i=Math.max(0,i0);i<=Math.min(nx,i1);i++)for(let j=Math.max(0,j0);j<=Math.min(nz,j1);j++)occ.add(i*4096+j)}
+  let s=seed;const r=()=>(s=(s*16807)%2147483647)/2147483647,holes=[];
+  for(let k=0;k<nHoles*30&&holes.length<nHoles;k++){const hx=x0+2.5+r()*(x1-x0-5),hz=z0+2+r()*(z1-z0-4),R=.45+r()*.85;let ok=!blockedAt(hx,hz,R+.3,.02,.6)&&Math.abs(floorAt(hx,hz,R,.3))<.02;
+    for(let i=ci(hx-R-.4);ok&&i<=ci(hx+R+.4);i++)for(let j=cj(hz-R-.4);j<=cj(hz+R+.4);j++)if(occ.has(i*4096+j)){ok=false;break}
+    if(ok&&!holes.some(h=>Math.hypot(h.x-hx,h.z-hz)<h.R+R+1))holes.push({x:hx,z:hz,R,d:.05+r()*.045,p1:r()*6.28,p2:r()*6.28})}
+  const und=(x,z)=>(Math.sin(x*.83+Math.sin(z*.61)*1.3)*Math.sin(z*.97+1.3+Math.sin(x*.37))+1)*.5;
+  const H=(x,z)=>{const e=Math.max(0,Math.min(1,Math.min(x-x0,x1-x,z-z0,z1-z)/1.5));let h=-.016*und(x,z)-.006*und(x*3.1+5,z*2.7);
+    for(const q of holes){const ddx=x-q.x,ddz=z-q.z;if(Math.abs(ddx)>q.R*2||Math.abs(ddz)>q.R*2)continue;const th=Math.atan2(ddz,ddx),Rr=q.R*(1+.22*Math.sin(3*th+q.p1)+.12*Math.sin(7*th+q.p2)),d=Math.hypot(ddx,ddz)/Rr;
+      if(d<1){const t=1-d*d;h-=q.d*t*t}if(d>.8&&d<1.5){const t=1-Math.abs(d-1.1)/.35;if(t>0)h+=.014*t*t}}
+    return .005+h*e};
+  const W=typeof MALL_WRECKS!=='undefined'?MALL_WRECKS:[],shade=(x,z)=>{let f=0;for(const w of W){const d=Math.hypot(x-w[0],z-w[2]);if(d<4)f=Math.max(f,Math.min(1,(4-d)/2.2)*(.75+.5*und(x*2.3,z*2.1)))}return 1-.62*Math.min(1,f)};
+  const V=(x,z)=>{const h=H(x,z),e=.12,gx=(H(x+e,z)-H(x-e,z))/(2*e),gz=(H(x,z+e)-H(x,z-e))/(2*e),L=Math.hypot(gx,1,gz),k=shade(x,z);a.push(x,h,z,-gx/L,1/L,-gz/L,c[0]*k,c[1]*k,c[2]*k,m)};
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const xa=x0+i*dx,xb=xa+dx,za=z0+j*dz,zb=za+dz;V(xa,za);V(xa,zb);V(xb,za);V(xb,za);V(xa,zb);V(xb,zb)}}
+/* a lamp standard that came down: the column lying across the tarmac, its base plate torn up, the lantern smashed at the far end */
+function mallUFallenLamp(a,x,z,ang){const dx=Math.sin(ang),dz=Math.cos(ang),S=[.4,.41,.42];uCyl(a,[x,.1,z],[x+dx*7,.075,z+dz*7],.09,S,33,10,true,.06);uLBox(a,x,0,z,ang,-.2,0,-.03,.2,.4,0,S,33,'b');
+  uLBox(a,x+dx*7.1,0,z+dz*7.1,ang+.3,-.14,0,-.3,.14,.12,.3,[.2,.2,.21],33,'b');uLBox(a,x+dx*7.1,0,z+dz*7.1,ang+.3,-.11,.12,-.26,.11,.125,.26,[.05,.05,.055],20,'b')}
+/* a pay station against the wall (n = which way it faces): a steel cabinet under a small hood, a dead screen, keypad, coin and ticket slots */
+function mallUPay(a,x,z,nz){const Y=[.5,.42,.12],K=[.04,.04,.045],f=z+nz*.34;uBox(a,x-.32,0,Math.min(z,f),x+.32,1.55,Math.max(z,f),Y,39);uBox(a,x-.38,1.55,Math.min(z,z+nz*.44),x+.38,1.62,Math.max(z,z+nz*.44),[.2,.2,.21],33);
+  const P=(u0,y0,u1,y1,c,d)=>uBox(a,x+u0,y0,Math.min(f,f+nz*(d||.012)),x+u1,y1,Math.max(f,f+nz*(d||.012)),c,20);
+  P(-.2,1.1,.2,1.38,K);P(-.2,.82,-.02,1.02,[.3,.3,.31],.02);for(let i=0;i<3;i++)for(let j=0;j<4;j++)P(-.18+i*.055,.84+j*.045,-.14+i*.055,.875+j*.045,K,.028);
+  P(.06,.9,.2,.93,K);P(.06,.98,.2,1.0,K);P(-.2,.45,.2,.62,K,.03);uDecal(a,[x,1.47,f+nz*.001],null,[0,1,0],[0,0,nz],.5,.12,UDEC.R.stripes(),3)}
 /* ===== c10: living maps, the parts baked at map build =====
    - Neon: apartment windows in the empty slots of the tall facades (night rooms drawn by the shader, material 13)
    - every map: a list of window glass (for bullet cracks)
