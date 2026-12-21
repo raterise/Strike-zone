@@ -147,8 +147,18 @@ rbox(-12 * MM, 12 * MM, CUT_Y - 1.5 * MM, base_top, RZ0, RZ1)                 # 
 rbox(-6 * MM, 6 * MM, base_top, base_top + 2.5 * MM, RZ0, RZ1)                 # neck
 top0, top1 = base_top + 2.5 * MM, base_top + 6.0 * MM
 z = RZ1
+def rhead(z0, z1):
+    # the rail's head in its dovetail profile: 45-degree bevels above and below the 21.2 mm widest point,
+    # so a mount's clamp jaws can wrap under it
+    prof = [(-8.6, top1), (8.6, top1), (10.6, top1 - 2 * MM), (9.1, top0), (-9.1, top0), (-10.6, top1 - 2 * MM)]
+    prof = [(x * MM if abs(x) > 1 else x, y) for x, y in prof]
+    vs = [rb.verts.new((x, y, zz)) for zz in (z0, z1) for x, y in prof]
+    n = len(prof)
+    rb.faces.new(vs[:n][::-1]); rb.faces.new(vs[n:])
+    for i in range(n):
+        j = (i + 1) % n; rb.faces.new((vs[i], vs[j], vs[n + j], vs[n + i]))
 while z - 10 * MM > RZ0 - 1e-6:                                                 # teeth 4.7 mm long, 5.3 mm slots
-    rbox(-10.6 * MM, 10.6 * MM, top0, top1, z - 4.7 * MM, z); z -= 10 * MM
+    rhead(z - 4.7 * MM, z); z -= 10 * MM
 rbox(-7 * MM, 7 * MM, top0, top1 - .8 * MM, RZ0, RZ1)                           # slot floors
 rme = bpy.data.meshes.new('TopRail'); rb.to_mesh(rme); rb.free()
 rail_mat = bpy.data.materials.new('RailAnodised'); rail_mat.use_nodes = True

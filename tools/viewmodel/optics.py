@@ -17,7 +17,7 @@ spec = {
 }
 Returns (object, window_centre, rear_z) in game coordinates; the caller parents it and adds sight nodes.
 """
-import bpy, mathutils
+import bpy, bmesh, mathutils
 V = mathutils.Vector
 
 
@@ -54,6 +54,35 @@ def _grade(im, grade):
     out = bpy.data.images.new(im.name + '_graded', w, h, alpha=True); out.pixels.foreach_set(px.ravel()); out.pack()
     out.file_format = 'PNG'
     return out
+
+
+def _rail_mount(bm, mm, rail_top, lift, z0, z1):
+    """A Picatinny riser mount: a block of height `lift` on the rail, clamp jaws down both sides that wrap under the
+    rail head's lower bevel, and a cross-bolt with a knob on the right. Returns the new faces."""
+    faces = []
+    def prism(prof, za, zb):
+        vs = [bm.verts.new((x * mm, rail_top + y * mm, zz)) for zz in (za, zb) for x, y in prof]
+        k = len(prof)
+        fs = [bm.faces.new(vs[:k][::-1]), bm.faces.new(vs[k:])]
+        fs += [bm.faces.new((vs[i], vs[(i + 1) % k], vs[k + (i + 1) % k], vs[k + i])) for i in range(k)]
+        faces.extend(fs)
+    L = lift / mm
+    prism([(-13, 0), (13, 0), (13, L), (-13, L)], z0, z1)                                  # riser block
+    jaw = [(8.8, 0), (13, 0), (13, -5), (8.2, -5), (8.2, -3.6), (9.3, -3.6), (10.8, -2)]    # right jaw, follows the head bevels
+    for s in (1, -1):
+        prism([(s * x, y) for x, y in (jaw if s > 0 else jaw[::-1])], z0, z1)
+    import math
+    def cyl(x0, x1, y, zc, r, seg=16):
+        ring = lambda x: [bm.verts.new((x * mm, rail_top + (y + r * math.cos(a)) * mm, zc + r * math.sin(a) * mm))
+                          for a in (2 * math.pi * i / seg for i in range(seg))]
+        a, b = ring(x0), ring(x1)
+        faces.append(bm.faces.new(a[::-1])); faces.append(bm.faces.new(b))
+        faces.extend(bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i])) for i in range(seg))
+    zc = (z0 + z1) / 2
+    cyl(13, 15.5, -2.5, zc, 2.2)       # bolt
+    cyl(15.5, 18.5, -2.5, zc, 4.2)     # knob
+    cyl(-15, -13, -2.5, zc, 2.6, 6)    # nut
+    return faces   # concave jaw outlines are fine: the exporter triangulates with Blender's loop triangles
 
 
 def _pbr(name, tex):
@@ -149,7 +178,9 @@ def load_optic(spec, length, rail_top):
     cx = front_g.x   # centre the window over the bore (a side lever would pull a bounding-box centre off)
     cz = (min(c.z for c in g) + max(c.z for c in g)) / 2
     lift = spec.get('lift', 0)          # riser under the optic (raises the window above the iron front post)
-    shift = V((-cx, rail_top - ymin + lift, spec['z'] - cz))
+    mm = length / 757.0
+    # 'seat': how far the optic's own mount sinks below the rail top (its clamp channel wraps the rail head)
+    shift = V((-cx, rail_top - ymin + lift - spec.get('seat', 0) * mm, spec['z'] - cz))
     ob.data.transform(mathutils.Matrix.Translation(shift))
     if lift:
         g = [v.co for v in ob.data.vertices]
@@ -157,14 +188,13 @@ def load_optic(spec, length, rail_top):
         z0, z1 = min(c.z for c in foot), max(c.z for c in foot)
         import bmesh
         bm = bmesh.new(); bm.from_mesh(ob.data)
-        w, n = .036, len(ob.data.materials)
-        res = bmesh.ops.create_cube(bm, size=1, matrix=mathutils.Matrix.Translation((0, rail_top + lift / 2, (z0 + z1) / 2)) @
-                                    mathutils.Matrix.Diagonal((w, lift, (z1 - z0) * .9, 1)))
+        n = len(ob.data.materials)
+        res = _rail_mount(bm, mm, rail_top, lift, z0 + (z1 - z0) * .05, z1 - (z1 - z0) * .05)
         riser = bpy.data.materials.new('Riser_' + spec['key']); riser.use_nodes = True
         rb = riser.node_tree.nodes['Principled BSDF']
         rb.inputs['Base Color'].default_value = (.035, .036, .038, 1); rb.inputs['Metallic'].default_value = .7; rb.inputs['Roughness'].default_value = .5
         ob.data.materials.append(riser)
-        for f in {f for v in res['verts'] for f in v.link_faces}: f.material_index = n
+        for f in res: f.material_index = n
         bm.to_mesh(ob.data); bm.free()
     front_g += shift
     if back_g is not None: back_g += shift
