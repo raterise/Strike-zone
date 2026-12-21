@@ -6862,6 +6862,16 @@ function project(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<=.05)
 const SKC=(()=>{
 let on=false;try{const q=new URLSearchParams(location.search).get('chars');if(q==='old')localStorage.setItem('szChars','old');if(q==='new')localStorage.removeItem('szChars');on=localStorage.getItem('szChars')!=='old'}catch(e){}
 const FILES={vet:'vet'};/* operator id -> chars/<file> */
+/* exo suits: drawn as their own meshes over the soldier, on the same skeleton and colour sheet (built from the same model with
+   tools/chars/build_char.py --pieces tools/chars/vet_pieces.json --keep e). One file per detail level: chars/<file>.szc (mid),
+   _h (close), _l (far and shadows), matched to the soldier's level. EXO_ON: dev switch, SKC.exo = false shows the bare soldier.
+   Later: a suit per player (loot), picked in exoOf() */
+const EXO_FILES={frame:'vet_exo'};let EXO_ON=true;
+function exoOf(p){return EXO_ON?'frame':null}
+function loadExo(a,id){a.exo=a.exo||{};if(a.exo[id]!==undefined||!a.gpu)return;const E=a.exo[id]={};const f=EXO_FILES[id];
+  for(const[k,suf]of[['m',''],['h','_h'],['l','_l']]){E[k]=null;fetch('chars/'+f+suf+'.szc').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()}).then(buf=>{const m=parse(buf);if(m.nJ!==a.nJ)throw new Error('skeleton mismatch');E[k]=gpuMesh(m)}).catch(e=>console.warn('exo suit',id,k,e))}}
+function exoMesh(a,p,soldier){const id=exoOf(p);if(!id)return null;loadExo(a,id);const E=a.exo[id];if(!E)return null;
+  const k=soldier===a||!soldier?'m':a.lod&&soldier===a.lod.h?'h':'l';return E[k]||E.m||null}
 const AS={};let SKF=0,PROF=null,LEGACY=false;/* LEGACY: dev, the old stepped posing and no motion filter, to compare */let IK_FAR=25;/* metres: no foot locking or step fitting beyond this *//* PROF: dev stage timer (SKC.prof = {} turns it on) */
 /* ---- small column-major matrix helpers (same layout as modelM) ---- */
 function mulTo(o,oi,a,ai,b,bi){for(let c=0;c<4;c++){const b0=b[bi+c*4],b1=b[bi+c*4+1],b2=b[bi+c*4+2],b3=b[bi+c*4+3];
@@ -7479,7 +7489,7 @@ function drawSkinned0(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes
     const lying=s.wp>.5||(dead&&s.deadT>.4)||s.dv>=0;const want=lying?wallShift(p,a,s,G,yaw,s.lift||0):0;s.ws=(s.ws||0)+(want-(s.ws||0))*Math.min(1,(1/60)*12);
     Mw=modelM(x-Math.sin(yaw)*s.ws,(s.ys??y)+(s.lift||0)+(s.hd||0),z-Math.cos(yaw)*s.ws,yaw,0)}
   s.Mw=Mw;if(!shp)s.hf=SKF;gl.uniformMatrix4fv(U.uM,false,Mw);
-  if(a.gpu){const m=lodFor(a,p,shp,shp?null:s),dm=x=>x&&x.jb?drawGPU(x,s):drawGPU(a,s);
+  if(a.gpu){const m=lodFor(a,p,shp,shp?null:s),dm=x=>{x&&x.jb?drawGPU(x,s):drawGPU(a,s);const e=exoMesh(a,p,x);if(e)drawGPU(e,s)};/* the soldier, then their exo suit at the same detail */
     /* level change: the new mesh dithers in over 0.35 s while the old one dithers out */
     const f=!shp&&s.lodPrev&&s.lodT?Math.min(1,(performance.now()-s.lodT)/350):1;
     if(f<1){gl.uniform1f(U.uChF,Math.max(.001,f));dm(m);gl.uniform1f(U.uChF,f-1);dm(s.lodPrev);gl.uniform1f(U.uChF,0)}else{if(!shp)s.lodPrev=null;dm(m)}}
@@ -7635,7 +7645,7 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},get frame(){return SKF},get prof(){return PROF},set legacy(v){LEGACY=!!v},set ikFar(v){IK_FAR=v},set prof(v){PROF=v?Object.assign({pose:0,bones:0,n:0,skip:0,clk:()=>performance.now(),sec:{},last:0,mark(n){const t=this.clk();if(n)this.sec[n]=(this.sec[n]||0)+t-this.last;this.last=t}},v):null},_draw:p=>drawSkinned(p),_tick:()=>{SKF++},_poseN(p,n){const a=AS.vet,s=stateOf(p,a);const t0=PROF?PROF.clk():performance.now();for(let i=0;i<n;i++){s.t0-=16.7;pose(p,a,s);bones(a,s)}return((PROF?PROF.clk():performance.now())-t0)/n},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,drawGunAt,gunLift,gunCornersW(w,M){const C=gunCorners(w);return C&&C.map(c=>[M[0]*c[0]+M[4]*c[1]+M[8]*c[2]+M[12],M[1]*c[0]+M[5]*c[1]+M[9]*c[2]+M[13],M[2]*c[0]+M[6]*c[1]+M[10]*c[2]+M[14]])},dropAnimating,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},set headR(v){HEAD_R=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,fpSkin:()=>{if(!me)return SKINS.urban;me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;return skinFor(me)},SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},get frame(){return SKF},get prof(){return PROF},set legacy(v){LEGACY=!!v},set exo(v){EXO_ON=!!v},get exo(){return EXO_ON},set ikFar(v){IK_FAR=v},set prof(v){PROF=v?Object.assign({pose:0,bones:0,n:0,skip:0,clk:()=>performance.now(),sec:{},last:0,mark(n){const t=this.clk();if(n)this.sec[n]=(this.sec[n]||0)+t-this.last;this.last=t}},v):null},_draw:p=>drawSkinned(p),_tick:()=>{SKF++},_poseN(p,n){const a=AS.vet,s=stateOf(p,a);const t0=PROF?PROF.clk():performance.now();for(let i=0;i<n;i++){s.t0-=16.7;pose(p,a,s);bones(a,s)}return((PROF?PROF.clk():performance.now())-t0)/n},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,drawGunAt,gunLift,gunCornersW(w,M){const C=gunCorners(w);return C&&C.map(c=>[M[0]*c[0]+M[4]*c[1]+M[8]*c[2]+M[12],M[1]*c[0]+M[5]*c[1]+M[9]*c[2]+M[13],M[2]*c[0]+M[6]*c[1]+M[10]*c[2]+M[14]])},dropAnimating,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},set headR(v){HEAD_R=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,fpSkin:()=>{if(!me)return SKINS.urban;me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;return skinFor(me)},SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
 /* The Kestrel viewmodel defaults on for the production aliases and is opt-in on previews. */
 let threeViewmodel = null;
 async function initThreeViewmodel() {
