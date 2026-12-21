@@ -317,13 +317,13 @@ function uTube(a,P,seg,c,m,flute){const cr=(x,y)=>[x[1]*y[2]-x[2]*y[1],x[2]*y[0]
     const t=cr(tn,s),ring=[];for(let k=0;k<=seg;k++){const an=k/seg*6.2832,q=[s[0]*Math.cos(an)+t[0]*Math.sin(an),s[1]*Math.cos(an)+t[1]*Math.sin(an),s[2]*Math.cos(an)+t[2]*Math.sin(an)],r=P[i][3]*(flute?flute(i,k%seg):1);
       ring.push([[P[i][0]+q[0]*r,P[i][1]+q[1]*r,P[i][2]+q[2]*r],q])}R.push(ring)}
   const V=v=>a.push(v[0][0],v[0][1],v[0][2],v[1][0],v[1][1],v[1][2],c[0],c[1],c[2],m);
-  const T=(A,B,C)=>{const g=cr([B[0][0]-A[0][0],B[0][1]-A[0][1],B[0][2]-A[0][2]],[C[0][0]-A[0][0],C[0][1]-A[0][1],C[0][2]-A[0][2]]);if(g[0]*A[1][0]+g[1]*A[1][1]+g[2]*A[1][2]<0){V(A);V(C);V(B)}else{V(A);V(B);V(C)}};
+  let flip=null;const T=(A,B,C)=>{if(flip===null){const g=cr([B[0][0]-A[0][0],B[0][1]-A[0][1],B[0][2]-A[0][2]],[C[0][0]-A[0][0],C[0][1]-A[0][1],C[0][2]-A[0][2]]);flip=g[0]*A[1][0]+g[1]*A[1][1]+g[2]*A[1][2]<0}if(flip){V(A);V(C);V(B)}else{V(A);V(B);V(C)}};
   for(let i=0;i<n-1;i++)for(let k=0;k<seg;k++){T(R[i][k],R[i][k+1],R[i+1][k+1]);T(R[i][k],R[i+1][k+1],R[i+1][k])}}
 function mallUTree(a){const BK=MALL_BARK,LC=[[.19,.34,.14],[.24,.4,.16],[.15,.28,.12],[.27,.4,.15]],D=Math.PI/180,ARCS=[[50,72],[108,130],[198,252],[288,342]];
   const inArc=(x,z)=>{let d=Math.atan2(z,x)/D;if(d<0)d+=360;return ARCS.some(([p,q])=>d>p-1&&d<q+1)};
   const leaf=(c,s,col,wall)=>{const t=uR(0,6.28),u=[Math.cos(t),uR(-.35,.35),Math.sin(t)],v=[-Math.sin(t),uR(-.35,.35),Math.cos(t)],P=(i,j)=>[c[0]+(u[0]*i+v[0]*j)*s,(wall?c[1]:Math.max(7.45,c[1]))+(u[1]*i+v[1]*j)*s,c[2]+(u[2]*i+v[2]*j)*s];
     const q=[P(-1,0),P(-.2,-.55),P(1,0),P(-.2,.55)];for(const o of[[0,1,2],[0,2,3],[0,2,1],[0,3,2]])for(const j of o){const k=j===0?.72:j===2?1.05:.92;a.push(q[j][0],q[j][1],q[j][2],u[0]*.2,.94,u[2]*.2,col[0]*k,col[1]*k,col[2]*k,0)}};
-  const spray=(c,R,n)=>{for(let i=0;i<n;i++){const p=[c[0]+uR(-R,R),c[1]+uR(-R*.45,R*.55),c[2]+uR(-R,R)];if(p[1]>7.5)leaf(p,uR(.16,.3),LC[Math.floor(uR(0,3.99))].map(v=>v*uR(.8,1.1)))}};
+  const spray=(c,R,n)=>{for(let i=0;i<n;i++){const p=[c[0]+uR(-R,R),c[1]+uR(-R*.45,R*.55),c[2]+uR(-R,R)];if(p[1]>7.5)leaf(p,uR(.22,.4),LC[Math.floor(uR(0,3.99))].map(v=>v*uR(.8,1.1)))}};
   /* trunk: buttressed at the soil, leaning a little, a leader that forks above the roof */
   const TR=[[0,.78,0,1.15],[0,1.0,0,.95],[.02,1.4,-.01,.74],[.05,2.1,-.03,.62],[.1,3,-.07,.55],[.17,4,-.11,.49],[.24,5.2,-.16,.44],[.3,6.5,-.2,.39],[.36,7.8,-.24,.33],[.38,9,-.22,.27]];
   const lob=uR(0,6);uTube(a,TR,16,BK,61,(i,k)=>1+(i<4?[.3,.24,.14,.07][i]:.035)*Math.sin(k/16*6.2832*(i<4?5:7)+lob+i*.35));
@@ -332,9 +332,9 @@ function mallUTree(a){const BK=MALL_BARK,LC=[[.19,.34,.14],[.24,.4,.16],[.15,.28
     for(let i=1;i<=n;i++){const f=i/n,up=depth===0?(.22-f*.62):(.12-f*.4);d=[d[0]+uR(-.22,.22),d[1]+up*.5+uR(-.1,.1),d[2]+uR(-.22,.22)];const l=Math.hypot(d[0],d[1],d[2]);d=d.map(v=>v/l);
       q=[q[0]+d[0]*len/n,q[1]+d[1]*len/n,q[2]+d[2]*len/n];let rr=Math.hypot(q[0],q[2]);if(q[1]<9.6&&rr>12.4&&inArc(q[0],q[2])){q[0]*=12.4/rr;q[2]*=12.4/rr}if(q[1]<5.4)q[1]=5.4;if(q[1]<8.9&&rr>16.5){q[0]*=16.5/rr;q[2]*=16.5/rr}if(rr>13.2&&q[1]>8.6&&q[1]<9.5)q[1]=9.5;
       P.push([q[0],q[1],q[2],r*(1-f*.72)])}
-    uTube(a,P,depth===0?9:depth===1?7:5,BK,61);
+    uTube(a,P,depth===0?8:depth===1?5:4,BK,61);
     if(depth<2){const kids=depth===0?4:3;for(let k=0;k<kids;k++){const at=P[Math.min(n,Math.floor(n*(.35+.6*(k+uR(0,.8))/kids)))],t=Math.atan2(d[2],d[0])+uR(-1.1,1.1);limb(at,[Math.cos(t),uR(.1,.5),Math.sin(t)],len*(depth===0?uR(.45,.62):uR(.4,.55)),at[3]*.62,depth+1)}}
-    if(depth>=1)for(let i=depth===1?3:1;i<=n;i++)spray(P[i],depth===1?.7:.85,depth===1?12:22);
+    if(depth>=1)for(let i=depth===1?3:1;i<=n;i++)spray(P[i],depth===1?.75:.9,depth===1?9:17);
     return P};
   const prim=[];for(let k=0;k<9;k++){const t=k/9*6.283+uR(-.3,.3),h=5.4+uR(0,3.2),at=[.24+h*.02,h,-.18];prim.push(limb(at,[Math.cos(t),.42,Math.sin(t)],10+uR(0,4.5),.26-.012*(h-5.4)*3,0))}
   for(let k=0;k<4;k++){const t=k/4*6.283+uR(-.5,.5);limb([.38,9,-.22],[Math.cos(t)*.6,1,Math.sin(t)*.6],4.5+uR(0,2),.2,0)}
@@ -345,7 +345,7 @@ function mallUTree(a){const BK=MALL_BARK,LC=[[.19,.34,.14],[.24,.4,.16],[.15,.28
   const climb=(x,z,nx,nz,r0,top,dep)=>{const P=[];let ang=0,off=0;const tx=-nz,tz=nx;for(let y=.02;y<top;y+=.3){off+=uR(-.16,.16)+ang*.02;ang+=uR(-.6,.6);const rr=r0*(1-.75*y/top)+.012;P.push([x+tx*off+nx*rr*.55,y,z+tz*off+nz*rr*.55,rr]);
       if(y>.6&&uR(0,1)<.5)leaf([x+tx*(off+uR(-.2,.2))+nx*.06,y,z+tz*(off+uR(-.2,.2))+nz*.06],uR(.07,.12),LC[2],1);
       if(dep<2&&y>1&&uR(0,1)<.16)climb(x+tx*off,z+tz*off,nx,nz,rr*.7,top-y,dep+1)}
-    uTube(a,P,5,BK,61)};
+    uTube(a,P,4,BK,61)};
   const crawl=(start,head,r0,L,dep)=>{const P=[start];let q=start.slice(0,3),h=head,turn=0,dive=0,done=0;const st=.32,N=Math.floor(L/st);
     for(let i=1;i<=N;i++){turn=turn*.7+uR(-.28,.28);h+=turn;let nx=q[0]+Math.cos(h)*st,nz2=q[2]+Math.sin(h)*st,ok=0;
       for(const dh of[0,.5,-.5,1,-1]){const cx=q[0]+Math.cos(h+dh)*st,cz=q[2]+Math.sin(h+dh)*st;if(!blockedAt(cx,cz,.1,.05,.4)&&Math.abs(floorAt(cx,cz,.08,.2))<.05){nx=cx;nz2=cz;h+=dh;ok=1;break}}
@@ -356,10 +356,23 @@ function mallUTree(a){const BK=MALL_BARK,LC=[[.19,.34,.14],[.24,.4,.16],[.15,.28
       else{P.push([nx,rr*.38+Math.max(0,Math.sin(i*.9))*.012,nz2,rr]);if(i>3&&i<N-4&&uR(0,1)<.09){dive=2+Math.floor(uR(0,2.99));mallSoilTile(a,nx,nz2)}
         if(dep<2&&i>2&&uR(0,1)<.13)crawl([nx,rr*.3,nz2,rr*.7],h+(uR(0,1)<.5?1:-1)*uR(.5,1.1),rr*.7,L*uR(.3,.55),dep+1)}
       q=[nx,0,nz2]}
-    uTube(a,P,6,BK,61);if(!done)mallSoilTile(a,q[0],q[2])};
+    uTube(a,P,5,BK,61);if(!done)mallSoilTile(a,q[0],q[2])};
   for(let k=0;k<13;k++){const t=k/13*6.283+uR(-.18,.18),co=Math.cos(t),si=Math.sin(t),w=uR(-.25,.25),P=[];
     for(const[r,y,rr]of[[.55,1.25,.2],[.95,.98,.19],[1.6,.92,.16],[2.3,.9,.145],[2.95,.9,.135],[3.3,.905,.13],[3.43,.6,.125],[3.47,.25,.125],[3.56,.06,.125]]){const tt=t+w*r/3.5;P.push([Math.cos(tt)*r,y,Math.sin(tt)*r,rr])}
     uTube(a,P,7,BK,61);const e=P[P.length-1];mallSoilTile(a,e[0]*1.06,e[2]*1.06);crawl(e,t+w,.125,5+uR(0,9),0)}}
 /* a smashed tile with soil (material 58) under the point, if a whole floor tile is there */
 function mallSoilTile(a,x,z){const cx=Math.floor(x/.6)*.6+.3,cz=Math.floor(z/.6)*.6+.3,y=.006;for(const[dx,dz]of[[-.29,-.29],[.29,-.29],[.29,.29],[-.29,.29]])if(Math.abs(floorAt(cx+dx,cz+dz,.02,.05))>.05)return;
   const c=MALL_SOIL,P=[[cx-.3,cz-.3],[cx-.3,cz+.3],[cx+.3,cz+.3],[cx+.3,cz-.3]];for(const j of[0,1,2,0,2,3])a.push(P[j][0],y+.004,P[j][1],0,1,0,c[0],c[1],c[2],58)}
+
+/* ---------- the noise texture (Mall Ultra's shader reads its surface noise from it): 256 x 256, tiling, mip-mapped. R and B: three octaves
+   (.6, .3, .1) of value noise, as fb; G and A: one octave, as n2. Sixteen lattice cells across, so one cell is one unit of the shader's
+   argument. On unit 12; a GPU with fewer than 13 texture units goes without (flat surfaces) ---------- */
+const NZT={t:null,ok:null};
+function noiseTexBind(){if(NZT.ok===null){NZT.ok=gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>=13;if(NZT.ok){const N=256,px=new Uint8Array(N*N*4);let sd=90210;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+      const lat=c=>{const L=new Float32Array(c*c);for(let i=0;i<c*c;i++)L[i]=rnd();return(u,v)=>{const x=u*c,y=v*c,i=Math.floor(x),j=Math.floor(y);let fx=x-i,fy=y-j;fx=fx*fx*(3-2*fx);fy=fy*fy*(3-2*fy);const g=(a,b)=>L[((b%c+c)%c)*c+((a%c+c)%c)];
+          return(g(i,j)*(1-fx)+g(i+1,j)*fx)*(1-fy)+(g(i,j+1)*(1-fx)+g(i+1,j+1)*fx)*fy}};
+      const A=[lat(16),lat(32),lat(64)],B=[lat(16),lat(32),lat(64)],G=lat(16),H=lat(16);
+      for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=(x+.5)/N,v=(y+.5)/N,o=(y*N+x)*4;px[o]=255*(A[0](u,v)*.6+A[1](u,v)*.3+A[2](u,v)*.1);px[o+1]=255*G(u,v);px[o+2]=255*(B[0](u,v)*.6+B[1](u,v)*.3+B[2](u,v)*.1);px[o+3]=255*H(u,v)}
+      NZT.t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+12);gl.bindTexture(gl.TEXTURE_2D,NZT.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.uniform1i(U.uNz,12);gl.activeTexture(gl.TEXTURE0)}}
+  if(!NZT.ok)return false;gl.activeTexture(gl.TEXTURE0+12);gl.bindTexture(gl.TEXTURE_2D,NZT.t);gl.activeTexture(gl.TEXTURE0);return true}
