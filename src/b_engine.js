@@ -495,7 +495,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  c*=k;
  if(uUl>.5&&!win&&(m<30.5||m>32.5)&&m!=31.&&m!=35.&&m!=46.&&m!=47.&&m!=49.){/* Ultra grit layer on everything: millimetre speckle and pitting (sharp where the textures go soft up
    close), smudged grime in blotches, dirt rising up every wall from the ground, and soot gathering under ledges */
-  float d1=fq2>0.?n2(vW.xz*41.+vW.y*37.):.5,d2=fq>0.?n2(uv*97.+3.):.5,bl=fb(uv*.37+vW.y*.21+5.);/* fine noise only where it can show (same result) */
+  float d1,d2,bl;if(uNzOn>.5){d1=fq2>0.?nzm(vW.xz*41.+vW.y*37.):.5;d2=fq>0.?nzm(uv*97.+3.):.5;bl=fbm(uv*.37+vW.y*.21+5.);}else{d1=fq2>0.?n2(vW.xz*41.+vW.y*37.):.5;d2=fq>0.?n2(uv*97.+3.):.5;bl=fb(uv*.37+vW.y*.21+5.);}/* fine noise only where it can show (same result) */
   if(uSmOn>.5){if(m<19.5||m>20.5)c*=mix(1.,.928+.108*d1,fq2)*mix(1.,.955+.063*d2,fq);}else c*=mix(1.,.84+.24*d1,fq2)*mix(1.,.9+.14*d2,fq);c=mix(c,c*vec3(.74,.69,.62),smoothstep(.42,.78,bl)*.5);
   if(vert){float rise2=.35+.9*fb(vec2(uv.x*.6,2.));c=mix(c,c*vec3(.58,.53,.47),(1.-smoothstep(0.,rise2,vW.y))*.55);}
   else if(n.y<-.5)c*=.72;
@@ -547,8 +547,8 @@ if(bh!=0.){float fd=1.-smoothstep(10.,30.,distance(vW,uCam));if(fd>0.){vec3 dpx=
  if(abs(det)>1e-9){vec3 gd=sign(det)*(hx*r1+hy*r2);n=normalize(abs(det)*n-gd);}}}
 #endif
 float d=max(dot(n,uSun),0.);float hemi=.5+.5*n.y;float sh=1.,occ=1.;
-if(uShOn>.5&&d>0.){vec3 sp=vW+n*.05;sh=uUl>.5?shSoft(uShS,uLS,sp+n*.05,uShT.x,uShT.y,1.6):shM(uShS,uLS,sp+n*.05,uShT.x,uShT.y);
-  if(uShOn>1.5&&sh>0.)sh=min(sh,uUl>.5?shSoft(uShD,uLD,sp,uShT.z,uShT.w,1.6):shM(uShD,uLD,sp,uShT.z,uShT.w));}/* already fully shadowed: the moving-shadow map cannot darken it further */
+if(uShOn>.5&&d>0.){vec3 sp=vW+n*.05;sh=uUl>.5&&!(uSmOn>.5&&m<.5)?shSoft(uShS,uLS,sp+n*.05,uShT.x,uShT.y,1.6):shM(uShS,uLS,sp+n*.05,uShT.x,uShT.y);
+  if(uShOn>1.5&&sh>0.)sh=min(sh,uUl>.5&&!(uSmOn>.5&&m<.5)?shSoft(uShD,uLD,sp,uShT.z,uShT.w,1.6):shM(uShD,uLD,sp,uShT.z,uShT.w));}/* already fully shadowed: the moving-shadow map cannot darken it further */
 if(uAOOn>.5){float w=n.y>.7?step(vW.y,.15):exp(-max(vW.y,0.)*1.25);if(w>.01){vec2 q=(vW.xz+n.xz*.3-uAOM.xy)*uAOM.z;occ=mix(1.,texture2D(uAO,q).r,w);}}
 vec3 lit=c*(uAmb*(.55+.45*hemi)*occ+uSunC*d*sh*mix(1.,occ,.4));if(win)lit=wc;
 if(uUl>.5&&em<.5&&!win){/* Ultra: shadowed faces get a cooler sky fill and sunlit ones a little more punch, so light and shade separate the shapes;
@@ -566,7 +566,7 @@ if(uHF>0.&&em<.5&&m>17.5){float gx=m>18.5&&m<19.5?1.:m>20.5&&m<21.5?.9:m>23.5&&m
   float fr2=pow(1.-max(dot(n,v),0.),5.);lit+=uSunC*sh*sp3*d*gx*.9+mix(uFog,uHalo,.4)*fr2*gx*.45*occ+c*gx*.06*(1.-hemi*.5);}}
 if(rough>=0.&&em<.5){vec3 v=normalize(uCam-vW);float gl2=(1.-rough)*(1.-rough),pw=mix(6.,110.,gl2);float sp4=pow(max(dot(n,normalize(uSun+v)),0.),pw)*(pw+2.)/40.;
   float fr3=.04+.96*pow(1.-max(dot(n,v),0.),5.);lit+=uSunC*sh*d*sp4*gl2*fr3*1.4+mix(uFog,uHalo,.35)*fr3*gl2*.3*occ;}
-if(wet>0.){vec3 v=normalize(uCam-vW);vec2 rp=uRain>.5&&distance(uCam,vW)<25.?ripple(vW.xz,uWT2):vec2(0.);vec3 nw=normalize(vec3(rp.x,1.,rp.y));float frw=.02+.98*pow(1.-max(v.y,0.),5.);vec3 rd=reflect(-v,nw);vec3 sky=mix(uFog,uHalo,pow(max(dot(rd,uSun),0.),6.)*.6);if(uSmOn>.5)sky=mix(sky,uAmb*vec3(.34,.34,.35),max(skyHit(vW+vec3(0.,.05,0.),rd),1.-skyOpen(vW)));/* the walls and the roof mirrored in it */
+if(wet>0.){vec3 v=normalize(uCam-vW);vec2 rp=uRain>.5&&distance(uCam,vW)<25.?ripple(vW.xz,uWT2):vec2(0.);vec3 nw=normalize(vec3(rp.x,1.,rp.y));float frw=.02+.98*pow(1.-max(v.y,0.),5.);vec3 rd=reflect(-v,nw);vec3 sky=mix(uFog,uHalo,pow(max(dot(rd,uSun),0.),6.)*.6);if(uSmOn>.5){float so2=skyOpen(vW);sky=mix(sky,uAmb*vec3(.34,.34,.35),so2<.001?1.:max(skyHit(vW+vec3(0.,.05,0.),rd),1.-so2));}/* under a roof the answer is known without marching (same result) *//* the walls and the roof mirrored in it */
  lit=mix(lit,sky*(.42+.38*occ),wet*clamp(frw*1.1+.06,0.,.85));lit+=uSunC*sh*pow(max(dot(rd,uSun),0.),300.)*6.*wet;}
 if(gdust>0.&&uUl>.5)lit=mix(lit,lit*vec3(1.04,1.,.94),(1.-occ)*.5);
 if(uHQ>.5&&em<.5&&!win){vec3 v=normalize(uCam-vW);float fr=pow(1.-max(dot(n,v),0.),4.);/* High: light bounced off the sunlit ground warms faces that look down or sideways; sky sheen at grazing angles */
