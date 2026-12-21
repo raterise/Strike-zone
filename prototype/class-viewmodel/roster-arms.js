@@ -260,7 +260,7 @@ export function createRosterArms(THREE, {scene, authored}) {
     });
     return out;
   }
-  function calibrate(ourAnchor, ourLength, ourPts) {
+  function calibrate(ourAnchor, ourLength, ourPts, shift = {}) {
     armScene.updateMatrixWorld(true);
     const inv = packGun.matrixWorld.clone().invert();
     const gunPts = packPoints('Main', inv), magPts = packPoints('Mag1', inv);
@@ -277,7 +277,10 @@ export function createRosterArms(THREE, {scene, authored}) {
     const top = magPts.reduce((best, p) => p.clone().sub(magC).dot(upL) > best.clone().sub(magC).dot(upL) ? p : best, magPts[0]);
     const magTop = magC.clone().add(upL.clone().multiplyScalar(top.clone().sub(magC).dot(upL)));
     packCal = {A, Am: new THREE.Matrix4().makeRotationFromQuaternion(A), magTop, S: ourLength / size[axis], anchor: ourAnchor.clone(),
-      gunPts, fwd, upL, right, ourPts};
+      gunPts, fwd, upL, right, ourPts,
+      // guns other than the M4: the right hand moved onto our grip, the support palm slid along to our handguard
+      shiftR: new THREE.Vector3().fromArray(shift.right || [0, 0, 0]), supportZ: shift.supportZ ?? null, shiftL: new THREE.Vector3(),
+      first: {}};   // each gun keeps its own calibration and first-frame reads (useCalibration switches)
     return packCal;
   }
   // Bore axis from a slice at the muzzle (centred on the bore); handguard radius as a high percentile of the
@@ -308,7 +311,6 @@ export function createRosterArms(THREE, {scene, authored}) {
       theirR: theirs.r, theirPalmR: Math.hypot(du, dv)};
   }
   const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
-  const authoredFirst = {};
   function readPack(name) {
     const inv = _m.copy(packGun.matrixWorld).invert();
     const local = p => p.applyMatrix4(inv);
@@ -343,7 +345,7 @@ export function createRosterArms(THREE, {scene, authored}) {
     const action = authoredClips[name];
     if (!action || !packCal) return null;
     const poseAt = u => { mixer.stopAllAction(); action.reset().play(); action.time = u * action.getClip().duration; mixer.update(0); armScene.updateMatrixWorld(true); return readPack(name); };
-    if (!authoredFirst[name]) {
+    if (!packCal.first[name]) {
       const first = poseAt(0);
       // The pack only pulls its magazine a few centimetres (its camera can't see below the gun). Find the grab
       // (last moment before the magazine starts to move) and carry the magazine in the hand from there.
@@ -359,16 +361,17 @@ export function createRosterArms(THREE, {scene, authored}) {
       if (!packCal.hg && packCal.ourPts?.length) {
         // our handguard where the support palm lands: bore axis from the muzzle, radius as a high percentile
         const palmOurs = first.palmPack.clone().sub(packCal.magTop).applyQuaternion(packCal.A).multiplyScalar(packCal.S).add(packCal.anchor);
+        if (packCal.supportZ !== null) { packCal.shiftL.set(0, 0, packCal.supportZ - palmOurs.z); palmOurs.z = packCal.supportZ; }
         let tipO=Infinity; for (const p of packCal.ourPts) tipO=Math.min(tipO, p.z);
         const hg = boreAndRadius(packCal.ourPts, p=>p.z, p=>p.x, p=>p.y, tipO+packCal.S, palmOurs.z, 1.5*packCal.S);
         packCal.hg = {cu: hg.cu, cv: hg.cv, r: hg.r, z: palmOurs.z};
       }
-      authoredFirst[name] = first;
+      packCal.first[name] = first;
     }
     mixer.stopAllAction(); action.reset().play();
     action.time = Math.min(.999, Math.max(0, t)) * action.getClip().duration;
     mixer.update(0); armScene.updateMatrixWorld(true);
-    const now = readPack(name), first = authoredFirst[name];
+    const now = readPack(name), first = packCal.first[name];
     // gun sway since the clip's first frame, in camera (= view) axes, about the magazine-well top
     const d = new THREE.Matrix4().multiplyMatrices(now.gunCam, first.gunCam.clone().invert());
     const gunQ = new THREE.Quaternion().setFromRotationMatrix(d);
@@ -511,6 +514,7 @@ export function createRosterArms(THREE, {scene, authored}) {
   return {
     root: armScene,
     calibrateAuthored: calibrate,
+    useCalibration: cal => { packCal = cal; },
     rigScale: () => packGun.getWorldScale(_v).x,
     sampleReload,
     // The pack's right hand on the M4 pistol grip (Idle, first frame), for holding other things the same way:
@@ -583,14 +587,14 @@ export function createRosterArms(THREE, {scene, authored}) {
         // the clips start and end on the pack's idle grip, which is also used between reloads
         const t=options.clipT||0, ss=THREE.MathUtils.smoothstep;
         const rest=1-ss(t,.02,.12)*(1-ss(t,.88,.98));
-        blendAuthored(options.clipView,profiles.Left,options.authored,1,null,0,'Left',profile?.elbowPull,rest);
+        blendAuthored(options.clipView,profiles.Left,options.authored,1,packCal?.shiftL.toArray(),rest,'Left',profile?.elbowPull,rest);
         if (profile?.supportGrip && rest>0 && packCal?.hg) fitSupportGrip(options.clipView,profiles.Left,options.authored,profile.supportGrip,rest);
       } else if (options.clipLeft) {
         const t=options.clipT||0, ss=THREE.MathUtils.smoothstep;
         blendClip(options.clipView,profiles.Left,options.clipLeft,ss(t,0,.05)*(1-ss(t,.95,1)),options.clipFirst);
       }
       fit(model,profiles.Right,right,'Right',profile,options);
-      if (options.authored?.right) blendAuthored(options.clipView,profiles.Right,options.authored.right,1,null,0,'Right');
+      if (options.authored?.right) blendAuthored(options.clipView,profiles.Right,options.authored.right,1,packCal?.shiftR.toArray(),1,'Right');
     },
     contact(camera) {
       const wrist=profiles.Left.wrist;

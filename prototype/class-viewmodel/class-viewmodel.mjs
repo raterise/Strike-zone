@@ -82,6 +82,9 @@ function tuneMaterials(THREE, root, gradeOn, done) {
   });
 }
 
+// MP5 (Hornet): nose-up at the hip in radians, and eye room behind the rear drum when aiming (tuned in game).
+const MP5_HIP_PITCH = 4 * Math.PI / 180, MP5_ADS_ROOM = .2, MP5_HIP = [0, -.045, -.06];
+
 // Extra eye distance behind each optic's rear window when aiming, in rifle units (tuned in game).
 const OPTIC_RELIEF = {'optic:reflex': -.25, 'optic:holo': -.16};
 
@@ -573,7 +576,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   function pointFor(node, target = new THREE.Vector3()) {
     return model.worldToLocal(node.getWorldPosition(target));
   }
-  const p90Cant = new THREE.Matrix4(), p90Pos = new THREE.Vector3(), p90Scale = new THREE.Vector3();
+  const p90Cant = new THREE.Matrix4(), p90Cant2 = new THREE.Matrix4(), p90Pos = new THREE.Vector3(), p90Scale = new THREE.Vector3();
   const p90Q = new THREE.Quaternion(), p90Turn = new THREE.Quaternion(), p90Sway = new THREE.Quaternion();
   const p90Sample = {qa: new THREE.Quaternion(), qb: new THREE.Quaternion()};
   const P90_MAG = new THREE.Vector3(0, .048, -.026), p90Target = new THREE.Vector3();
@@ -614,8 +617,8 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       const fit = scopedFit[gun.weapon];
       return {leftRotation: fit.turn, rightRotation: breacherGripTurn, leftElbow: fit.forearm, leftShoulder: fit.upperArm};
     }
-    if (gun.weapon === 'ar') {
-      // VK-12: the support hand is fitted to the 727's handguard (palm against its underside, fingers curled until
+    if (gun.weapon === 'ar' || gun.weapon === 'smg') {
+      // VK-12 (and the MP5, on the same glove pack): the support hand is fitted to the 727's handguard (palm against its underside, fingers curled until
       // they touch its side) and the forearm is angled toward the camera so it leaves the frame.
       return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn,
         supportGrip: {pad: .012, margin: .004, wristRoll: 8}, elbowPull: {dir: [-.25, -.75, .6], w: .9}};
@@ -687,7 +690,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     model.matrix.fromArray(pose.matrix);
     // One weapon at a time: the other model and its flash are not drawn.
     const breacherActive = pose.weapon === 'sg' || SCOPED.has(pose.weapon) || !!gun?.mode;
-    asset.visible = !gun || pose.weapon === 'smg' || breacherActive;
+    asset.visible = !gun || (pose.weapon === 'smg' && !gun.mode) || breacherActive;
     rifle.visible = !gun;
     if (supportHandRig) supportHandRig.visible = true;
     if (armForearm) {
@@ -763,10 +766,22 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
           model.matrix.elements[14] -= .12 * pose.ads;
         }
       }
+      if (gun.weapon === 'smg') {
+        // MP5: muzzle raised a little at the hip (about the pistol grip), and room in front of the eye for the
+        // rear diopter drum when aiming (it sits further back than the M4's carry-handle aperture)
+        const g = gun.right.position;
+        model.matrix.multiply(p90Cant.makeTranslation(g.x, g.y, g.z)).multiply(p90Cant2.makeRotationX(MP5_HIP_PITCH * (1 - pose.ads)))
+          .multiply(p90Cant.makeTranslation(-g.x, -g.y, -g.z));
+        model.matrix.elements[14] -= MP5_ADS_ROOM * pose.ads;
+        // its receiver stands taller over the grip than the M4's: at the hip sit it lower and a little further out
+        model.matrix.elements[13] += MP5_HIP[1] * (1 - pose.ads);
+        model.matrix.elements[14] += MP5_HIP[2] * (1 - pose.ads);
+      }
       if (gun.authored && authoredRig?.sampleReload) {
         // The glove file's own M4 reloads (Reload with a round chambered, Reload_Empty when dry), carried onto this rifle.
         const rt = pose.reloadProgress;
-        if (!gun.packCal) gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length, gun.bodyPoints);
+        if (!gun.packCal) gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length, gun.bodyPoints, gun.handShift);
+        authoredRig.useCalibration(gun.packCal);
         // Outside reloads the support hand holds the pack's own idle grip (the clips' first frame).
         gun.authoredSample = rt > 0 ? authoredRig.sampleReload(pose.loaded ? 'Reload' : 'Reload_Empty', rt)
           : (gun.authoredIdle ||= authoredRig.sampleReload('Reload', 0));
@@ -816,7 +831,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       if (gun.flash) gun.flash.visible = pose.flash;
       if (gun.blast) gun.blast.update(pose, camera);
       if (SCOPED.has(pose.weapon)) poseLongshot(gun, pose, drop);
-      if (pose.weapon === 'smg') {
+      if (pose.weapon === 'smg' && !gun.mode) {
         const reach = THREE.MathUtils.smoothstep(t, .05, .3)
           * (1 - THREE.MathUtils.smoothstep(t, .59, .88));
         gripWrist.position.copy(gripRest);

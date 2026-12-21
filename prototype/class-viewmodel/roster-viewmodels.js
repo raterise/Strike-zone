@@ -1,6 +1,7 @@
 // First-pass roster assets. Attachment combinations outside these base models use the legacy renderer.
 export const ROSTER_VIEWMODELS = Object.freeze({
   ar: ['vk-12', 'magazine'],
+  smg: ['hornet', 'magazine'],
   ar2: ['rake-7', 'magazine'],
   ar3: ['talon-4', 'magazine'],
   ar4: ['vandal', 'magazine'],
@@ -67,7 +68,11 @@ export function prepareRosterWeapon(THREE, root, weapon) {
     for (let i = 0; i < pos.count; i += 2) bodyPoints.push(v.fromBufferAttribute(pos, i).clone());
   }
   return {
-    p90, clip, authored, bodyPoints, length: bodyMesh ? bodyMesh.geometry.boundingBox.max.z - bodyMesh.geometry.boundingBox.min.z : 0,
+    p90, clip, authored, bodyPoints,
+    // the glove pack's hand paths are scaled by our length over its M4's; a shorter gun gives its M4-scale length
+    // (packLength) so the hands stay the same size
+    length: root.userData.packLength || (bodyMesh ? bodyMesh.geometry.boundingBox.max.z - bodyMesh.geometry.boundingBox.min.z : 0),
+    handShift: {right: root.userData.rightShift || null, supportZ: root.userData.supportZ ?? null},
     weapon, root, mode, left, right: required('Grip_R'), elbowRight: required('Elbow_R'),
     elbowLeft: left ? required('Elbow_L') : null,
     sightY: sight?.getWorldPosition(new THREE.Vector3()).y ?? 0,
