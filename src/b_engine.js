@@ -190,8 +190,8 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    float pth=1.-smoothstep(.35,1.25,d9+(n2(q*1.4)-.5)*.9);M-=pth*.34;
    float cr=smoothstep(.43,.66,M+(dot(cc,vec3(.33))-.5)*.6);cr*=1.-.75*smoothstep(.25,.6,ao)*n2(q*1.7);
    c=mix(dc,cc,cr);vec3 tnv=mix(dn,cn,cr);rough=tnv.z;
-   c*=mix(vec3(.66,.63,.59),vec3(.91,.905,.89),fb2(q*.09+31.)*.6+fb2(q*.8)*.4);
-   float bl=smoothstep(.5,.78,fb2(q*.42+17.));c=mix(c,c*vec3(.68,.62,.55),max(bl*.7,pth*.75));
+   c*=mix(vec3(.76,.735,.70),vec3(.90,.89,.87),fb2(q*.09+31.)*.6+fb2(q*.8)*.4);
+   float bl=smoothstep(.5,.78,fb2(q*.42+17.));c=mix(c,c*vec3(.68,.62,.55),max(bl*.5,pth*.55));
    /* where the lorry came in (x -12.5 and -10.9): ruts pressed through the crust, chevron tread, sunk at the edges */
    if(p.x<-10.4&&p.x>-13.&&q.y<10.4){float tx=abs(p.x+11.7+.03*sin(q.y*3.))-.78,rw=1.-smoothstep(.12,.17,abs(tx)),fd9=(1.-smoothstep(9.2,10.3,q.y))*(.5+.5*smoothstep(.25,.5,n2(q*1.1)));float cl=abs(fract(p.y*5.5+abs(tx)*3.)-.5);c=mix(c,dc*vec3(.74,.70,.64)*(.8+.4*smoothstep(.2,.3,cl)),rw*fd9*.85);tnv.xy=mix(tnv.xy,dn.xy,rw*fd9);tnv.x+=sign(p.x+11.7)*sign(tx)*smoothstep(.09,.13,abs(tx))*(1.-smoothstep(.15,.2,abs(tx)))*.7*fd9;}
    /* evaporated brine: a pool that shrank in stages, each stage leaving a ring. The last of it is still there, still and dark */
@@ -201,7 +201,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
     float br=smoothstep(.755,.763,pf)*pool;c=mix(c,vec3(.17,.145,.12),br*.8);wet=br*.8;rough=mix(rough,.2,br);tnv.xy*=1.-br;}
    /* salt and dust blown up against whatever stands there */
    float dr=smoothstep(.12,.5,ao+.25*(fb2(q*1.9+5.)-.5));c=mix(c,mix(vec3(.52,.46,.38),vec3(.72,.69,.63),n2(q*2.7+3.))*(.82+.3*n2(p*47.)),dr*.55);tnv.xy*=1.-.4*dr;
-   n=normalize(n+vec3(tnv.x,0.,tnv.y)*1.25*(1.-smoothstep(30.,60.,distance(vW,uCam))));}
+   n=normalize(n+vec3(tnv.x,0.,tnv.y)*1.1*(1.-smoothstep(30.,60.,distance(vW,uCam))));}
   else if(m<71.5){/* caked salt: bleached and crisp on top, stained grey-brown and damp-dark at the foot, rain gullies down the sides */
    if(vC.r>.55){/* loose salt and dust drifted against things: fine, pale, soft-edged */sTile(1.,vW.xz/2.3);float g9=n2(vW.xz*43.+vW.y*31.),l9=fb(mw.xz*1.7+2.);c=mix(vec3(.47,.42,.35),vec3(.66,.63,.565),l9)*(.78+.34*g9)*(.7+.75*dot(sA.rgb,vec3(.33)));if(vC.r>.65)c=mix(sA.rgb*1.05,c*.86,smoothstep(.006,.034,vW.y+(n2(vW.xz*11.)-.5)*.014));n=normalize(n+vec3(sN.x,0.,sN.y)*.5);bh=g9*.0012*fq;rough=.96;}else{
    vec3 n0=n;c=sTri(2.,vW,2.,n);float h=vW.y;float gul=n2(vec2(atan(n0.x,n0.z)*7.+vW.x*3.,h*.9))*(1.-n0.y);float st=1.-smoothstep(.05,.62+.5*fb(mw.xz*1.3+mw.y),h);
@@ -211,32 +211,34 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    bool rf=an.y>.7;vec3 T2=rf?vec3(1.,0.,0.):T;vec3 V=normalize(uCam-vW);float dc=distance(vW,uCam),u0=dot(vW,T2),v0=rf?vW.z:vW.y,mv=rf?mw.z:vW.y;
    vec3 ph;if(dc<10.)ph=swave(u0,dot(V,T2),dot(V,n),.12,.026);else{float e=.004;ph=vec3(u0,wprof(u0/.12,1.),(wprof(u0/.12+e,1.)-wprof(u0/.12-e,1.))/(2.*e)*.026/.12);}
    float aa=smoothstep(.05,.26,fwidth(u0)/.12),dep=ph.y,su=rf||abs(T.x)>.5?ph.x:abs(ph.x),sid=floor(su/.96),sf=fract(su/.96),sh=h(vec2(sid,floor(m)+3.));vec2 su2=vec2(su,mv);
-   vec2 g0=vec2(u0,v0)/1.5;sTileG(3.,vec2(ph.x,v0)/1.5,dFdx(g0),dFdy(g0));vec3 rc=sA.rgb*1.35;float rn9=sN.z;
+   vec2 g0=vec2(u0,v0)/1.5;sTileG(3.,vec2(ph.x,v0)/1.5,dFdx(g0),dFdy(g0));vec3 rc=sA.rgb*1.25;float rn9=sN.z;
    float cov=fb(su2*vec2(1.1,.55)+sid*3.7)*.55+fb(su2*vec2(4.6,1.7)+sid)*.3+sh*.22+.22*(1.-smoothstep(.1,1.1,v0))*(rf?0.:1.)+(rf?.12:0.);cov+=(dot(rc,vec3(.33))-.2)*.25;
-   float ru=smoothstep(m>80.?.64:.555,m>80.?.72:.63,cov);vec3 zn=vec3(.47,.475,.46)*(.74+.42*sh)*(.86+.22*n2(su2*vec2(2.2,.5)));zn=mix(zn,zn*vec3(.62,.57,.5),smoothstep(.35,.7,fb(su2*vec2(5.,.7)+2.)));
-   float hal=smoothstep(m>80.?.54:.44,m>80.?.66:.57,cov);zn=mix(zn,vec3(.44,.32,.22),hal*.55);c=mix(zn,rc,ru);
-   float col=floor(su/.12),hc=h(vec2(col,3.7));float run=step(.45,hc)*smoothstep(.4,.7,dep)*(1.-aa)*smoothstep(4.1-3.4*h(vec2(col,8.1)),4.1,v0+(4.1-(vC.r>.6?3.:4.)))*(rf?0.:1.);c=mix(c,c*vec3(.5,.44,.38),run*.6);
+   float ru=smoothstep(m>80.?.70:.665,m>80.?.80:.76,cov);vec3 zn=vec3(.47,.475,.46)*(.74+.42*sh)*(.86+.22*n2(su2*vec2(2.2,.5)));zn=mix(zn,zn*vec3(.62,.57,.5),smoothstep(.35,.7,fb(su2*vec2(5.,.7)+2.)));
+   float hal=smoothstep(m>80.?.58:.53,m>80.?.72:.69,cov);zn=mix(zn,vec3(.42,.345,.275),hal*.5);c=mix(zn,rc,ru);
+   float col=floor(su/.12),hc=h(vec2(col,3.7));float run=step(.45,hc)*smoothstep(.4,.7,dep)*(1.-aa)*smoothstep(4.1-3.4*h(vec2(col,8.1)),4.1,v0+(4.1-(vC.r>.6?3.:4.)))*(rf?0.:1.);c=mix(c,c*vec3(.6,.54,.48),run*.4);
    float lap=1.-smoothstep(0.,.012,min(sf,1.-sf)*.96);float bolt=0.,wp=0.;if(!rf)for(int r=0;r<3;r++){float yr=.45+1.2*float(r);float fx=fract(ph.x/.24);float dx=min(fx,1.-fx)*.24;float d=length(vec2(dx,vW.y-yr));bolt=max(bolt,(1.-smoothstep(.008,.011,d))*(1.-aa));wp=max(wp,(1.-smoothstep(.004,.014,dx))*step(vW.y,yr)*smoothstep(yr-.1-.4*hc,yr,vW.y)*(1.-aa));}
-   c=mix(c,vec3(.25,.13,.075),wp*.6);c=mix(c,vec3(.17,.15,.13),bolt*.85);c*=1.-.45*lap*(1.-aa);
+   c=mix(c,vec3(.27,.18,.125),wp*.4);c=mix(c,vec3(.17,.15,.13),bolt*.85);c*=1.-.45*lap*(1.-aa);
    /* salt: a crust to shin height with a ragged top edge, thinning into bloom */
    if(!rf){float se=.16+.42*fb(vec2(mu*1.4,3.))+.12*n2(vec2(mu*9.,vW.y*4.));float sc=1.-smoothstep(se-.12,se+.05,vW.y);float bm=smoothstep(.62,.85,n2(vec2(mu*13.,vW.y*11.)))*(1.-smoothstep(se,se+.7,vW.y));c=mix(c,vec3(.66,.62,.55)*(.72+.4*n2(wv*37.)),clamp(sc*.72+bm*.5,0.,.85));}
    vec3 sd=normalize(vec3(uSun.x,0.,uSun.z)+vec3(1e-4));float side=dot(T2,sd);side=side>=0.?max(side,.4):min(side,-.4);
-   k=mix(1.+.30*clamp(ph.z*1.5,-1.,1.)*side,1.,aa)*mix(1.-.42*dep*dep,.85,aa);n=normalize(n+T2*(ph.z*(.35+.45*smoothstep(.1,.45,abs(dot(n,uSun))))*(1.-aa)+sN.x*.5+(n2(su2*vec2(.9,.7)+sid*5.)-.5)*.3)+(rf?vec3(0.,0.,1.):vec3(0.,1.,0.))*sN.y*.5);rough=mix(.55,.93,ru);}
+   k=mix(1.+.30*clamp(ph.z*1.5,-1.,1.)*side,1.,aa)*mix(1.-.42*dep*dep,.85,aa);n=normalize(n+T2*(ph.z*(.35+.45*smoothstep(.1,.45,abs(dot(n,uSun))))*(1.-aa)+sN.x*.5*ru+(n2(su2*vec2(.9,.7)+sid*5.)-.5)*.22)+(rf?vec3(0.,0.,1.):vec3(0.,1.,0.))*sN.y*.5);rough=mix(.55,.93,ru);}
   else if(m<73.5){/* structural steel, long past painting: scale, pits and a powder of salt on every ledge */
-   vec3 n0=n;c=sTri(3.,vW,1.3,n)*c*2.5;float pr=sN.z;c=mix(c,c*vec3(1.25,1.2,1.12),smoothstep(.5,.8,fb(mw.xy*vec2(1.7,.8)+mw.z))*.5);
+   vec3 n0=n;c=sTri(3.,vW,1.6,n)*2.3*vC;float pr=sN.z;
+   /* old grey paint still on most of it; rust where it has let go (bare iron, vC under .48, has none) */
+   if(vC.r>.48){float pf9=fb(vec2(mw.x+mw.z,mw.y)*vec2(1.1,.7)+2.)*.7+n2(vec2(mw.x+mw.z*1.3,mw.y)*5.)*.3+(dot(c,vec3(.33))-.25)*.5;float pm=1.-smoothstep(.56,.63,pf9);vec3 pc9=vec3(.335,.34,.32)*(.9+.22*n2(mw.xy*1.7+mw.z));pc9=mix(pc9,pc9*vec3(1.02,.86,.72),smoothstep(.44,.58,pf9)*.7);c=mix(c,pc9,pm);n=normalize(mix(n,n0,pm*.75));pr=mix(pr,.7,pm);}
    float lo2=1.-smoothstep(.05,.5+.4*n2(mw.xz*3.),vW.y);lo2*=1.-max(n0.y,0.);c=mix(c,vec3(.60,.55,.48),lo2*.45*(.5+.5*n2(vW.xz*21.+vW.y*17.)));if(n0.y>.7)c=mix(c,vec3(.40,.35,.29),.06+.28*n2(vW.xz*5.));rough=pr;}
   else if(m<74.5||(m>81.5&&m<82.5)){/* painted plate, blistered and peeling (vC = the paint); 82: a brine tank, with tide rings and salt weeping from the joints */
    vec3 n0=n;float sf9=max(vC.r,max(vC.g,vC.b));c=sTri(6.,vW,m>80.?2.9:1.9,n);float pt=smoothstep(.72,.95,c.b/max(c.r,.01));vec3 pc=vC*2.*dot(c,vec3(.4));if(m>80.)c*=.35+1.6*sf9;c=mix(c,pc,pt*.9);rough=sN.z;
-   float ddn=n2(vec2(mu*5.,1.))*.6+n2(vec2(mu*17.,vW.y*.5))*.4;c=mix(c,c*vec3(.55,.46,.38),smoothstep(.5,.85,ddn)*.65*(1.-abs(n0.y)));
+   float ddn=n2(vec2(mu*5.,1.))*.6+n2(vec2(mu*17.,vW.y*.5))*.4;c=mix(c,c*vec3(.66,.58,.5),smoothstep(.5,.85,ddn)*.5*(1.-abs(n0.y)));
    if(m>80.){float y=vW.y+(fb(vec2(mu*.8,2.))-.5)*.16;float R=0.;for(int i=0;i<4;i++){float yr=3.45-.62*float(i)-.14*float(i*i);float d=y-yr;R=max(R,(1.-smoothstep(.0,.05,abs(d)))*(.95-.12*float(i)));/* what ran down from that ring */float L=.15+.75*h(vec2(floor(mu/.07),float(i)));R=max(R,step(d,0.)*(1.-smoothstep(0.,L,-d))*step(.45,h(vec2(floor(mu/.07),float(i)+9.)))*(1.-smoothstep(.012,.035,abs(fract(mu/.07)-.5)*.07))*.85);}
-    float bnd=1.-smoothstep(3.42,3.5,y);c=mix(c,c*vec3(.70,.61,.50)+vec3(.035,.03,.02),bnd*.7);R*=(1.-abs(n0.y))*(.55+.6*n2(wv*19.));
+    float bnd=1.-smoothstep(3.42,3.5,y);c=mix(c,c*vec3(.80,.74,.66)+vec3(.03,.026,.02),bnd*.6);R*=(1.-abs(n0.y))*(.55+.6*n2(wv*19.));
     float jt=min(abs(fract((mu-20.5)/1.05+.5)-.5)*1.05,abs(fract(vW.y/1.1+.5)-.5)*1.1);float wj=(1.-smoothstep(.03,.13,jt+.05*n2(wv*13.)))*smoothstep(.45,.7,fb(vec2(mu,vW.y)*1.6+7.));
     c=mix(c,vec3(.74,.70,.62)*(.75+.35*n2(wv*43.)),clamp(R*1.05+wj*.8,0.,.94)*step(.5,m-81.));rough=mix(rough,.9,clamp(R+wj,0.,1.));}
    float se=.12+.35*fb(vec2(mu*1.6,5.));float sc=(1.-smoothstep(se-.1,se+.06,vW.y));c=mix(c,vec3(.62,.575,.5)*(.72+.42*n2(vW.xy*31.+vW.z*31.)),sc*.7);if(n0.y>.7)c=mix(c,vec3(.55,.5,.42)*(.8+.3*n2(vW.xz*23.)),.25+.5*n2(vW.xz*2.1));}
   else if(m<75.5||(m>82.5&&m<83.5)){/* old brick (83: inside, limewash and a tar-green dado flaking off it): salt blooming out of it from the ground up */
    sTile(4.,wv/1.92);c=sA.rgb;rough=sN.z;vec2 bn=sN.xy;float lm=dot(c,vec3(.33));
    if(!vert){sTile(4.,vW.xz/1.92);c=sA.rgb;bn=sN.xy;n=normalize(n+vec3(bn.x,0.,bn.y));}
-   else{if(m>80.){float yb=1.34+.012*sin(mu*3.);float ok9=smoothstep(.40,.46,fb(vec2(mu,vW.y)*1.05+2.)*.7+fb(vec2(mu,vW.y)*5.3)*.3+(lm-.25)*.35+.05*smoothstep(.4,2.,vW.y));vec3 pc=vW.y<yb?vec3(.225,.265,.225):vec3(.56,.525,.45);pc=mix(pc,vec3(.13,.13,.115),1.-smoothstep(.012,.022,abs(vW.y-yb)));pc*=.72+lm*1.0;pc=mix(pc,pc*vec3(.6,.54,.45),smoothstep(.45,.75,n2(vec2(mu*3.,vW.y*.4)))*.75);c=mix(c*.9,pc,ok9);bn*=mix(1.,.62,ok9);}
+   else{if(m>80.){float yb=1.34+.012*sin(mu*3.);float ok9=smoothstep(.33,.39,fb(vec2(mu,vW.y)*1.05+2.)*.7+fb(vec2(mu,vW.y)*5.3)*.3+(lm-.25)*.35+.05*smoothstep(.4,2.,vW.y));vec3 pc=vW.y<yb?vec3(.225,.265,.225):vec3(.56,.525,.45);pc=mix(pc,vec3(.13,.13,.115),1.-smoothstep(.012,.022,abs(vW.y-yb)));pc*=.72+lm*1.0;pc=mix(pc,pc*vec3(.74,.69,.61),smoothstep(.45,.75,n2(vec2(mu*3.,vW.y*.4)))*.6);c=mix(c*.9,pc,ok9);bn*=mix(1.,.62,ok9);}
     n=normalize(n+T*bn.x*1.25+vec3(0.,bn.y*1.25,0.));
     float se=.35+.8*fb(vec2(mu*.55,8.));float ef=(1.-smoothstep(se-.3,se+.12,vW.y))*(.35+.65*n2(vec2(mu*7.,vW.y*8.)));float tide=1.-smoothstep(0.,.07,abs(vW.y-se-.05*n2(vec2(mu*6.,2.))));c=mix(c,vec3(.64,.60,.53)*(.75+.35*n2(wv*29.)),clamp(ef*.6+tide*.4,0.,.8));
     float wsh=smoothstep(.5,.85,n2(vec2(mu*2.4,3.)))*smoothstep(1.2,4.2,vW.y);c=mix(c,c*vec3(.52,.47,.42),wsh*.7);c=mix(c,c*vec3(.7,.62,.52),smoothstep(.45,.75,fb(vec2(mu,vW.y)*.5+13.))*.55);}}

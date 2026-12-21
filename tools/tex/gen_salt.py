@@ -51,8 +51,8 @@ def t_crust():
     crumb = ss(.90, .97, noise(16, .5, 60)) * (.35 + ridge)
     H = ridge * 1.2 + blister * .22 + mid * .16 + fine * .06 + crumb * .08 - split * .55 - hair * .12
     dirt = np.clip(ss(.35, .85, big * .55 + mid * .45) * .75 + tone * .3 - ridge * .9 - blister * .4, 0, 1)
-    A = mix(col(.71, .685, .635), col(.43, .375, .30), dirt * .85)
-    A = mix(A, col(.80, .78, .74), np.clip(ridge * .85 + crumb * .25 + blister * .35, 0, 1)); A = mix(A, col(.34, .29, .23), split * .8 + hair * .35)
+    A = mix(col(.71, .685, .635), col(.43, .375, .30), dirt * .62)
+    A = mix(A, col(.80, .78, .74), np.clip(ridge * .85 + crumb * .25 + blister * .35, 0, 1)); A = mix(A, col(.34, .29, .23), split * .62 + hair * .2)
     A = A * (.93 + .14 * fine)[..., None]; return A, H, .93 - ridge * .08, 7.5
 def t_dirt():
     fine = noise(21, .9, 50); mid = noise(22, 1.7, 7); big = noise(23, 2.4, 1); wx, wy = warp(24, 16, 1.6, 8)
@@ -76,12 +76,12 @@ def t_caked():
     return A, H, .86 + 0 * fine, 8.
 def rust(s):
     big = noise(s, 2.2, 1); mid = noise(s + 1, 1.6, 6); fine = noise(s + 2, .9, 50); run = noise(s + 3, 1.7, 2, 1e9, 1, .14)
-    A = mix(col(.295, .172, .108), col(.16, .108, .082), ss(.45, .8, mid * .6 + big * .4)); A = mix(A, col(.41, .25, .14), ss(.62, .92, mid * .35 + run * .45 + (1 - big) * .25) * .75)
-    A = mix(A, col(.52, .36, .21), ss(.93, .99, fine * .5 + mid * .5) * .7)
+    A = mix(col(.262, .182, .135), col(.185, .135, .108), ss(.45, .8, mid * .6 + big * .4)); A = mix(A, col(.335, .238, .165), ss(.62, .92, mid * .35 + run * .45 + (1 - big) * .25) * .75)
+    A = mix(A, col(.40, .295, .205), ss(.93, .99, fine * .5 + mid * .5) * .7)
     d, e, i, n = voro(s + 4, 400, *warp(s + 5, 40, 1.7, 6)); lev = rng(s + 7).random(n)[i]; scale = (lev > .62) * ss(.38, .5, mid); sc = blur(scale.astype(np.float32), 1.2)
     pit = ss(.90, .99, noise(s + 8, 1.4, 14)); H = sc * .5 + mid * .3 + fine * .09 - pit * .35
-    edge = np.clip(sc * (1 - sc) * 4, 0, 1); A = mix(A, A * .68, edge * .55 + pit * .5); A = mix(A, A * 1.18, sc * .5)
-    return A * (.91 + .18 * fine)[..., None], H, np.clip(.86 + .1 * fine, 0, 1)
+    edge = np.clip(sc * (1 - sc) * 4, 0, 1); A = mix(A, A * .8, edge * .45 + pit * .35); A = mix(A, A * 1.18, sc * .5)
+    return A * (.94 + .12 * fine)[..., None], H, np.clip(.86 + .1 * fine, 0, 1)
 def t_rust(): return rust(60) + (6.,)
 def t_brick(cols=8, rows=24):
     r = rng(81); wob = (noise(82, 1.8, 6) - .5) * 5; wob2 = (noise(83, 1.8, 6) - .5) * 4
@@ -89,9 +89,9 @@ def t_brick(cols=8, rows=24):
     t1, t2, t3, t4 = (r.random(rows * cols)[k] for _ in range(4)); m = np.minimum(np.minimum(fx, 1 - fx) * N / cols, np.minimum(fy, 1 - fy) * N / rows)
     fine = noise(84, .9, 50); mid = noise(85, 1.6, 8); big = noise(86, 2.3, 1); br = ss(2.2, 5., m + (fine - .5) * 2.5 - (mid > .8) * 2.5)
     spall = (t1 > .84) * ss(.25, .5, mid) * br; lost = blur((t1 < .006).astype(np.float32), 1.5)
-    face = mix(col(.365, .232, .175), col(.275, .182, .148), t2); face = mix(face, col(.43, .30, .215), (t3 > .8) * .8); face = mix(face, col(.19, .145, .13), (t3 < .1) * .75); face = mix(face, col(.50, .33, .22), spall * .8)
+    face = mix(col(.345, .228, .178), col(.29, .196, .16), t2); face = mix(face, col(.40, .275, .205), (t3 > .8) * .6); face = mix(face, col(.19, .145, .13), (t3 < .07) * .5); face = mix(face, col(.50, .33, .22), spall * .8)
     mort = mix(col(.47, .43, .37), col(.30, .27, .23), ss(.4, .8, mid)); A = mix(mort, face, br)
-    eff = ss(.62, .9, big * .5 + mid * .3 + t4 * .25) ; A = mix(A, col(.68, .65, .60), eff * (.35 + .35 * fine)); A = mix(A, col(.15, .115, .095), lost * .85)
+    eff = ss(.62, .9, big * .5 + mid * .3 + t4 * .25) ; A = mix(A, col(.68, .65, .60), eff * (.2 + .25 * fine)); A = mix(A, col(.15, .115, .095), lost * .85)
     H = br * (.75 + (t4 - .5) * .22) + mid * .14 + fine * .1 - spall * .42 - lost * 1.1 - ss(.75, .95, noise(87, 1.2, 20)) * .12
     return A * (.84 + .3 * fine)[..., None], H, .92 - br * .06, 9.
 def t_conc():
@@ -105,10 +105,10 @@ def t_conc():
     return A * (.88 + .24 * fine)[..., None], H, .92 + 0 * fine, 7.
 def t_peel():
     R, HR, rr = rust(120); big = noise(130, 2.3, 1); mid = noise(131, 1.6, 4); fine = noise(132, .9, 50); run = noise(133, 1.6, 3, 1e9, 1, .1)
-    f = big * .45 + mid * .55; p = ss(.335, .345, f); p = p * (1 - ss(.985, .995, noise(134, 1.7, 9))); pb = blur(p, 1.1); rim = np.clip(blur(p, 5) * 1.0 - 0, 0, 1)
-    paint = mix(col(.50, .51, .47), col(.40, .405, .37), ss(.3, .85, noise(135, 2, 2))); paint = mix(paint, col(.41, .24, .13), ss(.6, .93, run) * .6 + (1 - ss(.8, 1., rim)) * .45)
+    f = big * .45 + mid * .55; p = ss(.185, .20, f); p = p * (1 - ss(.994, .998, noise(134, 1.9, 7))); pb = blur(p, 1.1); rim = np.clip(blur(p, 5) * 1.0 - 0, 0, 1)
+    paint = mix(col(.50, .51, .47), col(.40, .405, .37), ss(.3, .85, noise(135, 2, 2))); paint = mix(paint, col(.42, .33, .25), ss(.65, .95, run) * .4 + (1 - ss(.7, 1., rim)) * .4)
     chalk = ss(.7, .95, noise(136, 1.7, 5)); paint = mix(paint, col(.60, .59, .55), chalk * .35)
-    A = mix(R, paint * (.9 + .2 * fine)[..., None], p); edge = np.clip(pb * (1 - pb) * 4, 0, 1); A = mix(A, col(.66, .63, .56), edge * p * .45)
+    A = mix(R, paint * (.9 + .2 * fine)[..., None], p); edge = np.clip(pb * (1 - pb) * 4, 0, 1); A = mix(A, col(.60, .575, .52), edge * p * .2)
     H = pb * .75 + p * (1 - ss(.7, 1, rim)) * .5 + HR * (1 - p) * .4 + mid * .1; return A, H, np.where(p > .5, .62 + .15 * chalk, rr), 5.
 def t_wood():
     n = 8; yr = YY * n / N; b = yr.astype(int) % n; fr = yr % 1; m = np.minimum(fr, 1 - fr) * N / n; t = rng(141).random(n)[b]; sh = (rng(142).random(n) * N).astype(int)
@@ -118,11 +118,12 @@ def t_wood():
     A = mix(col(.46, .42, .355), col(.29, .25, .205), ss(.25, .85, gr * .7 + (1 - t) * .3)); A = mix(A, col(.52, .49, .44), ss(.6, .95, big) * .4); A = mix(A, col(.22, .13, .08), np.clip(st * .4 + nail, 0, 1) * .8); A = mix(A, col(.06, .05, .04), np.clip(gap + split * .8, 0, 1))
     H = (1 - gap) * (.7 + t * .16) + gr * .2 + fine * .08 - split * .4 + nail * .1; return A * (.88 + .24 * fine)[..., None], H, .92 + 0 * gr, 6.
 def normals(H, st):
+    st = st * .7
     H = H * 4; gx = (np.roll(H, -1, 1) - np.roll(H, 1, 1)) * .5 * st * .16; gy = (np.roll(H, -1, 0) - np.roll(H, 1, 0)) * .5 * st * .16; l = 1 / np.sqrt(gx * gx + gy * gy + 1); return np.stack([-gx * l, -gy * l], -1)
 def main():
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'tex'); aA = np.zeros((2 * C, 4 * C, 3), np.float32); aN = aA.copy(); pv = []
     for i, f in enumerate([t_crust, t_dirt, t_caked, t_rust, t_brick, t_conc, t_peel, t_wood]):
-        A, H, R, st = f(); H = H.astype(np.float32); cav = np.clip(.5 + (H - blur(H, 9)) * 1.3, 0, 1); A = np.clip(A * (.76 + .44 * cav)[..., None], 0, 1); Nm = normals(H, st)
+        A, H, R, st = f(); H = H.astype(np.float32); cav = np.clip(.5 + (H - blur(H, 9)) * 1.3, 0, 1); A = np.clip(A * (.86 + .27 * cav)[..., None], 0, 1); Nm = normals(H, st)
         Np = np.concatenate([Nm * .5 + .5, np.clip(R, 0, 1)[..., None]], -1); cx, cy = i % 4, i // 4; pad = ((G, G), (G, G), (0, 0)); sl = (slice(cy * C, cy * C + C), slice(cx * C, cx * C + C))
         aA[sl] = np.pad(A, pad, mode='wrap'); aN[sl] = np.pad(Np, pad, mode='wrap')
         l = np.clip(Nm[..., 0] * -.75 + Nm[..., 1] * -.2 + .55, 0, 2)[..., None]; pv.append(np.clip(A * (l * 1.35 + .3), 0, 1))

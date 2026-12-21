@@ -5,7 +5,7 @@
    Anything taller than a kerb fills the same box as the collider it stands for, so cover looks as big as it is.
    Materials 70+ are Saltworks' own (b_engine.js); .5 grey as a colour means "the texture's own colour". */
 const SWM={ground:70,salt:71,tin:72,steel:73,plate:74,brick:75,conc:76,wood:78,woodV:79,sack:80,belt:81,tank:82,limed:83,zinc:84,paint:85,far:86};
-const SWN=[.5,.5,.5],SWZ=[.36,.365,.355],SWP={green:[.30,.345,.30],cream:[.52,.49,.41],blue:[.27,.33,.36],red:[.40,.17,.12],yel:[.60,.47,.17],grey:[.40,.41,.39],dark:[.085,.08,.075]};
+const SWN=[.5,.5,.5],SWI=[.45,.45,.45],SWZ=[.36,.365,.355],SWP={green:[.30,.345,.30],cream:[.52,.49,.41],blue:[.27,.33,.36],red:[.40,.17,.12],yel:[.60,.47,.17],grey:[.40,.41,.39],dark:[.085,.08,.075]};
 /* decals: own sheet (tex/decals_salt.png, tools/tex/gen_decals_salt.py) on the decal unit while this map is up */
 const SWD={t:null,want:false,R:{co:[0,0,2048,256],silo:[0,256,1024,256],pump:[1024,256,1024,256],brine:[0,512,1024,256],keep:[1024,512,1024,256],deep:[0,768,1024,256],load:[1024,768,1024,256],n1:[0,1024,256,256],n2:[256,1024,256,256],volt:[512,1024,256,256],haz:[768,1024,1024,128],grade:[768,1152,1024,128],gauge:[0,1280,128,512],plate:[256,1280,512,256]}};
 function swDecBind(t){if(!t)return;gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,t);gl.activeTexture(gl.TEXTURE0)}
@@ -77,7 +77,7 @@ function swSway(a,o,w){for(let i=o;i<a.length;i+=10)a[i+9]+=100*Math.max(0,Math.
 /* a narrow-gauge cart track sunk in the crust: two worn rails a few cm proud on half-buried sleepers. ax = the way it runs, c = its centre line */
 function swTrack(a,ax,u0,u1,c){const P=(u,w)=>ax==='x'?[u,c+w]:[c+w,u],bx=(ua,ub,wa,wb,y0,y1,m,cc)=>{const p=P(ua,wa),q=P(ub,wb);swB(a,p[0],y0,p[1],q[0],y1,q[1],cc||SWN,m,'b')};
   for(let u=u0+.3;u<u1-.1;u+=.62){if(swH(u*3.7,c)<.16)continue;const o=uR(-.05,.05),l=uR(.44,.52);bx(u-.09,u+.09,-l+o,l+o,-.01,uR(.006,.016),ax==='x'?SWM.woodV:SWM.wood,[.36,.34,.31])}
-  for(const s of[-1,1]){bx(u0,u1,s*.3-.026,s*.3+.026,-.01,.036,SWM.steel);bx(u0,u1,s*.3-.055,s*.3+.055,-.01,.012,SWM.steel);
+  for(const s of[-1,1]){bx(u0,u1,s*.3-.026,s*.3+.026,-.01,.036,SWM.steel,SWI);bx(u0,u1,s*.3-.055,s*.3+.055,-.01,.012,SWM.steel,SWI);
     /* crust heaved up along the outside of each rail */swGrid(a,Math.round((u1-u0)/.5),3,(t,v)=>{const u=u0+(u1-u0)*t,w=.03+.05*swN(u*1.9,s*3)+v*(.05+.17*swN(u*2.1,s+5)),y=(.042*Math.max(0,swN(u*1.7,s*7+c)-.3)*1.5)*Math.sin(Math.min(1,v*1.2)*Math.PI*.8)*(t<.01||t>.99?0:1)-.004-(v>.99||v<.01?.008:0),p=P(u,s*(.3+w));return[p[0],y,p[1]]},()=>[0,1,0],[.7,.7,.7],SWM.salt)}}
 function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[],g=[],M=SWM,B=(x0,y0,z0,x1,y1,z1,c,m,skip,ct)=>swB(a,x0,y0,z0,x1,y1,z1,c,m,skip,ct),V=(x0,y0,z0,x1,y1,z1,b,c,m)=>swBev(a,x0,y0,z0,x1,y1,z1,b,c,m,y0<.02),S=(...q)=>swSheet(a,...q);
   /* text goes on both sides separately, so it reads the right way round on each */
@@ -94,8 +94,8 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
   /* ---------- perimeter fence: corrugated sheets on H-posts, rails behind, salt at the foot ---------- */
   S('x',-26.05,26.05,26.05,26.55,0,4,M.tin,{jag:1,one:-1});for(const s of[-1,1]){const n=9;for(let k=0;k<n;k++){const z0=26.05*k/n,z1=26.05*(k+1)/n;swSheet(a,'z',z0,z1,s<0?-26.55:26.05,s<0?-26.05:26.55,0,4,M.tin,{jag:1,one:-s})}}
   uFace(a,[-27,0,26.55],[27,0,26.55],[27,4,26.55],[-27,4,26.55],[0,0,1],SWN,M.tin);for(const s of[-1,1])uFace(a,[s*26.55,0,0],[s*26.55,0,26.55],[s*26.55,4,26.55],[s*26.55,4,0],[s,0,0],SWN,M.tin);
-  for(let u=-24;u<=24;u+=3){swH2(a,u,25.95,0,4.28,.15,.2,SWN,M.steel);B(u-.16,0,25.8,u+.16,.03,26.05,SWN,M.steel,'b')}
-  for(const s of[-1,1])for(let u=1.5;u<26;u+=3){const x=s*25.95;B(x-.1,0,u-.075,x-.072,4.28,u+.075,SWN,M.steel,'b');B(x+.072,0,u-.075,x+.1,4.28,u+.075,SWN,M.steel,'b');B(x-.072,0,u-.014,x+.072,4.28,u+.014,SWN,M.steel,'b')}
+  for(let u=-24;u<=24;u+=3){swH2(a,u,26,0,4.28,.15,.1,SWN,M.steel);B(u-.12,0,25.9,u+.12,.03,26.05,SWN,M.steel,'b')}
+  for(const s of[-1,1])for(let u=1.5;u<26;u+=3){const x=s*26;B(x-.05,0,u-.075,x-.025,4.28,u+.075,SWN,M.steel,'b');B(x+.025,0,u-.075,x+.05,4.28,u+.075,SWN,M.steel,'b');B(x-.025,0,u-.014,x+.025,4.28,u+.014,SWN,M.steel,'b')}
   for(const y of[.55,2.1,3.55]){B(-26,y,25.99,26,y+.07,26.05,SWN,M.steel);for(const s of[-1,1])B(s*25.99,y,0,s*26.05,y+.07,26,SWN,M.steel)}
   for(let u=-25.6;u<25;u+=uR(2.2,4.2))swDrift(a,u,26.02,Math.min(25.9,u+uR(2,4.4)),26.02,[0,-1],uR(.35,.7),uR(.1,.26));for(const s of[-1,1])for(let u=.6;u<25;u+=uR(2.4,4.4))swDrift(a,s*26.02,u,s*26.02,Math.min(25.8,u+uR(2,4)),[-s,0],uR(.35,.75),uR(.1,.26));
   /* ---------- the spawn bay ---------- */
@@ -112,7 +112,7 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
   for(const x of[-7.6,7.6]){swH2(a,x,23,0,3.36,.25,.25,SWN,M.steel);B(x-.2,0,22.8,x+.2,.025,23.2,SWN,M.steel,'b');swBolts(a,[[x-.16,.025,22.84],[x+.16,.025,22.84],[x-.16,.025,23.16],[x+.16,.025,23.16]],[0,1,0]);beam(a,[x,2.6,23.1],[x,3.24,23.78],.06,SWN);swDrift(a,x-.35,23.14,x+.35,23.14,[0,1],.3,.1)}
   B(-1.62,3.29,22.44,1.62,3.36,22.76,SWP.grey,M.plate);lampB(-1.5,3.262,22.52,1.5,3.29,22.68,[2.0,1.45,.85]);for(const x of[-1.4,1.4])uCyl(a,[x,3.36,22.6],[x,3.46,22.6],.012,SWN,M.steel,6);
   /* oil drums burnt out for a fire: holed, scorched, embers and charred timber in the top */
-  for(const x of[-10.5,10.5]){const z=24.5,n=20,P=(an,r,y)=>[x+Math.cos(an)*r,y,z+Math.sin(an)*r];uCyl(a,[x,0,z],[x,.98,z],.345,SWN,M.steel,n);uCyl(a,[x,.1,z],[x,.98,z],.33,[.16,.13,.12],M.steel,n);for(const y of[.03,.33,.65,.97])uCyl(a,[x,y-.017,z],[x,y+.017,z],.36,SWN,M.steel,n);
+  for(const x of[-10.5,10.5]){const z=24.5,n=20,P=(an,r,y)=>[x+Math.cos(an)*r,y,z+Math.sin(an)*r];uCyl(a,[x,0,z],[x,.98,z],.345,SWI,M.steel,n);uCyl(a,[x,.1,z],[x,.98,z],.33,[.16,.13,.12],M.steel,n);for(const y of[.03,.33,.65,.97])uCyl(a,[x,y-.017,z],[x,y+.017,z],.36,SWI,M.steel,n);
     /* cyl walls face out only: an inner lining */for(let k=0;k<n;k++){const p=k/n*6.283,q=(k+1)/n*6.283;uFace(a,P(p,.33,.8),P(q,.33,.8),P(q,.33,1),P(p,.33,1),[-Math.cos(p),0,-Math.sin(p)],[.13,.11,.1],M.steel)}
     uCyl(a,[x,.8,z],[x,.835,z],.33,[.055,.045,.04],SWC_CHAR,n,true);for(let k=0;k<9;k++){const an=k*2.4,r=.05+.23*((k*.37)%1);swB(g,x+Math.cos(an)*r-.035,.835,z+Math.sin(an)*r-.03,x+Math.cos(an)*r+.035,.868,z+Math.sin(an)*r+.03,k%3?[2.0,.62,.12]:[2.2,1.1,.28],0)}
     for(const[p,q]of[[.4,3.3],[2.2,5.2],[4.4,.9]]){MAT=33;beam(a,P(p,.2,.86),P(q,.4,1.16),.075,[.085,.072,.064]);MAT=M.steel}for(let k=0;k<5;k++){const an=k*1.2566+.3,p=P(an,.352,.2);uCyl(g,p,P(an,.356,.2),.022,[1.9,.6,.14],0,8,true)}
@@ -146,7 +146,7 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
     /* roof: tin on steel trusses; gutter and downpipes */
     B(x0,4.3,0,x1+.3,4.4,9.45,SWN,M.tin,'n');for(let z=.5;z<9;z+=1.05)B(x0+t,4.2,z-.035,x1-t,4.3,z+.035,SWN,M.steel);
     for(const z of[1.6,4.3,7.4]){B(x0+t,3.55,z-.05,x1-t,3.62,z+.05,SWN,M.steel);B(x0+t,4.12,z-.05,x1-t,4.2,z+.05,SWN,M.steel);for(let k=0;k<7;k++){const u=x0+t+k*1.1;beam(a,[u,3.6,z],[u+.55,4.14,z],.045,SWN);beam(a,[u+.55,4.14,z],[Math.min(x1-t,u+1.1),3.6,z],.045,SWN)}}
-    uCyl(a,[x1+.24,4.2,0],[x1+.24,4.2,9.4],.075,SWZ,41,10,true);for(const z of[3.52,8.35]){uCyl(a,[x1+.14,.1,z],[x1+.14,4.15,z],.045,SWZ,41,10);for(const y of[.6,2,3.4])B(x1,y,z-.07,x1+.19,y+.04,z+.07,SWN,M.steel)}
+    uCyl(a,[x1+.24,4.2,0],[x1+.24,4.2,9.4],.075,SWZ,41,10,true);for(const z of[3.52,8.35]){uCyl(a,[x1+.07,.1,z],[x1+.07,4.02,z],.045,SWZ,41,10);for(const y of[.6,2,3.4])B(x1,y,z-.07,x1+.12,y+.04,z+.07,SWN,M.steel)}
     /* floor: cracked slab, a grated gutter down the lane */
     uFace(a,[x0+t,.012,0],[x1-t,.012,0],[x1-t,.012,9],[x0+t,.012,9],[0,1,0],SWN,M.conc);B(-18.95,.012,0,-18.55,.016,8.6,[.12,.11,.1],M.belt,'b');for(let z=.05;z<8.6;z+=.11)B(-18.95,.016,z,-18.55,.024,z+.035,SWN,M.steel,'b');for(const x of[-18.98,-18.55])B(x,.012,0,x+.03,.026,8.6,SWN,M.steel,'b');
     /* the brine pump: cast bed, two barrel casings between bolted end covers, crankcase, the air vessel above and its riser */
@@ -162,10 +162,10 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
     {const x=-17.2,z=3.4;V(x-.45,.06,z-.45,x+.45,1.2,z+.45,.015,SWP.grey,M.plate);B(x-.47,0,z-.47,x+.47,.08,z+.47,SWN,M.steel);for(const s of[-1,1]){B(x+s*.45,.14,z-.4,x+s*.468,1.12,z-.012,SWP.grey,M.plate);B(x+s*.45,.14,z+.012,x+s*.468,1.12,z+.4,SWP.grey,M.plate);for(const q of[-.2,.2]){for(let k=0;k<5;k++)B(x+s*.468,.2+k*.05,z+q-.13,x+s*.474,.22+k*.05,z+q+.13,SWP.dark,M.steel);uCyl(a,[x+s*.46,.92,z+q],[x+s*.482,.92,z+q],.07,SWP.dark,M.steel,14,true);uCyl(a,[x+s*.46,.7,z+q*.3],[x+s*.5,.7,z+q*.3],.018,SWN,M.steel,8,true)}}uCyl(a,[x+.2,1.2,z],[x+.2,4.2,z],.035,SWZ,41,8);}
     /* pipes overhead on hangers, a run along the back wall with a valve, tube lights in reflectors */
     swPipe(a,[-23.05,2.9,6.6],[-15.4,2.9,6.6],.14,M.plate,SWP.green,2.5);for(const x of[-21.6,-19.2,-16.8]){uCyl(a,[x,3.05,6.6],[x,4.2,6.6],.012,SWN,M.steel,6);uCyl(a,[x-.03,2.9,6.6],[x+.03,2.9,6.6],.165,SWN,M.steel,14,true)}
-    for(const[y,r]of[[2.55,.09],[2.85,.055]]){uCyl(a,[-22.95,y,0],[-22.95,y,8.8],r,SWN,M.steel,12);for(let z=.8;z<8.8;z+=2)B(-23.1,y-r-.03,z-.03,-22.84,y-r,z+.03,SWN,M.steel)}swPipe(a,[-22.95,2.55,3.1],[-22.95,0,3.1],.08,M.steel,SWN,1.1);swWheel(a,[-22.72,1.35,3.1],[1,0,0],.15,SWP.red);
+    for(const[y,r]of[[2.55,.09],[2.85,.055]]){uCyl(a,[-22.95,y,0],[-22.95,y,8.8],r,SWN,M.steel,12);for(let z=.8;z<8.8;z+=2)B(-23.1,y-r-.03,z-.03,-22.84,y-r,z+.03,SWN,M.steel)}uCyl(a,[-23.05,2.5,3.1],[-23.05,0,3.1],.05,SWN,M.steel,10);for(const y of[.5,1.3,2.1])B(-23.1,y,3.02,-22.99,y+.04,3.18,SWN,M.steel);
     for(const z of[2,6]){B(cx-.16,4.1,z-1.15,cx+.16,4.16,z+1.15,[.55,.54,.5],M.plate);for(const s of[-1,1])uFace(a,[cx+s*.16,4.1,z-1.15],[cx+s*.16,4.1,z+1.15],[cx+s*.26,4.03,z+1.15],[cx+s*.26,4.03,z-1.15],[-s*.4,-1,0],[.55,.54,.5],M.plate);uCyl(g,[cx,4.07,z-1.1],[cx,4.07,z+1.1],.025,[1.9,1.85,1.7],0,8,true)}
     /* outside: name board, warning plates, meter box, conduit */
-    B(x1+.13,3.02,1.0-.0,x1+.16,3.02,1.0,SWN,M.steel);V(x1,2.76,3.62,x1+.035,3.2,4.82,.008,SWP.cream,M.plate);text([x1+.038,2.98,4.22],[1,0,0],1.1,.275,SWD.R.pump,5);V(x1,1.35,7.9,x1+.17,1.95,8.25,.012,SWP.grey,M.plate);text([x1+.175,1.66,8.075],[1,0,0],.22,.22,SWD.R.volt,2);for(const z of[7.98,8.16])uCyl(a,[x1+.07,1.95,z],[x1+.07,3.75,z],.018,SWZ,41,8);text([x0+1.75,2.0,9.204],[0,0,1],1.5,.375,SWD.R.keep,5);
+    B(x1+.13,3.02,1.0-.0,x1+.16,3.02,1.0,SWN,M.steel);V(x1,2.76,3.62,x1+.035,3.2,4.82,.008,SWP.cream,M.plate);text([x1+.038,2.98,4.22],[1,0,0],1.1,.275,SWD.R.pump,5);V(x1,1.35,7.9,x1+.09,1.95,8.25,.012,SWP.grey,M.plate);text([x1+.094,1.66,8.075],[1,0,0],.22,.22,SWD.R.volt,2);for(const z of[7.98,8.16])uCyl(a,[x1+.04,1.95,z],[x1+.04,3.8,z],.018,SWZ,41,8);text([x0+1.75,2.0,9.204],[0,0,1],1.5,.375,SWD.R.keep,5);
     /* salt in every corner */
     for(const[u0,v0,u1,v1,n]of[[x1,.4,x1,5.2,[1,0]],[x1,7.4,x1,9.1,[1,0]],[x0+.1,9.2,x0+3,9.2,[0,1]],[x1-2.4,9.2,x1-.1,9.2,[0,1]],[x0+t,.2,x0+t,4,[1,0]],[x0+t,4.8,x0+t,8.6,[1,0]],[x1-t,.3,x1-t,5,[-1,0]],[x0+t,8.8,x0+3,8.8,[0,-1]]])swDrift(a,u0,v0,u1,v1,n,.45,.15);
     for(let k=0;k<34;k++)swCrumb(a,uR(x0+.6,x1-.6),uR(.2,8.6),uR(.012,.05),.012,k%3?M.salt:M.brick)}
@@ -202,7 +202,7 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
   /* ---------- Tank Row ---------- */
   /* the dock: cast in bays with a steel nosing, timber fenders, a painted edge, iron stains */
   for(let k=0;k<3;k++){const z0=k*7/3,z1=(k+1)*7/3;if(k)V(17,0,z0+.01,22,1.2,z1-(k<2?.01:0),.025,SWN,M.conc);else{B(17,0,0,22,1.2,z1-.01,SWN,M.conc,'b')}}B(17.03,.02,0,21.97,1.178,6.97,[.3,.29,.28],M.conc);
-  B(16.985,1.1,0,17.07,1.206,7,SWN,M.steel);uFace(a,[17.09,1.206,0],[17.24,1.206,0],[17.24,1.206,6.95],[17.09,1.206,6.95],[0,1,0],SWP.yel,M.paint);for(const z of[1.1,3.3,5.5]){V(16.86,.18,z-.13,17,1.1,z+.13,.015,SWN,M.woodV);swBolts(a,[[16.86,.36,z],[16.86,.92,z]],[-1,0,0],.026)}
+  B(16.985,1.1,0,17.07,1.206,7,SWN,M.steel);uFace(a,[17.09,1.206,0],[17.24,1.206,0],[17.24,1.206,6.95],[17.09,1.206,6.95],[0,1,0],SWP.yel,M.paint);for(const z of[1.1,3.3,5.5]){V(16.94,.18,z-.13,17.02,1.1,z+.13,.015,SWN,M.woodV);swBolts(a,[[16.94,.36,z],[16.94,.92,z]],[-1,0,0],.026)}
   for(let k=0;k<3;k++){const z0=7+k*.7,h=1.2-(k+1)*.3;V(17,0,z0,22,h,z0+.7,.02,SWN,M.conc);B(17.1,h-.03,z0+.655,21.9,h+.004,z0+.706,SWN,M.steel)}swDrift(a,17.2,9.1,21.8,9.1,[0,1],.55,.14);for(let k=0;k<2;k++)swDrift(a,17,.3+k*3.4,17,3.2+k*3.4,[-1,0],.55,.2);
   /* parapet of bolted plate */
   {const x=21.85;B(x-.12,1.2,1.2,x+.12,1.74,6.4,SWP.green,M.plate,'b');B(x-.15,1.74,1.2,x+.15,1.8,6.4,SWN,M.steel);for(let z=1.25;z<6.45;z+=1.03)for(const s of[-1,1])B(x+s*.12,1.2,z-.03,x+s*.15,1.76,z+.03,SWN,M.steel)}
@@ -217,9 +217,9 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
     B(X0-.05,0,Z0-.05,X0+W+.05,.1,Z0+W+.05,SWN,M.conc);B(X0-.07,4.34,Z0-.07,X0+W+.07,4.42,Z0+W+.07,SWN,M.steel);B(X0+.0,4.42,Z0,X0+W,4.46,Z0+W,SWN,M.wood);V(21.0,4.46,9.9,24.2,4.9,13.1,.03,SWN,M.wood);
     /* angle at the corners */for(const x of[X0-.05,X0+W+.05])for(const z of[Z0-.05,Z0+W+.05])B(x-.025,0,z-.025,x+.025,4.36,z+.025,SWN,M.steel,'b');
     /* outlet main to the valve chamber, on saddles; level gauge, lamp, ladder, name */
-    swPipe(a,[20.46,1,11.5],[17.2,1,11.5],.2,M.steel,SWN,1.6);uCyl(a,[17.2,1,11.5],[17.2,.02,11.5],.2,SWN,M.steel,16,true);uCyl(a,[17.2,.02,11.5],[17.2,.09,11.5],.3,SWN,M.steel,16,true);for(const x of[19.3]){V(x-.12,0,11.3,x+.12,.82,11.7,.02,SWN,M.conc)}uCyl(a,[18.6,1.2,11.5],[18.6,1.42,11.5],.05,SWN,M.steel,10,true);swWheel(a,[18.6,1.46,11.5],[0,1,0],.2,SWP.red);
+    swPipe(a,[20.46,2.95,11.5],[17.2,2.95,11.5],.2,M.plate,SWP.green,1.6);uCyl(a,[17.2,3.0,11.5],[17.2,.02,11.5],.2,SWP.green,M.plate,16,true);for(const y of[1.45,2.6])uCyl(a,[17.2,y,11.5],[17.2,y+.06,11.5],.27,SWN,M.steel,16,true);uCyl(a,[17.2,.02,11.5],[17.2,.09,11.5],.3,SWN,M.steel,16,true);uCyl(a,[18.6,3.15,11.5],[18.6,3.36,11.5],.05,SWN,M.steel,10,true);swWheel(a,[18.6,3.4,11.5],[0,1,0],.2,SWP.red);beam(a,[20.46,2.1,11.5],[19.5,2.78,11.5],.07,SWN);
     B(21.32,.7,9.33,21.36,4.2,9.352,SWN,M.steel);text([21.55,2.2,9.35],[0,0,-1],.34,1.36,SWD.R.gauge,1);uCyl(a,[21.34,.7,9.31],[21.34,4.1,9.31],.018,[.36,.40,.38],41,8);V(22.28,3.86,9.29,22.92,4.2,9.36,.01,SWP.dark,M.steel);lampB(22.33,3.93,9.278,22.87,4.13,9.292,[2.0,.42,.24]);
-    text([23.4,2.75,9.352],[0,0,-1],1.7,.425,SWD.R.brine,5);text([20.448,2.75,11.5],[-1,0,0],2.6,.65,SWD.R.brine,5);text([20.448,1.72,12.85],[-1,0,0],1.2,.3,SWD.R.deep,7);
+    text([23.4,2.75,9.352],[0,0,-1],1.7,.425,SWD.R.brine,5);text([20.448,3.72,11.5],[-1,0,0],2.6,.65,SWD.R.brine,5);text([20.448,1.72,12.85],[-1,0,0],1.2,.3,SWD.R.deep,7);
     for(const[u0,v0,u1,v1,n]of[[20.45,9.6,20.45,11.1,[-1,0]],[20.45,11.9,20.45,13.5,[-1,0]],[20.7,9.35,24.4,9.35,[0,-1]],[20.7,13.65,24.4,13.65,[0,1]]])swDrift(a,u0,v0,u1,v1,n,.6,.24)}
   /* valve chamber at the foot of the steps */
   {const x=16.5,z=10.2;V(x-.65,0,z-.65,x+.65,.98,z+.65,.03,SWN,M.conc);B(x-.68,.98,z-.68,x+.68,1.04,z+.68,SWN,M.steel);for(const s of[-1,1])V(x+s*.33-.31,1.04,z-.6,x+s*.33+.31,1.1,z+.6,.012,SWP.yel,M.plate);for(const s of[-1,1]){uCyl(a,[x+s*.12,1.1,z-.1],[x+s*.12,1.14,z-.1],.012,SWN,M.steel,6);uCyl(a,[x+s*.12,1.1,z+.1],[x+s*.12,1.14,z+.1],.012,SWN,M.steel,6);uCyl(a,[x+s*.12,1.14,z-.1],[x+s*.12,1.14,z+.1],.012,SWN,M.steel,6)}for(const s of[-1,1])swDrift(a,x+s*.65,z-.6,x+s*.65,z+.6,[s,0],.4,.14);swDrift(a,x-.6,z+.65,x+.6,z+.65,[0,1],.4,.13)}
@@ -256,4 +256,4 @@ function swUltra(A,G){swDecLoad();U_SEED=5151;MAT=SWM.steel;/* beams */const a=[
 function swDust(put,arr,rt,eye){for(let i=0;i<22;i++){const h1=swH(i,1.7),h2=swH(i,5.3),k=(h1+rt*(.014+.008*h2))%1,x=-26+52*k,zz=.8+24*h2,z=(i%2?1:-1)*zz+1.3*Math.sin(rt*.13+i);if(x<-14.4&&Math.abs(z)<9.6)continue;if((x-eye[0])**2+(z-eye[2])**2<4)continue;const gust=.55+.45*Math.sin(rt*.35+i*1.9);put(arr,x,.2+.12*h1,z,.7+.7*h1,.065*Math.sin(k*3.1416)*gust,i+rt*.1)}}
 /* Ultra light: golden hour. The sun is lower and warmer than on High (same side-on direction, so both halves are lit alike),
    the sky overhead dustier. Ambient stays up so a player in the long shadows is still easy to see. */
-{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.saltworks_u)ENVS.saltworks_u={sky:[.80,.58,.44],zen:[.41,.385,.455],fog:[.70,.535,.425],sun:[1.62,1.03,.60],sunDir:[.89,.456,0],amb:[1.1,1.04,1.08],fd:.0062,halo:[1.05,.72,.42],cloud:.3,bloom:.13,bounce:.42,lightK:1,shaft:.45,aa:1}}}
+{const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.saltworks_u)ENVS.saltworks_u={sky:[.80,.58,.44],zen:[.41,.385,.455],fog:[.67,.545,.455],sun:[1.54,1.07,.70],sunDir:[.89,.456,0],amb:[1.1,1.04,1.08],fd:.0062,halo:[1.0,.75,.5],cloud:.3,bloom:.13,bounce:.42,lightK:1,shaft:.45,aa:1}}}
