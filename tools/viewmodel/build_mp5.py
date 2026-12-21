@@ -141,7 +141,11 @@ sc['packLength'] = 1.36              # hand paths at the M4's scale (the hands a
 # the pack's hands are placed about the magazine-well top: its right hand lands where the M4's grip is from there, so move
 # it by the difference to our grip; its support palm is slid along the handguard to supportZ (the handguard's middle)
 sc['rightShift'] = [round(float(c), 4) for c in (grip - mtop) - (M4_GRIP - M4_MAGTOP)]
-sc['supportZ'] = round(float(rig_to_game(0, -30.5, 0)[2]), 4)
+# the support palm sits a little behind the handguard's middle (further forward the forearm's cut end comes into view)
+sc['supportZ'] = round(float(rig_to_game(0, -28.6, 0)[2]), 4)
+# the handguard where the palm goes, as a circle across the gun (centre x, y and radius; fitted to cross-sections: the
+# lower front end is round about a point just above the bore, 47 mm wide each side at its widest)
+sc['handguard'] = [0.0, 0.111, 0.047]
 sc['flash'] = [.04, .04, .07]
 sc['magazine'] = [round(length, 4), round(length * 1.25, 4)]
 sc['muzzleBlast'] = {'muzzle': list(map(float, bore_front)), 'ports': [], 'forward': .16, 'side': 0}

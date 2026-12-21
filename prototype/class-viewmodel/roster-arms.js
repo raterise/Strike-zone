@@ -279,7 +279,7 @@ export function createRosterArms(THREE, {scene, authored}) {
     packCal = {A, Am: new THREE.Matrix4().makeRotationFromQuaternion(A), magTop, S: ourLength / size[axis], anchor: ourAnchor.clone(),
       gunPts, fwd, upL, right, ourPts,
       // guns other than the M4: the right hand moved onto our grip, the support palm slid along to our handguard
-      shiftR: new THREE.Vector3().fromArray(shift.right || [0, 0, 0]), supportZ: shift.supportZ ?? null, shiftL: new THREE.Vector3(),
+      shiftR: new THREE.Vector3().fromArray(shift.right || [0, 0, 0]), supportZ: shift.supportZ ?? null, handguard: shift.handguard || null, shiftL: new THREE.Vector3(),
       first: {}};   // each gun keeps its own calibration and first-frame reads (useCalibration switches)
     return packCal;
   }
@@ -363,7 +363,10 @@ export function createRosterArms(THREE, {scene, authored}) {
         const palmOurs = first.palmPack.clone().sub(packCal.magTop).applyQuaternion(packCal.A).multiplyScalar(packCal.S).add(packCal.anchor);
         if (packCal.supportZ !== null) { packCal.shiftL.set(0, 0, packCal.supportZ - palmOurs.z); palmOurs.z = packCal.supportZ; }
         let tipO=Infinity; for (const p of packCal.ourPts) tipO=Math.min(tipO, p.z);
-        const hg = boreAndRadius(packCal.ourPts, p=>p.z, p=>p.x, p=>p.y, tipO+packCal.S, palmOurs.z, 1.5*packCal.S);
+        // a gun can give its handguard outright (centre and radius where the palm goes): the measured one assumes a
+        // round handguard on the bore, which an MP5's (barrel low in a tall front end, sight hood at the muzzle) is not
+        const hg = packCal.handguard ? {cu: packCal.handguard[0], cv: packCal.handguard[1], r: packCal.handguard[2]}
+          : boreAndRadius(packCal.ourPts, p=>p.z, p=>p.x, p=>p.y, tipO+packCal.S, palmOurs.z, 1.5*packCal.S);
         packCal.hg = {cu: hg.cu, cv: hg.cv, r: hg.r, z: palmOurs.z};
       }
       packCal.first[name] = first;

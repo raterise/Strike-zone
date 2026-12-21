@@ -83,7 +83,7 @@ function tuneMaterials(THREE, root, gradeOn, done) {
 }
 
 // MP5 (Hornet): nose-up at the hip in radians, and eye room behind the rear drum when aiming (tuned in game).
-const MP5_HIP_PITCH = 4 * Math.PI / 180, MP5_ADS_ROOM = .2, MP5_HIP = [0, -.045, -.06];
+const MP5_HIP_PITCH = 4 * Math.PI / 180, MP5_ADS_ROOM = .2, MP5_HIP = [0, -.07, .02];
 
 // Extra eye distance behind each optic's rear window when aiming, in rifle units (tuned in game).
 const OPTIC_RELIEF = {'optic:reflex': -.25, 'optic:holo': -.16};
@@ -617,11 +617,16 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       const fit = scopedFit[gun.weapon];
       return {leftRotation: fit.turn, rightRotation: breacherGripTurn, leftElbow: fit.forearm, leftShoulder: fit.upperArm};
     }
-    if (gun.weapon === 'ar' || gun.weapon === 'smg') {
-      // VK-12 (and the MP5, on the same glove pack): the support hand is fitted to the 727's handguard (palm against its underside, fingers curled until
+    if (gun.weapon === 'ar') {
+      // VK-12: the support hand is fitted to the 727's handguard (palm against its underside, fingers curled until
       // they touch its side) and the forearm is angled toward the camera so it leaves the frame.
       return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn,
         supportGrip: {pad: .012, margin: .004, wristRoll: 8}, elbowPull: {dir: [-.25, -.75, .6], w: .9}};
+    }
+    if (gun.weapon === 'smg') {
+      const t = globalThis.__vmTune?.smg || {};
+      return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn,
+        supportGrip: {pad: .012, margin: .004, wristRoll: 8, ...t.grip}, elbowPull: {dir: [-.25, -.75, .6], w: .9, ...t.pull}};
     }
     return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn};
   }
@@ -769,18 +774,24 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       if (gun.weapon === 'smg') {
         // MP5: muzzle raised a little at the hip (about the pistol grip), and room in front of the eye for the
         // rear diopter drum when aiming (it sits further back than the M4's carry-handle aperture)
-        const g = gun.right.position;
-        model.matrix.multiply(p90Cant.makeTranslation(g.x, g.y, g.z)).multiply(p90Cant2.makeRotationX(MP5_HIP_PITCH * (1 - pose.ads)))
+        const g = gun.right.position, tune = globalThis.__vmTune?.smg || {}, hip = tune.hip || MP5_HIP;
+        model.matrix.multiply(p90Cant.makeTranslation(g.x, g.y, g.z)).multiply(p90Cant2.makeRotationX((tune.pitch ?? MP5_HIP_PITCH) * (1 - pose.ads)))
           .multiply(p90Cant.makeTranslation(-g.x, -g.y, -g.z));
         model.matrix.elements[14] -= MP5_ADS_ROOM * pose.ads;
         // its receiver stands taller over the grip than the M4's: at the hip sit it lower and a little further out
-        model.matrix.elements[13] += MP5_HIP[1] * (1 - pose.ads);
-        model.matrix.elements[14] += MP5_HIP[2] * (1 - pose.ads);
+        model.matrix.elements[12] += hip[0] * (1 - pose.ads);
+        model.matrix.elements[13] += hip[1] * (1 - pose.ads);
+        model.matrix.elements[14] += hip[2] * (1 - pose.ads);
       }
       if (gun.authored && authoredRig?.sampleReload) {
         // The glove file's own M4 reloads (Reload with a round chambered, Reload_Empty when dry), carried onto this rifle.
         const rt = pose.reloadProgress;
-        if (!gun.packCal) gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length, gun.bodyPoints, gun.handShift);
+        const tuneZ = globalThis.__vmTune?.[gun.weapon]?.supportZ;   // dev: try another support palm spot
+        if (!gun.packCal || (tuneZ !== undefined && tuneZ !== gun.packCal.supportZ)) {
+          gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length, gun.bodyPoints,
+            tuneZ !== undefined ? {...gun.handShift, supportZ: tuneZ, handguard: globalThis.__vmTune[gun.weapon].handguard || gun.handShift.handguard} : gun.handShift);
+          gun.authoredIdle = null;
+        }
         authoredRig.useCalibration(gun.packCal);
         // Outside reloads the support hand holds the pack's own idle grip (the clips' first frame).
         gun.authoredSample = rt > 0 ? authoredRig.sampleReload(pose.loaded ? 'Reload' : 'Reload_Empty', rt)
