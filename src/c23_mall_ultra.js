@@ -416,37 +416,49 @@ function uWreck(a,x,y,z,ry,col,sooty){const co=Math.cos(ry),si=Math.sin(ry),T=(u
   const Q=(p,q,r_,s_,o,c)=>uFace(a,T(...p),T(...q),T(...r_),T(...s_),N(...o),c,M),LB=(x0,y0,z0,x1,y1,z1,c,sk)=>uLBox(a,x,y,z,ry,x0,y0,z0,x1,y1,z1,c,M,sk);
   const FW=-1.3,RW=1.25,AR=.4,RY=.21,hood=r(0,1)<.3,boot=!hood&&r(0,1)<.2,sag=r(.01,.08);
   const bot=w=>{let b=.2;for(const wc of[FW,RW]){const d=w-wc;if(Math.abs(d)<AR)b=Math.max(b,RY+.02+Math.sqrt(AR*AR-d*d)*.95)}if(w<-1.95)b=Math.max(b,.2+(-1.95-w)*.6);if(w>1.95)b=Math.max(b,.2+(w-1.95)*.6);return b};
-  const top=w=>w<-1.9?.56+(w+2.1)*.6:w<-.75?.68+(w+1.9)*.087:w<1.35?.78:w<2?.78-(w-1.35)*.07:.7345-(w-2)*1.2,hw=w=>.88-Math.max(0,Math.abs(w)-1.6)*.2;
-  /* the sides, sill to belt line, cut round the wheel arches; the same again facing inward where the cabin and boot are open */
-  for(const sd of[-1,1])for(let k=0;k<60;k++){const w0=-2.1+k*.07,w1=w0+.07,h0=hw(w0),h1=hw(w1);Q([sd*h0,bot(w0),w0],[sd*h1,bot(w1),w1],[sd*(h1-.05),top(w1),w1],[sd*(h0-.05),top(w0),w0],[sd,0,0],C);
-    if(w0>-.76&&(w1<1.36||boot))Q([sd*(h0-.03),Math.max(.3,bot(w0)),w0],[sd*(h1-.03),Math.max(.3,bot(w1)),w1],[sd*(h1-.08),top(w1),w1],[sd*(h0-.08),top(w0),w0],[-sd,0,0],D)}
-  /* arch liners */
+  const top=w=>w<-1.9?.56+(w+2.1)*.6:w<-.75?.68+(w+1.9)*.087:w<1.35?.78:w<2?.78-(w-1.35)*.07:.7345-(w-2)*1.2,hw=w=>.88*Math.pow(1-Math.pow(Math.min(Math.abs(w)/2.16,1),5),.2);
+  /* a curved sheet: points from pos(i,j), each with a normal blended from its neighbours so the panel reads as one smooth pressing.
+     out(p) says which way is outside; skip(i,j) leaves a cell open */
+  const sheet=(nI,nJ,pos,out,skip,c)=>{const P=[],Nn=[],sub=(p,q)=>[p[0]-q[0],p[1]-q[1],p[2]-q[2]],cr=(p,q)=>[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]],dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2];
+    for(let i=0;i<=nI;i++){P.push([]);for(let j=0;j<=nJ;j++)P[i].push(pos(i,j))}
+    for(let i=0;i<=nI;i++){Nn.push([]);for(let j=0;j<=nJ;j++){let n=cr(sub(P[Math.min(nI,i+1)][j],P[Math.max(0,i-1)][j]),sub(P[i][Math.min(nJ,j+1)],P[i][Math.max(0,j-1)]));const L=Math.hypot(n[0],n[1],n[2])||1;n=n.map(v=>v/L);if(dot(n,out(P[i][j]))<0)n=n.map(v=>-v);Nn[i].push(n)}}
+    const V=(i,j)=>{const t=T(...P[i][j]),n=N(...Nn[i][j]);a.push(t[0],t[1],t[2],n[0],n[1],n[2],c[0],c[1],c[2],M)},tri=(A,B,E)=>{const gn=cr(sub(P[B[0]][B[1]],P[A[0]][A[1]]),sub(P[E[0]][E[1]],P[A[0]][A[1]])),nn=Nn[A[0]][A[1]].map((v,k)=>v+Nn[B[0]][B[1]][k]+Nn[E[0]][E[1]][k]);
+      if(dot(gn,nn)<0){V(...A);V(...E);V(...B)}else{V(...A);V(...B);V(...E)}};
+    for(let i=0;i<nI;i++)for(let j=0;j<nJ;j++){if(skip&&skip(i,j))continue;tri([i,j],[i+1,j],[i+1,j+1]);tri([i,j],[i+1,j+1],[i,j+1])}return P};
+  /* the body: one pressing from sill to sill over the bonnet and boot, rounded at the shoulders, the nose and the tail, cut round the
+     wheel arches; open over the cabin (and over the engine or the boot where the lid is up) */
+  const NI=56,wi=i=>-2.1+i*.075,prof=(i,j)=>{const w=wi(i),h=hw(w),b=bot(w),t=top(w),sd=j>6?1:-1,k=j>6?12-j:j;
+    const q=[[h,b],[h+.02,b+(t-b)*.5],[h,t-.13],[h-.04,t-.045],[h-.11,t-.006],[h*.55,t+.022],[0,t+.03]][k];return[sd*q[0],q[1],w]};
+  const open=i=>{const w0=wi(i),w1=wi(i+1);return(w0>-.76&&w1<1.36)||(hood&&w1<-.74)||(boot&&w0>1.34)};
+  const BP=sheet(NI,12,prof,p=>[p[0],p[1]-.45,0],(i,j)=>j>=4&&j<=7&&open(i),C);
+  for(const[i,o,c]of[[0,[0,0,-1],K],[NI,[0,0,1],C]])for(let j=0;j<6;j++)uFace(a,T(...BP[i][j]),T(...BP[i][j+1]),T(...BP[i][11-j]),T(...BP[i][12-j]),N(...o),c,M);
+  LB(-.52,bot(-2.1)-.02,-2.14,.52,bot(-2.1)+.09,-2.09,C);for(const sd of[-1,1])Q([sd*.24,bot(2.1)+.14,2.104],[sd*.46,bot(2.1)+.14,2.104],[sd*.46,bot(2.1)+.25,2.104],[sd*.24,bot(2.1)+.25,2.104],[0,0,1],K);
+  /* the same sides facing inward where the cabin and boot are open; arch liners */
+  for(const sd of[-1,1])for(let k=0;k<60;k++){const w0=-2.1+k*.07,w1=w0+.07,h0=hw(w0),h1=hw(w1);
+    if(w0>-.76&&(w1<1.36||boot))Q([sd*(h0-.03),Math.max(.3,bot(w0)),w0],[sd*(h1-.03),Math.max(.3,bot(w1)),w1],[sd*(h1-.13),top(w1)-.01,w1],[sd*(h0-.13),top(w0)-.01,w0],[-sd,0,0],D)}
   for(const sd of[-1,1])for(const wc of[FW,RW])for(let k=0;k<10;k++){const t0=k/10*Math.PI,t1=(k+1)/10*Math.PI,P=t=>[wc+AR*Math.cos(t),RY+.02+AR*.95*Math.sin(t)],[wa,va]=P(t0),[wb,vb]=P(t1),tm=(t0+t1)/2;
     Q([sd*hw(wa),va,wa],[sd*hw(wb),vb,wb],[sd*.5,vb,wb],[sd*.5,va,wa],[0,-Math.sin(tm),-Math.cos(tm)],K)}
-  /* bonnet and boot lid (shut, or thrown open over a black bay), nose and tail */
-  const deck=(wa,wb,open,hinge)=>{if(!open){for(let w=wa;w<wb-.001;w+=.15){const w1=Math.min(wb,w+.15);Q([-(hw(w)-.05),top(w),w],[hw(w)-.05,top(w),w],[hw(w1)-.05,top(w1),w1],[-(hw(w1)-.05),top(w1),w1],[0,1,0],C)}return}
-    Q([-.8,.46,wa],[.8,.46,wa],[.8,.46,wb],[-.8,.46,wb],[0,1,0],K);LB(-.35,.46,(wa+wb)/2-.3,.35,.62,(wa+wb)/2+.3,K,'b');
-    const L=Math.abs(wb-wa)-.08,an=r(.9,1.15),dir=hinge===wb?-1:1,e=[hinge+dir*L*Math.cos(an),top(hinge)+L*Math.sin(an)];
-    for(const[o,c]of[[[0,1,-dir],C],[[0,-1,dir],D]])Q([-.8,top(hinge),hinge],[.8,top(hinge),hinge],[.78,e[1],e[0]],[-.78,e[1],e[0]],o,c)};
-  deck(-2.1,-.75,hood,-.75);deck(1.35,2.1,boot,1.35);
-  {const f=-2.1,b0=bot(f),t0=top(f);Q([-.78,b0,f],[.78,b0,f],[.78,b0+.1,f],[-.78,b0+.1,f],[0,0,-1],C);Q([-.78,b0+.1,f],[.78,b0+.1,f],[.78,t0-.05,f],[-.78,t0-.05,f],[0,0,-1],K);Q([-.78,t0-.05,f],[.78,t0-.05,f],[.78,t0,f],[-.78,t0,f],[0,0,-1],C);
-    const e=2.1,b1=bot(e),t1=top(e);Q([-.78,b1,e],[.78,b1,e],[.78,t1,e],[-.78,t1,e],[0,0,1],C);for(const sd of[-1,1])Q([sd*.5,b1+.14,e+.004],[sd*.74,b1+.14,e+.004],[sd*.74,b1+.25,e+.004],[sd*.5,b1+.25,e+.004],[0,0,1],K)}
+  /* a lid thrown open over a black bay */
+  const lid=(wa,wb,hinge)=>{Q([-.7,.46,wa],[.7,.46,wa],[.7,.46,wb],[-.7,.46,wb],[0,1,0],K);LB(-.35,.46,(wa+wb)/2-.3,.35,.62,(wa+wb)/2+.3,K,'b');
+    const L=Math.abs(wb-wa)-.1,an=r(.9,1.15),dir=hinge===wb?-1:1,e=[hinge+dir*L*Math.cos(an),top(hinge)+L*Math.sin(an)],hh=hw(hinge)-.12;
+    for(const[o,c]of[[[0,1,-dir],C],[[0,-1,dir],D]])Q([-hh,top(hinge),hinge],[hh,top(hinge),hinge],[hh*.92,e[1],e[0]],[-hh*.92,e[1],e[0]],o,c)};
+  if(hood)lid(-2.05,-.75,-.75);if(boot)lid(1.35,2.05,1.35);
   /* the cabin: dash, floor, parcel shelf */
-  Q([-.83,.78,-.75],[.83,.78,-.75],[.83,.76,-.45],[-.83,.76,-.45],[0,1,0],D);Q([-.83,.3,-.45],[.83,.3,-.45],[.83,.76,-.45],[-.83,.76,-.45],[0,0,1],D);Q([-.83,.3,-.45],[.83,.3,-.45],[.83,.3,1.05],[-.83,.3,1.05],[0,1,0],K);
-  Q([-.83,.78,1.05],[.83,.78,1.05],[.83,.78,1.35],[-.83,.78,1.35],[0,1,0],D);Q([-.83,.3,1.05],[.83,.3,1.05],[.83,.78,1.05],[-.83,.78,1.05],[0,0,-1],D);
-  /* roof (sagged in the middle by the heat) on six pillars */
-  {const RT=1.19,U=[-.64,0,.64],Wz=[-.22,.39,1],V=(i,j)=>RT-(i===1&&j===1?sag:i===1||j===1?sag*.4:0),th=.035;
-    for(let i=0;i<2;i++)for(let j=0;j<2;j++){const p=(ii,jj,d)=>[U[ii],V(ii,jj)-d,Wz[jj]];Q(p(i,j,0),p(i+1,j,0),p(i+1,j+1,0),p(i,j+1,0),[0,1,0],C);Q(p(i,j,th),p(i+1,j,th),p(i+1,j+1,th),p(i,j+1,th),[0,-1,0],D)}
-    for(let i=0;i<2;i++){for(const[j,o]of[[0,[0,0,-1]],[2,[0,0,1]]])Q([U[i],V(i,j),Wz[j]],[U[i+1],V(i+1,j),Wz[j]],[U[i+1],V(i+1,j)-th,Wz[j]],[U[i],V(i,j)-th,Wz[j]],o,C);
-      for(const[k,o]of[[0,[-1,0,0]],[2,[1,0,0]]])Q([U[k],V(k,i),Wz[i]],[U[k],V(k,i+1),Wz[i+1]],[U[k],V(k,i+1)-th,Wz[i+1]],[U[k],V(k,i)-th,Wz[i]],o,C)}
+  Q([-.78,.78,-.75],[.78,.78,-.75],[.78,.76,-.45],[-.78,.76,-.45],[0,1,0],D);Q([-.78,.3,-.45],[.78,.3,-.45],[.78,.76,-.45],[-.78,.76,-.45],[0,0,1],D);Q([-.8,.3,-.45],[.8,.3,-.45],[.8,.3,1.05],[-.8,.3,1.05],[0,1,0],K);
+  Q([-.78,.78,1.05],[.78,.78,1.05],[.78,.78,1.35],[-.78,.78,1.35],[0,1,0],D);Q([-.78,.3,1.05],[.78,.3,1.05],[.78,.78,1.05],[-.78,.78,1.05],[0,0,-1],D);
+  /* roof: a crowned panel with rolled edges, sagged in the middle by the heat, on six pillars */
+  {const RT=1.2,ru=j=>-.66+j*.165,rw=i=>-.24+i*.1575,rv=(i,j)=>{const e=Math.abs(j/4-1),f=Math.abs(i/4-1);return RT-sag*(1-e*e)*(1-f*f)-.07*e*e*e*e-.05*f*f*f*f};
+    const RP=sheet(8,8,(i,j)=>[ru(j),rv(i,j),rw(i)],p=>[p[0]*.3,1,0],null,C),yb=RT-.14;Q([-.64,yb,-.22],[.64,yb,-.22],[.64,yb,1],[-.64,yb,1],[0,-1,0],D);
+    for(let k=0;k<8;k++){for(const[i,o]of[[0,[0,0,-1]],[8,[0,0,1]]])Q(RP[i][k],RP[i][k+1],[RP[i][k+1][0],yb,RP[i][k+1][2]],[RP[i][k][0],yb,RP[i][k][2]],o,C);
+      for(const[j,o]of[[0,[-1,0,0]],[8,[1,0,0]]])Q(RP[k][j],RP[k+1][j],[RP[k+1][j][0],yb,RP[k+1][j][2]],[RP[k][j][0],yb,RP[k][j][2]],o,C)}
     const PIL=(b,t,dw)=>{const du=.05,c=(p,a_,b_)=>[p[0]+a_*du/2,p[1],p[2]+b_*dw/2],sd=Math.sign(b[0]);
       for(const[a0,b0,a1,b1,o]of[[sd,-1,sd,1,[sd,0,0]],[-sd,-1,-sd,1,[-sd,0,0]],[-1,-1,1,-1,[0,0,-1]],[-1,1,1,1,[0,0,1]]])Q(c(b,a0,b0),c(b,a1,b1),c(t,a1,b1),c(t,a0,b0),o,o[0]===-sd?D:C)};
-    for(const sd of[-1,1]){PIL([sd*.81,.77,-.72],[sd*.63,RT-.02,-.2],.09);PIL([sd*.82,.77,.33],[sd*.63,RT-.02,.37],.1);PIL([sd*.81,.77,1.3],[sd*.63,RT-.02,.95],.14)}}
+    for(const sd of[-1,1]){PIL([sd*.79,.76,-.72],[sd*.63,RT-.1,-.2],.09);PIL([sd*.8,.76,.33],[sd*.63,RT-.08,.37],.1);PIL([sd*.79,.76,1.3],[sd*.63,RT-.1,.96],.14)}}
   /* seat frames, steering column and wheel */
   for(const sd of[-1,1]){LB(sd*.4-.22,.3,-.15,sd*.4+.22,.41,.33,D,'b');LB(sd*.4-.2,.41,.27,sd*.4+.2,.97,.33,D,'b')}LB(-.72,.3,.68,.72,.42,1.05,D,'b');LB(-.72,.42,.98,.72,.88,1.05,D,'b');
-  uCyl(a,T(-.4,.6,-.47),T(-.4,.74,-.27),.02,K,M,6);uCyl(a,T(-.4,.735,-.277),T(-.4,.752,-.253),.17,K,M,12,false);
+  uCyl(a,T(-.4,.6,-.47),T(-.4,.74,-.27),.02,K,M,8);uCyl(a,T(-.4,.735,-.277),T(-.4,.752,-.253),.17,K,M,18,false);
   /* bare rims, the tyres burnt away */
-  for(const sd of[-1,1])for(const wc of[FW,RW]){uCyl(a,T(sd*.64,RY,wc),T(sd*.86,RY,wc),RY-.004,C,M,12,true);uCyl(a,T(sd*.86,RY,wc),T(sd*.874,RY,wc),.075,K,M,8,true)}}
+  for(const sd of[-1,1])for(const wc of[FW,RW]){uCyl(a,T(sd*.6,RY,wc),T(sd*.84,RY,wc),RY-.004,C,M,20,true);uCyl(a,T(sd*.84,RY,wc),T(sd*.854,RY,wc),.075,K,M,10,true)}}
 let MALL_WRECKS=[];{const uc=uCar;uCar=function(a,x,y,z,ry,col,burnt){uWreck(a,x,y,z,ry,col,burnt);if(y<.1)MALL_WRECKS.push([x,y,z,ry])}}
 
 /* the bus (12 x 2.6 m collider along x, 2.9 high), burnt out the same way: open window frames between posts, the inside gutted to bare
@@ -492,6 +504,4 @@ function mallULot(a,X,Z){let s=77191;const r=()=>(s=(s*16807)%2147483647)/214748
     else{mallUTyres(a,wx,wz,2,r);mallUChunk(a,wx+.8,0,wz,.5,.2,.4,r()*3)}}}
 /* scraps round a wreck: curled panels and small burnt lumps on the ground beside it, a rim that rolled off */
 function mallUScraps(a,x,z,ry){let s=Math.round(Math.abs(x*53+z*29)*100)%2147483646+1;const r=()=>(s=(s*16807)%2147483647)/2147483647,co=Math.cos(ry),si=Math.sin(ry);
-  for(let k=0;k<7;k++){const u=(r()<.5?-1:1)*(1.15+r()*.9),w=(r()-.5)*4.6,px=x+u*co+w*si,pz=z-u*si+w*co;if(blockedAt(px,pz,.2,.05,1))continue;const g=.3+r()*.25;
-    uLBox(a,px,0,pz,r()*3,-.08-r()*.2,0,-.06-r()*.14,.08+r()*.2,.012+r()*.05,.06+r()*.14,[g,g,g],62,'b')}
   if(r()<.4){const u=(r()<.5?-1:1)*(1.5+r()*.6),w=(r()-.5)*3,px=x+u*co+w*si,pz=z-u*si+w*co;if(!blockedAt(px,pz,.3,.05,1)){uCyl(a,[px,0,pz],[px,.17,pz],.2,[.5,.5,.5],62,12,true);uCyl(a,[px,.17,pz],[px,.173,pz],.12,[.12,.12,.12],62,10,true)}}}

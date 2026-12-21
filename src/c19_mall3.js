@@ -261,7 +261,7 @@ function genMall3(){const UL=gUltra();if(typeof MALL_WRECKS!=='undefined')MALL_W
   ST2(26,65,30,68.6,0,1.2,'n',C.conc2,C.conc);ST2(46,65,50,68.6,0,1.2,'n',C.conc2,C.conc);ST2(7,62.4,10,64.8,0,1.2,'e',C.conc2,C.conc);
   for(let x=22;x<100;x+=6)if(!mg([[16,21.5],[51,56]]).some(([p,q])=>x+4>p&&x<q))V(x,61.6,x+4,61.7,.1,3.6,[.55,.53,.48]);
   both((m,f)=>{const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);
-    for(const[x0,z1,c0]of[[19,78,[.75,.75,.73]],[38,76.5,[.6,.18,.14]]]){const c=UM(c0,46);S1(x0,66.4,x0+2.6,z1,1,3.8,c,UM(c0.map(v=>v*.9),46));for(const z of[z1-1.2,z1-2.6])for(const xx of[x0+.3,x0+2.3])ncyl(a,[X(m(xx))-.1,.5,Z(z)],[X(m(xx))+.1,.5,Z(z)],.5,.5,[.08,.08,.08],10);
+    for(const[x0,z1,c0]of[[19,78,[.75,.75,.73]],[38,76.5,[.6,.18,.14]]]){const c=UM(c0,46);if(UL){const p=Math.min(m(x0),m(x0+2.6)),q=Math.max(m(x0),m(x0+2.6));SC(p,66.4,q,z1,1,3.8);uContainers(a,X(p),Z(66.4),X(q),Z(z1),1,2.8,c0)}else S1(x0,66.4,x0+2.6,z1,1,3.8,c,UM(c0.map(v=>v*.9),46));for(const z of[z1-1.2,z1-2.6])for(const xx of[x0+.3,x0+2.3])ncyl(a,[X(m(xx))-.1,.5,Z(z)],[X(m(xx))+.1,.5,Z(z)],.5,.5,[.08,.08,.08],10);
       S1(x0+.2,66.4,x0+2.4,66.9,0,1,[.2,.2,.2]);if(UL)mallUTrailer(a,X(Math.min(m(x0),m(x0+2.6))),X(Math.max(m(x0),m(x0+2.6))),Z(66.4),Z(z1))}
     S1(27,73,29.2,74.6,0,1.5,UM([.18,.32,.22],39),UM([.14,.26,.18],39));for(const[cx0,cz0,cx1,cz1,ch]of[[31,77,32.6,78.6,1.3],[44,72.5,45.4,73.9,1.6],[45.4,72.5,46.6,73.7,.8]]){if(UL){const p=Math.min(m(cx0),m(cx1)),q=Math.max(m(cx0),m(cx1));SC(p,cz0,q,cz1,0,ch);uCrate(a,X(p),0,Z(cz0),X(q),ch,Z(cz1))}else S1(cx0,cz0,cx1,cz1,0,ch,[.5,.4,.25],[.55,.45,.3])}
     S1(12,67,14,68.6,0,1.4,UM([.18,.32,.22],39),UM([.14,.26,.18],39));
@@ -279,7 +279,7 @@ function genMall3(){const UL=gUltra();if(typeof MALL_WRECKS!=='undefined')MALL_W
   /* ======== polish: detail that doesn't change how it plays ======== */
   {for(let k=0;k<60;k++){const x=PR(11,101),z=PR(19,61),w=PR(.4,1.2);mPatch(a,X(x),Z(z),X(x+w),Z(z+w*PR(.5,1)),.019,prnd()<.5?[.36,.35,.33]:[.5,.47,.42])}
     for(const[x0,z0,x1,z1]of[[46,30,66,50],[12.5,32.5,22.5,42.5],[89.5,32.5,99.5,42.5]])for(let k=0;k<7;k++){const x=PR(x0+.5,x1-.5),z=PR(z0+.5,z1-.5),y=floorAt(X(x),Z(z),.3,1);if(!blockedAt(X(x),Z(z),.6,y+.05,y+1.6)&&y<.1)placeL(a,propL(L=>fern(L,0,0)),X(x),y,Z(z),0)}
-    for(let k=0;k<140;k++){const x=PR(1,111),z=PR(1,79),y=floorAt(X(x),Z(z),.2,1.3);if(blockedAt(X(x),Z(z),.2,y+.03,y+1.5))continue;box(a,X(x),y+.005,Z(z),PR(.15,.35),.015,PR(.2,.3),[[.9,.9,.86],[.8,.75,.6],[.55,.6,.65],[.7,.3,.25]][k%4],null,PR(0,3))}
+    for(let k=0;k<140;k++){const x=PR(1,111),z=PR(1,79),y=floorAt(X(x),Z(z),.2,1.3);if(blockedAt(X(x),Z(z),.2,y+.03,y+1.5))continue;box(UL?[]:a,X(x),y+.005,Z(z),PR(.15,.35),.015,PR(.2,.3),[[.9,.9,.86],[.8,.75,.6],[.55,.6,.65],[.7,.3,.25]][k%4],null,PR(0,3))}
     for(const z of[24,58])V(12,z-.5,100,z+.5,RF-.8,RF,[.5,.51,.52]);
     for(const[x0,x1,z]of[[12,26,36],[28,42,43],[70,84,43],[86,100,36]])for(let x=x0;x<x1;x+=6){if(z>32&&z<43&&(x+2.4>12&&x<23||x+2.4>89&&x<100))continue;V(x,z-.15,x+2.4,z+.15,RF-.15,RF,[.75,.75,.72]);if(prnd()<.35)glow(x+1.2,RF-.2,z,.4,[2.2,2.3,2.4])}
     both((m,f)=>{for(const[x,z,c]of[[18,30.5,C.shopA],[34,46.5,C.shopB]]){beam(a,[X(m(x)),RF,Z(z)],[X(m(x)),RF-1.4,Z(z)],.02,[.2,.2,.2]);V(Math.min(m(x-1.4),m(x+1.4)),z-.04,Math.max(m(x-1.4),m(x+1.4)),z+.04,RF-3.6,RF-1.4,c)}});
