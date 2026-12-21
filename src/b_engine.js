@@ -346,12 +346,8 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    float nf=(1.-smoothstep(.012,.05,pf))*(1.-hol);vec3 dn=vec3(0.);if(nf>0.){vec2 e=tf-.5,bev=smoothstep(.5-gw*2.4,.5-gw*.5,abs(e))*sign(e);dn=nf*vec3(bev.x*.6+(h(ti+1.7)-.5)*.05,0.,bev.y*.6+(h(ti+2.9)-.5)*.05);}/* too far to see: skipped, same result */
    n=normalize(n+dn);rough=clamp(rough+(h(ti+4.)-.5)*.2,.03,1.);}
   c*=.78;k=1.;bh-=gr*.005;if(wet>0.){c=mix(c,c*.6,wet);rough=mix(rough,.04,wet);bh*=1.-wet;}}
- else if(m>52.5&&m<53.5){/* Ultra mall balustrade (the 1 m rails on the balconies): cloudy toughened-glass panels 1.5 m wide between stainless posts,
-   a shoe rail at the foot and a handrail on top. Opaque: it is cover */
-  k=1.;if(vert){float rr=length(vW.xz),bu=abs(rr-10.05)<.13?atan(vW.z,vW.x)*10.05:uv.x;float yl=fract(vW.y-.499),px=abs(fract(bu/1.5)-.5)*1.5;float st=max(step(.715,px),max(step(.93,yl),1.-step(.08,yl)));
-   vec3 gls=vec3(.3,.37,.35)*(.75+.35*fbm(vec2(bu,vW.y)*vec2(1.3,.9)+3.));gls=mix(gls,gls*.6,smoothstep(.55,.8,nzm(vec2(bu*7.,yl*.8)))*(1.-yl)*.7);/* dirt runs toward the foot */
-   vec3 stl=vec3(.46,.47,.47)*(.8+.25*nzm(uv*vec2(4.,70.)));c=mix(gls,stl,st);rough=mix(.1,.38,st);bh=st*.002;}
-  else{c=vec3(.46,.47,.47)*(.8+.25*nzm(vW.xz*vec2(60.,4.)));rough=.38;}}
+ else if(m>52.5&&m<53.5){/* Ultra mall balustrade steel: the posts, shoe and handrail of the glass rails (the panes are drawn by d43_glass.js) */
+  k=1.;c=vec3(.33,.34,.35)*(.78+.3*nzm((vert?vec2(vW.x+vW.z,vW.y):vW.xz)*vec2(4.,70.)));rough=.34;}
  else if(m>53.5&&m<54.5){/* Ultra mall backdrop: dead office and flat blocks beyond the walls: stained render, a grid of dark windows (some smashed black),
    dirt weeping from the sills */
   k=1.;if(vert){vec2 q=vec2(uv.x/3.,vW.y/3.2),f=fract(q),id=floor(q);float wn=step(.22,f.x)*step(f.x,.78)*step(.3,f.y)*step(f.y,.78);
@@ -555,7 +551,7 @@ if(uUl>.5&&em<.5&&!win){/* Ultra: shadowed faces get a cooler sky fill and sunli
   low walls and the ground at their foot lose sky light (the sky is half hidden there) */
  float sk=(.5+.5*hemi)*mix(.62,1.,smoothstep(0.,2.2,vW.y)*(1.-.5*step(.7,n.y))+.5*step(.7,n.y));vec3 cool=mix(uAmb,dot(uAmb,vec3(.33))*vec3(.82,.92,1.12),.55);
  float sd=max(dot(n,normalize(vec3(uSun.x,1.3,uSun.z))),0.);/* the sky is brighter on the sun's side: folds and edges in shade still read */
- float ao2=1.;if(uSmOn>.5)ao2=mix(.3,1.,n.y<-.5?0.:skyOpen(vW+n*.6));/* Mall: under a roof only a little of the sky reaches a surface; the bake brings the rest in from the openings */
+ float ao2=1.;if(uSmOn>.5)ao2=abs(vW.z)>21.8?(n.y<-.5?1.25:mix(.55,1.,skyOpen(vW+n*.6))):mix(.3,1.,n.y<-.5?0.:skyOpen(vW+n*.6));/* (the car-park decks and the dock stand open on every side: far more daylight gets under them than into the building) *//* Mall: under a roof only a little of the sky reaches a surface; the bake brings the rest in from the openings */
  lit=c*(cool*(.3+.5*sk+.32*sd)*occ*.95*ao2+uSunC*d*sh*mix(1.,occ,.4)*1.08);}
 
 /* characters: sun highlights where the suit is shiny (tighter where shinier), and a faint sheen at grazing angles */

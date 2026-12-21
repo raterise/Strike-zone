@@ -969,12 +969,8 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    float nf=(1.-smoothstep(.012,.05,pf))*(1.-hol);vec3 dn=vec3(0.);if(nf>0.){vec2 e=tf-.5,bev=smoothstep(.5-gw*2.4,.5-gw*.5,abs(e))*sign(e);dn=nf*vec3(bev.x*.6+(h(ti+1.7)-.5)*.05,0.,bev.y*.6+(h(ti+2.9)-.5)*.05);}/* too far to see: skipped, same result */
    n=normalize(n+dn);rough=clamp(rough+(h(ti+4.)-.5)*.2,.03,1.);}
   c*=.78;k=1.;bh-=gr*.005;if(wet>0.){c=mix(c,c*.6,wet);rough=mix(rough,.04,wet);bh*=1.-wet;}}
- else if(m>52.5&&m<53.5){/* Ultra mall balustrade (the 1 m rails on the balconies): cloudy toughened-glass panels 1.5 m wide between stainless posts,
-   a shoe rail at the foot and a handrail on top. Opaque: it is cover */
-  k=1.;if(vert){float rr=length(vW.xz),bu=abs(rr-10.05)<.13?atan(vW.z,vW.x)*10.05:uv.x;float yl=fract(vW.y-.499),px=abs(fract(bu/1.5)-.5)*1.5;float st=max(step(.715,px),max(step(.93,yl),1.-step(.08,yl)));
-   vec3 gls=vec3(.3,.37,.35)*(.75+.35*fbm(vec2(bu,vW.y)*vec2(1.3,.9)+3.));gls=mix(gls,gls*.6,smoothstep(.55,.8,nzm(vec2(bu*7.,yl*.8)))*(1.-yl)*.7);/* dirt runs toward the foot */
-   vec3 stl=vec3(.46,.47,.47)*(.8+.25*nzm(uv*vec2(4.,70.)));c=mix(gls,stl,st);rough=mix(.1,.38,st);bh=st*.002;}
-  else{c=vec3(.46,.47,.47)*(.8+.25*nzm(vW.xz*vec2(60.,4.)));rough=.38;}}
+ else if(m>52.5&&m<53.5){/* Ultra mall balustrade steel: the posts, shoe and handrail of the glass rails (the panes are drawn by d43_glass.js) */
+  k=1.;c=vec3(.33,.34,.35)*(.78+.3*nzm((vert?vec2(vW.x+vW.z,vW.y):vW.xz)*vec2(4.,70.)));rough=.34;}
  else if(m>53.5&&m<54.5){/* Ultra mall backdrop: dead office and flat blocks beyond the walls: stained render, a grid of dark windows (some smashed black),
    dirt weeping from the sills */
   k=1.;if(vert){vec2 q=vec2(uv.x/3.,vW.y/3.2),f=fract(q),id=floor(q);float wn=step(.22,f.x)*step(f.x,.78)*step(.3,f.y)*step(f.y,.78);
@@ -1178,7 +1174,7 @@ if(uUl>.5&&em<.5&&!win){/* Ultra: shadowed faces get a cooler sky fill and sunli
   low walls and the ground at their foot lose sky light (the sky is half hidden there) */
  float sk=(.5+.5*hemi)*mix(.62,1.,smoothstep(0.,2.2,vW.y)*(1.-.5*step(.7,n.y))+.5*step(.7,n.y));vec3 cool=mix(uAmb,dot(uAmb,vec3(.33))*vec3(.82,.92,1.12),.55);
  float sd=max(dot(n,normalize(vec3(uSun.x,1.3,uSun.z))),0.);/* the sky is brighter on the sun's side: folds and edges in shade still read */
- float ao2=1.;if(uSmOn>.5)ao2=mix(.3,1.,n.y<-.5?0.:skyOpen(vW+n*.6));/* Mall: under a roof only a little of the sky reaches a surface; the bake brings the rest in from the openings */
+ float ao2=1.;if(uSmOn>.5)ao2=abs(vW.z)>21.8?(n.y<-.5?1.25:mix(.55,1.,skyOpen(vW+n*.6))):mix(.3,1.,n.y<-.5?0.:skyOpen(vW+n*.6));/* (the car-park decks and the dock stand open on every side: far more daylight gets under them than into the building) *//* Mall: under a roof only a little of the sky reaches a surface; the bake brings the rest in from the openings */
  lit=c*(cool*(.3+.5*sk+.32*sd)*occ*.95*ao2+uSunC*d*sh*mix(1.,occ,.4)*1.08);}
 
 /* characters: sun highlights where the suit is shiny (tighter where shinier), and a faint sheen at grazing angles */
@@ -1592,17 +1588,19 @@ function rayBox(o,d,b,maxT){let t0=0,t1=maxT;for(let i=0;i<3;i++){const mn=i===0
   if(Math.abs(d[i])<1e-9){if(o[i]<mn||o[i]>mx)return-1}else{let ta=(mn-o[i])/d[i],tb=(mx-o[i])/d[i];if(ta>tb){const q=ta;ta=tb;tb=q}t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)return-1}}return t0}
 /* walks the grid cells the ray crosses (in x and z) in order, stopping once a cell starts beyond the nearest hit so far;
    among equal hits the lowest COLL index wins, as with the full scan */
-function rayWorld(o,d,maxT){if(CG.arr!==COLL||CG.len!==COLL.length)cgBuild();let best=maxT,hb=null,bi=1e9;const cs=CG.cs,gx0=CG.gx0,gz0=CG.gz0,nx=CG.nx,nz=CG.nz,st=CG.stamp,S0=CG.start,L=CG.list,tk=++CG.tick;
+function rayWorld(o,d,maxT,sg){if(CG.arr!==COLL||CG.len!==COLL.length)cgBuild();let best=maxT,hb=null,bi=1e9;const cs=CG.cs,gx0=CG.gx0,gz0=CG.gz0,nx=CG.nx,nz=CG.nz,st=CG.stamp,S0=CG.start,L=CG.list,tk=++CG.tick;
   let tA=0,tB=maxT;const X1=gx0+nx*cs,Z1=gz0+nz*cs;
   for(const[oi,di,lo,hi]of[[o[0],d[0],gx0,X1],[o[2],d[2],gz0,Z1]]){if(Math.abs(di)<1e-12){if(oi<lo||oi>hi)tB=-1}else{let ta=(lo-oi)/di,tb=(hi-oi)/di;if(ta>tb){const q=ta;ta=tb;tb=q}if(ta>tA)tA=ta;if(tb<tB)tB=tb}}
   if(tA<=tB){const ex=o[0]+d[0]*tA,ez=o[2]+d[2]*tA;let i=Math.min(nx-1,Math.max(0,Math.floor((ex-gx0)/cs))),j=Math.min(nz-1,Math.max(0,Math.floor((ez-gz0)/cs)));
     const sx=d[0]>0?1:d[0]<0?-1:0,sz=d[2]>0?1:d[2]<0?-1:0;
     let txn=sx?((gx0+(i+(sx>0?1:0))*cs)-o[0])/d[0]:Infinity,tzn=sz?((gz0+(j+(sz>0?1:0))*cs)-o[2])/d[2]:Infinity;const dtx=sx?cs/Math.abs(d[0]):Infinity,dtz=sz?cs/Math.abs(d[2]):Infinity;let tc=tA;
-    while(i>=0&&j>=0&&i<nx&&j<nz&&tc<=best&&tc<=tB){const c=i*nz+j;for(let q=S0[c];q<S0[c+1];q++){const k=L[q];if(st[k]===tk)continue;st[k]=tk;const b=COLL[k];if(b.pc)continue;/* player-only barriers (over rooftops) never stop shots or grenades */const t=rayBox(o,d,b,best);if(t>=0&&(t<best||(hb&&t===best&&k<bi))){best=t;hb=b;bi=k}}
+    while(i>=0&&j>=0&&i<nx&&j<nz&&tc<=best&&tc<=tB){const c=i*nz+j;for(let q=S0[c];q<S0[c+1];q++){const k=L[q];if(st[k]===tk)continue;st[k]=tk;const b=COLL[k];if(b.pc)continue;/* player-only barriers (over rooftops) never stop shots or grenades */const t=rayBox(o,d,b,best);if(t>=0&&b.gl!=null&&(sg||glassOpen(b,o[0]+d[0]*t,o[2]+d[2]*t)))continue;/* glass rails (d43_glass.js): a smashed panel stops nothing, and sight (sg) passes through whole ones */if(t>=0&&(t<best||(hb&&t===best&&k<bi))){best=t;hb=b;bi=k}}
       if(txn<tzn){tc=txn;txn+=dtx;i+=sx}else{tc=tzn;tzn+=dtz;j+=sz}}}
   if(d[1]<0){if(!GROUNDF){if(o[1]+d[1]*best<0){const tg=-o[1]/d[1];if(tg<best){best=tg;hb='ground'}}}
     /* ground below street level: from underground, the tunnel floor; from above, the street, or the tunnel floor where the ray drops through an opening */
     else{let gy=o[1]<0?GROUNDF(o[0],o[2]):0,tg=(gy-o[1])/d[1];if(o[1]>=0&&tg<best){const g2=GROUNDF(o[0]+d[0]*tg,o[2]+d[2]*tg);if(g2<0)tg=(g2-o[1])/d[1]}if(tg>=0&&tg<best){best=tg;hb='ground'}}}return{t:best,b:hb}}
+/* losV: what can be seen (glass does not hide anyone); los: what a shot or a body can reach */
+function losV(a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d);if(L<.01)return true;const n=d.map(v=>v/L);return rayWorld(a,n,L,1).t>=L-.05}
 function los(a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d);if(L<.01)return true;const n=d.map(v=>v/L);return rayWorld(a,n,L).t>=L-.05}
 /* ---------- nav grid for bots: every cell can hold several walkable floors stacked above each other ---------- */
 let ROAMS=[];/* extra places bots like to visit (upstairs rooms, balconies) */
@@ -3937,6 +3935,8 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   const V2=(x0,z0,x1,z1,y0,y1,c,ct)=>{V(x0,z0,x1,z1,y0,y1,c,ct);V(mx(x1),z0,mx(x0),z1,y0,y1,c,ct)};
   const ST2=(x0,z0,x1,z1,y0,y1,dir,c,ct)=>{ST(x0,z0,x1,z1,y0,y1,dir,c,ct);ST(mx(x1),z0,mx(x0),z1,y0,y1,md(dir),c,ct)};
   const RAIL2=(x0,z0,x1,z1,y,h,c)=>{RAIL(x0,z0,x1,z1,y,h,c);RAIL(mx(x1),z0,mx(x0),z1,y,h,c)};
+  /* the balcony rails are glass on every preset (d43_glass.js): the collider is the box it always was */
+  const GR=(x0,z0,x1,z1,y)=>{SC(x0,z0,x1,z1,y,y+1);glassRun(a,X(x0),Z(z0),X(x1),Z(z1),y,PL.C.rail||PL.C.trim,UL?53:0)},GR2=(x0,z0,x1,z1,y)=>{GR(x0,z0,x1,z1,y);GR(mx(x1),z0,mx(x0),z1,y)};
   const ROOM2=(x0,z0,x1,z1,y0,y1,doors,c,t)=>{ROOM(x0,z0,x1,z1,y0,y1,doors,c,t);ROOM(mx(x1),z0,mx(x0),z1,y0,y1,doors.map(([s,cc,w,b,h])=>[md(s),s==='n'||s==='s'?mx(cc):cc,w,b,h]),c,t)};
   const F2=(x0,z0,x1,z1,y,c)=>{flat(a,X(x0),Z(z0),X(x1),Z(z1),y,c);flat(a,X(mx(x1)),Z(z0),X(mx(x0)),Z(z1),y,c)};
   const both=f=>{f(x=>x,false);f(mx,true)};
@@ -4024,7 +4024,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   closed(10.3,44,14.5,56.5,-1,43.9);closed(21.5,44,26,56.5,-1,43.9);
   /* open shop north (x 14-22): clothes; door out to the car park */
   S2(14,18.3,22,28,4.2,4.5,C.trim,C.trim);V2(14.6,27.9,21.4,28.1,3.5,4.15,C.shopA);for(let x=14.8;x<21.2;x+=.9)if(!UL)V2(x,27.85,x+.5,28.15,3.6,4.05,[.12,.12,.12]);
-  both((m,f)=>{const R0=(x,z,ry)=>{rotSolid(a,X(m(x)),0,Z(z),2.6,1.5,.5,C.rack,C.rack,f?-ry:ry);for(let k=0;k<5;k++)box(a,X(m(x))+(Math.cos(f?-ry:ry)*(k-2)*.5),.5,Z(z)-(Math.sin(f?-ry:ry)*(k-2)*.5),.45,.95,.08,signs[k%5].map(v=>v*.8),null,f?-ry:ry)};
+  both((m,f)=>{const R0=(x,z,ry)=>{if(UL){rotSolid([],X(m(x)),0,Z(z),2.6,1.5,.5,C.rack,C.rack,f?-ry:ry);mallURack(a,X(m(x)),Z(z),f?-ry:ry);return}rotSolid(a,X(m(x)),0,Z(z),2.6,1.5,.5,C.rack,C.rack,f?-ry:ry);for(let k=0;k<5;k++)box(a,X(m(x))+(Math.cos(f?-ry:ry)*(k-2)*.5),.5,Z(z)-(Math.sin(f?-ry:ry)*(k-2)*.5),.45,.95,.08,signs[k%5].map(v=>v*.8),null,f?-ry:ry)};
     R0(16,23,Math.PI/2);R0(20,23.6,Math.PI/2+.4);S(Math.min(m(14.4),m(15.6)),20.5,Math.max(m(14.4),m(15.6)),24,0,1.1,C.ctr||C.trim,C.ctrT||C.wall);
     if(UL)uMannequin(a,X(m(18.2)),0,Z(26.2),f?2.2:.9);else ncyl(a,[X(m(18.2)),0,Z(26.2)],[X(m(18.2)),1.75,Z(26.2)],.22,.18,[.85,.82,.78],8);COLL.push({x0:X(m(18.2))-.22,x1:X(m(18.2))+.22,y0:0,y1:1.75,z0:Z(26.2)-.22,z1:Z(26.2)+.22})});
   /* open shop south (x 14.5-21.5): pharmacy; back door into the service corridor */
@@ -4037,9 +4037,9 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   S2(10.3,27.8,26,28,B,RF,M2.rend);S2(10.3,44,22.8,44.2,B,RF,M2.rend);S2(22.8,44,23,50,B,RF,M2.rend);
   for(const x of[16,22])S2(x-.3,30.4,x+.3,31,0,B-.3,M2.col);for(const x of[14,25])S2(x-.3,41,x+.3,41.6,0,B-.3,M2.col);
   /* the dead escalator up to the north balcony: rises west, landing by the end wall */
-  ST2(13,31,23,33.4,0,B,'w',C.trim,[.3,.3,.32]);S2(10.3,31,13,33.4,B-.3,B,C.floor,C.tile);RAIL2(10.3,33.25,13,33.4,B,1,C.trim);
+  ST2(13,31,23,33.4,0,B,'w',C.trim,[.3,.3,.32]);S2(10.3,31,13,33.4,B-.3,B,C.floor,C.tile);GR2(10.3,33.25,13,33.4,B);
   both(m=>{for(const z of[30.95,33.45])beam(a,[X(m(23)),.9,Z(z)],[X(m(13)),B+.9,Z(z)],.08,[.6,.62,.65])});
-  RAIL2(13,30.85,26,31,B,1,C.trim);RAIL2(10.3,41,19,41.15,B,1,C.trim);RAIL2(22,41,26,41.15,B,1,C.trim);
+  GR2(13,30.85,26,31,B);GR2(10.3,41,19,41.15,B);GR2(22,41,26,41.15,B);
   /* the fallen roof: a ramp from the floor up to the south balcony, across the section */
   DRAMP(12.4,35.2,20.5,41.4,2.6,B);DRAMP(mx(12.4),35.2,mx(20.5),41.4,2.6,B);
   /* the kiosk on the jog, and a rubble pile at the ramp's foot */
@@ -4053,8 +4053,8 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   /* upper floor: the north half, galleries down each side, and the front overhang that is the inner section's north balcony */
   S2(26.3,18.3,42.7,26.8,B-.3,B,C.floor,C.tile);S2(26.3,26.8,29,36,B-.3,B,C.floor,C.tile);S2(40,26.8,42.7,36,B-.3,B,C.floor,C.tile);
   S2(26,36,46,39,B-.3,B,C.floor,C.tile);
-  RAIL2(29,26.8,33,26.95,B,1,C.trim);RAIL2(36,26.8,40,26.95,B,1,C.trim);RAIL2(29,26.95,29.15,36,B,1,C.trim);RAIL2(39.85,26.95,40,36,B,1,C.trim);RAIL2(29,35.85,40,36,B,1,C.trim);
-  RAIL2(26,38.85,45,39,B,1,C.trim);RAIL2(26,36,26.15,38.85,B,1,C.trim);
+  GR2(29,26.8,33,26.95,B);GR2(36,26.8,40,26.95,B);GR2(29,26.95,29.15,36,B);GR2(39.85,26.95,40,36,B);GR2(29,35.85,40,36,B);
+  GR2(26,38.85,45,39,B);GR2(26,36,26.15,38.85,B);
   for(const x of[30,36,42])S2(x-.3,38.4,x+.3,39,0,B-.3,M2.col);
   /* stairs up through the void */
   ST2(33,26.8,36,33.5,0,B,'n',C.trim,C.floor);
@@ -4080,11 +4080,11 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
     S1(31.6,52,32.2,55,0,1.7,C.rack);S1(34.6,52,35.2,55,0,1.7,C.rack);for(const x of[31.9,34.9])for(let k=0;k<4;k++)V(Math.min(m(x-.4),m(x+.4)),52.2+k*.7,Math.max(m(x-.4),m(x+.4)),52.7+k*.7,1.7,1.95,signs[k%5])});
   /* the south balcony, its back wall, and the service passage over the shops */
   S2(23,47,46,50,B-.3,B,C.floor,C.tile);S2(23,50,40,50.2,B,RF,M2.rend);
-  RAIL2(26,47,45,47.15,B,1,C.trim);for(const x of[30,36,42])S2(x-.3,47,x+.3,47.6,0,B-.3,M2.col);
+  GR2(26,47,45,47.15,B);for(const x of[30,36,42])S2(x-.3,47,x+.3,47.6,0,B-.3,M2.col);
   /* the fallen sign and a planter in the middle of the section */
-  both((m,f)=>{rotSolid(a,X(m(34)),0,Z(43.2),.4,.9,4.6,C.shopC,C.shopC,f?-1.25:1.25);for(let k=0;k<4;k++)if(!UL)box(a,X(m(32.6+k*.95)),.9,Z(43.2+(k-1.5)*.3*(f?-1:1)),.6,.04,.5,[.12,.12,.12],null,f?-1.25:1.25);
-    const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);S1(39.5,41.5,41.5,43.5,0,.9,C.conc2,C.plant);
-    beam(a,[X(m(40.5)),.9,Z(42.5)],[X(m(40.7)),4.2,Z(42.3)],.16,[.4,.33,.25]);for(let k=0;k<6;k++){const t=k/6*6.28;beam(a,[X(m(40.7)),4.2,Z(42.3)],[X(m(40.7))+Math.cos(t)*1.4,3.5,Z(42.3)+Math.sin(t)*1.4],.07,[.45,.38,.22])}
+  both((m,f)=>{if(UL){rotSolid([],X(m(34)),0,Z(43.2),.4,.9,4.6,C.shopC,C.shopC,f?-1.25:1.25);mallUFallenSign(a,X(m(34)),Z(43.2),f?-1.25:1.25)}else rotSolid(a,X(m(34)),0,Z(43.2),.4,.9,4.6,C.shopC,C.shopC,f?-1.25:1.25);for(let k=0;k<4;k++)if(!UL)box(a,X(m(32.6+k*.95)),.9,Z(43.2+(k-1.5)*.3*(f?-1:1)),.6,.04,.5,[.12,.12,.12],null,f?-1.25:1.25);
+    const S1=(x0,z0,x1,z1,y0,y1,c,ct)=>S(Math.min(m(x0),m(x1)),z0,Math.max(m(x0),m(x1)),z1,y0,y1,c,ct);if(UL){SC(Math.min(m(39.5),m(41.5)),41.5,Math.max(m(39.5),m(41.5)),43.5,0,.9);mallUPlanterTree(a,X(m(40.5)),Z(42.5))}else S1(39.5,41.5,41.5,43.5,0,.9,C.conc2,C.plant);
+    const SA=UL?[]:a;beam(SA,[X(m(40.5)),.9,Z(42.5)],[X(m(40.7)),4.2,Z(42.3)],.16,[.4,.33,.25]);for(let k=0;k<6;k++){const t=k/6*6.28;beam(SA,[X(m(40.7)),4.2,Z(42.3)],[X(m(40.7))+Math.cos(t)*1.4,3.5,Z(42.3)+Math.sin(t)*1.4],.07,[.45,.38,.22])}
     if(UL){const p=Math.min(m(28),m(30.5)),q=Math.max(m(28),m(30.5));SC(p,46,q,46.6,0,.42);mallUBench(a,X((p+q)/2),0,Z(46.3),q-p,.42,.6,0)}else S1(28,46,30.5,46.6,0,.42,C.seat,C.trim)});
 
   /* ======== the atrium (centre 56,40, radius 13) ======== */
@@ -4109,10 +4109,11 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   for(let k=0;k<16;k++){const t=(k+.5)/16*6.2832,[x,z]=P(12.65,t);if(Math.abs(x-48.5)<2&&z>32&&z<47||Math.abs(x-63.5)<2&&z>32&&z<47)continue;
     S(x-.3,z-.3,x+.3,z+.3,0,B-.3,M2.col);const[bx,bz]=P(11.4,t);beam(a,[X(x),B-1.6,Z(z)],[X(bx),B-.32,Z(bz)],.22,M2.col)}
   /* stairs up from the floor on each side, onto a landing that joins the ring */
-  ST2(47.5,36.3,49.5,46,0,B,'n',C.trim,C.floor);S2(45,33,49.5,36.3,B-.3,B,C.floor,C.tile);RAIL2(49.35,33,49.5,36.3,B,1,C.trim);
+  ST2(47.5,36.3,49.5,46,0,B,'n',C.trim,C.floor);S2(45,33,49.5,36.3,B-.3,B,C.floor,C.tile);GR2(49.35,33,49.5,36.3,B);
   /* rail round the inner edge, open where the landings meet it */
   for(let k=0;k<40;k++){const t0=k/40*6.283,t1=(k+1)/40*6.283,tm=(t0+t1)/2,[x,z]=P(10.05,tm);if((x>44.6&&x<49.9&&z>32.6&&z<36.7)||(x>62.1&&x<67.4&&z>32.6&&z<36.7))continue;
-    RW(x,z,2*10.05*Math.sin((t1-t0)/2)+.05,.15,B,B+1,Math.atan2(-Math.sin(tm),Math.cos(tm)),C.rail||C.trim)}
+    const n0=COLL.length,len=2*10.05*Math.sin((t1-t0)/2),ry=Math.atan2(-Math.sin(tm),Math.cos(tm)),[xn,zn]=P(10.05,tm+6.283/40),gapN=(xn>44.6&&xn<49.9&&zn>32.6&&zn<36.7)||(xn>62.1&&xn<67.4&&zn>32.6&&zn<36.7);
+    RWc(x,z,len+.05,.15,B,B+1,ry,C.trim);glassArc(a,X(x),Z(z),len,ry,B,C.rail||C.trim,UL?53:0,COLL.slice(n0),gapN?3:1)}
   /* the roof opening is round: fill the square hole's corners out from r 13.3 */
   for(let k=0;k<64;k++){const t0=k/64*6.2832,t1=(k+1)/64*6.2832,ro=t=>13/Math.max(Math.abs(Math.cos(t)),Math.abs(Math.sin(t)));if(ro(t0)<13.35&&ro(t1)<13.35)continue;
     const q=[P(13.3,t0),P(ro(t0)+.02,t0),P(ro(t1)+.02,t1),P(13.3,t1)];prismFaces(a,q.map(([x,z])=>[X(x),RF+.002,Z(z)]),q.map(([x,z])=>[X(x),RF+.298,Z(z)]),[C.trim,C.trim,C.trim,C.trim],C.trim)}
@@ -4155,7 +4156,7 @@ function genMall3(){const UL=gUltra();U_SEED=5353;if(UL)uDecLoad();MALL_PATCH=[]
   for(let x=29;x<43;x+=2.6)F2(x,3,x+.1,7.5,3.21,[.8,.8,.75]);
   /* on the deck: two cars left behind and a barrier (cover round the A site in the east) */
   both((m,f)=>{const s=f?-1:1;for(const[x,z,ry,c]of[[30.6,5.6,.08,C.car1],[41.4,11.6,-.12,M2.burnt]]){rotSolid(UL?[]:a,X(m(x)),3.2,Z(z),1.9,1.25,4.3,c,c.map(v=>v*.85),ry*s);if(UL)uCar(a,X(m(x)),3.2,Z(z),ry*s,c,c===M2.burnt);else box(a,X(m(x)),4.45,Z(z),1.6,.55,2.3,c===M2.burnt?[.06,.06,.06]:C.dark,null,ry*s)}
-    S(Math.min(m(33.5),m(36.5)),12.4,Math.max(m(33.5),m(36.5)),13,3.2,4.1,C.conc2,C.conc)});
+    {const p=Math.min(m(33.5),m(36.5)),q=Math.max(m(33.5),m(36.5));if(UL){SC(p,12.4,q,13,3.2,4.1);mallUBarrier(a,X(p),Z(12.4),X(q),Z(13),3.2,C.conc2,MATMAP.has(C.conc2)?MATMAP.get(C.conc2):MAT)}else S(p,12.4,q,13,3.2,4.1,C.conc2,C.conc)}});
   /* cars: under the decks, in the angled rows, burnt-out wrecks, the bus across the middle */
   const car=(x,z,ry,c)=>{rotSolid(UL?[]:a,X(x),0,Z(z),1.9,1.25,4.3,c,c.map(v=>v*.85),ry);if(UL)uCar(a,X(x),0,Z(z),ry,c,c===M2.burnt);else box(a,X(x),1.25,Z(z),1.6,.55,2.3,c===M2.burnt?[.06,.06,.06]:C.dark,null,ry)};
   both((m,f)=>{const s=f?-1:1;for(const[x,z,ry,c]of[[31,5.5,0,C.car3],[34.5,12,0,C.car1],[40.5,6,.1,C.car2],[5,4.6,.5,C.car1],[9.2,4.6,.5,M2.burnt],[13.4,4.6,.5,C.car3],[5,13.4,-.5,C.car2],[13.4,13.4,-.5,C.car1],[22.5,6,1.3,M2.burnt]])car(m(x),z,ry*s,c)});
@@ -5490,7 +5491,7 @@ function mallUDress(a,g,X,Z){mallUOutside(a,g,X,Z);mallUService(a,g,X,Z);const W
     const sx=m(1)>50?-1:1;mallSign(a,[X(m(10.3))+sx*.002,5.75,Z(37)],[sx,0,0],6,1.1,10,[.17,.18,.2],0);
     mallSign(a,[X(m(45.5)),2.1,Z(18)-.002],[0,0,-1],4.6,1,11,[.66,.54,.12],1);
     /* the fallen sign in the inner section: its name on both faces */
-    {const ry=m(1)>50?-1.25:1.25,co=Math.cos(ry),si=Math.sin(ry),cx=X(m(34)),cz=Z(43.2);for(const sg of[-1,1])uDecal(a,[cx+sg*co*.203,.45,cz-sg*si*.203],null,[0,1,0],[sg*co,0,-sg*si],3.3,.58,UDEC.R.shop(9),1)}});
+    {const ry=m(1)>50?-1.25:1.25,co=Math.cos(ry),si=Math.sin(ry),cx=X(m(34)),cz=Z(43.2);for(const sg of[-1,1])uDecal(a,[cx+sg*co*.2135-(sg>0?si*.26:0),.45,cz-sg*si*.2135-(sg>0?co*.26:0)],null,[0,1,0],[sg*co,0,-sg*si],3.3,.58,UDEC.R.shop(9),1)}});
 }
 
 /* Ultra's texture rules for Mall: as High, but painted plaster and render (10) keep their smooth procedural surface (the cement
@@ -5784,6 +5785,37 @@ function noiseTexBind(){if(NZT.ok===null){NZT.ok=gl.getParameter(gl.MAX_TEXTURE_
       NZT.t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+12);gl.bindTexture(gl.TEXTURE_2D,NZT.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.uniform1i(U.uNz,12);gl.activeTexture(gl.TEXTURE0)}}
   if(!NZT.ok)return false;gl.activeTexture(gl.TEXTURE0+12);gl.bindTexture(gl.TEXTURE_2D,NZT.t);gl.activeTexture(gl.TEXTURE0);return true}
+
+/* ---------- Ultra props that used to be plain blocks (each sits inside the same collider as before) ---------- */
+/* a clothes rail (2.6 m along the local x): two wheeled end frames, a top bar and a brace, faded garments on hangers with gaps
+   where some have gone, a few dropped on the floor */
+function mallURack(a,x,z,ry){let s=Math.round((x*31+z*17)*100)%2147483647;if(s<=0)s+=2147483646;const r=(p,q)=>p+(q-p)*((s=(s*16807)%2147483647)/2147483647),B=(x0,y0,z0,x1,y1,z1,c,m,sk)=>uLBox(a,x,0,z,ry,x0,y0,z0,x1,y1,z1,c,m,sk);
+  const ST=[.42,.43,.44],CL=[[.34,.3,.27],[.2,.24,.3],[.36,.2,.18],[.3,.33,.26],[.45,.43,.4],[.14,.14,.15],[.5,.45,.3],[.26,.2,.3]];
+  for(const u of[-1.2,1.2]){B(u-.02,.07,-.25,u+.02,.11,.25,ST,33);for(const w of[-.23,.23])B(u-.025,0,w-.025,u+.025,.07,w+.025,[.06,.06,.065],20,'b');B(u-.016,.11,-.016,u+.016,1.5,.016,ST,33,'b')}
+  B(-1.2,1.47,-.016,1.2,1.5,.016,ST,33);B(-1.2,.26,-.012,1.2,.284,.012,ST,33);
+  for(let u=-1.08;u<1.08;u+=r(.085,.17)){if(r(0,1)<.22){u+=r(.05,.2);continue}const c=CL[Math.floor(r(0,8))].map(v=>v*r(.8,1.1)),L=r(.5,.98),hw=r(.19,.23),th=r(.012,.02),lean=r(-.012,.012);
+    B(u-.004,1.44,-.2,u+.004,1.452,.2,[.1,.1,.1],20);B(u-.004,1.452,-.01,u+.004,1.47,.01,[.1,.1,.1],20);/* the hanger and its hook */
+    B(u-th+lean,1.38,-hw+.045,u+th+lean,1.44,hw-.045,c,20,'b');B(u-th+lean,1.44-L,-hw,u+th+lean,1.38,hw,c,20)}
+  for(let k=0;k<3;k++){const c=CL[Math.floor(r(0,8))].map(v=>v*.8),u=r(-1,1),w=r(.3,.75)*(r(0,1)<.5?-1:1),t=r(0,3.1),co=Math.cos(ry),si=Math.sin(ry);
+    uLBox(a,x+u*co+w*si,.004+k*.003,z-u*si+w*co,ry+t,-.24,0,-.3,.24,.014,.3,c,20,'b')}}
+/* a square planter (2 m, 0.9 high) with a young tree that died in it: a tapering trunk with a lean and a few bare boughs */
+function mallUPlanterTree(a,x,z){mallUPlanterBox(a,x,0,z,2,.9,2,0);let s=Math.round((x*13+z*7)*100)%2147483647;if(s<=0)s+=2147483646;const r=(p,q)=>p+(q-p)*((s=(s*16807)%2147483647)/2147483647);
+  const BK=[.24,.2,.16],top=[x+.25,4.1,z-.18],mid=[x+.09,2.3,z-.05];uCyl(a,[x,.9,z],mid,.085,BK,61,8,false,.06);uCyl(a,mid,top,.06,BK,61,8,false,.022);
+  for(let k=0;k<7;k++){const f=r(.35,.95),p=[mid[0]+(top[0]-mid[0])*f,mid[1]+(top[1]-mid[1])*f,mid[2]+(top[2]-mid[2])*f],t=k/7*6.28+r(-.4,.4),L=r(.7,1.5),q=[p[0]+Math.cos(t)*L,p[1]+r(.25,.8),p[2]+Math.sin(t)*L];
+    uCyl(a,p,q,.028,BK,61,6,false,.012);const t2=t+r(-.9,.9),L2=r(.35,.7);uCyl(a,q,[q[0]+Math.cos(t2)*L2,q[1]+r(.1,.45),q[2]+Math.sin(t2)*L2],.012,BK,61,5,false,.005)}}
+/* the fascia sign that came down in the inner section (0.4 thick along the local x, 4.6 long): an aluminium case, an acrylic face each
+   side (its name is printed on by mallUDress), one end panel smashed out so the tubes show, the brackets it tore off still on top */
+function mallUFallenSign(a,x,z,ry){const B=(x0,y0,z0,x1,y1,z1,c,m,sk)=>uLBox(a,x,0,z,ry,x0,y0,z0,x1,y1,z1,c,m,sk),AL=[.2,.21,.22],AC=[.6,.58,.52];
+  B(-.2,0,-2.3,.2,.9,2.3,AL,33,'b');for(const sg of[-1,1]){const x0=sg>0?.2:-.212,x1=sg>0?.212:-.2,zh=sg>0?1.72:2.24;B(x0,.06,-2.24,x1,.84,zh,AC,30);
+    if(sg>0){B(.2,.06,1.72,.203,.84,2.24,[.04,.04,.045],20);for(const y of[.3,.6])uCyl(a,...[[.215,y,1.74],[.215,y,2.22]].map(([u,v,w])=>{const co=Math.cos(ry),si=Math.sin(ry);return[x+u*co+w*si,v,z-u*si+w*co]}),.016,[.66,.66,.62],20,6,true)}}
+  for(const w of[-1.5,1.4]){B(-.03,.9,w-.04,.03,.93,w+.04,[.3,.3,.31],33,'b');B(-.03,.93,w-.04,.16,.95,w+.04,[.3,.3,.31],33)}}
+/* a precast concrete road barrier (3 m along x inside its 0.6 m wide, 0.9 m high collider): the sloped profile, a chamfered top,
+   two lifting slots through the foot */
+function mallUBarrier(a,x0,z0,x1,z1,y,c,m){const zc=(z0+z1)/2,P=[[.3,0],[.3,.09],[.14,.32],[.09,.9]],V=(x,i,s)=>[x,y+P[i][1],zc+s*P[i][0]];
+  for(const s of[-1,1])for(let i=0;i<3;i++){const dy=P[i+1][1]-P[i][1],dz=P[i][0]-P[i+1][0];uFace(a,V(x0,i,s),V(x1,i,s),V(x1,i+1,s),V(x0,i+1,s),[0,dz,s*dy],c,m)}
+  uFace(a,V(x0,3,-1),V(x1,3,-1),V(x1,3,1),V(x0,3,1),[0,1,0],c,m);
+  for(const[x,sx]of[[x0,-1],[x1,1]])for(let i=0;i<3;i++)uFace(a,V(x,i,-1),V(x,i,1),V(x,i+1,1),V(x,i+1,-1),[sx,0,0],c,m);
+  for(const u of[.22,.78]){const xs=x0+(x1-x0)*u;for(const s of[-1,1])uBox(a,xs-.16,y,Math.min(zc+s*.3,zc+s*.303),xs+.16,y+.075,Math.max(zc+s*.3,zc+s*.303),[.03,.03,.035],20,'b')}}
 /* ===== c10: living maps, the parts baked at map build =====
    - Neon: apartment windows in the empty slots of the tall facades (night rooms drawn by the shader, material 13)
    - every map: a list of window glass (for bullet cracks)
@@ -5957,12 +5989,12 @@ const scopeKick=()=>{if(!me||BASE(curW(me).id)!=='dmr')return 0;const c=curW(me)
 function fire(p){const c=curW(p),W=WS(c);if(W.melee){if(c.cd>0||p.dead)return false;c.cd=1/W.rps;melee(p,true);return true}if(c.cd>0||c.rl>0||p.dead||(p===me&&(T<(p.sprintOut||0)||meleeT>0)))return false;if(c.mag<=0){reload(p);if(p===me)sfx('dry');return false}
   c.mag--;c.cd=1/W.rps;p.prot=0;const visualOnly=usesVisualOnlyRecoil(c.id),ads=p===me?adsK:(p.ai.tgt?1:0),moving=Math.hypot(p.vx,p.vz)>1,spr=lerp(W.hip,W.ads,ads)*(moving?1.5:1)*(p.ground?1:2)*(p.prone?.6:p.crouch?.8:1)+(p.bot?diffOf(p).aim*(1-p.ai.react*0):0)+(p===me&&!visualOnly?recoil*.4:0);
   if(W.akimbo&&p===me)akimboSide^=1;const o=eyeOf(p);let any=false,kill=false;if(W.proj)fireProj(p,W,o,spr);
-  for(let k=0;k<(W.proj?0:W.pel);k++){const sw=scopeSway(p),yaw=p.yaw+sw[0]+(p.bot?p.ai.aimE[0]:0)+R(-spr,spr),pitch=p.pitch+sw[1]+(p.bot?p.ai.aimE[1]:0)+R(-spr,spr),d=dirOf(yaw,pitch),w=rayWorld(o,d,200);let tB=w.t,who=null,hs=false,leg=false;const pierce=c.id==='snp2'||c.id==='dmr',thru=[];
+  for(let k=0;k<(W.proj?0:W.pel);k++){const sw=scopeSway(p),yaw=p.yaw+sw[0]+(p.bot?p.ai.aimE[0]:0)+R(-spr,spr),pitch=p.pitch+sw[1]+(p.bot?p.ai.aimE[1]:0)+R(-spr,spr),d=dirOf(yaw,pitch),w=rayShot(o,d,200);let tB=w.t,who=null,hs=false,leg=false;const pierce=c.id==='snp2'||c.id==='dmr',thru=[];
     for(const q of players){if(q===p||q.dead||!foe(p,q))continue;const h=hitPlayer(o,d,q,pierce?w.t:tB);if(!h)continue;if(pierce)thru.push([h.t,q,h.h,h.leg]);else if(h.t<tB){tB=h.t;who=q;hs=h.h;leg=h.leg}}
     if(pierce&&thru.length){thru.sort((a,b)=>a[0]-b[0]);const lst=thru.pop();[tB,who,hs,leg]=lst}
     {const sk=rayStreaks(o,d,tB);if(sk){tB=sk.t;who=null;w.b=null;while(thru.length&&thru[thru.length-1][0]>tB)thru.pop();if(sk.h)damageHeli(sk.h,dmgAt(W,tB),p);else damageDrone(sk.dr,dmgAt(W,tB),p)}}
     for(const[t1,q1,hs1,leg1]of thru){const e1=[o[0]+d[0]*t1,o[1]+d[1]*t1,o[2]+d[2]*t1];if(q1.prot>T)continue;any=true;if(damage(q1,dmgAt(W,t1)*(hs1?W.hs:leg1?(W.limb||.85):1),p,hs1))kill=true;for(let i=0;i<4;i++)parts.push({x:e1[0],y:e1[1],z:e1[2],vx:R(-2,2),vy:R(0,3),vz:R(-2,2),t:.4,c:[.6,.05,.05],s:.12})}
-    const end=[o[0]+d[0]*tB,o[1]+d[1]*tB,o[2]+d[2]*tB];
+    const end=[o[0]+d[0]*tB,o[1]+d[1]*tB,o[2]+d[2]*tB];if(w.gx)glassHits(w.gx,tB,d);/* glass rails in the way smash and let it through */
     if(k===0||W.pel<4){const mz=p===me?muzzleWorld(W.akimbo&&akimboSide):[o[0]+d[0]*.8,o[1]-.15+d[1]*.8,o[2]+d[2]*.8];tracers.push({a:mz,b:end,t:.06});recordShot(p,mz,end)}
     if(who&&who.prot>T){for(let i=0;i<3;i++)parts.push({x:end[0],y:end[1],z:end[2],vx:R(-1.5,1.5),vy:R(0,2),vz:R(-1.5,1.5),t:.3,c:[1.4,1.6,2],s:.08})}
     else if(who){const dmg=dmgAt(W,tB)*(hs?W.hs:leg?(W.limb||.85):1);any=true;if(damage(who,dmg,p,hs))kill=true;for(let i=0;i<4;i++)parts.push({x:end[0],y:end[1],z:end[2],vx:R(-2,2),vy:R(0,3),vz:R(-2,2),t:.4,c:[.6,.05,.05],s:.12})}
@@ -6004,7 +6036,7 @@ function botThink(b,dt){const A=b.ai,D=diffOf(b);A.t-=dt;A.strT-=dt;
     const fx=-Math.sin(b.yaw),fz=-Math.cos(b.yaw),rx=Math.cos(b.yaw),rz=-Math.sin(b.yaw),W=wd(b);let fwd=d>W.range*.8?1:d<6?-.6:0;mx=fx*fwd+rx*A.strafe*.8;mz=fz*fwd+rz*A.strafe*.8;sp=b.crouch?2.4:3.6;
     if(curW(b).mag<=0)reload(b);
     if(A.seeT>A.react&&Math.abs(wrapA(wantYaw-b.yaw))<.18){if(W.auto||W.burst){if(Math.random()<D.burst*dt*8||A.burst>0){A.burst=A.burst>0?A.burst-dt:R(.2,.55);fire(b)}}else if(Math.random()<dt*2.2)fire(b)}
-    if(A.seeT>1.5&&!los(e,[t.x,t.y+1.4,t.z])){botNade(b,t);A.tgt=null;A.path=navPath(b.x,b.z,t.x,t.z,b.y,t.y);A.pi=1}}
+    if(A.seeT>1.5&&!losV(e,[t.x,t.y+1.4,t.z])){botNade(b,t);A.tgt=null;A.path=navPath(b.x,b.z,t.x,t.z,b.y,t.y);A.pi=1}}
   else{b.crouch=false;if(A.look!=null&&(!A.path||A.pi>=A.path.length)){b.yaw+=wrapA(A.look-b.yaw)*Math.min(1,dt*2.5)}if(A.path&&A.pi<A.path.length){const[px,pz,py]=A.path[A.pi],dx=px-b.x,dz=pz-b.z,d=Math.hypot(dx,dz),off=py!=null&&Math.abs(py-b.y)>.9;if(d<(off?.35:.9))A.pi++;else{mx=dx/d;mz=dz/d;b.yaw+=wrapA(Math.atan2(-mx,-mz)-b.yaw)*Math.min(1,dt*6);b.pitch*=.9}}
     if(curW(b).mag<WS(curW(b)).mag*.5)reload(b)}
   const mv=Math.hypot(b.x-A.lx,b.z-A.lz);A.lx=b.x;A.lz=b.z;if((mx||mz)&&mv<dt*.4){A.stuck+=dt;if(A.stuck>.8){A.path=null;A.pi=0;A.stuck=0;A.strafe*=-1}}else A.stuck=0;
@@ -6053,7 +6085,7 @@ function botNade(b,t){const A=b.ai,D=diffOf(b);if(!b.nades||(A.nadeT||0)>T||Math
   if(be>2.5)return;const oy=b.yaw,op=b.pitch,ovx=b.vx,ovz=b.vz;b.yaw=yaw+R(-.04,.04);b.pitch=bp;b.vx=b.vz=0;throwNade(b);b.yaw=oy;b.pitch=op;b.vx=ovx;b.vz=ovz;A.nadeT=T+R(9,15)}
 function throwNade(p){throwEquip(p,p.bot?'frag':(p.lethal||'frag'))}
 function throwNadeOld(p){if(p.dead||!p.nades||p.nadeCd>T)return;p.nades--;p.prot=0;p.nadeCd=T+1;const e=eyeOf(p),d=dirOf(p.yaw,p.pitch+.18),v=15;const nn={x:e[0]+d[0]*.5,y:e[1]-.2,z:e[2]+d[2]*.5,vx:d[0]*v+p.vx*.5,vy:d[1]*v+2,vz:d[2]*v+p.vz*.5,t:2.3,from:p};nades.push(nn);if(NET.on&&(p===me||NET.host&&p.isBot))netSend({t:'n',i:p.nid,a:[nn.x,nn.y,nn.z,nn.vx,nn.vy,nn.vz].map(r2)});if(p===me)sfx('swap')}
-function nadeTick(dt){for(const n of nades){n.t-=dt;if(!n.stuck){n.vy-=(n.kind==='knife'?4:n.kind==='bolt'?3:n.kind==='rocket'?0:16)*dt;const px=n.x,py=n.y,pz=n.z;for(const ax of['x','y','z']){const o=n[ax];n[ax]+=n['v'+ax]*dt;let hit=n.y<(GROUNDF?GROUNDF(n.x,n.z):0)+.08&&ax==='y';if(!hit)for(const b of COLL)if(n.x>b.x0&&n.x<b.x1&&n.y>b.y0&&n.y<b.y1&&n.z>b.z0&&n.z<b.z1){hit=true;break}
+function nadeTick(dt){for(const n of nades){n.t-=dt;if(!n.stuck){n.vy-=(n.kind==='knife'?4:n.kind==='bolt'?3:n.kind==='rocket'?0:16)*dt;const px=n.x,py=n.y,pz=n.z;for(const ax of['x','y','z']){const o=n[ax];n[ax]+=n['v'+ax]*dt;let hit=n.y<(GROUNDF?GROUNDF(n.x,n.z):0)+.08&&ax==='y';if(!hit)for(const b of COLL)if(n.x>b.x0&&n.x<b.x1&&n.y>b.y0&&n.y<b.y1&&n.z>b.z0&&n.z<b.z1&&!(b.gl!=null&&glassOpen(b,n.x,n.z))){hit=true;break}
       if(hit){n[ax]=o;const r=equipHit(n,ax);if(r==='done'){n.dead=1;break}if(r==='stop')break;n['v'+ax]*=-.38;if(ax==='y'){n.vx*=.7;n.vz*=.7}}}
       if(n.kind==='rocket'&&!n.dead){if(Math.random()<.9)parts.push({x:n.x,y:n.y,z:n.z,vx:R(-.4,.4),vy:R(0,.6),vz:R(-.4,.4),t:R(.4,.8),c:Math.random()<.3?[2,1.1,.4]:[.5,.48,.45],s:R(.12,.25)});if(rocketAir(n,px,py,pz)){explode(n);n.dead=1}}
       if((n.kind==='knife'||n.kind==='bolt'||n.kind==='rocket')&&!n.stuck&&!n.dead)for(const q of players){if(q.dead||q===n.from||!foe(n.from,q))continue;const sdx=n.x-px,sdz=n.z-pz,sl=sdx*sdx+sdz*sdz,st=sl>1e-8?cl(((q.x-px)*sdx+(q.z-pz)*sdz)/sl,0,1):1,hx=px+sdx*st,hz=pz+sdz*st,hy=py+(n.y-py)*st;if(Math.hypot(q.x-hx,q.z-hz)<(n.kind==='rocket'?.6:.5)&&hy>q.y&&hy<q.y+1.9){n.dead=1;n.x=hx;n.y=hy;n.z=hz;if(n.kind==='rocket'||n.exp){explode(n);break}const hs=hy>q.y+1.45;if(n.from===me||!NET.on||NET.host&&!n.remote){KILL_MELEE=n.kind==='knife';damage(q,n.kind==='bolt'?n.dmg*(hs?n.hsm:1):150,n.from,hs);KILL_MELEE=false}if(n.from===me){hitT=.2;hitK=q.dead;sfx('hit')}break}}}
@@ -6438,6 +6470,7 @@ function netRecv(m){
   case 'k':if(!NET.host&&NET.inMatch){const q=byNid(m.v),f=byNid(m.k);if(q&&!q.dead){q.hp=0;STREAK_DMG=m.sk||null;KILL_MELEE=!!m.ml;killFx(q,f,!!m.hs);KILL_MELEE=false;STREAK_DMG=null}}break;
   case 'ks':if(NET.inMatch)ksNet(m);break;
   case 'th':if(NET.host&&NET.inMatch){const t=turrets.find(t=>t.id===m.id),f=byNid(m.k);if(t&&f)damageTurret(t,Math.min(+m.d||0,150),f)}break;
+  case 'xg':if(NET.inMatch&&typeof glassNet==='function')glassNet(m);break;/* glass rails smashed (d43_glass.js) */
   case 'pi':if(NET.host)netSend({t:'po',to:m.i,ts:m.ts});break;
   case 'po':NET.ping=Math.round(lerp(NET.ping||(performance.now()-m.ts),performance.now()-m.ts,.5));break;
   case 'n':if(NET.inMatch){const p=byNid(m.i);const k=m.k||'frag';if(p)nades.push({kind:k,x:m.a[0],y:m.a[1],z:m.a[2],vx:m.a[3],vy:m.a[4],vz:m.a[5],t:fuseT(k),from:p,remote:true,exp:m.e?1:0,small:k==='bolt'?1:0})}break;
@@ -6449,7 +6482,7 @@ function netRecv(m){
 /* ---------- lobby ---------- */
 function lobbyPlayers(){return[{id:NET.id,name:S.name||'Player',me:true},...Object.entries(NET.peers).map(([id,p])=>({id,name:p.name}))]}
 /* the game version, so a player on a page from before an update finds out instead of joining a match on different maps */
-const NET_BUILD='m6';
+const NET_BUILD='m7';
 function hostLobbySync(){netSend({t:'lobby',l:Object.assign({},NET.lobby,{b:NET_BUILD})});renderLobby()}
 function showLobby(){$('menu').hidden=true;$('over').hidden=true;$('onM').hidden=true;$('setM').hidden=true;$('lobby').hidden=false;renderLobby()}
 function lobbyMsg(t){const e=$('lbMsg');if(e)e.textContent=t||''}
@@ -6492,7 +6525,7 @@ function hostAddLate(id,name){const R=NET.roster;let slot=null;if(NET.lobby.fill
   if(slot){players=players.filter(p=>p!==slot);NET.roster=R.filter(r=>r.n!==slot.nid)}NET.roster.push(entry);
   const p=mkPlayer(name,false,MODE.team?TEAMS[entry.tm].c:COLS[players.length%COLS.length],'ar');p.nid=id;p.team=MODE.team?entry.tm:players.length;p.remote=true;p.L=0;p.snaps=[];p.dead=true;players.push(p);
   netSend({t:'add',e:entry,rm:slot?slot.nid:null});
-  netSend({t:'start',to:id,mid:1,mode:S.mode,map:MAPID,diff:S.diff,roster:NET.roster,sp:players.filter(q=>!q.dead).map(q=>[q.nid,r2(q.x),r2(q.z),r2(q.yaw)]),dead:players.filter(q=>q.dead).map(q=>q.nid),mt:matchT,g:gameState()})}
+  netSend({t:'start',to:id,mid:1,mode:S.mode,map:MAPID,diff:S.diff,roster:NET.roster,sp:players.filter(q=>!q.dead).map(q=>[q.nid,r2(q.x),r2(q.z),r2(q.yaw)]),dead:players.filter(q=>q.dead).map(q=>q.nid),mt:matchT,g:gameState()});if(typeof glassLate==='function')glassLate(id)}
 function applyAdd(m){if(m.rm)players=players.filter(p=>p.nid!==m.rm);if(byNid(m.e.n))return;const e=m.e,p=mkPlayer(e.nm,false,MODE.team?TEAMS[e.tm].c:COLS[players.length%COLS.length],'ar');p.nid=e.n;p.isBot=!!e.b;p.team=MODE.team?e.tm:players.length;p.remote=true;p.L=0;p.snaps=[];p.dead=true;players.push(p);if(!e.b)pushNote(`${e.nm} joined`)}
 function hostReplaceLeaver(p){players=players.filter(q=>q!==p);NET.roster=NET.roster.filter(r=>r.n!==p.nid);if(!NET.lobby.fill)return;
   const bi=NET.roster.filter(r=>r.b).length+Math.floor(Math.random()*1000),e={n:'b'+bi,nm:NAMES[bi%NAMES.length],tm:p.team,b:1,pr:'ar'};NET.roster.push(e);
@@ -6652,9 +6685,9 @@ function turretTick(t,dt){t.t-=dt;if(t.t<=0){killTurret(t,null);return}if(t.kind
   t.yaw+=cl(dy,-dt*4,dt*4);t.pitch+=cl(wp-t.pitch,-dt*3,dt*3);
   if(Math.abs(dy)<.12&&t.cd<=0){t.cd=1/7;gunShot(eye,dirOf(t.yaw+R(-.035,.035),t.pitch+R(-.035,.035)),TUR_R+5,t.owner,18,'TURRET',.7,'smg')}}
 /* one bullet from a streak gun: tracer, sound, and damage on the host */
-function gunShot(eye,dd,range,owner,dmg,label,muz,snd2){const w=rayWorld(eye,dd,range);let tB=w.t,who=null;
+function gunShot(eye,dd,range,owner,dmg,label,muz,snd2){const w=rayShot(eye,dd,range);let tB=w.t,who=null;
   for(const o of players){if(o.dead||!foe(owner,o))continue;const h=hitPlayer(eye,dd,o,tB);if(h&&h.t<tB){tB=h.t;who=o}}
-  const end=[eye[0]+dd[0]*tB,eye[1]+dd[1]*tB,eye[2]+dd[2]*tB],mz=[eye[0]+dd[0]*muz,eye[1]+dd[1]*muz,eye[2]+dd[2]*muz];tracers.push({a:mz,b:end,t:.05});if(!who&&w.b)decalHit(w.b,end);
+  if(w.gx)glassHits(w.gx,tB,dd);const end=[eye[0]+dd[0]*tB,eye[1]+dd[1]*tB,eye[2]+dd[2]*tB],mz=[eye[0]+dd[0]*muz,eye[1]+dd[1]*muz,eye[2]+dd[2]*muz];tracers.push({a:mz,b:end,t:.05});if(!who&&w.b)decalHit(w.b,end);
   if(me){const dm=Math.hypot(eye[0]-me.x,eye[2]-me.z);if(dm<80)sfx('far',snd2,dm*.7,Math.atan2(eye[0]-me.x,eye[2]-me.z)-me.yaw)}
   if(who&&(!NET.on||NET.host)){STREAK_DMG=label;damage(who,dmg,owner,false);STREAK_DMG=null}}
 /* ---------- SAM turret: finds enemy air support and fires homing missiles at it ---------- */
@@ -7336,7 +7369,7 @@ function worldPass(vpX,eye,yaw,pitch,sv){
   for(const n of nades){if((n.kind==='rocket'||n.kind==='bolt')&&drawProj(n))continue;gl.uniform3fv(U.uTint,[.25,.28,.2]);gl.uniformMatrix4fv(U.uM,false,modelM(n.x,n.y,n.z,T*8,T*5,.18));draw(M.cube)}
   for(const k of picks){gl.uniform3fv(U.uTint,[.35,.4,.22]);gl.uniformMatrix4fv(U.uM,false,modelM(k.x,k.y+.35+Math.sin(T*3)*.08,k.z,T*1.5,0,.45));draw(M.cube);gl.uniform1f(U.uEm,1);gl.uniform3fv(U.uTint,[1.2,1,.3]);gl.uniformMatrix4fv(U.uM,false,modelM(k.x,k.y+.62+Math.sin(T*3)*.08,k.z,T*1.5,0,.15));draw(M.cube);gl.uniform1f(U.uEm,0)}
   for(const q of parts){gl.uniform3fv(U.uTint,q.c);gl.uniformMatrix4fv(U.uM,false,modelM(q.x,q.y,q.z,q.x,0,q.s));draw(M.cube)}
-  partPass(eye,yaw,pitch);if(typeof rainPass==='function')rainPass(vpX,eye);}
+  if(typeof glassPass==='function')glassPass(vpX,eye);partPass(eye,yaw,pitch);if(typeof rainPass==='function')rainPass(vpX,eye);}
 function clearWorldTarget(r,g,b){gl.clearColor(r,g,b,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)}
 function clearDefaultWorldTarget(){gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,C.width,C.height);clearWorldTarget(...SKY)}
 function render(){specP=null;const W2=C.width,H2=C.height;
@@ -8791,7 +8824,7 @@ function gunBB(id){return(window.GBB&&GBB[id])||{zf:-.75,yt:.08,zb:.35}}
 let VM_GM=null;
 
 const sightW=c=>sightOfW(c);
-const seeLos=(a,b)=>los(a,b)&&!smokeBlocks(a,b);
+const seeLos=(a,b)=>losV(a,b)&&!smokeBlocks(a,b);
 const fuseT=k=>k==='rocket'?6:k==='bolt'?5:k==='frag'?2.3:k==='semtex'?1.6:k==='flash'||k==='stun'?1.3:k==='smoke'?1.5:8;
 const skCost=(p,id)=>Math.round(SK[id].c*(hasPerk(p,'hardline')?.85:1));
 /* ================= Weapons v2: bevelled models with fixed attachment mount points ================= */
@@ -10506,7 +10539,7 @@ function padSetOn(v){if(PAD.on===v)return;PAD.on=v;if(!v){padFocus(null);PAD.f=P
 /* ---- aim assist: the enemy nearest the crosshair that you can actually see ---- */
 function padTarget(){if(!me||me.dead)return null;const fx=-Math.sin(me.yaw)*Math.cos(me.pitch),fy=Math.sin(me.pitch),fz=-Math.cos(me.yaw)*Math.cos(me.pitch),ey=me.y+(me.prone?.45:me.crouch?1.05:1.6);
   let best=null,ba=.14;for(const p of players){if(p===me||p.dead||!foe(me,p)||p.ghost&&false)continue;const tx=p.x-me.x,ty=p.y+1.25-ey,tz=p.z-me.z,d=Math.hypot(tx,ty,tz);if(d<1||d>60)continue;
-    const c=(tx*fx+ty*fy+tz*fz)/d,ang=Math.acos(Math.min(1,c))*(1+d/120);if(ang>=ba)continue;const r=rayWorld([me.x,ey,me.z],[tx/d,ty/d,tz/d],d);if(r.t<d-.6)continue;ba=ang;best={p,d,yaw:Math.atan2(-tx,-tz),pitch:Math.atan2(ty,Math.hypot(tx,tz)),ang}}return best}
+    const c=(tx*fx+ty*fy+tz*fz)/d,ang=Math.acos(Math.min(1,c))*(1+d/120);if(ang>=ba)continue;const r=rayWorld([me.x,ey,me.z],[tx/d,ty/d,tz/d],d,1);if(r.t<d-.6)continue;ba=ang;best={p,d,yaw:Math.atan2(-tx,-tz),pitch:Math.atan2(ty,Math.hypot(tx,tz)),ang}}return best}
 const angD=(a,b)=>{let d=a-b;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;return d};
 
 let padLastT=performance.now();
@@ -12021,6 +12054,116 @@ function dropMatrix(d){const c=Math.cos(d.yaw),s=Math.sin(d.yaw),lift=typeof SKC
     if(d.anim!==false&&T-d.born<.7&&typeof SKC!=='undefined'&&SKC.on&&SKC.dropAnimating&&SKC.dropAnimating(d.key))continue;
     if(typeof SKC!=='undefined'&&SKC.on&&SKC.drawGunAt)SKC.drawGunAt(d.w,dropMatrix(d));else{const M=dropMatrix(d);gl.uniformMatrix4fv(U.uM,false,M);gl.uniform3fv(U.uTint,[1,1,1]);draw(gunMeshFor(d.w));const mm=magMeshFor(d.w);if(mm)draw(mm);drawAtts(d.w,M)}}}catch(e){console.warn('drops draw',e)}}}
 {const _r=render;render=function(){try{dropTick()}catch(e){}return _r.apply(this,arguments)}}
+/* ---------- glass rails (every preset): see-through panels between posts that smash when shot ----------
+   A map registers its panels while it is generated (glassRun for a straight rail, glassArc for one piece of a curved one). The rail's
+   colliders are the same boxes as before; each is tagged with the panel(s) it stands for. A whole panel stops shots and grenades but not
+   sight (rayWorld's sg flag, losV). A smashed panel stops neither. Walking is never affected: the posts, the shoe and the handrail stay.
+   Online, whoever smashes a panel tells everyone ('xg'); the host sends the list to anyone who joins part-way through. */
+const GLS={c0:null,chk:null,ok:false,p:[],dirty:1,prog:null,buf:null,n:0,ord:[],eye:[1e9,0,0],f:new Float32Array(4096),s:1};
+const glR=()=>(GLS.s=(GLS.s*16807)%2147483647)/2147483647;
+/* a map being generated starts a fresh COLL array: the first rail it registers clears the last map's panels. The list is live while its
+   first rail collider is still in COLL (COLL is rebuilt by filter() when turrets and crates come and go, so the array itself is no guide) */
+function glassInit(){if(!COLL.glT){COLL.glT=1;GLS.p=[];GLS.c0=null;GLS.chk=null;GLS.dirty=1}}
+function glassLive(){if(GLS.chk!==COLL){GLS.chk=COLL;GLS.ok=!!GLS.c0&&COLL.indexOf(GLS.c0)>=0}return GLS.ok}
+function glassAdd(x,z,ux,uz,w,y){glassInit();GLS.p.push({x,z,ux,uz,w,y,br:0,o:-1,v:null,vb:null,i:GLS.p.length});return GLS.p.length-1}
+/* which panel of a rail collider the point (x,z) falls in */
+function glassIdx(b,x,z){const g=b.gp;return g?b.gl+Math.max(0,Math.min(g.n-1,Math.floor(((g.ax?z:x)-g.o)/g.w))):b.gl}
+function glassOpen(b,x,z){if(!glassLive())return false;const p=GLS.p[glassIdx(b,x,z)];return!!(p&&p.br)}
+/* the solid parts: a shoe along the foot, a post at each joint, a handrail on top (a tube on Ultra, a flat bar elsewhere).
+   ends: 1 = post at the start, 2 = post at the end */
+function glassFrame(a,cx,cz,ux,uz,L,n,y,c,ul,ends){const ry=Math.atan2(ux,uz);box(a,cx,y,cz,.11,.09,L,c,c,ry);
+  for(let k=0;k<=n;k++){if((k===0&&!(ends&1))||(k===n&&!(ends&2)))continue;const t=Math.max(-L/2+.03,Math.min(L/2-.03,-L/2+k*L/n));box(a,cx+ux*t,y+.09,cz+uz*t,.06,.86,.06,c,c,ry)}
+  if(ul&&typeof uCyl==='function')uCyl(a,[cx-ux*L/2,y+.975,cz-uz*L/2],[cx+ux*L/2,y+.975,cz+uz*L/2],.03,c,ul,8,1);else box(a,cx,y+.95,cz,.08,.05,L,c,c,ry)}
+/* a straight rail (world coordinates, thin across one axis): call straight after its collider is added. ul: the Ultra material for the tube, or 0 */
+function glassRun(a,x0,z0,x1,z1,y,c,ul){glassInit();const b=COLL[COLL.length-1],ax=(x1-x0)>=(z1-z0)?0:1,L=ax?z1-z0:x1-x0,n=Math.max(1,Math.round(L/1.5)),w=L/n,cx=(x0+x1)/2,cz=(z0+z1)/2;
+  if(!GLS.c0)GLS.c0=b;b.gl=GLS.p.length;b.gp={ax,o:ax?z0:x0,w,n};for(let k=0;k<n;k++){const u=(ax?z0:x0)+w*(k+.5);glassAdd(ax?cx:u,ax?u:cz,ax?0:1,ax?1:0,w,y)}
+  glassFrame(a,cx,cz,ax?0:1,ax?1:0,L,n,y,c,ul,3)}
+/* one straight piece of a curved rail: centre, length, yaw (as rotSolid), and the colliders rotSolid made for it */
+function glassArc(a,x,z,len,ry,y,c,ul,cols,ends){const ux=Math.sin(ry),uz=Math.cos(ry),i=glassAdd(x,z,ux,uz,len,y);if(!GLS.c0)GLS.c0=cols[0];for(const b of cols)b.gl=i;glassFrame(a,x,z,ux,uz,len+.06,1,y,c,ul,ends)}
+
+/* smash panel i. dir: the way the shot or blast was travelling (the crumbs fly that way). Returns false if it was already gone */
+function glassBreak(i,dir,quiet,send){if(!glassLive())return false;const p=GLS.p[i];if(!p||p.br)return false;p.br=1;GLS.dirty=1;
+  if(!quiet){const nx=p.uz,nz=-p.ux;let dx=nx,dz=nz,dy=0;if(dir){dx=dir[0];dy=dir[1];dz=dir[2]}else if(glR()<.5){dx=-nx;dz=-nz}
+    if(typeof parts!=='undefined')for(let k=0;k<40;k++){const t=(glR()-.5)*(p.w-.1),sp=1+glR()*3.2,g=.55+glR()*.35;
+      parts.push({x:p.x+p.ux*t,y:p.y+.12+glR()*.8,z:p.z+p.uz*t,vx:dx*sp+(glR()-.5)*1.6,vy:dy*sp+glR()*1.8-.2,vz:dz*sp+(glR()-.5)*1.6,t:.45+glR()*.5,c:[g*.86,g,g*.95],s:.018+glR()*.034})}
+    glassSnd(p)}
+  if(send&&typeof NET!=='undefined'&&NET.on&&NET.inMatch)netSend({t:'xg',i:[i]});return true}
+/* a shot: finds what solid thing it reaches (glass aside) and lists, in w.gx, every whole panel it would cross on the way as [distance, panel].
+   The caller works out where the shot really ends (a player may stop it first) and calls glassHits to smash the panels before that point.
+   The crossing is worked out against the panel itself (the full height and width of the rail), not its colliders: the curved rail's
+   collider pieces have slivers between them that a shot could otherwise slip through without a mark */
+function rayShot(o,d,maxT){const w=rayWorld(o,d,maxT,1);if(!glassLive())return w;
+  for(const p of GLS.p){if(p.br)continue;const nx=p.uz,nz=-p.ux,dn=d[0]*nx+d[2]*nz;if(Math.abs(dn)<1e-6)continue;const t=((p.x-o[0])*nx+(p.z-o[2])*nz)/dn;if(t<=0||t>=w.t)continue;
+    const hy=o[1]+d[1]*t;if(hy<p.y||hy>p.y+1)continue;if(Math.abs((o[0]+d[0]*t-p.x)*p.ux+(o[2]+d[2]*t-p.z)*p.uz)>p.w/2)continue;(w.gx||(w.gx=[])).push([t,p.i])}
+  return w}
+function glassHits(gx,tEnd,d){for(const[t,i]of gx)if(t<tEnd+.01)glassBreak(i,d,false,true)}
+/* an explosion takes out every panel within r of it */
+function glassBlast(x,y,z,r,send){if(!glassLive())return;const A=[];for(const p of GLS.p){if(p.br||y<p.y-r||y>p.y+1+r)continue;
+    const t=Math.max(-p.w/2,Math.min(p.w/2,(x-p.x)*p.ux+(z-p.z)*p.uz)),qx=p.x+p.ux*t-x,qz=p.z+p.uz*t-z,qy=Math.max(p.y-y,0,y-p.y-1),d=Math.hypot(qx,qy,qz);
+    if(d<r&&glassBreak(p.i,[qx/(d||1),.2,qz/(d||1)],A.length>3,false))A.push(p.i)}
+  if(send&&A.length&&typeof NET!=='undefined'&&NET.on&&NET.inMatch)netSend({t:'xg',i:A})}
+function glassReset(){if(!glassLive())return;for(const p of GLS.p)p.br=0;GLS.dirty=1}
+function glassNet(m){if(m.to&&m.to!==NET.id)return;if(!Array.isArray(m.i))return;let n=0;for(const i of m.i)if(Number.isInteger(i)&&glassBreak(i,null,!!m.q||n>3,false))n++}
+function glassLate(id){if(!glassLive())return;const A=[];for(const p of GLS.p)if(p.br)A.push(p.i);if(A.length)netSend({t:'xg',to:id,q:1,i:A})}
+/* the smash, made from the game's own noise and tone voices (f_main.js): a sharp crack, a wash of falling crumbs, a few high tinkles */
+function glassSnd(p){if(typeof ac==='undefined'||!ac||typeof me==='undefined'||!me)return;try{const dx=p.x-me.x,dz=p.z-me.z,d=Math.hypot(dx,dz,p.y-me.y),v=Math.max(0,1-d/55)**2;if(v<.02)return;
+    const pan=d>1?-Math.sin(Math.atan2(dx,dz)-me.yaw):null;nz(.06,.5*v,3200,'highpass',pan);nz(.45,.26*v,6200,'bandpass',pan,1.1);
+    for(let k=0;k<7;k++){const f=2600+glR()*4600,dl=30+k*55+glR()*60,du=.04+glR()*.06;setTimeout(()=>{try{tn(f,du,.05*v,'sine',.97,pan)}catch(e){}},dl)}}catch(e){}}
+
+/* drawing: one blended pass after the solid world, panels sorted far to near */
+function glassVerts(p){const hw=p.w/2-.03,y0=p.y+.09,y1=p.y+.95,nx=p.uz,nz=-p.ux,u0=p.i*1.7,o=p.o,out=[];
+  const P=(t,y,fr)=>out.push(p.x+p.ux*t,y,p.z+p.uz*t,nx,0,nz,u0+t+p.w/2,y-y0,o,fr);
+  if(!p.br){P(-hw,y0,0);P(hw,y0,0);P(hw,y1,0);P(-hw,y0,0);P(hw,y1,0);P(-hw,y1,0);return new Float32Array(out)}
+  /* smashed: toughened glass goes all at once, leaving crumbly teeth in the shoe and up the posts */
+  let s=p.i*7919+13;const r=()=>(s=(s*16807+11)%2147483647)/2147483647;
+  for(let t=-hw;t<hw-.02;){const w=.05+r()*.16,t1=Math.min(hw,t+w),h=r()<.3?0:.02+r()*r()*.16;if(h>0){P(t,y0,1);P(t1,y0,1);P(t+(t1-t)*(.2+r()*.6),y0+h,1)}t=t1}
+  for(const sd of[-1,1])for(let y=y0+.02;y<y1-.05;){const hh=.06+r()*.2,ya=Math.min(y1,y+hh),d=r()<.45?0:.015+r()*r()*.1;if(d>0){P(sd*hw,y,1);P(sd*hw,ya,1);P(sd*(hw-d),y+(ya-y)*(.2+r()*.6),1)}y=ya}
+  return new Float32Array(out)}
+function glassPass(vp,eye){if(!glassLive()||!GLS.p.length||(typeof thermalPass!=='undefined'&&thermalPass))return;
+  if(!GLS.prog){try{const vs=`attribute vec3 aP,aN;attribute vec2 aU,aO;uniform mat4 uVP;varying vec3 vW,vN;varying vec2 vU,vO;void main(){vW=aP;vN=aN;vU=aU;vO=aO;gl_Position=uVP*vec4(aP,1.);}`,
+      fs=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec3 vW,vN;varying vec2 vU,vO;uniform vec3 uCam,uSky,uFog,uIn;uniform float uFogD;
+float h(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y);}
+float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
+void main(){vec3 v=normalize(uCam-vW),n=normalize(vN);float nv=dot(n,v);if(nv<0.){n=-n;nv=-nv;}
+ float fr=.04+.96*pow(1.-nv,5.);vec3 rd=reflect(-v,n);
+ vec3 env=mix(uIn,mix(uFog,uSky,clamp(rd.y*1.4+.15,0.,1.)),vO.x);/* what it mirrors: the room, or the sky where the roof is open */
+ float run=n2(vec2(vU.x*11.,vU.y*.9+2.))*n2(vec2(vU.x*37.,vU.y*1.7));/* dirty water runs */
+ float blot=n2(vU*vec2(1.7,2.6)+5.),foot=smoothstep(.5,0.,vU.y);
+ float haze=.08+.1*n2(vU*vec2(.9,1.4)+9.);/* a film of dust over the whole pane */
+ float dirt=clamp(haze+run*(1.-.6*vU.y)*.9+foot*(.2+.45*blot)+smoothstep(.55,.85,blot)*.2,0.,1.);
+ vec3 lightC=mix(uIn*2.6,uFog,vO.x*.75);
+ vec3 c=mix(lightC*vec3(.34,.5,.44),env,clamp(fr*1.2,0.,1.));c=mix(c,lightC*vec3(.9,.88,.82),dirt*.75);/* dust on glass catches the light: paler than what is behind it */
+ float a=.07+.84*fr+dirt*.5;
+ c=mix(c,lightC*vec3(.72,.9,.84),vO.y*.7);a=mix(a,.8,vO.y);/* crumbled edges are frosted */
+ float f=1.-exp(-pow(distance(vW,uCam)*uFogD,1.6));c=mix(c,uFog,clamp(f,0.,.94));
+ gl_FragColor=vec4(c,clamp(a,0.,.94));}`;
+      const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
+      const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw gl.getProgramInfoLog(pr);
+      const L=n=>gl.getUniformLocation(pr,n);GLS.prog={p:pr,aP:gl.getAttribLocation(pr,'aP'),aN:gl.getAttribLocation(pr,'aN'),aU:gl.getAttribLocation(pr,'aU'),aO:gl.getAttribLocation(pr,'aO'),vp:L('uVP'),cam:L('uCam'),sky:L('uSky'),fog:L('uFog'),inn:L('uIn'),fd:L('uFogD')};GLS.buf=gl.createBuffer()}
+    catch(e){GLS.prog={dead:1};if(typeof console!=='undefined')console.warn('glass',e)}}
+  const R=GLS.prog;if(R.dead)return;
+  const moved=Math.hypot(eye[0]-GLS.eye[0],eye[1]-GLS.eye[1],eye[2]-GLS.eye[2])>.35;
+  if(GLS.dirty||moved){/* how open the sky is over each panel (once), then the far-to-near order */
+    for(const p of GLS.p){if(p.o<0){let op=0;for(const d of[[0,1,0],[.35,.94,0],[-.35,.94,0],[0,.94,.35],[0,.94,-.35]])if(rayWorld([p.x,p.y+1.3,p.z],d,16).t>=16)op++;p.o=op/5;p.v=p.vb=null}
+      if(p.br?!p.vb:!p.v){const v=glassVerts(p);if(p.br)p.vb=v;else p.v=v}}
+    const O=GLS.ord;O.length=0;for(const p of GLS.p)O.push(p);const ex=eye[0],ez=eye[2];O.sort((a,b)=>((b.x-ex)**2+(b.z-ez)**2)-((a.x-ex)**2+(a.z-ez)**2));
+    let n=0;for(const p of O)n+=(p.br?p.vb:p.v).length;if(GLS.f.length<n)GLS.f=new Float32Array(n*2);n=0;for(const p of O){const v=p.br?p.vb:p.v;GLS.f.set(v,n);n+=v.length}
+    GLS.n=n/10;GLS.dirty=0;GLS.eye=[eye[0],eye[1],eye[2]];gl.bindBuffer(gl.ARRAY_BUFFER,GLS.buf);gl.bufferData(gl.ARRAY_BUFFER,GLS.f.subarray(0,n),gl.DYNAMIC_DRAW)}
+  if(!GLS.n)return;const xk=FX.on?1:(LIGHT.exp||1),E=typeof envOf==='function'?envOf(MAPID):null,k=(E&&E.glassIn)||.13;
+  gl.useProgram(R.p);gl.uniformMatrix4fv(R.vp,false,vp);gl.uniform3fv(R.cam,eye);gl.uniform3fv(R.sky,LIGHT.zen||SKY);gl.uniform3fv(R.fog,FOG);gl.uniform3fv(R.inn,LIGHT.amb.map(v=>v*xk*k));gl.uniform1f(R.fd,LIGHT.fd);
+  gl.bindBuffer(gl.ARRAY_BUFFER,GLS.buf);gl.vertexAttribPointer(R.aP,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(R.aN,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(R.aU,2,gl.FLOAT,false,40,24);gl.vertexAttribPointer(R.aO,2,gl.FLOAT,false,40,32);
+  for(const l of[R.aP,R.aN,R.aU,R.aO])gl.enableVertexAttribArray(l);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.disable(gl.CULL_FACE);gl.drawArrays(gl.TRIANGLES,0,GLS.n);gl.enable(gl.CULL_FACE);gl.depthMask(true);gl.disable(gl.BLEND);gl.useProgram(prog)}
+
+/* explosions smash the glass first, so the blast then reaches whoever stood behind it; a new round puts every panel back */
+{const ex=explode;explode=function(n){glassBlast(n.x,n.y+.3,n.z,n.small?2.4:3.8,!n.remote);return ex.apply(this,arguments)}}
+{const f=sndRound;sndRound=function(){glassReset();return f.apply(this,arguments)}}
+{const f=clientRound;clientRound=function(){glassReset();return f.apply(this,arguments)}}
 /* ================= Audio ================= */
 let ac=null,master,nbuf;
 function audio(){try{if(!ac){ac=new(window.AudioContext||window.webkitAudioContext)();master=ac.createGain();master.gain.value=(S.vol==null?80:S.vol)/100;master.connect(ac.destination);nbuf=ac.createBuffer(1,ac.sampleRate,ac.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;/* the 2.2 s reverb is built here, on the first click, instead of on the first gunshot */audioFx()}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}}

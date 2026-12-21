@@ -50,6 +50,16 @@ VIEWS=[
  ('r4_floor',      -24,2,0, -P*.5, -.4),
  ('t1_tree_up',     -7,7,0, -P*.25, .75),
  ('t2_tree_far',   -30,5,0, -P*.5, .22),
+ ('gl1_ring_in',    11.4,0,4.5,  P*.5, -.18),
+ ('gl2_ring_up',     0, 7.5, 0,  0,     .38),
+ ('gl3_balcony',    -33,-5.5,0, 0,     .38),
+ ('gl5_upper',      -34,-10.6,4.5, P*.5+.5, -.2),
+ ('gl4_ring_along',  11.2,-2,4.5, P*.08, -.12),
+ ('bx1_planter',    -13,5.5,0,  .69,  -.25),
+ ('bx2_sign',       -19,6.2,0,  .82,  -.2),
+ ('bx3_barrier',    -18,-30.5,3.2, 2.39, -.15),
+ ('bx4_sports',     -22.5,9,0,  P,    .0),
+ ('bx5_clothes',    -37.5,-13.5,0, -.5, -.15),
  ('u_car_side',     -48,-32, 0,  P*.23, -.12),
  ('v_car_burnt',    -30.5,-31,0, P*.25, -.12),
  ('w_sign_close',   -38,1.5, 0,  P,     .35),
@@ -71,7 +81,8 @@ async def main():
         ONLY=os.environ.get('ONLY','').split(',') if os.environ.get('ONLY') else None
         for (nm,x,z,y,yaw,pit) in VIEWS:
           if ONLY and nm not in ONLY:continue
-          d=await pg.evaluate(f"""()=>{{__T(2e6);for(let j=0;j<24;j++){{me.x={x};me.z={z};if(j===0)me.y={y};me.vx=me.vz=0;me.yaw={yaw};me.pitch={pit};try{{update(1/60)}}catch(e){{}};me.yaw={yaw};me.pitch={pit};render()}};return document.querySelector('canvas').toDataURL('image/jpeg',.9)}}""")
+          if os.environ.get('PREJS'):await pg.evaluate(os.environ['PREJS'])
+          d=await pg.evaluate(f"""()=>{{__T(2e6);for(let j=0;j<(window.__NF||24);j++){{me.x={x};me.z={z};if(j===0)me.y={y};me.vx=me.vz=0;me.yaw={yaw};me.pitch={pit};try{{update(1/60)}}catch(e){{}};me.yaw={yaw};me.pitch={pit};render()}};return document.querySelector('canvas').toDataURL('image/jpeg',.9)}}""")
           import base64;open(f"{OUT}/{ps}_{nm}.jpg",'wb').write(base64.b64decode(d.split(',')[1]))
       print(json.dumps(res),"errors",errs);await b.close()
 asyncio.run(main())

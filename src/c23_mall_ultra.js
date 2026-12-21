@@ -82,7 +82,7 @@ function mallUDress(a,g,X,Z){mallUOutside(a,g,X,Z);mallUService(a,g,X,Z);const W
     const sx=m(1)>50?-1:1;mallSign(a,[X(m(10.3))+sx*.002,5.75,Z(37)],[sx,0,0],6,1.1,10,[.17,.18,.2],0);
     mallSign(a,[X(m(45.5)),2.1,Z(18)-.002],[0,0,-1],4.6,1,11,[.66,.54,.12],1);
     /* the fallen sign in the inner section: its name on both faces */
-    {const ry=m(1)>50?-1.25:1.25,co=Math.cos(ry),si=Math.sin(ry),cx=X(m(34)),cz=Z(43.2);for(const sg of[-1,1])uDecal(a,[cx+sg*co*.203,.45,cz-sg*si*.203],null,[0,1,0],[sg*co,0,-sg*si],3.3,.58,UDEC.R.shop(9),1)}});
+    {const ry=m(1)>50?-1.25:1.25,co=Math.cos(ry),si=Math.sin(ry),cx=X(m(34)),cz=Z(43.2);for(const sg of[-1,1])uDecal(a,[cx+sg*co*.2135-(sg>0?si*.26:0),.45,cz-sg*si*.2135-(sg>0?co*.26:0)],null,[0,1,0],[sg*co,0,-sg*si],3.3,.58,UDEC.R.shop(9),1)}});
 }
 
 /* Ultra's texture rules for Mall: as High, but painted plaster and render (10) keep their smooth procedural surface (the cement
@@ -376,3 +376,34 @@ function noiseTexBind(){if(NZT.ok===null){NZT.ok=gl.getParameter(gl.MAX_TEXTURE_
       NZT.t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+12);gl.bindTexture(gl.TEXTURE_2D,NZT.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,px);gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);gl.uniform1i(U.uNz,12);gl.activeTexture(gl.TEXTURE0)}}
   if(!NZT.ok)return false;gl.activeTexture(gl.TEXTURE0+12);gl.bindTexture(gl.TEXTURE_2D,NZT.t);gl.activeTexture(gl.TEXTURE0);return true}
+
+/* ---------- Ultra props that used to be plain blocks (each sits inside the same collider as before) ---------- */
+/* a clothes rail (2.6 m along the local x): two wheeled end frames, a top bar and a brace, faded garments on hangers with gaps
+   where some have gone, a few dropped on the floor */
+function mallURack(a,x,z,ry){let s=Math.round((x*31+z*17)*100)%2147483647;if(s<=0)s+=2147483646;const r=(p,q)=>p+(q-p)*((s=(s*16807)%2147483647)/2147483647),B=(x0,y0,z0,x1,y1,z1,c,m,sk)=>uLBox(a,x,0,z,ry,x0,y0,z0,x1,y1,z1,c,m,sk);
+  const ST=[.42,.43,.44],CL=[[.34,.3,.27],[.2,.24,.3],[.36,.2,.18],[.3,.33,.26],[.45,.43,.4],[.14,.14,.15],[.5,.45,.3],[.26,.2,.3]];
+  for(const u of[-1.2,1.2]){B(u-.02,.07,-.25,u+.02,.11,.25,ST,33);for(const w of[-.23,.23])B(u-.025,0,w-.025,u+.025,.07,w+.025,[.06,.06,.065],20,'b');B(u-.016,.11,-.016,u+.016,1.5,.016,ST,33,'b')}
+  B(-1.2,1.47,-.016,1.2,1.5,.016,ST,33);B(-1.2,.26,-.012,1.2,.284,.012,ST,33);
+  for(let u=-1.08;u<1.08;u+=r(.085,.17)){if(r(0,1)<.22){u+=r(.05,.2);continue}const c=CL[Math.floor(r(0,8))].map(v=>v*r(.8,1.1)),L=r(.5,.98),hw=r(.19,.23),th=r(.012,.02),lean=r(-.012,.012);
+    B(u-.004,1.44,-.2,u+.004,1.452,.2,[.1,.1,.1],20);B(u-.004,1.452,-.01,u+.004,1.47,.01,[.1,.1,.1],20);/* the hanger and its hook */
+    B(u-th+lean,1.38,-hw+.045,u+th+lean,1.44,hw-.045,c,20,'b');B(u-th+lean,1.44-L,-hw,u+th+lean,1.38,hw,c,20)}
+  for(let k=0;k<3;k++){const c=CL[Math.floor(r(0,8))].map(v=>v*.8),u=r(-1,1),w=r(.3,.75)*(r(0,1)<.5?-1:1),t=r(0,3.1),co=Math.cos(ry),si=Math.sin(ry);
+    uLBox(a,x+u*co+w*si,.004+k*.003,z-u*si+w*co,ry+t,-.24,0,-.3,.24,.014,.3,c,20,'b')}}
+/* a square planter (2 m, 0.9 high) with a young tree that died in it: a tapering trunk with a lean and a few bare boughs */
+function mallUPlanterTree(a,x,z){mallUPlanterBox(a,x,0,z,2,.9,2,0);let s=Math.round((x*13+z*7)*100)%2147483647;if(s<=0)s+=2147483646;const r=(p,q)=>p+(q-p)*((s=(s*16807)%2147483647)/2147483647);
+  const BK=[.24,.2,.16],top=[x+.25,4.1,z-.18],mid=[x+.09,2.3,z-.05];uCyl(a,[x,.9,z],mid,.085,BK,61,8,false,.06);uCyl(a,mid,top,.06,BK,61,8,false,.022);
+  for(let k=0;k<7;k++){const f=r(.35,.95),p=[mid[0]+(top[0]-mid[0])*f,mid[1]+(top[1]-mid[1])*f,mid[2]+(top[2]-mid[2])*f],t=k/7*6.28+r(-.4,.4),L=r(.7,1.5),q=[p[0]+Math.cos(t)*L,p[1]+r(.25,.8),p[2]+Math.sin(t)*L];
+    uCyl(a,p,q,.028,BK,61,6,false,.012);const t2=t+r(-.9,.9),L2=r(.35,.7);uCyl(a,q,[q[0]+Math.cos(t2)*L2,q[1]+r(.1,.45),q[2]+Math.sin(t2)*L2],.012,BK,61,5,false,.005)}}
+/* the fascia sign that came down in the inner section (0.4 thick along the local x, 4.6 long): an aluminium case, an acrylic face each
+   side (its name is printed on by mallUDress), one end panel smashed out so the tubes show, the brackets it tore off still on top */
+function mallUFallenSign(a,x,z,ry){const B=(x0,y0,z0,x1,y1,z1,c,m,sk)=>uLBox(a,x,0,z,ry,x0,y0,z0,x1,y1,z1,c,m,sk),AL=[.2,.21,.22],AC=[.6,.58,.52];
+  B(-.2,0,-2.3,.2,.9,2.3,AL,33,'b');for(const sg of[-1,1]){const x0=sg>0?.2:-.212,x1=sg>0?.212:-.2,zh=sg>0?1.72:2.24;B(x0,.06,-2.24,x1,.84,zh,AC,30);
+    if(sg>0){B(.2,.06,1.72,.203,.84,2.24,[.04,.04,.045],20);for(const y of[.3,.6])uCyl(a,...[[.215,y,1.74],[.215,y,2.22]].map(([u,v,w])=>{const co=Math.cos(ry),si=Math.sin(ry);return[x+u*co+w*si,v,z-u*si+w*co]}),.016,[.66,.66,.62],20,6,true)}}
+  for(const w of[-1.5,1.4]){B(-.03,.9,w-.04,.03,.93,w+.04,[.3,.3,.31],33,'b');B(-.03,.93,w-.04,.16,.95,w+.04,[.3,.3,.31],33)}}
+/* a precast concrete road barrier (3 m along x inside its 0.6 m wide, 0.9 m high collider): the sloped profile, a chamfered top,
+   two lifting slots through the foot */
+function mallUBarrier(a,x0,z0,x1,z1,y,c,m){const zc=(z0+z1)/2,P=[[.3,0],[.3,.09],[.14,.32],[.09,.9]],V=(x,i,s)=>[x,y+P[i][1],zc+s*P[i][0]];
+  for(const s of[-1,1])for(let i=0;i<3;i++){const dy=P[i+1][1]-P[i][1],dz=P[i][0]-P[i+1][0];uFace(a,V(x0,i,s),V(x1,i,s),V(x1,i+1,s),V(x0,i+1,s),[0,dz,s*dy],c,m)}
+  uFace(a,V(x0,3,-1),V(x1,3,-1),V(x1,3,1),V(x0,3,1),[0,1,0],c,m);
+  for(const[x,sx]of[[x0,-1],[x1,1]])for(let i=0;i<3;i++)uFace(a,V(x,i,-1),V(x,i,1),V(x,i+1,1),V(x,i+1,-1),[sx,0,0],c,m);
+  for(const u of[.22,.78]){const xs=x0+(x1-x0)*u;for(const s of[-1,1])uBox(a,xs-.16,y,Math.min(zc+s*.3,zc+s*.303),xs+.16,y+.075,Math.max(zc+s*.3,zc+s*.303),[.03,.03,.035],20,'b')}}
