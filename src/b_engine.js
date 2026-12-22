@@ -97,6 +97,22 @@ vec3 sTri(float tt,vec3 p,float sz,inout vec3 on){vec3 w=pow(abs(on),vec3(6.));w
  on=normalize(on+nn*1.15);sN.z=r;return col/max(1e-3,step(.07,w.x)*w.x+step(.07,w.y)*w.y+step(.07,w.z)*w.z);}
 /* two octaves: for broad patches, where fb's third can't be seen */
 float fb2(vec2 p){return n2(p)*.65+n2(p*2.03+7.1)*.35;}
+/* Saltworks Ultra noise: a layer finer than a pixel only shimmers, so it fades to its average there and isn't worked out at all
+   once it is well under a pixel (most of the far yard). Up close it is the same noise as n2/fb/fb2 */
+#ifdef NTEX
+/* the same lattice noise read from a 1024 x 1024 table of hash values: one filtered read instead of four sines */
+uniform sampler2D uNz;
+float n2t(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return texture2D(uNz,(i+f+.5)/1024.).r;}
+#else
+float n2t(vec2 p){return n2(p);}
+#endif
+#ifdef BUMP
+float n2a(vec2 p){vec2 w=fwidth(p);float f=max(w.x,w.y);if(f>1.)return .5;float v=n2t(p);return f<.5?v:mix(v,.5,smoothstep(.5,1.,f));}
+#else
+float n2a(vec2 p){return n2t(p);}
+#endif
+float fba(vec2 p){return n2a(p)*.6+n2a(p*2.03+7.1)*.3+n2a(p*4.1+3.3)*.1;}
+float fb2a(vec2 p){return n2a(p)*.65+n2a(p*2.03+7.1)*.35;}
 vec3 fogit(vec3 lit){vec3 v=normalize(vW-uCam);float sd=max(dot(v,uSun),0.);vec3 fc=mix(uFog,uHalo,pow(sd,5.)*.55);float dist=distance(vW,uCam);float f=1.-exp(-pow(dist*uFogD,1.6));float hf=(1.-exp(-dist*.022))*exp(-max(min(vW.y,uCam.y),0.)*.3)*uHF;f=1.-(1.-f)*(1.-hf);return mix(lit,fc,clamp(f,0.,.94));}
 void main(){
 if(uMode>2.5){/* cracked glass round a bullet strike */vec2 q=vC.xy*2.-1.;float r=length(q),an=atan(q.y,q.x)/6.2832*9.+.2*sin(r*7.),si=floor(an),arc=abs(fract(an)-.5)*r*.7;
@@ -179,77 +195,78 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   float mac=.9+.2*fb(vW.xz*.045+vW.y*.03);c*=ta.rgb*2.*mac;rough=tn.b;
   vec2 tnv=tn.rg*2.-1.;vec3 T=an.y>.7?vec3(1.,0.,0.):(an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.)),B=an.y>.7?vec3(0.,0.,1.):vec3(0.,1.,0.);
   n=normalize(n*sqrt(max(1.-dot(tnv,tnv),0.))+T*tnv.x+B*tnv.y);bh=0.;k=1.;}
+#ifndef MNSW
  else if(m>69.5){/* ================= Saltworks Ultra. Large patches use |z|, so both halves of the (mirrored) map carry the same ones ================= */
   vec3 mw=vec3(vW.x,vW.y,abs(vW.z));vec3 T=normalize(vec3(-n.z,0.,n.x)+vec3(1e-5,0.,0.));vec2 wv=vec2(dot(vW,T),vW.y);float mu=dot(mw,abs(T));k=1.;bh=0.;
   if(m<70.5){/* the yard: salt pan crust broken through to dirty hardstanding, blown salt against the walls, dried brine rings, tyre marks */
    vec2 p=vW.xz,q=mw.xz;bool in9=abs(p.x)<26.6&&q.y<26.6;/* the plain outside the fence: no close-up detail */float ao=0.;if(in9)ao=1.-texture2D(uAO,(p-uAOM.xy)*uAOM.z).r;ao*=step(abs(p.x),26.)*step(q.y,26.);
    sTile(1.,p*mat2(.809,.588,-.588,.809)/3.2);vec3 dc=sA.rgb,dn=sN.xyz;dn.xy=mat2(.809,-.588,.588,.809)*dn.xy;sTile(0.,p/3.2);vec3 cc=sA.rgb,cn=sN.xyz;
-   float M=fb2(q*.17+3.)*.62+fb2(q*.61+9.)*.38;
+   float M=fb2a(q*.17+3.)*.62+fb2a(q*.61+9.)*.38;
    /* trampled ways from the bay exits round to the flag: crust worn through to dark, packed dirt */
    vec2 ax9=vec2(abs(p.x),q.y),s0=vec2(1.8,-7.8),s1=vec2(-7.,-6.3);float d9=min(length(ax9-vec2(8.6,16.3)-s0*clamp(dot(ax9-vec2(8.6,16.3),s0)/64.1,0.,1.)),length(ax9-vec2(10.4,8.5)-s1*clamp(dot(ax9-vec2(10.4,8.5),s1)/88.7,0.,1.)));
-   float pth=1.-smoothstep(.35,1.25,d9+(n2(q*1.4)-.5)*.9);M-=pth*.34;
-   float cr=smoothstep(.43,.66,M+(dot(cc,vec3(.33))-.5)*.6);cr*=1.-.75*smoothstep(.25,.6,ao)*n2(q*1.7);
+   float pth=1.-smoothstep(.35,1.25,d9+(n2a(q*1.4)-.5)*.9);M-=pth*.34;
+   float cr=smoothstep(.43,.66,M+(dot(cc,vec3(.33))-.5)*.6);cr*=1.-.75*smoothstep(.25,.6,ao)*n2a(q*1.7);
    c=mix(dc,cc,cr);vec3 tnv=mix(dn,cn,cr);rough=tnv.z;
-   c*=mix(vec3(.76,.735,.70),vec3(.90,.89,.87),fb2(q*.09+31.)*.6+fb2(q*.8)*.4);
-   float bl=smoothstep(.5,.78,fb2(q*.42+17.));c=mix(c,c*vec3(.68,.62,.55),max(bl*.5,pth*.55));
+   c*=mix(vec3(.76,.735,.70),vec3(.90,.89,.87),fb2a(q*.09+31.)*.6+fb2a(q*.8)*.4);
+   float bl=smoothstep(.5,.78,fb2a(q*.42+17.));c=mix(c,c*vec3(.68,.62,.55),max(bl*.5,pth*.55));
    /* where the lorry came in (x -12.5 and -10.9): ruts pressed through the crust, chevron tread, sunk at the edges */
-   if(p.x<-10.4&&p.x>-13.&&q.y<10.4){float tx=abs(p.x+11.7+.03*sin(q.y*3.))-.78,rw=1.-smoothstep(.12,.17,abs(tx)),fd9=(1.-smoothstep(9.2,10.3,q.y))*(.5+.5*smoothstep(.25,.5,n2(q*1.1)));float cl=abs(fract(p.y*5.5+abs(tx)*3.)-.5);c=mix(c,dc*vec3(.74,.70,.64)*(.8+.4*smoothstep(.2,.3,cl)),rw*fd9*.85);tnv.xy=mix(tnv.xy,dn.xy,rw*fd9);tnv.x+=sign(p.x+11.7)*sign(tx)*smoothstep(.09,.13,abs(tx))*(1.-smoothstep(.15,.2,abs(tx)))*.7*fd9;}
+   if(p.x<-10.4&&p.x>-13.&&q.y<10.4){float tx=abs(p.x+11.7+.03*sin(q.y*3.))-.78,rw=1.-smoothstep(.12,.17,abs(tx)),fd9=(1.-smoothstep(9.2,10.3,q.y))*(.5+.5*smoothstep(.25,.5,n2a(q*1.1)));float cl=abs(fract(p.y*5.5+abs(tx)*3.)-.5);c=mix(c,dc*vec3(.74,.70,.64)*(.8+.4*smoothstep(.2,.3,cl)),rw*fd9*.85);tnv.xy=mix(tnv.xy,dn.xy,rw*fd9);tnv.x+=sign(p.x+11.7)*sign(tx)*smoothstep(.09,.13,abs(tx))*(1.-smoothstep(.15,.2,abs(tx)))*.7*fd9;}
    /* evaporated brine: a pool that shrank in stages, each stage leaving a ring. The last of it is still there, still and dark */
    float pf=fb(q*.31+41.)+(n2(q*2.3)-.5)*.05+(dot(cc,vec3(.33))-.5)*.05-.045;float pool=smoothstep(.685,.70,pf)*(1.-smoothstep(.02,.2,ao));
-   if(pool>0.){float rg=(pf-.685)*62.;float ln=1.-smoothstep(.06,.3,abs(fract(rg)-.5)*2.*.5+.12*n2(p*9.));float dep=clamp((pf-.70)*9.,0.,1.);
-    vec3 pc=mix(vec3(.60,.545,.465),vec3(.40,.315,.255),dep)*(.75+.5*dot(cc,vec3(.4)));pc=mix(pc,vec3(.80,.77,.71)*(.8+.3*n2(p*31.)),ln*(.75-.35*dep));c=mix(c,pc,pool*.9);tnv.xy*=1.-.45*pool;
+   if(pool>0.){float rg=(pf-.685)*62.;float ln=1.-smoothstep(.06,.3,abs(fract(rg)-.5)*2.*.5+.12*n2a(p*9.));float dep=clamp((pf-.70)*9.,0.,1.);
+    vec3 pc=mix(vec3(.60,.545,.465),vec3(.40,.315,.255),dep)*(.75+.5*dot(cc,vec3(.4)));pc=mix(pc,vec3(.80,.77,.71)*(.8+.3*n2a(p*31.)),ln*(.75-.35*dep));c=mix(c,pc,pool*.9);tnv.xy*=1.-.45*pool;
     float br=smoothstep(.755,.763,pf)*pool;c=mix(c,vec3(.17,.145,.12),br*.8);wet=br*.8;rough=mix(rough,.2,br);tnv.xy*=1.-br;}
    /* salt and dust blown up against whatever stands there */
-   float dr=smoothstep(.12,.5,ao+.25*(fb2(q*1.9+5.)-.5));c=mix(c,mix(vec3(.52,.46,.38),vec3(.72,.69,.63),n2(q*2.7+3.))*(.82+.3*n2(p*47.)),dr*.55);tnv.xy*=1.-.4*dr;
+   float dr=smoothstep(.12,.5,ao+.25*(fb2a(q*1.9+5.)-.5));c=mix(c,mix(vec3(.52,.46,.38),vec3(.72,.69,.63),n2a(q*2.7+3.))*(.82+.3*n2a(p*47.)),dr*.55);tnv.xy*=1.-.4*dr;
    n=normalize(n+vec3(tnv.x,0.,tnv.y)*1.1*(1.-smoothstep(30.,60.,distance(vW,uCam))));}
   else if(m<71.5){/* caked salt: bleached and crisp on top, stained grey-brown and damp-dark at the foot, rain gullies down the sides */
-   if(vC.r>.55){/* loose salt and dust drifted against things: fine, pale, soft-edged */sTile(1.,vW.xz/2.3);float g9=n2(vW.xz*43.+vW.y*31.),l9=fb(mw.xz*1.7+2.);c=mix(vec3(.47,.42,.35),vec3(.66,.63,.565),l9)*(.78+.34*g9)*(.7+.75*dot(sA.rgb,vec3(.33)));if(vC.r>.65)c=mix(sA.rgb*1.05,c*.86,smoothstep(.006,.034,vW.y+(n2(vW.xz*11.)-.5)*.014));n=normalize(n+vec3(sN.x,0.,sN.y)*.5);bh=g9*.0012*fq;rough=.96;}else{
-   vec3 n0=n;c=sTri(2.,vW,2.,n);float h=vW.y;float gul=n2(vec2(atan(n0.x,n0.z)*7.+vW.x*3.,h*.9))*(1.-n0.y);float st=1.-smoothstep(.05,.62+.5*fb(mw.xz*1.3+mw.y),h);
-   c=mix(c,c*vec3(.60,.50,.39),clamp(st*.95+smoothstep(.55,.8,gul)*.45,0.,1.));c=mix(c,c*vec3(.78,.73,.66),smoothstep(.45,.75,fb(mw.xz*1.1+mw.y*1.7+4.))*.7);c*=mix(.86,1.08,smoothstep(.2,1.,n0.y));
+   if(vC.r>.55){/* loose salt and dust drifted against things: fine, pale, soft-edged */sTile(1.,vW.xz/2.3);float g9=n2a(vW.xz*43.+vW.y*31.),l9=fba(mw.xz*1.7+2.);c=mix(vec3(.47,.42,.35),vec3(.66,.63,.565),l9)*(.78+.34*g9)*(.7+.75*dot(sA.rgb,vec3(.33)));if(vC.r>.65)c=mix(sA.rgb*1.05,c*.86,smoothstep(.006,.034,vW.y+(n2a(vW.xz*11.)-.5)*.014));n=normalize(n+vec3(sN.x,0.,sN.y)*.5);bh=g9*.0012*fq;rough=.96;}else{
+   vec3 n0=n;c=sTri(2.,vW,2.,n);float h=vW.y;float gul=n2a(vec2(atan(n0.x,n0.z)*7.+vW.x*3.,h*.9))*(1.-n0.y);float st=1.-smoothstep(.05,.62+.5*fba(mw.xz*1.3+mw.y),h);
+   c=mix(c,c*vec3(.60,.50,.39),clamp(st*.95+smoothstep(.55,.8,gul)*.45,0.,1.));c=mix(c,c*vec3(.78,.73,.66),smoothstep(.45,.75,fba(mw.xz*1.1+mw.y*1.7+4.))*.7);c*=mix(.86,1.08,smoothstep(.2,1.,n0.y));
    c*=.93;rough=.8;}}
   else if(m<72.5||(m>83.5&&m<84.5)){/* corrugated tin (84: galvanised, less far gone): 76 mm waves, 1 m sheets, zinc eaten away to rust, dark weeps, salt creeping up from the ground */
    bool rf=an.y>.7;vec3 T2=rf?vec3(1.,0.,0.):T;vec3 V=normalize(uCam-vW);float dc=distance(vW,uCam),u0=dot(vW,T2),v0=rf?vW.z:vW.y,mv=rf?mw.z:vW.y;
    vec3 ph;if(dc<10.)ph=swave(u0,dot(V,T2),dot(V,n),.12,.026);else{float e=.004;ph=vec3(u0,wprof(u0/.12,1.),(wprof(u0/.12+e,1.)-wprof(u0/.12-e,1.))/(2.*e)*.026/.12);}
    float aa=smoothstep(.05,.26,fwidth(u0)/.12),dep=ph.y,su=rf||abs(T.x)>.5?ph.x:abs(ph.x),sid=floor(su/.96),sf=fract(su/.96),sh=h(vec2(sid,floor(m)+3.));vec2 su2=vec2(su,mv);
    vec2 g0=vec2(u0,v0)/1.5;sTileG(3.,vec2(ph.x,v0)/1.5,dFdx(g0),dFdy(g0));vec3 rc=sA.rgb*1.25;float rn9=sN.z;
-   float cov=fb(su2*vec2(1.1,.55)+sid*3.7)*.55+fb(su2*vec2(4.6,1.7)+sid)*.3+sh*.22+.22*(1.-smoothstep(.1,1.1,v0))*(rf?0.:1.)+(rf?.12:0.);cov+=(dot(rc,vec3(.33))-.2)*.25;
-   float ru=smoothstep(m>80.?.70:.665,m>80.?.80:.76,cov);vec3 zn=vec3(.47,.475,.46)*(.74+.42*sh)*(.86+.22*n2(su2*vec2(2.2,.5)));zn=mix(zn,zn*vec3(.62,.57,.5),smoothstep(.35,.7,fb(su2*vec2(5.,.7)+2.)));
+   float cov=fba(su2*vec2(1.1,.55)+sid*3.7)*.55+fba(su2*vec2(4.6,1.7)+sid)*.3+sh*.22+.22*(1.-smoothstep(.1,1.1,v0))*(rf?0.:1.)+(rf?.12:0.);cov+=(dot(rc,vec3(.33))-.2)*.25;
+   float ru=smoothstep(m>80.?.70:.665,m>80.?.80:.76,cov);vec3 zn=vec3(.47,.475,.46)*(.74+.42*sh)*(.86+.22*n2a(su2*vec2(2.2,.5)));zn=mix(zn,zn*vec3(.62,.57,.5),smoothstep(.35,.7,fba(su2*vec2(5.,.7)+2.)));
    float hal=smoothstep(m>80.?.58:.53,m>80.?.72:.69,cov);zn=mix(zn,vec3(.42,.345,.275),hal*.5);c=mix(zn,rc,ru);
    float col=floor(su/.12),hc=h(vec2(col,3.7));float run=step(.45,hc)*smoothstep(.4,.7,dep)*(1.-aa)*smoothstep(4.1-3.4*h(vec2(col,8.1)),4.1,v0+(4.1-(vC.r>.6?3.:4.)))*(rf?0.:1.);c=mix(c,c*vec3(.6,.54,.48),run*.4);
    float lap=1.-smoothstep(0.,.012,min(sf,1.-sf)*.96);float bolt=0.,wp=0.;if(!rf)for(int r=0;r<3;r++){float yr=.45+1.2*float(r);float fx=fract(ph.x/.24);float dx=min(fx,1.-fx)*.24;float d=length(vec2(dx,vW.y-yr));bolt=max(bolt,(1.-smoothstep(.008,.011,d))*(1.-aa));wp=max(wp,(1.-smoothstep(.004,.014,dx))*step(vW.y,yr)*smoothstep(yr-.1-.4*hc,yr,vW.y)*(1.-aa));}
    c=mix(c,vec3(.27,.18,.125),wp*.4);c=mix(c,vec3(.17,.15,.13),bolt*.85);c*=1.-.45*lap*(1.-aa);
    /* salt: a crust to shin height with a ragged top edge, thinning into bloom */
-   if(!rf){float se=.16+.42*fb(vec2(mu*1.4,3.))+.12*n2(vec2(mu*9.,vW.y*4.));float sc=1.-smoothstep(se-.12,se+.05,vW.y);float bm=smoothstep(.62,.85,n2(vec2(mu*13.,vW.y*11.)))*(1.-smoothstep(se,se+.7,vW.y));c=mix(c,vec3(.66,.62,.55)*(.72+.4*n2(wv*37.)),clamp(sc*.72+bm*.5,0.,.85));}
+   if(!rf){float se=.16+.42*fba(vec2(mu*1.4,3.))+.12*n2a(vec2(mu*9.,vW.y*4.));float sc=1.-smoothstep(se-.12,se+.05,vW.y);float bm=smoothstep(.62,.85,n2a(vec2(mu*13.,vW.y*11.)))*(1.-smoothstep(se,se+.7,vW.y));c=mix(c,vec3(.66,.62,.55)*(.72+.4*n2a(wv*37.)),clamp(sc*.72+bm*.5,0.,.85));}
    vec3 sd=normalize(vec3(uSun.x,0.,uSun.z)+vec3(1e-4));float side=dot(T2,sd);side=side>=0.?max(side,.4):min(side,-.4);
-   k=mix(1.+.30*clamp(ph.z*1.5,-1.,1.)*side,1.,aa)*mix(1.-.42*dep*dep,.85,aa);n=normalize(n+T2*(ph.z*(.35+.45*smoothstep(.1,.45,abs(dot(n,uSun))))*(1.-aa)+sN.x*.5*ru+(n2(su2*vec2(.9,.7)+sid*5.)-.5)*.22)+(rf?vec3(0.,0.,1.):vec3(0.,1.,0.))*sN.y*.5);rough=mix(.55,.93,ru);}
+   k=mix(1.+.30*clamp(ph.z*1.5,-1.,1.)*side,1.,aa)*mix(1.-.42*dep*dep,.85,aa);n=normalize(n+T2*(ph.z*(.35+.45*smoothstep(.1,.45,abs(dot(n,uSun))))*(1.-aa)+sN.x*.5*ru+(n2a(su2*vec2(.9,.7)+sid*5.)-.5)*.22)+(rf?vec3(0.,0.,1.):vec3(0.,1.,0.))*sN.y*.5);rough=mix(.55,.93,ru);}
   else if(m<73.5){/* structural steel, long past painting: scale, pits and a powder of salt on every ledge */
    vec3 n0=n;c=sTri(3.,vW,1.6,n)*2.3*vC;float pr=sN.z;
    /* old grey paint still on most of it; rust where it has let go (bare iron, vC under .48, has none) */
-   if(vC.r>.48){float pf9=fb(vec2(mw.x+mw.z,mw.y)*vec2(1.1,.7)+2.)*.7+n2(vec2(mw.x+mw.z*1.3,mw.y)*5.)*.3+(dot(c,vec3(.33))-.25)*.5;float pm=1.-smoothstep(.505,.58,pf9);vec3 pc9=vec3(.335,.34,.32)*(.9+.22*n2(mw.xy*1.7+mw.z));pc9=mix(pc9,pc9*vec3(1.02,.86,.72),smoothstep(.44,.58,pf9)*.7);c=mix(c,pc9,pm);n=normalize(mix(n,n0,pm*.75));pr=mix(pr,.7,pm);}
-   float lo2=1.-smoothstep(.05,.5+.4*n2(mw.xz*3.),vW.y);lo2*=1.-max(n0.y,0.);c=mix(c,vec3(.60,.55,.48),lo2*.45*(.5+.5*n2(vW.xz*21.+vW.y*17.)));if(n0.y>.7)c=mix(c,vec3(.40,.35,.29),.06+.28*n2(vW.xz*5.));rough=pr;}
+   if(vC.r>.48){float pf9=fba(vec2(mw.x+mw.z,mw.y)*vec2(1.1,.7)+2.)*.7+n2a(vec2(mw.x+mw.z*1.3,mw.y)*5.)*.3+(dot(c,vec3(.33))-.25)*.5;float pm=1.-smoothstep(.505,.58,pf9);vec3 pc9=vec3(.335,.34,.32)*(.9+.22*n2a(mw.xy*1.7+mw.z));pc9=mix(pc9,pc9*vec3(1.02,.86,.72),smoothstep(.44,.58,pf9)*.7);c=mix(c,pc9,pm);n=normalize(mix(n,n0,pm*.75));pr=mix(pr,.7,pm);}
+   float lo2=1.-smoothstep(.05,.5+.4*n2a(mw.xz*3.),vW.y);lo2*=1.-max(n0.y,0.);c=mix(c,vec3(.60,.55,.48),lo2*.45*(.5+.5*n2a(vW.xz*21.+vW.y*17.)));if(n0.y>.7)c=mix(c,vec3(.40,.35,.29),.06+.28*n2a(vW.xz*5.));rough=pr;}
   else if(m<74.5||(m>81.5&&m<82.5)){/* painted plate, blistered and peeling (vC = the paint); 82: a brine tank, with tide rings and salt weeping from the joints */
    vec3 n0=n;float sf9=max(vC.r,max(vC.g,vC.b));c=sTri(6.,vW,m>80.?2.9:1.9,n);float pt=smoothstep(.72,.95,c.b/max(c.r,.01));vec3 pc=vC*2.*dot(c,vec3(.4));if(m>80.)c*=.35+1.6*sf9;c=mix(c,pc,pt*.9);rough=sN.z;
-   float ddn=n2(vec2(mu*5.,1.))*.6+n2(vec2(mu*17.,vW.y*.5))*.4;c=mix(c,c*vec3(.66,.58,.5),smoothstep(.5,.85,ddn)*.5*(1.-abs(n0.y)));
-   if(m>80.){float y=vW.y+(fb(vec2(mu*.8,2.))-.5)*.16;float R=0.;for(int i=0;i<4;i++){float yr=3.45-.62*float(i)-.14*float(i*i);float d=y-yr;R=max(R,(1.-smoothstep(.0,.05,abs(d)))*(.95-.12*float(i)));/* what ran down from that ring */float L=.15+.75*h(vec2(floor(mu/.07),float(i)));R=max(R,step(d,0.)*(1.-smoothstep(0.,L,-d))*step(.45,h(vec2(floor(mu/.07),float(i)+9.)))*(1.-smoothstep(.012,.035,abs(fract(mu/.07)-.5)*.07))*.85);}
-    float bnd=1.-smoothstep(3.42,3.5,y);c=mix(c,c*vec3(.80,.74,.66)+vec3(.03,.026,.02),bnd*.6);R*=(1.-abs(n0.y))*(.55+.6*n2(wv*19.));
-    float jt=min(abs(fract((mu-20.5)/1.05+.5)-.5)*1.05,abs(fract(vW.y/1.1+.5)-.5)*1.1);float wj=(1.-smoothstep(.03,.13,jt+.05*n2(wv*13.)))*smoothstep(.45,.7,fb(vec2(mu,vW.y)*1.6+7.));
-    c=mix(c,vec3(.74,.70,.62)*(.75+.35*n2(wv*43.)),clamp(R*1.05+wj*.8,0.,.94)*step(.5,m-81.));rough=mix(rough,.9,clamp(R+wj,0.,1.));}
-   float se=.12+.35*fb(vec2(mu*1.6,5.));float sc=(1.-smoothstep(se-.1,se+.06,vW.y));c=mix(c,vec3(.62,.575,.5)*(.72+.42*n2(vW.xy*31.+vW.z*31.)),sc*.7);if(n0.y>.7)c=mix(c,vec3(.55,.5,.42)*(.8+.3*n2(vW.xz*23.)),.25+.5*n2(vW.xz*2.1));}
+   float ddn=n2a(vec2(mu*5.,1.))*.6+n2a(vec2(mu*17.,vW.y*.5))*.4;c=mix(c,c*vec3(.66,.58,.5),smoothstep(.5,.85,ddn)*.5*(1.-abs(n0.y)));
+   if(m>80.){float y=vW.y+(fba(vec2(mu*.8,2.))-.5)*.16;float R=0.;for(int i=0;i<4;i++){float yr=3.45-.62*float(i)-.14*float(i*i);float d=y-yr;R=max(R,(1.-smoothstep(.0,.05,abs(d)))*(.95-.12*float(i)));/* what ran down from that ring */float L=.15+.75*h(vec2(floor(mu/.07),float(i)));R=max(R,step(d,0.)*(1.-smoothstep(0.,L,-d))*step(.45,h(vec2(floor(mu/.07),float(i)+9.)))*(1.-smoothstep(.012,.035,abs(fract(mu/.07)-.5)*.07))*.85);}
+    float bnd=1.-smoothstep(3.42,3.5,y);c=mix(c,c*vec3(.80,.74,.66)+vec3(.03,.026,.02),bnd*.6);R*=(1.-abs(n0.y))*(.55+.6*n2a(wv*19.));
+    float jt=min(abs(fract((mu-20.5)/1.05+.5)-.5)*1.05,abs(fract(vW.y/1.1+.5)-.5)*1.1);float wj=(1.-smoothstep(.03,.13,jt+.05*n2a(wv*13.)))*smoothstep(.45,.7,fba(vec2(mu,vW.y)*1.6+7.));
+    c=mix(c,vec3(.74,.70,.62)*(.75+.35*n2a(wv*43.)),clamp(R*1.05+wj*.8,0.,.94)*step(.5,m-81.));rough=mix(rough,.9,clamp(R+wj,0.,1.));}
+   float se=.12+.35*fba(vec2(mu*1.6,5.));float sc=(1.-smoothstep(se-.1,se+.06,vW.y));c=mix(c,vec3(.62,.575,.5)*(.72+.42*n2a(vW.xy*31.+vW.z*31.)),sc*.7);if(n0.y>.7)c=mix(c,vec3(.55,.5,.42)*(.8+.3*n2a(vW.xz*23.)),.25+.5*n2a(vW.xz*2.1));}
   else if(m<75.5||(m>82.5&&m<83.5)){/* old brick (83: inside, limewash and a tar-green dado flaking off it): salt blooming out of it from the ground up */
    sTile(4.,wv/1.92);c=sA.rgb;rough=sN.z;vec2 bn=sN.xy;float lm=dot(c,vec3(.33));
    if(!vert){sTile(4.,vW.xz/1.92);c=sA.rgb;bn=sN.xy;n=normalize(n+vec3(bn.x,0.,bn.y));}
-   else{if(m>80.){float yb=1.34+.012*sin(mu*3.);float ok9=smoothstep(.33,.39,fb(vec2(mu,vW.y)*1.05+2.)*.7+fb(vec2(mu,vW.y)*5.3)*.3+(lm-.25)*.35+.05*smoothstep(.4,2.,vW.y));vec3 pc=vW.y<yb?vec3(.225,.265,.225):vec3(.56,.525,.45);pc=mix(pc,vec3(.13,.13,.115),1.-smoothstep(.012,.022,abs(vW.y-yb)));pc*=.72+lm*1.0;pc=mix(pc,pc*vec3(.74,.69,.61),smoothstep(.45,.75,n2(vec2(mu*3.,vW.y*.4)))*.6);c=mix(c*.9,pc,ok9);bn*=mix(1.,.62,ok9);}
+   else{if(m>80.){float yb=1.34+.012*sin(mu*3.);float ok9=smoothstep(.33,.39,fba(vec2(mu,vW.y)*1.05+2.)*.7+fba(vec2(mu,vW.y)*5.3)*.3+(lm-.25)*.35+.05*smoothstep(.4,2.,vW.y));vec3 pc=vW.y<yb?vec3(.225,.265,.225):vec3(.56,.525,.45);pc=mix(pc,vec3(.13,.13,.115),1.-smoothstep(.012,.022,abs(vW.y-yb)));pc*=.72+lm*1.0;pc=mix(pc,pc*vec3(.74,.69,.61),smoothstep(.45,.75,n2a(vec2(mu*3.,vW.y*.4)))*.6);c=mix(c*.9,pc,ok9);bn*=mix(1.,.62,ok9);}
     n=normalize(n+T*bn.x*1.25+vec3(0.,bn.y*1.25,0.));
-    float se=.35+.8*fb(vec2(mu*.55,8.));float ef=(1.-smoothstep(se-.3,se+.12,vW.y))*(.35+.65*n2(vec2(mu*7.,vW.y*8.)));float tide=1.-smoothstep(0.,.07,abs(vW.y-se-.05*n2(vec2(mu*6.,2.))));c=mix(c,vec3(.64,.60,.53)*(.75+.35*n2(wv*29.)),clamp(ef*.6+tide*.4,0.,.8));
-    float wsh=smoothstep(.5,.85,n2(vec2(mu*2.4,3.)))*smoothstep(1.2,4.2,vW.y);c=mix(c,c*vec3(.52,.47,.42),wsh*.7);c=mix(c,c*vec3(.7,.62,.52),smoothstep(.45,.75,fb(vec2(mu,vW.y)*.5+13.))*.55);}}
+    float se=.35+.8*fba(vec2(mu*.55,8.));float ef=(1.-smoothstep(se-.3,se+.12,vW.y))*(.35+.65*n2a(vec2(mu*7.,vW.y*8.)));float tide=1.-smoothstep(0.,.07,abs(vW.y-se-.05*n2a(vec2(mu*6.,2.))));c=mix(c,vec3(.64,.60,.53)*(.75+.35*n2a(wv*29.)),clamp(ef*.6+tide*.4,0.,.8));
+    float wsh=smoothstep(.5,.85,n2a(vec2(mu*2.4,3.)))*smoothstep(1.2,4.2,vW.y);c=mix(c,c*vec3(.52,.47,.42),wsh*.7);c=mix(c,c*vec3(.7,.62,.52),smoothstep(.45,.75,fba(vec2(mu,vW.y)*.5+13.))*.55);}}
   else if(m<76.5||(m>84.5&&m<85.5)){/* weathered concrete (vC tints it); 85: paint on concrete, mostly worn off (vC = the paint) */
-   if(vert){sTile(5.,wv/2.4);c=sA.rgb;n=normalize(n+T*sN.x*1.2+vec3(0.,sN.y*1.2,0.));float se=.1+.38*fb(vec2(mu*.9,4.));float sc=1.-smoothstep(se-.08,se+.08,vW.y);c=mix(c,vec3(.64,.60,.53)*(.75+.35*n2(wv*31.)),sc*.62);
-    float dk=smoothstep(.5,.85,n2(vec2(mu*3.1,1.))*.6+n2(vec2(mu*11.,vW.y*.5))*.4);c=mix(c,c*vec3(.58,.51,.43),dk*.65);c=mix(c,vec3(.36,.215,.13),smoothstep(.72,.9,n2(vec2(mu*1.3,9.))*.7+n2(vec2(mu*9.,vW.y*.6))*.3)*.5);}
-   else{sTile(5.,vW.xz*mat2(.96,.28,-.28,.96)/2.4);c=sA.rgb;n=normalize(n+vec3(sN.x,0.,sN.y));vec2 q=mw.xz;c=mix(c,vec3(.50,.45,.375)*(.8+.35*n2(vW.xz*39.)),smoothstep(.4,.75,fb(q*.8+3.))*.42);c=mix(c,vec3(.66,.63,.56)*(.8+.3*n2(vW.xz*51.)),smoothstep(.6,.76,fb(q*1.3+12.))*.5);c=mix(c,c*vec3(.55,.48,.4),smoothstep(.45,.7,fb(q*.55+20.))*.65);c*=.86;}
-   rough=sN.z;if(m>80.){float wr=smoothstep(.34,.44,fb(vW.xz*3.1+vW.y*2.7)*.6+n2(vW.xz*17.+vW.y*13.)*.4);c=mix(c,vC*(.7+1.0*dot(sA.rgb,vec3(.33))),wr*.8);}else c*=vC*2.;}
+   if(vert){sTile(5.,wv/2.4);c=sA.rgb;n=normalize(n+T*sN.x*1.2+vec3(0.,sN.y*1.2,0.));float se=.1+.38*fba(vec2(mu*.9,4.));float sc=1.-smoothstep(se-.08,se+.08,vW.y);c=mix(c,vec3(.64,.60,.53)*(.75+.35*n2a(wv*31.)),sc*.62);
+    float dk=smoothstep(.5,.85,n2a(vec2(mu*3.1,1.))*.6+n2a(vec2(mu*11.,vW.y*.5))*.4);c=mix(c,c*vec3(.58,.51,.43),dk*.65);c=mix(c,vec3(.36,.215,.13),smoothstep(.72,.9,n2a(vec2(mu*1.3,9.))*.7+n2a(vec2(mu*9.,vW.y*.6))*.3)*.5);}
+   else{sTile(5.,vW.xz*mat2(.96,.28,-.28,.96)/2.4);c=sA.rgb;n=normalize(n+vec3(sN.x,0.,sN.y));vec2 q=mw.xz;c=mix(c,vec3(.50,.45,.375)*(.8+.35*n2a(vW.xz*39.)),smoothstep(.4,.75,fba(q*.8+3.))*.42);c=mix(c,vec3(.66,.63,.56)*(.8+.3*n2a(vW.xz*51.)),smoothstep(.6,.76,fba(q*1.3+12.))*.5);c=mix(c,c*vec3(.55,.48,.4),smoothstep(.45,.7,fba(q*.55+20.))*.65);c*=.86;}
+   rough=sN.z;if(m>80.){float wr=smoothstep(.34,.44,fba(vW.xz*3.1+vW.y*2.7)*.6+n2a(vW.xz*17.+vW.y*13.)*.4);c=mix(c,vC*(.7+1.0*dot(sA.rgb,vec3(.33))),wr*.8);}else c*=vC*2.;}
   else if(m<79.5&&m>77.5){/* grey timber: 78 boards lie along the wall, 79 stand up */
    vec2 tu=an.y>.7?vW.xz:wv;if(m>78.5)tu=tu.yx;sTile(7.,tu/1.6);c=sA.rgb*vC*2.;vec3 U=an.y>.7?vec3(1.,0.,0.):T,W2=an.y>.7?vec3(0.,0.,1.):vec3(0.,1.,0.);n=normalize(n+(m>78.5?W2:U)*sN.x+(m>78.5?U:W2)*sN.y);rough=sN.z;
-   float se=.1+.3*fb(vec2(mu*1.8,6.));c=mix(c,vec3(.62,.58,.5)*(.75+.35*n2(wv*31.)),((1.-smoothstep(se-.08,se+.06,vW.y))*.65+(an.y>.7?.3*smoothstep(.4,.7,fb(vW.xz*3.)):0.))*(vC.r<.45?.3*smoothstep(.45,.7,n2(vW.xz*4.)):1.));/* sleepers (darker vC): only a dusting */}
+   float se=.1+.3*fba(vec2(mu*1.8,6.));c=mix(c,vec3(.62,.58,.5)*(.75+.35*n2a(wv*31.)),((1.-smoothstep(se-.08,se+.06,vW.y))*.65+(an.y>.7?.3*smoothstep(.4,.7,fba(vW.xz*3.)):0.))*(vC.r<.45?.3*smoothstep(.45,.7,n2a(vW.xz*4.)):1.));/* sleepers (darker vC): only a dusting */}
   else if(m<80.5&&m>79.5){/* woven sacks: coarse weave, stained and stiff with salt */
    vec2 w9=vec2(dot(vW,normalize(T+vec3(0.,.02,0.))),vW.y+(an.y>.6?vW.z:0.))*170.;float wv9=(sin(w9.x)*.5+.5)*.5+(sin(w9.y)*.5+.5)*.5;float wf=fq;
 #ifdef BUMP
@@ -259,7 +276,9 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   else if(m<81.5&&m>80.5){/* perished rubber belt under a skin of salt */
    vec3 n0=n;vec3 r9=sTri(5.,vW,.9,n);float s9=smoothstep(.42,.62,fb(vec2(vW.x,mw.z)*2.2+4.)*.7+dot(r9,vec3(.33))*.6)*max(n0.y,0.);c=mix(vec3(.105,.10,.095)*(.5+1.3*dot(r9,vec3(.33))*1.4),vec3(.66,.62,.55)*(.72+.4*n2(vW.xz*41.)),s9*.85);rough=mix(.7,.93,s9);}
   else{/* 86: far ground and hills */c*=.72+.5*fb(vW.xz*.05+vW.y*.09)*(.8+.4*fb(vec2(vW.x+vW.z,vW.y*2.)*.13));rough=.95;}}
+#endif
  else if(m>39.5&&m<40.5){k=1.;bh=0.;rough=clamp(prR,.15,1.);c*=1.-.45*prM;}
+#ifndef MSW
  else if((m>29.5&&m<30.5)||(m>36.5&&m<37.5)){/* Ultra container paint: semi-gloss steel, sun-faded on top, dirt and rust creeping up from each tier's foot,
    rust streaks running down from the top rail, chipped paint showing primer and rust, shallow dents */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;/* one projection for the whole wall: the 45-degree folds of the corrugation would otherwise flip axes strip by strip */
@@ -307,7 +326,9 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   else{float rb=sin(uv.x*25.);c=mix(c,vec3(.62,.63,.62),.7);k=.9+.06*rb+.08*fb(uv*.8);bh=rb*.005*fq2;rough=.5;}}
  else if(m>35.5&&m<36.5){/* Ultra chequer plate: raised diagonal lozenges, scuffed bright where boots go */vec2 q=uv*12.;vec2 g=fract(q)-.5;float l1=abs(g.x+g.y)<.12&&abs(g.x-g.y)<.42?1.:0.;vec2 g2=fract(q+.5)-.5;float l2=abs(g2.x-g2.y)<.12&&abs(g2.x+g2.y)<.42?1.:0.;float lz=max(l1,l2)*fq;
   float wear=smoothstep(.4,.9,fb(uv*1.5));c=mix(c,vec3(.5,.5,.5),wear*.4*lz);c=mix(c,vec3(.32,.18,.1),smoothstep(.7,.9,fb(uv*3.+2.))*.4);k=.9+.18*lz+.04*fine;bh=lz*.0025;rough=.35+.4*(1.-wear);}
+#endif
  else if(m>32.5&&m<33.5){/* Ultra bare steel (bars, fittings): dull, a little rust */float r=fb(uv*6.);c=mix(c,vec3(.36,.2,.1),smoothstep(.55,.8,r)*.6);k=.9+.15*fine;rough=.45+.4*r;bh=fq*fine*.001;}
+#ifndef MSW
  else if(m>33.5&&m<34.5){/* Ultra stretch wrap over cartons: the boxes' joints show through the milky film, which wrinkles round and catches the light */
   vec2 bq=fract(vec2(uv.x*1.9,vW.y*2.4));float seam=1.-min(min(smoothstep(0.,.04,bq.x),smoothstep(1.,.96,bq.x)),min(smoothstep(0.,.05,bq.y),smoothstep(1.,.95,bq.y)));
   float wr=n2(vec2(uv.x*3.,vW.y*38.))*.6+n2(vec2(uv.x*9.,vW.y*90.))*.4;c=mix(c*(1.-.4*seam),vec3(.8,.82,.84),.12+.12*wr);k=.92;rough=.22+.25*wr;bh=wr*.004*fq2+seam*.003;}
@@ -384,9 +405,11 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    c=mix(c,c*vec3(.62,.6,.56),wash*.6);c=mix(c,c*vec3(.45,.45,.44),run*.7);c=mix(c,vec3(.36,.22,.12),clamp(rs*.6+pit*.8,0.,1.));c*=1.-.35*lap;c=mix(c,vec3(.2,.19,.18),fix*.7);
    k=(1.-.55*dep*dep)*band*(.97+.04*fine);bh=lap*.003;rough=.55+.3*wash;}
   else{k=.9+.08*fb(uv*.5);rough=.7;}}
+#endif
  else if(m>40.5&&m<41.5){/* Ultra galvanised steel: dull zinc with faint spangle, white oxide bloom and dark water marks where it stays wet, grime low down */
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;vec2 sp=uv*9.;vec2 si=floor(sp+.5*n2(sp*.3));float spg=h(si);float bloom=smoothstep(.55,.8,fb(uv*1.1+2.));float mark=smoothstep(.6,.75,fb(uv*2.3+8.))*(1.-smoothstep(.62,.75,fb(uv*2.3+8.3)));
   c=c*(.93+.1*spg);c=mix(c,vec3(.72,.73,.71),bloom*.35);c=mix(c,c*.6,mark*.8);c=mix(c,c*vec3(.62,.58,.52),(1.-smoothstep(0.,.9,vW.y))*.6);k=.97+.04*fine;rough=.45+.3*bloom+.1*spg;bh=fq*fine*.0006;}
+#ifndef MSW
  else if(m>41.5&&m<42.5){/* Ultra anti-slip grit (treads, nosings): coarse sand in resin, worn smooth and paler in the walking line */
   vec2 uv=an.y>.7?vW.xz:vW.xy+vW.zy;float g1=n2(uv*160.),g2=n2(uv*60.+3.);float wear=smoothstep(.5,.9,fb(uv*1.8));c*=(.82+.3*g1*fq)*(1.+.25*wear);k=1.;rough=.95-.25*wear;bh=(g1*.0012+g2*.0008)*fq;}
  else if(m>38.5&&m<39.5){/* Ultra structural steel (landings, slabs, parapets, stair sides): grey-green paint over plate welded in panels,
@@ -435,6 +458,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   /* shallow puddles in the low spots: wet dark ring, a mirror in the middle */
   float pd=fb(p*.09+40.);float pw=smoothstep(.72-.07*uRain,.745-.07*uRain,pd),dmp=smoothstep(.62-.2*uRain,.72-.12*uRain,pd);c*=1.-.3*dmp;/* rain: the whole slab damp and darker, puddles spread */c*=1.-.14*uRain;rough=mix(rough,.42,.5*uRain);rough=mix(rough,.35,dmp);wet=max(wet,pw);
   k=1.;if(wet>0.){c=mix(c,c*.55,wet);rough=mix(rough,.03,wet);bh*=1.-wet;}}
+#endif
  else if(m>27.5&&m<28.5){k=1.;bh=0.;}/* flowing water (fountain jets and sheets): streaks added after lighting */
  else if(m>17.5){/* yacht finishes: 18 carpet, 19 marble, 20 painted panels, 21 brushed steel, 22 upholstery, 23 teak decking, 24 lacquered wood, 25 gloss paint */
   if(m<18.5){float wv=n2(uv*95.);k=.9+.1*fb(uv*.7)+.06*(wv-.5)*fq2;float bd=step(.94,max(abs(fract(uv.x*.25)-.5),abs(fract(uv.y*.25)-.5))*2.);k*=1.-.06*bd;bh=wv*.0015*fq2;}
@@ -588,6 +612,25 @@ const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.a
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
 /* bone attributes: only switched on while a skinned character draws */const AJ=gl.getAttribLocation(prog,'aJ'),AW=gl.getAttribLocation(prog,'aW');
 const U={};for(const n of['uChF','uChN','uChNY','uChNOn','uSkOn','uSkG','uSk0','uSk1','uSk2','uCh','uB','uSkin','uWT','uWT2','uHalo','uTherm','uHot','uVP','uM','uTint','uSun','uFog','uCam','uSunC','uAmb','uFogD','uEm','uPC','uMode','uFireOn','uDetail','uFL','uFC','uWet','uNFd','uNF','uLT','uLTB','uLTOn','uLTN','uDK','uShS','uShD','uAO','uLS','uLD','uShOn','uAOOn','uHF','uHQ','uUl','uRain','uWTf','uWB','uWY','uWC','uWN','uDec','uProp','uProp2','uShT','uAOM','uTA','uTN','uTex','uTR'])U[n]=gl.getUniformLocation(prog,n);
+/* the noise table for Saltworks Ultra (unit 12): the shader's own hash, h(i,j), at every lattice point of a 1024 x 1024 tile */
+let NZT;function nzTex(){if(NZT!==undefined)return NZT;NZT=null;if(gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)<13)return null;const N=1024,d=new Uint8Array(N*N);
+  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const v=Math.sin(i*127.1+j*311.7)*43758.5453;d[j*N+i]=Math.min(255,Math.floor((v-Math.floor(v))*256))}
+  const t=gl.createTexture();gl.activeTexture(gl.TEXTURE12);gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);gl.texImage2D(gl.TEXTURE_2D,0,gl.LUMINANCE,N,N,0,gl.LUMINANCE,gl.UNSIGNED_BYTE,d);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);
+  for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0);return NZT=t}
+/* Two lean copies of the shader beside the full one: Saltworks Ultra (MSW) leaves out the other maps' Ultra surfaces, every other
+   map and preset (MNSW) leaves out Saltworks'. Same pixels, much less shader for the GPU to hold. Swapped as a map is built. */
+const PROGV={k:'',fs:{'':null},u:{}};
+function progVariant(k){if(PROGV.k===k)return;const old=gl.getAttachedShaders(prog).find(s=>gl.getShaderParameter(s,gl.SHADER_TYPE)===gl.FRAGMENT_SHADER);
+  PROGV.fs['']=PROGV.fs['']||old;let fs=PROGV.fs[k];if(!fs){try{fs=PROGV.fs[k]=sh(gl.FRAGMENT_SHADER,FS.replace('\n#','\n#define '+k+' 1\n'+(k==='MSW'&&nzTex()?'#define NTEX 1\n':'')+'#'))}catch(e){console.warn('shader variant',k,e);return}}
+  const val=(i,nm)=>gl.getUniform(prog,gl.getUniformLocation(prog,nm)),uv=PROGV.u,act=()=>{const o=[];for(let i=gl.getProgramParameter(prog,gl.ACTIVE_UNIFORMS);i--;){const a=gl.getActiveUniform(prog,i),b=a.name.replace(/\[0\]$/,'');for(let j=0;j<a.size;j++)o.push([a.size>1?b+'['+j+']':a.name,a.type])}return o};
+  for(const[nm,t]of act())uv[nm]=[t,val(0,nm)];
+  for(const[n,l]of[['aP',A.P],['aN',A.N],['aC',A.C],['aM',A.M],['aJ',AJ],['aW',AW]])if(l>=0)gl.bindAttribLocation(prog,l,n);
+  gl.detachShader(prog,old);gl.attachShader(prog,fs);gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)){console.warn('shader variant link',k);gl.detachShader(prog,fs);gl.attachShader(prog,old);gl.linkProgram(prog);k=PROGV.k}
+  gl.useProgram(prog);PROGV.k=k;for(const n in U)U[n]=gl.getUniformLocation(prog,n);{const l=gl.getUniformLocation(prog,'uNz');if(l)gl.uniform1i(l,12)}
+  for(const[nm,t]of act()){const s=uv[nm];if(!s||s[1]==null)continue;const l=gl.getUniformLocation(prog,nm),v=s[1];
+    if(t===gl.FLOAT)gl.uniform1f(l,v);else if(t===gl.FLOAT_VEC2)gl.uniform2fv(l,v);else if(t===gl.FLOAT_VEC3)gl.uniform3fv(l,v);else if(t===gl.FLOAT_VEC4)gl.uniform4fv(l,v);
+    else if(t===gl.FLOAT_MAT4)gl.uniformMatrix4fv(l,false,v);else if(t===gl.FLOAT_MAT3)gl.uniformMatrix3fv(l,false,v);else gl.uniform1i(l,+v)}}
 gl.uniform1i(U.uShS,0);gl.uniform1i(U.uShD,1);gl.uniform1i(U.uAO,2);gl.uniform1i(U.uLT,3);gl.uniform1i(U.uTA,6);gl.uniform1i(U.uTN,7);gl.uniform1i(U.uDec,5);if(PROPU)gl.uniform1i(U.uProp,8);if(PROPU2)gl.uniform1i(U.uProp2,9);gl.uniform1f(U.uTex,0);
 /* characters: colour and bump sheets on units 10 and 11, clear of decals (5) and props (8, 9). GPUs with under 12 units: colour on 4, no bump */
 const CHU=gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)>=12?10:4,CHNU=CHU===10?11:4;gl.uniform1i(U.uCh,CHU);gl.uniform1i(U.uChN,CHNU);gl.uniform1f(U.uChNY,1);gl.uniform1f(U.uChNOn,CHNU!==CHU?1:0);
