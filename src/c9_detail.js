@@ -143,7 +143,6 @@ function dtPalletStack(a,x,z,ry){DETAIL_LOG.push(['palletStack',x,z]);const n=dr
   let m=_mc(arr);let mv=0;if(!DT_LITE)try{mv=dtDepthFix(arr,.008);if(mv)mv+=dtDepthFix(arr,.016)}catch(e){console.warn('depthfix',e)}if(mv){gl.deleteBuffer(m.b);m=_mc(arr)}return m}return _mc(arr)}}
 let DETAIL_DONE=false,DT_REC=null,DT_LITE=false,DT_WALLC=null,DT_POTS=null;
 /* the menu's map pictures only need the layout: skip the ground clutter and the flicker pass while they're drawn */
-{const _pb=mapPreviewsBuild;mapPreviewsBuild=function(){DT_LITE=true;try{return _pb.apply(this,arguments)}finally{DT_LITE=false}}}
 {const _g=genMap;genMap=function(){DETAIL_DONE=false;DT_REC=[];DT_WALLC=[];DT_POTS=[];const _b=box;
   box=function(a,x,y,z,sx,sy,sz,c,ct,ry){if(DT_REC&&sy>=2.4&&y<.05){if(Math.min(sx,sz)>=2)DT_REC.push([a,x,z,sx,sz,sy,ry||0]);if(!ry)DT_WALLC.push({x0:x-sx/2,x1:x+sx/2,z0:z-sz/2,z1:z+sz/2,c})}return _b.apply(this,arguments)};
   const _nc=ncyl;ncyl=function(a,p,q,r1,r2,c){if(DT_REC&&typeof AEC!=='undefined'&&c===AEC.terr&&p[1]<.05)DT_POTS.push([p[0],p[2]]);return _nc.apply(this,arguments)};

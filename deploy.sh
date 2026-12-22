@@ -6,6 +6,8 @@ sh build.sh --check
 rm -rf dist
 mkdir dist
 cp index.html dist/
+# smaller page for players: minified script and styles (tools/minify.mjs); the source stays as it is
+node tools/minify.mjs dist/index.html
 # surface texture atlases for maps that use them (see tools/tex)
 mkdir -p dist/tex
 cp tex/*.jpg tex/*.png tex/*.bin dist/tex/

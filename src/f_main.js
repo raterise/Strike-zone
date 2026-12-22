@@ -289,18 +289,9 @@ const MODE_CARDS=[['ffa','FREE FOR ALL','Everyone for themselves. First to 25 el
   ['snd','SEARCH & DESTROY','One life per round. Plant the bomb or defuse it. First to 4.',['NO RESPAWNS','BOMB','ROUNDS'],'#ff5a46','S&D']];
 let menuStep=0;const mapImgs={};
 /* top-down preview of a map, drawn once from its collision boxes */
-/* The menu's map pictures only change when the game code changes, so they are saved after the first launch and keyed to
-   a fingerprint of the page's script. A cache hit skips building three extra maps at startup (about 1 s). */
-function mapPreviewKey(){let h=0;for(const sc of document.scripts){if(sc.src)continue;const t=sc.textContent;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0}return 'szd_maps_'+(h>>>0).toString(36)}
-function mapPreviews(){const key=mapPreviewKey(),ids=Object.keys(MAPS);
-  try{const c=JSON.parse(localStorage.getItem('szd_maps')||'null');if(c&&c.k===key&&ids.every(id=>c.img[id])){Object.assign(mapImgs,c.img);return}}catch(e){}
-  mapPreviewsBuild();try{localStorage.setItem('szd_maps',JSON.stringify({k:key,img:Object.fromEntries(ids.map(id=>[id,mapImgs[id]]))}))}catch(e){}}
-function mapPreviewsBuild(){const cur=MAPID;for(const id of Object.keys(MAPS)){genMap(MAP_ALIAS[id]||id);const c=document.createElement('canvas');c.width=480;c.height=300;const g=c.getContext('2d'),s=270/(2*MAP),ox2=240-MAP*s,oz=150-MAP*s,X=x=>ox2+(x+MAP)*s,Z=z=>oz+(z+MAP)*s;
-    const gr=g.createLinearGradient(0,0,480,300);gr.addColorStop(0,'#111a22');gr.addColorStop(1,'#0a0e13');g.fillStyle=gr;g.fillRect(0,0,480,300);g.fillStyle='#16222c';if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.fill()}else g.fillRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);
-    if(id==='ashfall'&&!MAP_ALIAS.ashfall){g.fillStyle='#121c25';g.fillRect(X(-7),Z(-MAP),14*s,2*MAP*s);g.fillRect(X(-MAP),Z(-7),2*MAP*s,14*s)}
-    for(const b of COLL){if(b.y1<1||b.x1-b.x0>2*MAP)continue;g.fillStyle=b.y1>3.5?'#8fb4c4':b.y1>2?'#5f7f8f':'#3a5260';g.fillRect(X(b.x0),Z(b.z0),Math.max(1,(b.x1-b.x0)*s),Math.max(1,(b.z1-b.z0)*s))}
-    g.strokeStyle='rgba(79,214,232,.7)';g.lineWidth=2;if(MAPOL){g.beginPath();MAPOL.forEach(([x,z],i)=>i?g.lineTo(X(x),Z(z)):g.moveTo(X(x),Z(z)));g.closePath();g.stroke()}else g.strokeRect(X(-MAP),Z(-MAP),2*MAP*s,2*MAP*s);mapImgs[id]=c.toDataURL()}
-  genMap(cur||MAP_ALIAS[S.map||'ashfall']||S.map)}
+/* The menu's map pictures: the thumbnails in tex/ (tools render them). Before, every map was generated at startup to draw a
+   top-down layout instead, which was most of the time the game took to open on slow laptops */
+for(const id in MAPS)mapImgs[id]='tex/thumb_'+id+'.jpg';
 function nextBtn(fn){const b=document.createElement('button');b.className='nextb';b.textContent=menuStep===1?'DEPLOY ›':'NEXT ›';b.onclick=e=>{e.stopPropagation();fn()};return b}
 function graphicsChips(){chips('gfx',[['ultra','Ultra'],['high','High detail'],['medium','Medium'],['low','Low (faster)']],'gfx',()=>{S.gfxUser=true;save();resize()});if(S.charQ==null)S.charQ='high';if($('charQRow'))$('charQRow').hidden=!(typeof SKC!=='undefined'&&SKC.on);if($('charQ'))chips('charQ',[['high','High'],['medium','Medium'],['low','Low (faster)']],'charQ')}
 /* the PLAY tab: 0 = home (three ways to play), 1 = custom match (maps beside mode and bots) */
@@ -407,7 +398,10 @@ function drawFullMap(W2,H2,dp){const S2=Math.min(W2,H2)*.82,ox0=(W2-S2)/2,oy0=(H
   if(!me.dead){ox.save();ox.translate(X(me.x),Z(me.z));ox.rotate(-me.yaw);ox.fillStyle='#4fd6e8';ox.strokeStyle='rgba(0,0,0,.6)';ox.lineWidth=1.5*dp;ox.beginPath();ox.moveTo(0,-9*dp);ox.lineTo(6*dp,7*dp);ox.lineTo(0,3*dp);ox.lineTo(-6*dp,7*dp);ox.closePath();ox.fill();ox.stroke();ox.restore()}
   ox.fillStyle='#ffb02e';ox.font=`700 ${13*dp}px Rajdhani,Arial,sans-serif`;ox.fillText('N',ox0+S2/2,oy0-4*dp);
   ox.fillStyle='rgba(255,255,255,.6)';ox.font=`600 ${12*dp}px Rajdhani,Arial,sans-serif`;ox.fillText((MAPS[S.map]?MAPS[S.map].n:'')+(ug?' · UNDERGROUND':'')+'   ·   M to close',ox0+S2/2,oy0+S2+4*dp);ox.restore()}
-resize();buildMeshes();mapPreviews();genMapOnce(S.map);applySettings();goStep(0);lobbyInit();initThreeViewmodel();initClassViewmodel();requestAnimationFrame(loop);
+/* startup: the menu first; the map behind it is built just after the menu is on screen, and the first-person weapon models
+   (tens of MB) start loading a moment after that, so neither holds up opening the game */
+resize();buildMeshes();applySettings();goStep(0);lobbyInit();requestAnimationFrame(loop);
+requestAnimationFrame(()=>setTimeout(()=>{genMapLite('yard');/* the quickest map to build; the home screen moves on from there */applySettings();setTimeout(()=>{initThreeViewmodel();initClassViewmodel()},1500)},30));
 window.__sz={get st(){return state},get me(){return me},get P(){return players},step(n){for(let i=0;i<n;i++)update(1/60)},key(k,v){keys[k]=v},mouse,get COLL(){return COLL},start:startMatch,set pz(v){paused=v},fire:()=>fire(me),melee:()=>melee(me),nade:()=>throwNade(me),get nades(){return nades},get spawns(){return SPAWNS},S};
 </script>
 </body>

@@ -182,7 +182,11 @@ function hillTick(dt){const h=HILLS[hill.i];hill.t-=dt;const inA=players.filter(
   if(hill.t<=0){hill.i=(hill.i+1)%HILLS.length;hill.t=HILL_T;hill.pt=0;msg('HARDPOINT MOVED',HILLS[hill.i].n,2.2,true);sfx('swap')}else if(Math.abs(hill.t-10)<dt)msg('HARDPOINT MOVING IN 10','',1.6,true)}
 /* Ashfall and Stackyard are now the three-lane rebuilds (v6); the menus, saved settings and online rooms keep the old names */
 const MAP_ALIAS={ashfall:'ashfall6',yard:'yard6'};
-function genMapOnce(id){id=id||S.map||'ashfall';if(!window.__legacyMaps)id=MAP_ALIAS[id]||id;/* the parity tests replay movement on the old maps */if(MAPID!==id)genMap(id)}
+/* menu backdrops are built lite (no detail pass, c9_detail.js DT_LITE): much quicker on big maps, and the menu doesn't need the
+   detail. MAP_LITE = a map built that way; a match on it builds it again in full */
+let MAP_LITE=null;
+function genMapLite(id){DT_LITE=true;try{genMapOnce(id)}finally{DT_LITE=false}}
+function genMapOnce(id){id=id||S.map||'ashfall';if(!window.__legacyMaps)id=MAP_ALIAS[id]||id;/* the parity tests replay movement on the old maps */if(MAPID!==id||(MAP_LITE===id&&!DT_LITE)){genMap(id);MAP_LITE=DT_LITE?id:null}}
 function endMatch(){if(NET.on&&NET.host)netSend({t:'end',g:gameState()});state='over';document.exitPointerLock&&document.exitPointerLock();const L=players.slice().sort((a,b)=>(MODE.gun?(b.gg||0)-(a.gg||0):0)||b.k-a.k||a.d-b.d),pos=L.indexOf(me)+1;if(me.k>S.best){S.best=me.k;save()}
   if(NUKE_WIN){const won=MODE.team?NUKE_WIN.team===me.team:NUKE_WIN.by===me;$('oTitle').textContent=won?'VICTORY':'NUKED';$('oSub').textContent=`${NUKE_WIN.by===me?'You':NUKE_WIN.by.name} called in a tactical nuke`}else if(MODE.team){const w=tScore[0]>tScore[1]?0:tScore[1]>tScore[0]?1:-1;$('oTitle').textContent=w===0?'VICTORY':w===1?'DEFEAT':'DRAW';$('oSub').textContent=`${TEAMS[0].n} ${tScore[0]} – ${tScore[1]} ${TEAMS[1].n}${MODE.snd?' (rounds)':''}`}
   else if(!NUKE_WIN){$('oTitle').textContent=pos===1?'VICTORY':'MATCH OVER';$('oSub').textContent=MODE.gun&&(L[0].gg||0)>=GG.length?(pos===1?'You got a kill with every weapon.':`${L[0].name} finished the ladder. You reached ${Math.min(me.gg||0,GG.length-1)+1}/${GG.length}.`):pos===1?'You topped the lobby.':`You finished #${pos} of ${L.length}.`}

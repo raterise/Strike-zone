@@ -129,7 +129,7 @@ function menuCam(){if(!ghHomeOn()){if(GH.fade){GH.fade=0;ghFadeEl().style.opacit
   const now=performance.now()/1000;if(!GH.t0)GH.t0=now;const age=now-GH.t0;
   if(age>GH_ROT&&!GH.fade){GH.fade=now;ghFadeEl().style.opacity=1}
   if(GH.fade&&now-GH.fade>.75&&GH.fade>0){const L=ghMaps(),cur=L.findIndex(k=>(MAP_ALIAS[k]||k)===MAPID);const nx=L[(cur+1)%L.length];
-    try{genMapOnce(nx)}catch(e){console.warn(e)}GH.t0=now;GH.fade=-1;ghFadeEl().style.opacity=0;try{ghRender()}catch(e){}}
+    try{genMapLite(nx)}catch(e){console.warn(e)}/* lite: no detail pass, so the menu doesn't stall at each change */GH.t0=now;GH.fade=-1;ghFadeEl().style.opacity=0;try{ghRender()}catch(e){}}
   if(GH.fade===-1&&now-GH.t0>.8)GH.fade=0;
   const id=ghMaps().find(k=>(MAP_ALIAS[k]||k)===MAPID)||MAPID,o=GH_CAM[id]||{},c=o.c||[0,1,0];
   const a=.6+age*.055,r=o.r||Math.min(58,Math.max(24,MAP*.78)),h=o.h||Math.min(30,Math.max(15,MAP*.34)),eye=[c[0]+Math.cos(a)*r,h,c[2]+Math.sin(a)*r];
