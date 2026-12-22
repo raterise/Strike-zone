@@ -7,7 +7,7 @@ rm -rf dist
 mkdir dist
 cp index.html dist/
 # smaller page for players: minified script and styles (tools/minify.mjs); the source stays as it is
-: node tools/minify.mjs dist/index.html  # (bisect: off)
+(node -v; node tools/minify.mjs dist/index.html) > dist/minify-log.txt 2>&1 || echo "exit $?" >> dist/minify-log.txt  # never fails the deploy; what happened is in /minify-log.txt
 # surface texture atlases for maps that use them (see tools/tex)
 mkdir -p dist/tex
 cp tex/*.jpg tex/*.png tex/*.bin dist/tex/
