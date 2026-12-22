@@ -566,13 +566,16 @@ const MALL_GLYPH={A:[[[0,0],[.5,1.4],[1,0]],[[.2,.55],[.8,.55]]],D:[[[0,0],[0,1.
   T:[[[0,1.4],[1,1.4]],[[.5,1.4],[.5,0]]],U:[[[0,1.4],[0,.3],[.3,0],[.7,0],[1,.3],[1,1.4]]],V:[[[0,1.4],[.5,0],[1,1.4]]],W:[[[0,1.4],[.25,0],[.5,.9],[.75,0],[1,1.4]]],X:[[[0,0],[1,1.4]],[[0,1.4],[1,0]]],Z:[[[0,1.4],[1,1.4],[0,0],[1,0]]],Y:[[[0,1.4],[.5,.7],[1,1.4]],[[.5,.7],[.5,0]]]};
 /* o: bottom-left of the tag on the wall, n: wall normal (horizontal), s: letter height in metres */
 function mallUTag(a,o,n,text,s,col,seed){let sd=seed;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,rt=[n[2],0,-n[0]],t=s*.075,sl=(r()-.5)*.35,e=.004;let cx=0;
-  const P=(u,v)=>[o[0]+rt[0]*u+n[0]*e,o[1]+v,o[2]+rt[2]*u+n[2]*e],seg=(p,q,w)=>{const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1,px=-dy/L*w/2,py=dx/L*w/2,ex=dx/L*w*.4,ey=dy/L*w*.4;
-    uFace(a,P(p[0]-ex+px,p[1]-ey+py),P(q[0]+ex+px,q[1]+ey+py),P(q[0]+ex-px,q[1]+ey-py),P(p[0]-ex-px,p[1]-ey-py),n,col,20)};
+  /* each stroke is a quad 2.2x the paint's width carrying (along, across, can) for the spray shader; drawn as a decal (material 31) */
+  const P=(u,v)=>[o[0]+rt[0]*u+n[0]*e,o[1]+v,o[2]+rt[2]*u+n[2]*e],seg=(p,q,w)=>{w*=2.2;const dx=q[0]-p[0],dy=q[1]-p[1],L=Math.hypot(dx,dy)||1,px=-dy/L*w/2,py=dx/L*w/2,ex=dx/L*w*.3,ey=dy/L*w*.3;
+    const A=P(p[0]-ex+px,p[1]-ey+py),B=P(q[0]+ex+px,q[1]+ey+py),Cc=P(q[0]+ex-px,q[1]+ey-py),D=P(p[0]-ex-px,p[1]-ey-py),V=(pt,u,v)=>a.push(pt[0],pt[1],pt[2],n[0],n[1],n[2],u,v,4+col,31);
+    const g=[(B[1]-A[1])*(Cc[2]-A[2])-(B[2]-A[2])*(Cc[1]-A[1]),(B[2]-A[2])*(Cc[0]-A[0])-(B[0]-A[0])*(Cc[2]-A[2]),(B[0]-A[0])*(Cc[1]-A[1])-(B[1]-A[1])*(Cc[0]-A[0])];
+    if(g[0]*n[0]+g[1]*n[1]+g[2]*n[2]>=0){V(A,0,0);V(B,1,0);V(Cc,1,1);V(A,0,0);V(Cc,1,1);V(D,0,1)}else{V(A,0,0);V(Cc,1,1);V(B,1,0);V(A,0,0);V(D,0,1);V(Cc,1,1)}};
   for(const ch of text){const G=MALL_GLYPH[ch];if(!G){cx+=s*.5;continue}const wS=s*(.62+r()*.12),hS=s/1.4*(.9+r()*.2),by=(r()-.5)*s*.12;
     for(const st of G){const pts=st.map(([u,v])=>[cx+u*wS+v*hS*sl+(r()-.5)*s*.05,by+v*hS+(r()-.5)*s*.05]);for(let k=0;k<pts.length-1;k++)seg(pts[k],pts[k+1],t*(.85+r()*.3));
       if(r()<.3){const p=pts[pts.length-1],L=s*(.15+r()*.5);seg([p[0],p[1]],[p[0]+(r()-.5)*.01,Math.max(.02-o[1]+.02,p[1]-L)],t*.3)}}
     cx+=wS+s*.16}return cx}
-function mallUGraffiti(a,X,Z){let s=40423;const r=()=>(s=(s*16807)%2147483647)/2147483647,T=['KAOZ','RIFT','NO EXIT','VEXX','DEAD MALL','OMEN','WE WERE HERE','ASHTOWN','STAY OUT','ZERO HOUR','HELLO','RUN'],C=[[.62,.1,.08],[.06,.06,.065],[.8,.8,.76],[.1,.22,.5],[.7,.5,.08],[.15,.4,.2]];let k=0;
+function mallUGraffiti(a,X,Z){let s=40423;const r=()=>(s=(s*16807)%2147483647)/2147483647,T=['KAOZ','RIFT','NO EXIT','VEXX','DEAD MALL','OMEN','WE WERE HERE','ASHTOWN','STAY OUT','ZERO HOUR','HELLO','RUN'],C=[0,1,2,3,4,5];let k=0;
   /* the car-park wall (faces +z), then the brick and concrete under the decks and the dock side of the building wherever a wall stands free */
   for(let x=4;x<106;x+=5+r()*9){const wx=X(x),t=T[k++%T.length],h=.28+r()*.38;if(blockedAt(wx+h*t.length*.35,Z(.35),.3,.3,1.8))continue;mallUTag(a,[wx,.45+r()*.9,Z(0)],[0,0,1],t,h,C[Math.floor(r()*C.length)],1000+k*77)}
   for(let i=0;i<400&&k<34;i++){const x=X(3+r()*106),z=r()<.5?Z(1+r()*16):Z(63+r()*16),dir=[[1,0],[-1,0],[0,1],[0,-1]][Math.floor(r()*4)],o=[x,1.3,z],w=rayWorld(o,[dir[0],0,dir[1]],6);

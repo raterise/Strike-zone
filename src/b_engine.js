@@ -102,7 +102,12 @@ vec3 c=vC;
 #ifdef TLOD
 vec2 dgx=dFdx(vC.xy),dgy=dFdy(vC.xy);
 #endif
-if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas position, blue = which paint. Worn: cut away in patches */
+if(vM>30.5&&vM<31.5&&vC.z>3.5){/* sprayed paint (graffiti strokes): no texture. vC.xy = along and across the stroke, vC.z-4 = which can. Solid down the middle,
+ thinning to scattered specks at the edge like overspray, uneven where the hand sped up */
+ float ac=abs(vC.y*2.-1.),sa=(1.-smoothstep(.28,1.,ac))*smoothstep(0.,.05,vC.x)*smoothstep(1.,.95,vC.x)*(.7+.6*n2(vec2(vW.x+vW.z,vW.y)*6.));
+ if(sa<.1+.9*h(floor(vec2(vW.x+vW.z,vW.y)*230.)))discard;float ti=floor(vC.z-3.5);
+ c=ti<.5?vec3(.55,.09,.07):ti<1.5?vec3(.05,.05,.055):ti<2.5?vec3(.74,.74,.7):ti<3.5?vec3(.09,.19,.44):ti<4.5?vec3(.66,.47,.08):vec3(.13,.36,.18);}
+else if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas position, blue = which paint. Worn: cut away in patches */
  float dm=
 #ifdef TLOD
  texture2DGradEXT(uDec,vC.xy,dgx,dgy).r
@@ -547,6 +552,11 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    if(m>9.5&&m<10.5)c=vec3(.33,.325,.32)*(.8+.4*fbm(vW.xz*.4));/* the top of a plastered block is bare screed, not wall finish */
    float so=skyOpen(vW);if(so>0.){c*=1.-.16*so;rough=mix(rough<0.?.9:rough,.25,so*.75);
     if(m<3.5&&n.y>.99){float pw=smoothstep(.6,.63,fbm(vW.xz*.11+40.))*so;wet=max(wet,pw);if(pw>0.){c=mix(c,c*.6,pw);rough=mix(rough,.04,pw);bh*=1.-pw;}}}}}}
+if(uUl>.5&&uSmOn>.5&&abs(vW.z)<=21.8&&m>.5&&(m<13.5||m>14.5)&&(m<30.5||m>31.5)&&(m<49.5||m>50.5)&&(m<57.5||m>59.5)&&em<.5){/* Ultra Mall, inside: colours eased
+  toward a warm grey; dust lying on every top; grime up the foot of walls, counters, shelves and planters where they meet the floor (each storey) */
+  float l=dot(c,vec3(.3,.59,.11));c=mix(c,vec3(l)*vec3(1.03,1.,.94),.18);float yy=vW.y<4.3?vW.y:vW.y-4.5;
+  if(abs(n.y)<.6){float wn=fbm(vec2(vW.x+vW.z,vW.y*.6)*1.7),sp=smoothstep(.3,.0,yy+(wn-.5)*.2);c=mix(c,vec3(.1,.095,.085),sp*.5);rough=mix(rough<0.?.9:rough,.95,sp*.5);}
+  else if(n.y>.7&&yy>.12){float du=.3+.4*fbm(vW.xz*1.9+3.);c=mix(c,vec3(.34,.32,.29),du*.55);rough=mix(rough<0.?.9:rough,.95,du*.6);}}
 if(uUl>.5&&uSmOn>.5&&abs(vW.z)>21.8&&m>.5&&(m<13.5||m>14.5)&&(m<37.5||m>38.5)&&em<.5){/* Ultra Mall, outside: one weather over everything so the parts sit together.
   Colours pulled a little toward grey; where anything meets the ground, road dirt thrown up its foot and a green film low down in the damp */
   float l=dot(c,vec3(.3,.59,.11));c=mix(c,vec3(l)*vec3(1.02,1.,.95),.24);
