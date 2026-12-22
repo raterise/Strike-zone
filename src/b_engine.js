@@ -160,16 +160,16 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   vec2 uv=vert?vec2(vW.x+vW.z,vW.y):vW.xz;/* one projection for the whole wall: the 45-degree folds of the corrugation would otherwise flip axes strip by strip */
   bool crn=m>36.5;/* 37: the crane's paint: same wear, but no 2.6 m tiers (grime only near the ground, fewer drips) */
   float ty=crn?.3+.7*clamp(vW.y/2.5,0.,1.):fract(max(vW.y,0.)/2.6+.002),big=fb(uv*.35+vW.y*.05);
-  float chip=smoothstep(.8,.88,fb(uv*7.+11.))*(.5+.5*fq2),spot=smoothstep(.72,.86,fb(uv*2.2+3.))*(1.-smoothstep(.08,.35,ty))+smoothstep(.86,.93,fb(uv*3.4+7.))*.6;
-  float drip=n2(vec2(uv.x*7.+uv.y*.0,4.))*n2(vec2(uv.x*23.,1.));drip=smoothstep(.35,.7,drip)*smoothstep(.25,1.,ty)*(.4+.6*n2(vec2(uv.x*7.,vW.y*1.3)))*(crn?.35:1.);
-  float dirt=(1.-smoothstep(0.,.35,ty))*(.5+.5*fb(uv*1.7));
+  float chip=smoothstep(.8,.88,fb(uv*7.+11.))*(.5+.5*fq2),spot=(ty<.35?smoothstep(.72,.86,fb(uv*2.2+3.))*(1.-smoothstep(.08,.35,ty)):0.)+smoothstep(.86,.93,fb(uv*3.4+7.))*.6;
+  float drip=0.;if(ty>.25){drip=n2(vec2(uv.x*7.+uv.y*.0,4.))*n2(vec2(uv.x*23.,1.));drip=smoothstep(.35,.7,drip)*smoothstep(.25,1.,ty);if(drip>0.)drip*=(.4+.6*n2(vec2(uv.x*7.,vW.y*1.3)))*(crn?.35:1.);}
+  float dirt=ty<.35?(1.-smoothstep(0.,.35,ty))*(.5+.5*fb(uv*1.7)):0.;
   c=mix(c,c*1.12+vec3(.05,.05,.045),smoothstep(.45,.85,big)*.35+(vert?0.:.25));
   /* Ultra grime: dust settled on the roofs and ledges, dark streaks washed down from the top rail, road dust splashed up from the
      ground, oily smudges round the door gear, and a film of dust over everything that dulls the paint */
-  float dustTop=vert?0.:.55+.3*fb(uv*.8);float wash=vert?smoothstep(.5,.85,n2(vec2(uv.x*2.3,3.)))*smoothstep(.3,1.,ty)*(.5+.5*n2(vec2(uv.x*11.,vW.y*.8))):0.;
-  float road=vert?(1.-smoothstep(0.,1.4,vW.y))*(.6+.4*fb(uv*1.3)):0.;float film=.18+.12*fb(uv*.25+3.);
+  float dustTop=vert?0.:.55+.3*fb(uv*.8);float wash=0.;if(vert&&ty>.3){wash=smoothstep(.5,.85,n2(vec2(uv.x*2.3,3.)))*smoothstep(.3,1.,ty);if(wash>0.)wash*=(.5+.5*n2(vec2(uv.x*11.,vW.y*.8)));}
+  float road=vert&&vW.y<1.4?(1.-smoothstep(0.,1.4,vW.y))*(.6+.4*fb(uv*1.3)):0.;float film=.18+.12*fb(uv*.25+3.);
   c=mix(c,vec3(.42,.38,.32),film*(crn?.6:1.));c=mix(c,c*vec3(.55,.52,.48),wash*.6);c=mix(c,vec3(.48,.42,.34),clamp(road*.55+dustTop,0.,.85));
-  c=mix(c,vec3(.34,.17,.08),clamp(spot*.75+drip*.55,0.,1.));c=mix(c,mix(vec3(.55,.5,.42),vec3(.3,.15,.07),step(.5,fb(uv*5.))),chip*.7);c=mix(c,vec3(.2,.17,.13),dirt*.45);
+  c=mix(c,vec3(.34,.17,.08),clamp(spot*.75+drip*.55,0.,1.));if(chip>0.)c=mix(c,mix(vec3(.55,.5,.42),vec3(.3,.15,.07),step(.5,fb(uv*5.))),chip*.7);c=mix(c,vec3(.2,.17,.13),dirt*.45);
   k=.94+.08*fine;rough=clamp(.64+.25*big+.5*(spot+chip+dirt*.5+dustTop+road*.5),0.,.97);bh=(fb(uv*.6)-.5)*.02*fq2+chip*.004*fq+fq*fine*.001;}
  else if(m>34.5&&m<35.5){/* Ultra portacabin: painted steel cladding in 1.2 m panels with pressed ribs, seams, grime running down from the top and
    splashed up from the ground, a little rust at the foot; the roofs are galvanised sheet */
@@ -314,16 +314,19 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    float inR=step(lo.x,rq.x)*step(rq.x,hi.x)*step(lo.y,rq.y)*step(rq.y,hi.y);float edge=inR*(1.-min(min(smoothstep(0.,.006,rq.x-lo.x),smoothstep(0.,.006,hi.x-rq.x)),min(smoothstep(0.,.006,rq.y-lo.y),smoothstep(0.,.006,hi.y-rq.y))));
    c=mix(c,c*vec3(.68,.68,.7),inR*.8);c=mix(c,vec3(.05,.05,.05),edge*.9);rough=mix(rough,.55,edge);}
   /* cracks: a network in tired areas, long cracks elsewhere; some sealed with tar (black, a little glossy) */
-  float tired=smoothstep(.55,.75,fb(p*.06+4.));vec2 vp=p*.9;vec2 vi=floor(vp);float m1=9.,m2=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g2=vi+vec2(float(i),float(j));vec2 o2=g2+vec2(h(g2),h(g2+3.3));float dd2=length(vp-o2);if(dd2<m1){m2=m1;m1=dd2;}else if(dd2<m2)m2=dd2;}
-  float net=(1.-smoothstep(.0,.05,m2-m1))*tired;float lc=1.-smoothstep(0.,.012,abs(n2(p*vec2(.12,.5)+fb(p*.7)*.6)-.5));float lc2=1.-smoothstep(0.,.01,abs(n2(p*vec2(.45,.1)+7.+fb(p*.9)*.5)-.5));
-  float crack=max(net,max(lc*step(.5,n2(p*.05+2.)),lc2*step(.55,n2(p*.04+8.))))*fq2;float sealed=step(.5,n2(floor(p*.2)+1.));
-  c=mix(c,sealed>.5?vec3(.03,.03,.03):c*.35,crack*.85);bh-=crack*(sealed>.5?-.001:.006);rough=mix(rough,sealed>.5?.4:.95,crack);
+  /* (each part is only worked out where it can show: same picture, fewer noise reads) */
+  if(fq2>0.){float tired=smoothstep(.55,.75,fb(p*.06+4.)),net=0.,lc=0.,lc2=0.;
+   if(tired>0.){vec2 vp=p*.9;vec2 vi=floor(vp);float m1=9.,m2=9.;for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 g2=vi+vec2(float(i),float(j));vec2 o2=g2+vec2(h(g2),h(g2+3.3));float dd2=length(vp-o2);if(dd2<m1){m2=m1;m1=dd2;}else if(dd2<m2)m2=dd2;}
+    net=(1.-smoothstep(.0,.05,m2-m1))*tired;}
+   if(n2(p*.05+2.)>=.5)lc=1.-smoothstep(0.,.012,abs(n2(p*vec2(.12,.5)+fb(p*.7)*.6)-.5));if(n2(p*.04+8.)>=.55)lc2=1.-smoothstep(0.,.01,abs(n2(p*vec2(.45,.1)+7.+fb(p*.9)*.5)-.5));
+   float crack=max(net,max(lc,lc2))*fq2;if(crack>0.){float sealed=step(.5,n2(floor(p*.2)+1.));
+   c=mix(c,sealed>.5?vec3(.03,.03,.03):c*.35,crack*.85);bh-=crack*(sealed>.5?-.001:.006);rough=mix(rough,sealed>.5?.4:.95,crack);}}
   /* tyre tracks along the lanes: two dark rubbery bands, wandering */
   float tz=p.y+sin(p.x*.13)*1.3+sin(p.x*.031+1.)*2.;float lane=fract(tz/11.);float tyre=(1.-smoothstep(.0,.025,abs(lane-.42)))+(1.-smoothstep(.0,.025,abs(lane-.58)));
-  tyre*=.55+.45*n2(vec2(p.x*.4,tz*3.));c=mix(c,c*.62,tyre*.6);
+  if(tyre>0.){tyre*=.55+.45*n2(vec2(p.x*.4,tz*3.));c=mix(c,c*.62,tyre*.6);}
   /* oil: spills where machines stand (big blots with smaller drips around), glossy and slightly iridescent at the rim */
-  float ob=fb(p*.3+13.),ol=smoothstep(.73,.79,ob)+smoothstep(.82,.86,n2(p*2.6+5.))*smoothstep(.64,.73,ob);ol=clamp(ol,0.,1.);float rim=ol*(1.-ol)*4.;
-  c=mix(c,vec3(.035,.032,.03),ol*.88);rough=mix(rough,.18,ol);c+=rim*.06*(.5+.5*cos(6.2832*(fb(p*4.)*2.+vec3(0.,.33,.67))));
+  float ob=fb(p*.3+13.),ol=smoothstep(.73,.79,ob)+(ob>.64?smoothstep(.82,.86,n2(p*2.6+5.))*smoothstep(.64,.73,ob):0.);ol=clamp(ol,0.,1.);float rim=ol*(1.-ol)*4.;
+  if(ol>0.){c=mix(c,vec3(.035,.032,.03),ol*.88);rough=mix(rough,.18,ol);if(rim>0.)c+=rim*.06*(.5+.5*cos(6.2832*(fb(p*4.)*2.+vec3(0.,.33,.67))));}
   /* dust and grit: pale, dry, gathered in sheltered patches and swept into drifts; rust stains near where steel sits */
   gdust=smoothstep(.45,.85,fb(p*.13+21.))*.55+smoothstep(.7,.95,fb(p*1.6+2.))*.25;c=mix(c,vec3(.5,.45,.38),gdust*(1.-ol)*.6);
   c=mix(c,vec3(.34,.2,.11),smoothstep(.72,.9,fb(p*.5+31.))*.35*(1.-ol));
@@ -398,7 +401,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
    close), smudged grime in blotches, dirt rising up every wall from the ground, and soot gathering under ledges */
   float d1=fq2>0.?n2(vW.xz*41.+vW.y*37.):.5,d2=fq>0.?n2(uv*97.+3.):.5,bl=fb(uv*.37+vW.y*.21+5.);/* fine noise only where it can show (same result) */
   c*=mix(1.,.84+.24*d1,fq2)*mix(1.,.9+.14*d2,fq);c=mix(c,c*vec3(.74,.69,.62),smoothstep(.42,.78,bl)*.5);
-  if(vert){float rise2=.35+.9*fb(vec2(uv.x*.6,2.));c=mix(c,c*vec3(.58,.53,.47),(1.-smoothstep(0.,rise2,vW.y))*.55);}
+  if(vert){if(vW.y<1.25){float rise2=.35+.9*fb(vec2(uv.x*.6,2.));c=mix(c,c*vec3(.58,.53,.47),(1.-smoothstep(0.,rise2,vW.y))*.55);}}
   else if(n.y<-.5)c*=.72;
   if(m!=43.&&m!=44.)bh+=((d1-.5)*.0012*fq2+(d2-.5)*.0006*fq);}}
 #ifdef BUMP
