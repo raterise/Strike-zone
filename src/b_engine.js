@@ -225,7 +225,7 @@ if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
   else if(m<73.5){/* structural steel, long past painting: scale, pits and a powder of salt on every ledge */
    vec3 n0=n;c=sTri(3.,vW,1.6,n)*2.3*vC;float pr=sN.z;
    /* old grey paint still on most of it; rust where it has let go (bare iron, vC under .48, has none) */
-   if(vC.r>.48){float pf9=fb(vec2(mw.x+mw.z,mw.y)*vec2(1.1,.7)+2.)*.7+n2(vec2(mw.x+mw.z*1.3,mw.y)*5.)*.3+(dot(c,vec3(.33))-.25)*.5;float pm=1.-smoothstep(.56,.63,pf9);vec3 pc9=vec3(.335,.34,.32)*(.9+.22*n2(mw.xy*1.7+mw.z));pc9=mix(pc9,pc9*vec3(1.02,.86,.72),smoothstep(.44,.58,pf9)*.7);c=mix(c,pc9,pm);n=normalize(mix(n,n0,pm*.75));pr=mix(pr,.7,pm);}
+   if(vC.r>.48){float pf9=fb(vec2(mw.x+mw.z,mw.y)*vec2(1.1,.7)+2.)*.7+n2(vec2(mw.x+mw.z*1.3,mw.y)*5.)*.3+(dot(c,vec3(.33))-.25)*.5;float pm=1.-smoothstep(.505,.58,pf9);vec3 pc9=vec3(.335,.34,.32)*(.9+.22*n2(mw.xy*1.7+mw.z));pc9=mix(pc9,pc9*vec3(1.02,.86,.72),smoothstep(.44,.58,pf9)*.7);c=mix(c,pc9,pm);n=normalize(mix(n,n0,pm*.75));pr=mix(pr,.7,pm);}
    float lo2=1.-smoothstep(.05,.5+.4*n2(mw.xz*3.),vW.y);lo2*=1.-max(n0.y,0.);c=mix(c,vec3(.60,.55,.48),lo2*.45*(.5+.5*n2(vW.xz*21.+vW.y*17.)));if(n0.y>.7)c=mix(c,vec3(.40,.35,.29),.06+.28*n2(vW.xz*5.));rough=pr;}
   else if(m<74.5||(m>81.5&&m<82.5)){/* painted plate, blistered and peeling (vC = the paint); 82: a brine tank, with tide rings and salt weeping from the joints */
    vec3 n0=n;float sf9=max(vC.r,max(vC.g,vC.b));c=sTri(6.,vW,m>80.?2.9:1.9,n);float pt=smoothstep(.72,.95,c.b/max(c.r,.01));vec3 pc=vC*2.*dot(c,vec3(.4));if(m>80.)c*=.35+1.6*sf9;c=mix(c,pc,pt*.9);rough=sN.z;

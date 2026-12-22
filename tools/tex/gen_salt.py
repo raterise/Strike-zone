@@ -105,7 +105,7 @@ def t_conc():
     return A * (.88 + .24 * fine)[..., None], H, .92 + 0 * fine, 7.
 def t_peel():
     R, HR, rr = rust(120); big = noise(130, 2.3, 1); mid = noise(131, 1.6, 4); fine = noise(132, .9, 50); run = noise(133, 1.6, 3, 1e9, 1, .1)
-    f = big * .45 + mid * .55; p = ss(.185, .20, f); p = p * (1 - ss(.994, .998, noise(134, 1.9, 7))); pb = blur(p, 1.1); rim = np.clip(blur(p, 5) * 1.0 - 0, 0, 1)
+    f = big * .45 + mid * .55; p = ss(.15, .17, f); p = p * (1 - ss(.994, .998, noise(134, 1.9, 7))); pb = blur(p, 1.1); rim = np.clip(blur(p, 5) * 1.0 - 0, 0, 1)
     paint = mix(col(.50, .51, .47), col(.40, .405, .37), ss(.3, .85, noise(135, 2, 2))); paint = mix(paint, col(.42, .33, .25), ss(.65, .95, run) * .4 + (1 - ss(.7, 1., rim)) * .4)
     chalk = ss(.7, .95, noise(136, 1.7, 5)); paint = mix(paint, col(.60, .59, .55), chalk * .35)
     A = mix(R, paint * (.9 + .2 * fine)[..., None], p); edge = np.clip(pb * (1 - pb) * 4, 0, 1); A = mix(A, col(.60, .575, .52), edge * p * .2)

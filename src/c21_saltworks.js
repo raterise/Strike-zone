@@ -39,6 +39,8 @@ function genSaltworks(){MAP=26;seed=5150;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=
   for(let k=0;k<44;k++){const t=k/44*6.283,r=RS(95,140),x=Math.cos(t)*r,z=Math.sin(t)*r,w=RS(22,40);box(a,x,-1,z,w,RS(8,26),w*RS(.6,1),k%2?SWC.hill:SWC.hill2)}
   /* ---------- perimeter: corrugated fence on posts ---------- */
   for(const s of[-1,1]){solid(a,0,0,s*(MAP+.3),2*MAP+1.2,4,.5,SWC.tin2,SWC.tin);solid(a,s*(MAP+.3),0,0,.5,4,2*MAP+1.2,SWC.tin2,SWC.tin)}
+  /* the outer wall is the map's edge: no climbing onto it (or onto its posts) from anywhere */
+  for(const b of COLL.slice(-4))b.noMantle=1;for(const s of[-1,1]){const e=s>0?[MAP-.3,MAP+.7]:[-MAP-.7,-MAP+.3];COLL.push({x0:-MAP-.7,x1:MAP+.7,y0:3.99,y1:44,z0:e[0],z1:e[1],pc:1,nd:1},{x0:e[0],x1:e[1],y0:3.99,y1:44,z0:-MAP-.7,z1:MAP+.7,pc:1,nd:1})}
   for(let u=-MAP;u<=MAP;u+=3)for(const s of[-1,1]){box(a,u,0,s*(MAP-.05),.2,4.3,.2,SWC.rust2);box(a,s*(MAP-.05),0,u,.2,4.3,.2,SWC.rust2)}
   /* ---------- spawn bays (protected): back shelter, silo in front, blast barriers ---------- */
   both((z,s)=>{const zb=z;/* z is +22 (south) or -22 (north) */
@@ -109,7 +111,7 @@ function genSaltworks(){MAP=26;seed=5150;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=
   /* crates on the dock and a tipped container at its foot */
   MAT=6;solid(a,18.3,1.2,-1.6,1.2,1.2,1.2,PAL.wood,PAL.wood.map(v=>v*1.12));solid(a,18.3,1.2,1.6,1.2,1.2,1.2,PAL.wood,PAL.wood.map(v=>v*1.12));MAT=2;
   /* brine tanks against the fence: big cover between the dock and the spawns */
-  both((z,s)=>{solid(a,22.6,0,s*11.5,4.2,4.4,4.2,SWC.tank,SWC.tank2);box(a,22.6,4.4,s*11.5,3.4,.5,3.4,SWC.tank2);swSolid(20.9,24.3,4.4,4.9,s*11.5-1.7,s*11.5+1.7,1);
+  both((z,s)=>{solid(a,22.6,0,s*11.5,4.2,4.4,4.2,SWC.tank,SWC.tank2);COLL[COLL.length-1].noMantle=1;COLL.push({x0:20.5,x1:24.7,y0:4.39,y1:44,z0:s*11.5-2.1,z1:s*11.5+2.1,pc:1,nd:1});box(a,22.6,4.4,s*11.5,3.4,.5,3.4,SWC.tank2);swSolid(20.9,24.3,4.4,4.9,s*11.5-1.7,s*11.5+1.7,1);
     /* outlet main: overhead (clear to run and jump under) and down to the ground at the chamber. At waist height it looked like a barrier and wasn't one */
     beam(a,[20.5,2.95,s*11.5],[17,2.95,s*11.5],.4,SWC.rust);beam(a,[17.2,0,s*11.5],[17.2,2.75,s*11.5],.4,SWC.rust);swSolid(17,20.5,2.75,3.15,s*11.5-.2,s*11.5+.2,1);swSolid(17,17.4,0,2.75,s*11.5-.2,s*11.5+.2);
     solid(a,16.5,0,s*10.2,1.3,1.1,1.3,SWC.rust,SWC.rust2);/* valve housing: cover at the bottom of the steps */
@@ -125,7 +127,7 @@ function genSaltworks(){MAP=26;seed=5150;MAT=2;COLL=[];SPAWNS=[];FIRES=[];SMOKE=
   for(const[x,z]of[[-120,-60],[110,40],[-40,130]])SMOKE.push({x,y:0,z,h:70,s:16,n:10,r:.03});
   /* ---------- spawns, points of interest, nav ---------- */
   for(const side of GFR.MAPS.saltworks.spawn)for(const[x,z]of side)SPAWNS.push([x,z]);
-  for(const c of[[-19.5,0],[-19.5,-7],[-19.5,7],[19.5,0,1.2],[0,4],[0,-4],[-8,0],[8,0],[13.3,0],[-11,-14],[-11,14],[11,-14],[11,14]])SPAWNS.push(c);
+  for(const c of[[-17.6,0],[-19.5,-7],[-19.5,7],[19.5,0,1.2],[0,4],[0,-4],[-8,0],[8,0],[13.3,0],[-11,-14],[-11,14],[11,-14],[11,14]])SPAWNS.push(c);
   MAT=0;buildHills([{n:'FLAG',x:0,z:0,w:6,d:6,y:.3},{n:'PUMP HOUSE',x:-19.5,z:0,w:5,d:6,y:0},{n:'TANK ROW',x:19.5,z:0,w:4,d:8,y:1.2},{n:'NORTH YARD',x:0,z:-9,w:6,d:3,y:0},{n:'SOUTH YARD',x:0,z:9,w:6,d:3,y:0}]);
   /* Ultra: every collider, spawn and light above stays as it is; only what gets drawn is replaced (c24_saltworks_ultra.js) */
   if(gUltra()){const ua=[],ug=[];if(BVQ)BVQ=BVQ.filter(q=>q.a!==a&&q.a!==g);swUltra(ua,ug);staticMesh=mkChunked(ua);glowMesh=mkVBO(ug);buildNav();return}
