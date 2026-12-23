@@ -10,8 +10,6 @@ const regenDelay=p=>hasPerk(p,'quickfix')?1.5:4,regenRate=p=>hasPerk(p,'quickfix
 /* spotter: anyone you hit is marked on your minimap */
 {const _dm=damage;damage=function(q,dmg,from,hs,x){if(from&&from!==q&&!q.dead&&hasPerk(from,'spotter')){q.spotT=T+4;q.spotBy=from}return _dm(q,dmg,from,hs,x)}}
 const spotted=p=>p.spotBy===me&&p.spotT>T;
-/* high alert: hidden enemies aiming at you light up the screen edge */
-let alertT=0;
 function highAlert(W2,H2){if(!me||me.dead||!hasPerk(me,'alert'))return;const e=eyeOf(me),f=dirOf(me.yaw,0);
   for(const p of players){if(p===me||p.dead||!foe(me,p))continue;const dx=me.x-p.x,dz=me.z-p.z,d=Math.hypot(dx,dz);if(d>60||d<2)continue;
     const pd=dirOf(p.yaw,p.pitch),aim=(pd[0]*dx+pd[2]*dz)/d;if(aim<.985)continue;

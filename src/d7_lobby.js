@@ -4,7 +4,6 @@ let lobTab='play',wSel=null,wRot=.6,wDrag=null,opSel=null,opRot=0;
 let wNav=[{pg:'class'}],wHover=null,wToastT=0;
 const ATT_MAX=5;
 const esc2=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const attName=(slot,a)=>a&&ATTS[slot]&&ATTS[slot][a]?ATTS[slot][a].n:'—';
 const perkOf=k=>{for(let t=0;t<PERKS.length;t++)if(PERKS[t][k])return PERKS[t][k];return null};
 const perkName=k=>(perkOf(k)||{n:'—'}).n;
 const clsAtts=C=>ATT_SLOTS.map(([s])=>C.att&&C.att[s]&&attOk(C.prim,s,C.att[s])?ATTS[s][C.att[s]].n:null).filter(Boolean);

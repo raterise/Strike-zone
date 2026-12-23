@@ -251,9 +251,6 @@ const LO_INFO={lmg:['Belt-fed with 100 rounds. Slow to aim, never stops shooting
   sg:['Pump action. One-shot kills inside a room.',[1,.15,.12,.65]],sg2:['Semi-auto shotgun with a box mag. Fires fast, hits less hard.',[.75,.4,.1,.6]],sg3:['Two shells, both barrels fast. Brutal, then a long reload.',[1,.55,.15,.7]],
   dmr:['Bolt-action sniper. One shot to the body or head.',[1,.1,1,.35]],dmr2:['Semi-auto marksman rifle. 2 body shots, 1 headshot.',[.75,.35,.85,.5]],snp2:['Anti-materiel rifle. Kills anywhere it hits. Very slow.',[1,.05,1,.2]]};
 const CLASSES=[['ar','ASSAULT RIFLES'],['smg','SMGS'],['sg','SHOTGUNS'],['snp','SNIPERS']];
-function weaponCards(cur,cls,cardCls){if(cls==='ks')return streakCards(cardCls,(S.streaks||DEF_STREAKS));return PRIMS.filter(id=>clsOf(id)===cls).map(id=>{const W=WEP[id],[d,st]=LO_INFO[id];
-  return `<div class="${cardCls} ${id===cur?'on':''}" data-id="${id}"><h3${cardCls==='mc'?' style="margin-top:0;font-size:24px"':''}>${W.n}</h3><p>${d}</p><div class="stb">${['DAMAGE','FIRE RATE','RANGE','MOBILITY'].map((n,i)=>`<div class="st"><span>${n}</span><i><u style="width:${st[i]*100}%"></u></i></div>`).join('')}</div><p style="margin-top:10px;font-size:13px">${stkText(id)}</p></div>`}).join('')}
-function classTabs(cls,onPick){return CLASSES.concat([['ks','SCORESTREAKS']]).map(([c,n])=>`<button class="chip" data-cls="${c}" aria-pressed="${c===cls}">${n}</button>`).join('')}
 let loCls=null;
 const loTabsHtml=cls=>[['cl','CLASSES'],['ks','SCORESTREAKS']].map(([c,n])=>`<button class="chip" data-cls="${c}" aria-pressed="${c===cls}">${n}</button>`).join('');
 /* in-game class select: a list down the left side */

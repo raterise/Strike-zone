@@ -174,6 +174,6 @@ function genForest3(){MAP=58;seed=9032;PS=9032;MAT=0;COLL=[];SPAWNS=[];FIRES=[];
   ROAMS=[[34,12,10,3,3.5,14],[78,12,10,3,3.5,14],[56,11,6,4,3.5,10],[56,34,20,5,3.5,16],[25,47,6,3,3.2,12],[87,47,6,3,3.2,12],[56,66,10,4,1.4,8]].map(([x,z,w,d,y,pull])=>({x:X(x),z:Z(z),w,d,y,pull}));
   MAT=0;buildHills([{n:'SAWMILL',x:X(56),z:Z(44),w:18,d:6,y:0},{n:'THE RIDGE',x:X(56),z:Z(10),w:14,d:8,y:3.5},{n:'LOG DECK',x:X(56),z:Z(66),w:12,d:5,y:1.4},{n:'WEST OFFICE',x:X(25),z:Z(49),w:9,d:9,y:0},{n:'EAST OFFICE',x:X(87),z:Z(49),w:9,d:9,y:0}]);
   if(typeof hqDress==='function')hqDress(a,g);staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
-PROTO_MAPS.forest_old=PROTO_MAPS.forest;PROTO_MAPS.forest=genForest3;
+PROTO_MAPS.forest=genForest3;
 {const pe=protoEnvs;protoEnvs=function(){pe();if(!ENVS.forest_old){ENVS.forest_old=ENVS.forest;/* clear mountain morning: blue sky, cool haze in the distance, warm sun */
   ENVS.forest={sky:[.56,.7,.88],zen:[.26,.46,.8],fog:[.66,.74,.8],sun:[1.4,1.24,1.0],amb:[.44,.5,.58],fd:.0026,halo:[1,.92,.76],cloud:1,bloom:.15,bounce:.45,shaft:.6}}}}

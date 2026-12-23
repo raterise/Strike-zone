@@ -302,4 +302,4 @@ function genMall3(){const UL=gUltra();if(typeof MALL_WRECKS!=='undefined')MALL_W
   if(UL)mallUDress(a,g,X,Z);if(typeof hqDress==='function'){/* the weeds, stains and ivy on Medium and High are scattered by a walk that reads the colliders: hide the ones added for the
      drop-through fixes (hqx) while it runs, so that scatter lands exactly where it always did */const C0=COLL;if(!UL)COLL=C0.filter(b=>!b.hqx);try{hqDress(a,g)}finally{COLL=C0}}staticMesh=mkChunked(a);glowMesh=mkVBO(g);buildNav()}
 M2.burnt=[.22,.2,.19];MATMAP.set(M2.burnt,5);
-PROTO_MAPS.mall2=genMall2;PROTO_MAPS.mall=genMall3;
+PROTO_MAPS.mall=genMall3;

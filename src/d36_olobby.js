@@ -140,7 +140,6 @@ function olShow(){const el=olEl();for(const id of['menu','lobby','over','onM','s
   if(NET.host){const L=NET.lobby;if(L.after){L.after=0;olDeal(L);L.ready={}}if(!L.opts){L.mode=S.mode&&OL_PICK.includes(S.mode)?S.mode:L.mode;L.fill=S.fill==null?L.fill:S.fill;L.diff=S.diff||L.diff;olDeal(L)}hostLobbySync()}
   el.hidden=false;olRender()}
 function olHide(){const el=$('olb');if(el)el.hidden=true}
-const olOn=()=>{const el=$('olb');return el&&!el.hidden};
 function olClick(e){const b=e.target.closest('button[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,v=b.dataset.v;sfx('swap');
   if(a==='copy'){const u=location.origin+location.pathname+'#room='+NET.code;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{b.textContent='COPIED';setTimeout(()=>{b.textContent='COPY INVITE'},1500)},()=>prompt('Invite link',u));return}
   if(a==='leave'){netLeave();olHide();state='menu';$('menu').hidden=false;if(typeof goStep==='function')goStep(0);else renderMenu();return}

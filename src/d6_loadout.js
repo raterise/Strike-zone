@@ -98,7 +98,6 @@ function smokeFill(put,arr,rt){for(const s of smokes){const fade=Math.min(1,s.t/
 function footTick(dt){if(!me||me.dead)return;for(const p of players){if(p===me||p.dead||p.silent||!p.ground)continue;const sp=Math.hypot(p.vx,p.vz);if(sp<2.2)continue;const d=Math.hypot(p.x-me.x,p.z-me.z);if(d>22)continue;
     p.stepAcc=(p.stepAcc||0)+sp*dt;if(p.stepAcc>(p.sprint?2.4:2)){p.stepAcc=0;sfx('estep',null,d,Math.atan2(p.x-me.x,p.z-me.z)-me.yaw)}}}
 function gunBB(id){return(window.GBB&&GBB[id])||{zf:-.75,yt:.08,zb:.35}}
-let VM_GM=null;
 
 const sightW=c=>sightOfW(c);
 const seeLos=(a,b)=>losV(a,b)&&!smokeBlocks(a,b);

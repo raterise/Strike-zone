@@ -208,13 +208,6 @@ function uWrapped(a,x0,y0,z0,x1,y1,z1){uPallet(a,x0,y0,z0,x1,z1);const yb=y0+.14
 /* four drums strapped on a pallet */
 function uDrumPallet(a,x0,y0,z0,x1,z1){uPallet(a,x0,y0,z0,x1,z1);const cs=[[.16,.3,.55],[.65,.16,.12],[.75,.55,.1],[.2,.38,.25]],c=cs[Math.floor(uR(0,3.99))];
   for(const i of[0,1])for(const k of[0,1])uDrum(a,x0+(x1-x0)*(.27+.46*i),y0+.144,z0+(z1-z0)*(.27+.46*k),c.map(v=>v*uR(.85,1.1)))}
-/* low debris you step over: lashing bar, twistlock, chock, timber offcut, rope coil */
-function uDebris(a,x,y,z,kind,ry){const co=Math.cos(ry),si=Math.sin(ry),P=(u,v,w)=>[x+u*co+w*si,y+v,z-u*si+w*co];
-  if(kind===0){uCyl(a,P(-1.2,.02,0),P(1.2,.02,0),.016,[.45,.43,.4],33,6);uCyl(a,P(1.2,.02,0),P(1.28,.02,.07),.016,[.45,.43,.4],33,6)}
-  else if(kind===1){const c=[.32,.3,.27];uBox(a,x-.07,y,z-.05,x+.07,y+.06,z+.05,c,33,'b');uBox(a,x-.025,y+.06,z-.025,x+.025,y+.11,z+.025,c,33,'b')}
-  else if(kind===2){uBox(a,x-.15,y,z-.09,x+.15,y+.08,z+.09,UW.map(v=>v*uR(.8,1.1)),6,'b')}
-  else if(kind===3){const p=P(-.45,.03,0),q=P(.45,.03,0);uBox(a,Math.min(p[0],q[0])-.05,y,Math.min(p[2],q[2])-.05,Math.max(p[0],q[0])+.05,y+.05,Math.max(p[2],q[2])+.05,UW.map(v=>v*uR(.75,1.05)),6,'b')}
-  else{const c=[.55,.48,.3];for(let k=0;k<4;k++){const r=.28-.02*k;for(let s=0;s<10;s++){const a0=s/10*6.283,a1=(s+1)/10*6.283;uCyl(a,[x+Math.cos(a0)*r,y+.025+k*.03,z+Math.sin(a0)*r],[x+Math.cos(a1)*r,y+.025+k*.03,z+Math.sin(a1)*r],.022,c,0,5)}}}}
 /* paint on the ground: a straight worn line (from a to b, plan coords already in world), width w */
 function uLine(a,x0,z0,x1,z1,w,paint,y){const dx=x1-x0,dz=z1-z0,L=Math.hypot(dx,dz);if(L<.05)return;const n=Math.max(1,Math.round(L/3));
   for(let k=0;k<n;k++){const t=(k+.5)/n;uDecal(a,[x0+dx*t,(y||0)+.006,z0+dz*t],null,[-dz/L,0,dx/L],[0,1,0],L/n+.002,w,UDEC.R.line(),paint)}}
@@ -277,17 +270,6 @@ function uSTS(a,g,X,Z){const YC=[.74,.54,.15],YD=YC.map(v=>v*.8),WH=[.8,.8,.76],
   /* hoist ropes (eight falls) to the headblock and the spreader on the hanging box */
   for(const dx of[-.9,.9])for(const dz of[-.6,-.3,.3,.6])beam(a,[X(36)+dx,29.2,Z(6)+dz],[X(36)+dx*.75,11.4,Z(6)+dz],.035,[.1,.1,.1]);
   Bx(34.6,10.6,5.2,37.4,11.4,6.8,YC);Bx(34.8,9.8,-.15,37.2,10.1,12.15,YC);for(const z of[-.1,12.1])Bx(34.7,9.8,z-.25,37.3,10.4,z+.25,YD);Bx(35.6,10.1,1,36.4,10.6,11,YD)}
-/* a counterbalance forklift inside its box collider (world x0..x1, z0..z1, 1.6 high; forks toward z0): chassis, wheels, the
-   counterweight, seat and wheel, an overhead guard, the mast with its carriage, and the forks resting on the ground */
-function uForklift(a,x0,z0,x1,z1){const Y=[.72,.52,.14],K=[.1,.1,.1],G=[.22,.22,.23],cx=(x0+x1)/2,M=37;
-  uBox(a,x0+.12,.25,z0+.35,x1-.12,1.0,z1-.2,Y,M,'b');uBox(a,x0+.05,.25,z1-1.0,x1-.05,1.35,z1,Y.map(v=>v*.9),M,'b');/* body, counterweight */
-  for(const[zw,r]of[[z0+.75,.36],[z1-.65,.3]])for(const s of[-1,1])uCyl(a,[cx+s*(x1-x0)/2-s*.02,r,zw],[cx+s*(x1-x0)/2-s*.3,r,zw],r,K,0,14,true);
-  uBox(a,cx-.3,1.0,z1-1.55,cx+.3,1.15,z1-1.0,K,0);uBox(a,cx-.3,1.15,z1-1.15,cx+.3,1.65,z1-1.03,K,0);/* seat */
-  uCyl(a,[cx,1.0,z0+1.25],[cx,1.45,z0+1.05],.025,K,0,6);uCyl(a,[cx,1.45,z0+1.05],[cx,1.5,z0+1.03],.16,K,0,12,true);
-  for(const s of[-1,1])for(const zz of[z0+.9,z1-1.0])uCyl(a,[cx+s*(x1-x0)/2-s*.12,1.0,zz],[cx+s*(x1-x0)/2-s*.12,2.15,zz],.035,G,33,6);
-  uBox(a,x0+.08,2.15,z0+.85,x1-.08,2.2,z1-.95,G,33);for(let z=z0+.95;z<z1-1;z+=.16)uBox(a,x0+.1,2.2,z,x1-.1,2.24,z+.04,G,33);/* guard */
-  for(const s of[-1,1])uBox(a,cx+s*.45-.06,.05,z0+.08,cx+s*.45+.06,3,z0+.28,G,33,'b');uBox(a,cx-.55,.35,z0+.02,cx+.55,1.0,z0+.08,G,33);/* mast, carriage */
-  for(const s of[-1,1]){uBox(a,cx+s*.3-.06,.05,z0-1.1,cx+s*.3+.06,.1,z0+.05,G,33,'b');uBox(a,cx+s*.3-.06,.05,z0+.02,cx+s*.3+.06,.8,z0+.08,G,33,'b')}}
 /* a wall or post lamp: a grey housing with a small warm lens underneath (the lens is the light the bake sees) */
 function uLamp(a,g,x,y,z,big){/* an LED floodlight: die-cast body, heat-sink fins on top, a visor lip, the lens recessed underneath, a yoke */
   const s=big?1.4:1,K=[.17,.17,.18],w=.26*s,d=.18*s;uBox(a,x-w,y+.03,z-d,x+w,y+.15,z+d,K,33);for(let i=0;i<6;i++){const fx=x-w+.03+i*(2*w-.06)/5;uBox(a,fx-.007,y+.15,z-d+.02,fx+.007,y+.21,z+d-.02,K,33,'b')}
@@ -298,15 +280,6 @@ function uPole(a,g,x,z,h,armDir){const G=[.5,.51,.5],ax=Math.cos(armDir),az=Math
   uCyl(a,[x,.02,z],[x,h,z],.1,G,41,14,false,.06);uBox(a,x-.04,.5,z+.085,x+.04,.75,z+.105,G.map(v=>v*.8),41);
   const ex=x+ax*1.3,ez=z+az*1.3;uCyl(a,[x,h-.05,z],[ex,h+.12,ez],.04,G,41,8,true);const hx=Math.abs(ax)>.5,lw=hx?.35:.14,ld=hx?.14:.35;
   uBox(a,ex-lw,h+.05,ez-ld,ex+lw,h+.14,ez+ld,[.2,.2,.21],33);box(g,ex,h+.04,ez,2*lw-.06,.012,2*ld-.06,[2.3,2.15,1.8])}
-/* a burn barrel cut down to a brazier (shin height, you can step past it), charred pallet wood across it, glowing coals and
-   flame tongues that move with the wind; the fire's flickering light sits in the flames */
-function uBrazier(a,g,x,z){uCyl(a,[x,0,z],[x,.42,z],.3,[.22,.16,.12],30,14);uCyl(a,[x,.4,z],[x,.43,z],.315,[.16,.12,.1],30,14);uCyl(a,[x,.05,z],[x,.06,z],.29,[.08,.07,.06],0,14,true);
-  for(const[r,y]of[[.3,.43],[-.5,.46],[1.4,.49]]){const c=Math.cos(r)*.36,s=Math.sin(r)*.36;uCyl(a,[x-c,y,z-s],[x+c,y+.03,z+s],.035,[.07,.06,.05],0,6)}
-  box(g,x,.34,z,.5,.04,.5,[1.9,.7,.18]);
-  const fl=(ox,oz,h,w,ry)=>{const c=Math.cos(ry),s=Math.sin(ry),V=(px,py,pz,cc,wt)=>g.push(px,py,pz,0,1,0,cc[0],cc[1],cc[2],100*wt);
-    for(const q of[0,Math.PI/2]){const cq=Math.cos(ry+q)*w,sq=Math.sin(ry+q)*w,b=[2.2,1.0,.3],t=[1.2,.38,.08];
-      const p0=[x+ox-cq,.38,z+oz-sq],p1=[x+ox+cq,.38,z+oz+sq],p2=[x+ox,.38+h,z+oz];V(...p0,b,0);V(...p1,b,0);V(...p2,t,3);V(...p0,b,0);V(...p2,t,3);V(...p1,b,0)}};
-  /* low licking flames among the wood, not a bonfire */for(let i=0;i<7;i++){const an=i*2.4,r=.06+.1*((i*37)%7)/7;fl(Math.cos(an)*r,Math.sin(an)*r,.14+.12*((i*53)%5)/5,.035+.02*(i%3)/2,an)}}
 /* a mooring bollard: base plate, waisted post, a mushroom head; black with a yellow band */
 function uBollard(a,x,z){const K=[.12,.12,.12],Y=[.78,.6,.12];uBox(a,x-.3,0,z-.3,x+.3,.05,z+.3,[.25,.25,.25],33,'b');uCyl(a,[x,.05,z],[x,.5,z],.2,K,30,16,false,.17);uCyl(a,[x,.5,z],[x,.58,z],.17,Y,30,16,false,.17);uCyl(a,[x,.58,z],[x,.7,z],.28,K,30,16,true)}
 /* the quay railing: posts, two tube rails and a kick plate on the line of the (unchanged) solid railing collider */

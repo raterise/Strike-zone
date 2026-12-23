@@ -16,7 +16,6 @@ function netConnect(code){netLeave(true);NET.lobbySeen=false;const base=(window.
   ws.onclose=()=>{if(NET.ws!==ws)return;const was=NET.on;NET.on=false;NET.ws=null;if(was){if(state==='play')msg('DISCONNECTED','Lost connection to the room',3);lobbyMsg('Disconnected from the room.');renderLobby()}};
   ws.onerror=()=>lobbyMsg('Could not reach the game server.');showLobby()}
 function netLeave(silent){const ws=NET.ws;NET.ws=null;NET.on=false;NET.host=false;NET.inMatch=false;NET.peers={};if(ws)try{ws.close()}catch(e){}if(!silent){location.hash=''}}
-function amHost(){return NET.on&&NET.host}
 /* ---------- receiving ---------- */
 function netRecv(m){
   if(m.to&&m.to!==NET.id)return;
@@ -129,7 +128,6 @@ function hostHit(m){const q=byNid(m.v),from=byNid(m.k);if(!q||!from||q.dead||fro
 function hostAct(m){const p=byNid(m.i),B=snd.bomb;if(!p||p.dead||!MODE.snd||snd.phase!=='live'||!B)return;
   if(m.k==='plant'&&!B.planted&&B.carrier===p){const st=SITES.find(s=>Math.hypot(p.x-s.x,p.z-s.z)<s.r+1.5);if(st)sndDoPlant(p,st)}
   else if(m.k==='defuse'&&B.planted&&p.team!==snd.att&&Math.hypot(p.x-B.x,p.z-B.z)<2.6){if(p===me||true)scoreDefuse(p);sndEnd(1-snd.att,'The bomb was defused')}}
-function pop2(p,t){if(p===me)pop(t,'#4fa3ff')}
 function gameState(){const B=snd.bomb;return{ts:tScore,mt:r1(matchT),kd:players.map(p=>[p.nid,p.k,p.d,p.htime||0,p.isBot?null:p===me?0:(performance.now()-(p.lastMsg||0)>2500?-1:(p.ping|0)),p.score||0,MODE.gun?p.gg||0:undefined]),
   h:MODE===MODES.hp?[hill.i,r1(hill.t),hill.state]:undefined,
   s:MODE.snd?{r:snd.round,a:snd.att,ph:snd.phase,t:r1(snd.t),tg:snd.target,b:B?[B.carrier?B.carrier.nid:null,r2(B.x),r2(B.y),r2(B.z),B.planted?1:0,B.site?SITES.indexOf(B.site):-1,r1(B.timer)]:null}:undefined}}

@@ -2,7 +2,6 @@
    Works the same on mouse/keyboard and controller; the controller gets the amber highlight and button prompts (see d30_pad.js). */
 const esc3=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const mapNameOf=id=>{for(const k in MAPS)if(k===id||MAP_ALIAS[k]===id)return MAPS[k].n;return ''};
-const modeIdOf=()=>Object.keys(MODES).find(k=>MODES[k]===MODE)||S.mode;
 
 /* ---- home: map art on Custom match, your class and bots on Quick play, last match in the strip ---- */
 {const _ns=ngSide;ngSide=function(){_ns();

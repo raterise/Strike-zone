@@ -133,9 +133,7 @@ const ATT2={
  scope4:a=>{for(const z of[-.08,.04])cbox(a,0,0,z,.03,.045,.028,GK,.006);gcyl(a,[0,.075,.12],[0,.075,-.2],.026,GG1);gcyl(a,[0,.075,-.18],[0,.075,-.28],.037,GG1);gcyl(a,[0,.075,.1],[0,.075,.18],.033,GG1);gcyl(a,[0,.105,-.04],[0,.115,-.04],.012,GG2);gcyl(a,[.026,.075,-.04],[.04,.075,-.04],.012,GG2);box(a,0,.04,-.282,.062,.07,.002,GGLASS)},
  light:a=>{beam(a,[0,0,0],[0,0,.1],.03,GG1);cbox(a,0,-.05,.12,.05,.08,.16,GTAN,.014);cbox(a,0,-.06,.205,.06,.11,.012,GK,.004)},
  heavy:a=>{gcyl(a,[0,0,0],[0,0,.1],.02,GG1);cbox(a,0,-.08,.14,.064,.13,.2,GG1,.018);cbox(a,0,.03,.12,.05,.035,.14,GG1,.01);cbox(a,0,-.09,.245,.07,.16,.02,GK,.006)}};
-const ATT2_OFF={scope4:[0,0,0]};
 const GUNM={},GMESH={},ATTM2={};
-const gunOpts=id=>({v:id,base:BASE(id)});
 function gunBuild(id,noSight,noStock){const a=[];const m=GUNB[BASE(id)](a,{v:id,noSight,noStock});return{a,m}}
 /* meshes for every gun: full, without sight (an optic replaces it), without stock (a stock attachment replaces it), and both */
 function buildGuns2(){for(const id in WEP){if(id==='kn')continue;const B=BASE(id);if(!GUNB[B])continue;

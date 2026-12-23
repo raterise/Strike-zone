@@ -16,7 +16,6 @@ const GF={on:false,online:false,st:null,clock:0,ids:[],hp:[],g:null,map:'saltwor
   ready:[],teams:[],rv:[],boom:false,gun:false,starting:false,final:null,sendT:0,rc:{n:0,t:0},cap:false};
 const gfP=i=>byNid(GF.ids[i]),gfSlot=p=>p?GF.ids.indexOf(p.nid):-1,gfLoad=()=>GFR.POOL[GF.li]||GFR.POOL[0];
 const gfLocal=p=>p===me||(p.bot&&(!NET.on||NET.host));
-const gfMine=t=>me&&t===me.team;
 const tcss=t=>TEAMS[t]?TEAMS[t].css:'#fff';
 /* settings follow the menu (the server gets them with the start request) */
 {const _ac=applyCfg;applyCfg=function(m,c){_ac(m,c);if(m!=='gf')return;c=Object.assign(cfgOf('gf'),c||{});const M=MODES.gf;M.lim=c.lim;M.len=c.rt;M.resp=1e9;M.noKs=true;M.noNuke=true;GF.size=c.size===1?1:2;M.sub=`${GF.size===1?'1v1':'2v2'} · One life · First to ${c.lim} rounds`;GF.cfg={win:c.lim,roundT:c.rt,size:GF.size};GF.bots=c.bots}}

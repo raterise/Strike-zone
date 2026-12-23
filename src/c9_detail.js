@@ -14,7 +14,6 @@ function dtDetailFree(x,z,r){if(Math.abs(x)>MAP-1.5||Math.abs(z)>MAP-1.5)return 
 function dtWallFeet(step){const out=[];for(const b of COLL){if(b.y1-b.y0<2.4||b.y0>.2)continue;const L=[[b.x0,b.z0,b.x1,b.z0,0,-1],[b.x0,b.z1,b.x1,b.z1,0,1],[b.x0,b.z0,b.x0,b.z1,-1,0],[b.x1,b.z0,b.x1,b.z1,1,0]];
   for(const[x0,z0,x1,z1,nx,nz]of L){const len=Math.hypot(x1-x0,z1-z0);if(len<1.2)continue;for(let u=.6;u<len-.6;u+=step){const t=u/len,o=DD(.25,.55),x=x0+(x1-x0)*t+nx*o,z=z0+(z1-z0)*t+nz*o;if(dtDetailFree(x,z,.2))out.push([x,z,Math.atan2(nx,nz),b,nx,nz,u,len,x0+(x1-x0)*t,z0+(z1-z0)*t])}}}
   for(let i=out.length-1;i>0;i--){const j=Math.floor(drd()*(i+1));[out[i],out[j]]=[out[j],out[i]]}return out}
-function dtOpenPts(n){const out=[];for(let i=0;i<n*8&&out.length<n;i++){const x=DD(-MAP,MAP),z=DD(-MAP,MAP);if(dtDetailFree(x,z,.4))out.push([x,z])}return out}
 /* ---- the pieces ---- */
 function dtFallenPot(a,x,z,ry,big){DETAIL_LOG.push(['fallenPot',x,z]);const s=big?1.25:1,co=Math.cos(ry),si=Math.sin(ry),L=(u,v)=>[x+u*co+v*si,z-u*si+v*co];
   /* body on its side, a rim, the base, soil spilling out of the mouth and a few shards */
@@ -34,10 +33,7 @@ function dtLitter(a,x,z,n){for(let k=0;k<n;k++){const px=x+DD(-.8,.8),pz=z+DD(-.
   else{const lie=drd()<.7;rbox(a,px,0,pz,lie?.12:.065,lie?.065:.12,.065,DPick([DT.can,DT.can2]),DD(0,3.14))}}}
 function dtWeeds(a,x,z){const n=Math.floor(DD(4,8));for(let k=0;k<n;k++){const h=DD(.08,.26),t=DD(0,6.28),r=DD(0,.14);rbox(a,x+Math.cos(t)*r,0,z+Math.sin(t)*r,.025,h,.07,DPick([DT.weed,DT.weed2]),DD(0,3.14))}}
 function dtTrashBags(a,x,z,ry){DETAIL_LOG.push(['trashBags',x,z]);const n=Math.floor(DD(2,4));for(let k=0;k<n;k++){const u=DD(-.4,.4),v=DD(-.2,.2),co=Math.cos(ry),si=Math.sin(ry),s=DD(.34,.46);rbox(a,x+u*co+v*si,0,z-u*si+v*co,s,DD(.26,.38),s*DD(.8,1.1),DPick([DT.bag,DT.bag2]),DD(0,3.14))}dtLitter(a,x,z,3)}
-function dtCableRun(a,x,z,ry){const L=DD(1.5,3.5),co=Math.cos(ry),si=Math.sin(ry);let px=x,pz=z,dy=ry+Math.PI/2;for(let k=0;k<4;k++){const seg=L/4;dy+=DD(-.35,.35);const nx=px+Math.cos(dy)*seg,nz=pz-Math.sin(dy)*seg;
-  rbox(a,(px+nx)/2,0,(pz+nz)/2,seg,.025,.025,DT.cable,dy);px=nx;pz=nz}}
 function dtOilStain(a,x,z){const r=DD(.4,.9);VM=8;rbox(a,x,.003,z,r*2,.002,r*1.4,DT.oil,DD(0,3.14))}
-function dtPallet(a,x,z,ry){DETAIL_LOG.push(['pallet',x,z]);const co=Math.cos(ry),si=Math.sin(ry);for(let k=-2;k<=2;k++){const u=k*.25;rbox(a,x+u*co,.1,z-u*si,.1,.02,1.2,DT.pal,ry)}for(const v of[-.5,0,.5])rbox(a,x+v*si,0,z+v*co,1.1,.1,.1,DT.pal,ry)}
 
 /* ===== set pieces: bigger things to look at. Solid ones stand against a wall, never in a doorway, never narrowing a
    passage below 1.8 m, keep clear of spawns, and get collision (so bots path round them). High ones are visual only. ===== */
