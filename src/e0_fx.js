@@ -37,25 +37,37 @@ const FX={ok:false,on:false};
     void main(){gl_FragColor=vec4((tap(vec2(-1.,-1.))+tap(vec2(1.,-1.))+tap(vec2(-1.,1.))+tap(vec2(1.,1.)))*.25,1.);}`,[['aQ',A.P]]);
   FX.blur=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT;uniform vec2 uD;
     void main(){vec3 c=texture2D(uT,vU).rgb*.227;c+=(texture2D(uT,vU+uD*1.385).rgb+texture2D(uT,vU-uD*1.385).rgb)*.316;c+=(texture2D(uT,vU+uD*3.23).rgb+texture2D(uT,vU-uD*3.23).rgb)*.07;gl_FragColor=vec4(c,1.);}`,[['aQ',A.P]]);
-  FX.fin=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT,uB;uniform vec2 uPx;uniform float uTime,uBl,uExp;uniform vec3 uWarp;
+  FX.fin=mk(QV,HP+`varying vec2 vU;uniform sampler2D uT,uB;uniform vec2 uPx;uniform float uTime,uBl,uExp,uAA;uniform vec3 uWarp;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     vec3 fxaa(vec2 uv){vec3 L=vec3(.299,.587,.114);vec3 nw=texture2D(uT,uv+vec2(-1.,-1.)*uPx).rgb,ne=texture2D(uT,uv+vec2(1.,-1.)*uPx).rgb,sw=texture2D(uT,uv+vec2(-1.,1.)*uPx).rgb,se=texture2D(uT,uv+vec2(1.,1.)*uPx).rgb,m=texture2D(uT,uv).rgb;
       float a=dot(nw,L),b=dot(ne,L),c=dot(sw,L),d=dot(se,L),e=dot(m,L),mn=min(e,min(min(a,b),min(c,d))),mx=max(e,max(max(a,b),max(c,d)));if(mx-mn<max(.0312,mx*.125))return m;/* not an edge: the 4 further reads would change nothing */
       vec2 dir=vec2(-((a+b)-(c+d)),(a+c)-(b+d));float dr=max((a+b+c+d)*.03125,1./128.);dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+dr),-8.,8.)*uPx;
       vec3 A2=.5*(texture2D(uT,uv+dir*(-1./6.)).rgb+texture2D(uT,uv+dir*(1./6.)).rgb);vec3 B2=A2*.5+.25*(texture2D(uT,uv-dir*.5).rgb+texture2D(uT,uv+dir*.5).rgb);float lb=dot(B2,L);return(lb<mn||lb>mx)?A2:B2;}
+    /* Saltworks Ultra: walks along each edge to find how long its steps are, so long shallow edges (handrails, sheet tops) come out
+       smooth, and blends lone pixels into their surroundings so hairline parts don't break into dots */
+    float lm(vec2 u){return dot(texture2D(uT,u).rgb,vec3(.299,.587,.114));}
+    vec3 aaL(vec2 uv){vec3 m3=texture2D(uT,uv).rgb;float m=dot(m3,vec3(.299,.587,.114)),n=lm(uv+vec2(0.,uPx.y)),s=lm(uv-vec2(0.,uPx.y)),e=lm(uv+vec2(uPx.x,0.)),w=lm(uv-vec2(uPx.x,0.));
+      float mx=max(m,max(max(n,s),max(e,w))),mn=min(m,min(min(n,s),min(e,w))),rg=mx-mn;if(rg<max(.028,mx*.1))return m3;
+      float ne=lm(uv+uPx),sw=lm(uv-uPx),nw=lm(uv+vec2(-uPx.x,uPx.y)),se=lm(uv+vec2(uPx.x,-uPx.y));
+      float eh=abs(nw+sw-2.*w)+2.*abs(n+s-2.*m)+abs(ne+se-2.*e),ev=abs(nw+ne-2.*n)+2.*abs(w+e-2.*m)+abs(sw+se-2.*s);bool hz=eh>=ev;
+      float l1=hz?s:w,l2=hz?n:e,g1=abs(l1-m),g2=abs(l2-m),st=hz?uPx.y:uPx.x,gs=max(g1,g2)*.25,la;if(g1>=g2){st=-st;la=.5*(l1+m);}else la=.5*(l2+m);
+      vec2 c0=uv+(hz?vec2(0.,st*.5):vec2(st*.5,0.)),of=hz?vec2(uPx.x,0.):vec2(0.,uPx.y),a=c0-of,b=c0+of;float da=lm(a)-la,db=lm(b)-la;bool ra=abs(da)>=gs,rb=abs(db)>=gs;
+      for(int i=0;i<7;i++){if(ra&&rb)break;float k=i<3?1.:i<5?2.:5.;if(!ra){a-=of*k;da=lm(a)-la;ra=abs(da)>=gs;}if(!rb){b+=of*k;db=lm(b)-la;rb=abs(db)>=gs;}}
+      float d1=hz?uv.x-a.x:uv.y-a.y,d2=hz?b.x-uv.x:b.y-uv.y,d=min(d1,d2),off=((d1<d2?da:db)<0.)!=(m<la)?.5-d/(d1+d2):0.;
+      float sub=clamp(abs((2.*(n+s+e+w)+ne+nw+se+sw)/12.-m)/rg,0.,1.);sub=sub*sub*(3.-2.*sub);off=max(off,sub*sub*.7);return texture2D(uT,uv+(hz?vec2(0.,off*st):vec2(off*st,0.))).rgb;}
     /* speed warp for dashes and double jumps: x strength, yz the screen direction of travel. The edges bulge slightly
        inward, streak outward from a point nudged toward where you're going, and split a little red/blue. Centre untouched */
     vec3 warp(){vec2 ctr=vec2(.5)+uWarp.yz*.14,d=vU-ctr;float e=length(vec2(d.x*1.3,d.y)),m=smoothstep(.14,.6,e)*uWarp.x;
       vec2 uv=vU-d*m*.05,st=d*m*.11,ca=d*m*.009;vec3 a=texture2D(uT,uv).rgb*.24;for(int i=1;i<7;i++)a+=texture2D(uT,uv-st*float(i)/6.).rgb*(.2-float(i)*.02);a/=.24+1.2-.42;
       a.r=mix(a.r,texture2D(uT,uv+ca).r,min(1.,m*2.));a.b=mix(a.b,texture2D(uT,uv-ca).b,min(1.,m*2.));return a;}
-    void main(){vec3 c=((uWarp.x>.002?warp():fxaa(vU))+texture2D(uB,vU).rgb*uBl)*uExp;
+    void main(){vec3 c=((uWarp.x>.002?warp():uAA>.5?aaL(vU):fxaa(vU))+texture2D(uB,vU).rgb*uBl)*uExp;
       float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,.9);
       c=mix(c*vec3(.93,.99,1.05),c*vec3(1.07,1.,.9),smoothstep(.15,.75,l));
       c=max((c-.5)*1.1+.5,0.);c=mix(c,.8+.2*(1.-exp(-(c-.8)*5.)),step(.8,c));
       vec2 q=vU-.5;c*=1.-.32*pow(length(q*vec2(1.15,1.))*1.35,2.4);c*=1.04;
       c+=(h(vU*vec2(1931.,1373.)+uTime)-.5)*.022;gl_FragColor=vec4(c,1.);}`,[['aQ',A.P]]);
   const loc=(p,ns)=>{const o={};for(const n of ns)o[n]=gl.getUniformLocation(p,n);return o};
-  FX.skyU=loc(FX.sky,['uF','uR','uUp','uSun','uFog','uT','uZen','uHalo','uCl','uTm','uZK']);FX.brU=loc(FX.bright,['uT','uPx']);FX.blU=loc(FX.blur,['uT','uD']);FX.fiU=loc(FX.fin,['uT','uB','uPx','uTime','uBl','uExp','uWarp']);
+  FX.skyU=loc(FX.sky,['uF','uR','uUp','uSun','uFog','uT','uZen','uHalo','uCl','uTm','uZK']);FX.brU=loc(FX.bright,['uT','uPx']);FX.blU=loc(FX.blur,['uT','uD']);FX.fiU=loc(FX.fin,['uT','uB','uPx','uTime','uBl','uExp','uAA','uWarp']);
   FX.quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,FX.quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1]),gl.STATIC_DRAW);
   /* 1x1 white texture so unused samplers never point at nothing */
   FX.white=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,FX.white);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));
@@ -73,6 +85,9 @@ function fxDepthBegin(fb,w,h,vp){gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewpo
   FX.saveU={uM:U.uM,uVP:U.uVP,uTint:U.uTint,uEm:U.uEm,uB:U.uB,uSkin:U.uSkin};U.uM=FX.dU.uM;U.uVP=FX.dU.uVP;U.uB=FX.dU.uB;U.uSkin=FX.dU.uSkin;U.uTint=null;U.uEm=null;gl.uniformMatrix4fv(FX.dU.uVP,false,vp)}
 function fxDepthEnd(){Object.assign(U,FX.saveU);gl.useProgram(prog);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
 const LVIEW=lookAtM(SUN.map(v=>v*300),[0,0,0],[0,1,0]);
+/* an environment can turn the sun (ENVS.<map>.sunDir); every other map and preset gets the usual direction back */
+const SUN0=SUN.slice();let SUN_ALT=false;
+function setSunDir(d){const v=d||SUN0,l=d?Math.hypot(...d):1;if(!d&&!SUN_ALT)return;SUN_ALT=!!d;for(let i=0;i<3;i++)SUN[i]=v[i]/l;LVIEW.set(lookAtM(SUN.map(v=>v*300),[0,0,0],[0,1,0]));FX.bakedFor=null}
 /* whole-map sun shadow: rendered once per map */
 function fxBakeStatic(medium=false){const S2=Math.min(medium?2048:gUltra()?8192:4096,gl.getParameter(gl.MAX_TEXTURE_SIZE));FX.sS=fxTarget(S2,S2,false,1,FX.sS);
   const E=MAP+8;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9;for(const x of[-E,E])for(const y of[-1,30])for(const z of[-E,E]){const p=xf(LVIEW,[x,y,z]);x0=Math.min(x0,p[0]);x1=Math.max(x1,p[0]);y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1]);z0=Math.min(z0,p[2]);z1=Math.max(z1,p[2])}
@@ -122,7 +137,7 @@ function fxEnd(){if(!FX.on)return;gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND)
   for(let k=0;k<blurPasses;k++){gl.useProgram(FX.blur);gl.uniform1i(FX.blU.uT,0);gl.bindFramebuffer(gl.FRAMEBUFFER,b1.fb);gl.bindTexture(gl.TEXTURE_2D,b0.tex);gl.uniform2f(FX.blU.uD,(1+k)/b0.w,0);fxQuad(FX.blur);
     gl.bindFramebuffer(gl.FRAMEBUFFER,b0.fb);gl.bindTexture(gl.TEXTURE_2D,b1.tex);gl.uniform2f(FX.blU.uD,0,(1+k)/b0.h);fxQuad(FX.blur)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,C.width,C.height);gl.useProgram(FX.fin);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,s.tex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,b0.tex);
-  gl.uniform1i(FX.fiU.uT,0);gl.uniform1i(FX.fiU.uB,1);gl.uniform2f(FX.fiU.uPx,1/s.w,1/s.h);gl.uniform1f(FX.fiU.uTime,(performance.now()%10000)/1000);gl.uniform1f(FX.fiU.uBl,LIGHT.bloom!=null?LIGHT.bloom:.65);gl.uniform1f(FX.fiU.uExp,LIGHT.exp||1);gl.uniform3fv(FX.fiU.uWarp,typeof speedWarp!=='undefined'&&state==='play'?speedWarp:[0,0,0]);fxQuad(FX.fin);
+  gl.uniform1i(FX.fiU.uT,0);gl.uniform1i(FX.fiU.uB,1);gl.uniform2f(FX.fiU.uPx,1/s.w,1/s.h);gl.uniform1f(FX.fiU.uTime,(performance.now()%10000)/1000);gl.uniform1f(FX.fiU.uBl,LIGHT.bloom!=null?LIGHT.bloom:.65);gl.uniform1f(FX.fiU.uExp,LIGHT.exp||1);gl.uniform1f(FX.fiU.uAA,gUltra()&&LIGHT.aa?1:0);gl.uniform3fv(FX.fiU.uWarp,typeof speedWarp!=='undefined'&&state==='play'?speedWarp:[0,0,0]);fxQuad(FX.fin);
   gl.activeTexture(gl.TEXTURE0);gl.useProgram(prog);gl.enable(gl.DEPTH_TEST)}
 /* ---------- bullet holes and scorch marks ---------- */
 let DECALS=[],decalDirty=true;const dbuf=gl.createBuffer();

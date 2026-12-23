@@ -46,7 +46,7 @@ vec2 w(vec2 i){i=mod(i,${N}.);return i-step(${N/2}.,i)*${N}.;}void main(){vec2 i
   if(ok)ULS.nz=t;else gl.deleteTexture(t)}
 /* start compiling a copy (k: material, -1 = everything without its own); its status is only asked for once the driver says it's done */
 function ulsProg(k,noRule){const id=k+(noRule?'n':'');let P=ULS.progs.get(id);if(P)return P;P={k,ready:false,bad:false};ULS.progs.set(id,P);
-  let d='#define UVAR 1\n#define uUl 1.\n#define uMode 0.\n#define uEm 0.\n#define uDetail 1.\n#define uTherm 0.\n#define uHot 0.\n#define ISCH false\n#define ISDEC '+(k===31)+'\n';
+  let d='#define UVAR 1\n#define uUl 1.\n#define uMode 0.\n#define uEm 0.\n#define uDetail 1.\n#define uTherm 0.\n#define uHot 0.\n#define ISCH false\n#define MNSW 1\n#define ISDEC '+(k===31)+'\n';
   if(ULS.nz)d+='#define NTEX '+ULS.N+'.\n';if(noRule)d+='#define NORULE 1\n';if(k>=0)d+='#define vM '+k+'.\n';
   const src=FS.replace('//@VAR',()=>d).replace('//@MAT',()=>k>=0?'#define m '+k+'.':'');
   const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
@@ -62,7 +62,7 @@ function ulsRecord(){if(ULS.rec)return;const rec=ULS.rec=new Map(),SZ={[gl.FLOAT
   {const o=gl.uniformMatrix4fv.bind(gl);gl.uniformMatrix4fv=(l,t,a)=>{if(l&&l._r)put(l._r,a);o(l,t,a)}}}
 function ulsFinish(P){if(!gl.getProgramParameter(P.p,gl.LINK_STATUS)){P.bad=true;console.warn('Ultra shader copy '+P.k+' failed, using the full one',gl.getShaderInfoLog(P.fs),gl.getProgramInfoLog(P.p));gl.deleteProgram(P.p);return}
   gl.deleteShader(P.vs);gl.deleteShader(P.fs);gl.useProgram(P.p);P.u=[];
-  const S1={uShS:0,uShD:1,uAO:2,uLT:3,uTA:6,uTN:7,uDec:5,uProp:8,uProp2:9,uCh:CHU,uChN:CHNU,uNz:12};
+  const S1={uShS:0,uShD:1,uAO:2,uLT:3,uTA:6,uTN:7,uDec:5,uProp:8,uProp2:9,uCh:CHU,uChN:CHNU,uNz:12,uSkPat:13,uNzS:14};
   for(let i=0,n=gl.getProgramParameter(P.p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(P.p,i),nm=a.name.replace('[0]',''),l=gl.getUniformLocation(P.p,nm);
     if(nm in S1)gl.uniform1i(l,S1[nm]);else if(nm==='uM')gl.uniformMatrix4fv(l,false,I4);else if(nm==='uTint')gl.uniform3f(l,1,1,1);
     else{const r=ULS.rec.get(nm);if(r)P.u.push({l,r,v:0,n:r.z*a.size})}}
