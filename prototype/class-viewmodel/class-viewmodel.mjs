@@ -1,6 +1,7 @@
 import {createSightAlignment} from './sight-alignment.js';
 import {createMuzzleBlast} from './muzzle-blast.js';
 import {createWardenViewmodel} from './warden-viewmodel.js';
+import {createKnifeViewmodel} from './knife-viewmodel.js';
 /* The preview build serves this module alongside the pinned Three.js modules. */
 import {createAuthoredBreacher} from './breacher-authored.js';
 import {createRosterArms} from './roster-arms.js';
@@ -31,7 +32,7 @@ function prepareGun(THREE, root, weapon, rootName) {
     weapon, root, rig: nodes.MagazineRig, magazine: nodes.Magazine, flashSize: flash, flashLead, flashOverHands, lengths,
     // Optional attachment meshes ('slot:id' -> node name), shown only while that attachment is equipped.
     attachmentNodes: Object.entries(root.userData.attachmentNodes || {})
-      .map(([key, name]) => [key, root.getObjectByName(name)]).filter(([, node]) => node),
+      .flatMap(([key, names]) => [].concat(names).map(name => [key, root.getObjectByName(name)])).filter(([, node]) => node),
     // Parts an attachment replaces ('slot:id' -> node names hidden while it is equipped, e.g. irons hide the scope).
     attachmentHides: Object.entries(root.userData.attachmentHides || {})
       .map(([key, names]) => [key, names.map(name => root.getObjectByName(name)).filter(Boolean)]),
@@ -50,7 +51,75 @@ function prepareGun(THREE, root, weapon, rootName) {
   };
 }
 
-export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, shotgun, scoped = {}, roster = {}, authoredHands, breacherReload, wardenAuthored}) {
+// Speed (no change to the picture): opaque surfaces draw one-sided (every gun and arm mesh is closed, so the back faces
+// were only ever hidden behind front faces; checked pixel for pixel on every overlay weapon at hip, aiming and mid-reload, and it
+// halves the overlay's shading), and the world's Ultra grade is done at the end of each material's shader instead of as a
+// CSS filter on the whole overlay canvas (that made the browser filter a full-screen layer every frame). Same numbers as
+// the filter it replaces (scene-light.js grade(): brightness .93, saturate .84, contrast 1.07), in the same order.
+const GRADE_GLSL = `
+  if (szGrade > .5) {
+    vec3 szC = clamp(gl_FragColor.rgb * .93, 0., 1.);
+    szC = clamp(mix(vec3(dot(szC, vec3(.213, .715, .072))), szC, .84), 0., 1.);
+    gl_FragColor.rgb = clamp((szC - .5) * 1.07 + .5, 0., 1.);
+  }`;
+// open edges that can face the camera: the sleeve's cut end in the P90 reload, the Warden's slide underside when it locks back
+const KEEP_TWO_SIDED = new Set(['VeteranArms', 'Warden Slide']);
+// How worn the guns look (0 clean, 1 full dust and grime), and materials left clean (brass, sleeves, flash).
+const GUN_WEAR = .7, WEAR_SKIP = /Bullet|brass|Flash|flash|Sleeve|Glove|Hand/;
+
+// Wear on the guns (not the arms): the guns read factory-clean beside the Ultra maps' weathered steel. Dust settles
+// on the upward faces in patches, and grime breaks up the finish everywhere, in object space so it stays put on the
+// gun; dusty spots go matt and lose their metal sheen. Pure shader math, no extra textures.
+const WEAR_GLSL_HEAD = `
+varying vec3 vSzP; uniform float szWear;
+float szH(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float szN(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+  return mix(mix(mix(szH(i), szH(i + vec3(1,0,0)), f.x), mix(szH(i + vec3(0,1,0)), szH(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(szH(i + vec3(0,0,1)), szH(i + vec3(1,0,1)), f.x), mix(szH(i + vec3(0,1,1)), szH(i + vec3(1,1,1)), f.x), f.y), f.z); }
+`;
+const WEAR_GLSL = `
+  {
+    float szUp = smoothstep(.1, .8, normalize(vNormal).y);
+    float szD = szN(vSzP * 60.) * .4 + szN(vSzP * 210.) * .6;
+    float szDust = szWear * clamp(szUp * smoothstep(.42, .8, szD) + .25 * smoothstep(.62, .92, szN(vSzP * 31. + 7.)) * smoothstep(.45, .8, szD), 0., 1.);
+    diffuseColor.rgb *= mix(1., .86 + .28 * szN(vSzP * 14. + 3.), szWear);
+    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.06, .055, .047), szDust * .7);
+    roughnessFactor = mix(roughnessFactor, 1., szDust * .9);
+    metalnessFactor = mix(metalnessFactor, 0., szDust * .8);
+  }`;
+const wearOn = {value: GUN_WEAR};
+function tuneMaterials(THREE, root, gradeOn, done) {
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    for (const m of [].concat(o.material)) {
+      if (!m || done.has(m) || m.isShaderMaterial) continue;
+      done.add(m);
+      if (!m.transparent && m.side === THREE.DoubleSide && !KEEP_TWO_SIDED.has(m.name)) m.side = THREE.FrontSide;
+      const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+      m.onBeforeCompile = function (sh, r) {
+        prev.call(this, sh, r);
+        sh.uniforms.szGrade = gradeOn;
+        sh.fragmentShader = 'uniform float szGrade;\n' + sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>' + GRADE_GLSL);
+        if (wear) {
+          sh.uniforms.szWear = wearOn;
+          sh.vertexShader = 'varying vec3 vSzP;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSzP = transformed;');
+          sh.fragmentShader = WEAR_GLSL_HEAD + sh.fragmentShader.replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>' + WEAR_GLSL);
+        }
+      };
+      const wear = !o.isSkinnedMesh && m.isMeshStandardMaterial && !m.transparent && !WEAR_SKIP.test(m.name || '');
+      m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|szGrade' + (wear ? '|wear' : ''); };
+      m.needsUpdate = true;
+    }
+  });
+}
+
+// MP5 (Hornet): nose-up at the hip in radians, and eye room behind the rear drum when aiming (tuned in game).
+const MP5_HIP_PITCH = 4 * Math.PI / 180, MP5_ADS_ROOM = .2, MP5_HIP = [0, -.07, .02];
+
+// Extra eye distance behind each optic's rear window when aiming, in rifle units (tuned in game).
+const OPTIC_RELIEF = {'optic:reflex': -.25, 'optic:holo': -.16};
+
+export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, shotgun, scoped = {}, roster = {}, authoredHands, breacherReload, wardenAuthored, knifeAuthored}) {
   const magazine = asset.getObjectByName('Magazine');
   const supportWrist = asset.getObjectByName('wrist_L');
   const supportGrip = asset.getObjectByName('Grip_L');
@@ -175,9 +244,10 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     pointerEvents: 'none', zIndex: '1', display: 'none'
   });
 
-  let renderer, scene, camera, model, flash, rightHandOccluder, authoredRig, authoredBreacher, authoredWarden, testState;
+  let renderer, scene, camera, model, flash, rightHandOccluder, authoredRig, authoredBreacher, authoredWarden, authoredKnife, testState;
   let armForearm, armSleeve, armElbow, armUpperArm, armCuff, straightSleeveGeometry, kestrelSleeveGeometry;
-  let lost = false, disposed = false, visible = false, sceneLight = null, handLife = null;
+  let lost = false, disposed = false, visible = false, sceneLight = null, handLife = null, tunedFor = null;
+  const gradeOn = {value: 0}, tuned = new WeakSet();
   let width, height;
   const geometries = new Set();
   const materials = new Set();
@@ -312,6 +382,11 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     if (wardenAuthored) {
       authoredWarden=createWardenViewmodel(THREE,{
         scene,source:wardenAuthored.source,motion:wardenAuthored.motion,arms:authoredRig,geometries,materials
+      });
+    }
+    if (knifeAuthored && authoredRig) {
+      authoredKnife=createKnifeViewmodel(THREE,{
+        scene,source:knifeAuthored.source,motion:knifeAuthored.motion,arms:authoredRig,geometries,materials
       });
     }
     if (breacherReload && optional.has('sg')) {
@@ -532,7 +607,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   function pointFor(node, target = new THREE.Vector3()) {
     return model.worldToLocal(node.getWorldPosition(target));
   }
-  const p90Cant = new THREE.Matrix4(), p90Pos = new THREE.Vector3(), p90Scale = new THREE.Vector3();
+  const p90Cant = new THREE.Matrix4(), p90Cant2 = new THREE.Matrix4(), p90Pos = new THREE.Vector3(), p90Scale = new THREE.Vector3();
   const p90Q = new THREE.Quaternion(), p90Turn = new THREE.Quaternion(), p90Sway = new THREE.Quaternion();
   const p90Sample = {qa: new THREE.Quaternion(), qb: new THREE.Quaternion()};
   const P90_MAG = new THREE.Vector3(0, .048, -.026), p90Target = new THREE.Vector3();
@@ -579,6 +654,11 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn,
         supportGrip: {pad: .012, margin: .004, wristRoll: 8}, elbowPull: {dir: [-.25, -.75, .6], w: .9}};
     }
+    if (gun.weapon === 'smg') {
+      const t = globalThis.__vmTune?.smg || {};
+      return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn,
+        supportGrip: {pad: .012, margin: .004, wristRoll: 8, thumbOff: .0015, ...t.grip}, elbowPull: {dir: [-.25, -.75, .6], w: .9, ...t.pull}};
+    }
     return {leftRotation: breacherSupportTurn, rightRotation: breacherGripTurn};
   }
 
@@ -602,10 +682,14 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
 
   function render(pose) {
     if (disposed || lost) return false;
-    if (sceneLight) { sceneLight.update(camera); const gr = sceneLight.grade(); if (canvas.style.filter !== gr) canvas.style.filter = gr; }
+    if (sceneLight) { sceneLight.update(camera); gradeOn.value = sceneLight.grade() ? 1 : 0; }
+    if (canvas.style.filter) canvas.style.filter = '';
+    if (globalThis.__vmTune?.wear != null) wearOn.value = globalThis.__vmTune.wear;
+    if (tunedFor !== pose.weapon) { tuneMaterials(THREE, scene, gradeOn, tuned); tunedFor = pose.weapon; }
     const gun = optional.get(pose.weapon);
     const useWarden=pose.weapon==='rev'&&!!authoredWarden;
-    if (pose.weapon && pose.weapon !== 'ar' && !gun && !useWarden) return false;
+    const useKnife=pose.weapon==='kn'&&!!authoredKnife;
+    if (pose.weapon && pose.weapon !== 'ar' && !gun && !useWarden && !useKnife) return false;
 
     // Follow the world's render scale, including the lower-resolution graphics setting.
     const w = Math.max(1, worldCanvas.width);
@@ -624,13 +708,15 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     const useAuthored=pose.weapon==='sg'&&authoredBreacher;
     if (authoredBreacher) authoredBreacher.framing.visible=!!useAuthored;
     authoredWarden?.setVisible(useWarden);
-    model.visible=!useAuthored&&!useWarden;
+    authoredKnife?.setVisible(useKnife);
+    model.visible=!useAuthored&&!useWarden&&!useKnife;
     if (authoredRig) authoredRig.setVisible(!useAuthored);
-    if (useAuthored||useWarden) {
+    if (useAuthored||useWarden||useKnife) {
       if (useAuthored) gun.root.visible=true;
-      testState=(useWarden?authoredWarden:authoredBreacher).renderPose(pose,camera);
+      testState=(useKnife?authoredKnife:useWarden?authoredWarden:authoredBreacher).renderPose(pose,camera);
       if (useWarden) handLife?.apply(camera);
       renderer.render(scene,camera);
+      gradeOn.value = 0;
       handLife?.restore();
       if (lost || renderer.getContext().isContextLost()) {
         show(false);
@@ -643,7 +729,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     model.matrix.fromArray(pose.matrix);
     // One weapon at a time: the other model and its flash are not drawn.
     const breacherActive = pose.weapon === 'sg' || SCOPED.has(pose.weapon) || !!gun?.mode;
-    asset.visible = !gun || pose.weapon === 'smg' || breacherActive;
+    asset.visible = !gun || (pose.weapon === 'smg' && !gun.mode) || breacherActive;
     rifle.visible = !gun;
     if (supportHandRig) supportHandRig.visible = true;
     if (armForearm) {
@@ -666,7 +752,9 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       other.root.visible = other === gun;
       if (other.flash) other.flash.visible = false;
       if (other.blast && other !== gun) other.blast.hide();
-      for (const [key, node] of other.attachmentNodes || []) node.visible = (pose.attachments || []).includes(key);
+      // several attachments can share a part (every optic shows the flat-top rail): hide all, then show the fitted ones
+      for (const [, node] of other.attachmentNodes || []) node.visible = false;
+      for (const [key, node] of other.attachmentNodes || []) if ((pose.attachments || []).includes(key)) node.visible = true;
       for (const [, nodes] of other.attachmentHides || []) for (const node of nodes) node.visible = true;
       for (const [key, nodes] of other.attachmentHides || []) {
         if ((pose.attachments || []).includes(key)) for (const node of nodes) node.visible = false;
@@ -706,13 +794,39 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
         }
       }
       if (gun.weapon === 'ar') {
-        // Room around the carry-handle aperture when aiming.
-        model.matrix.elements[14] -= .12 * pose.ads;
+        const optic = (gun.attachmentSights || []).find(([key]) => (pose.attachments || []).includes(key));
+        if (optic) {
+          // An optic's window sits further forward than the carry-handle aperture: bring the rifle back so the
+          // eye is about as far behind the window as it was behind the aperture (plus the optic's own relief).
+          const ironRear = gun.root.getObjectByName('Sight').position.z, rear = optic[1][0].position.z;
+          model.matrix.elements[14] += (ironRear - rear - (OPTIC_RELIEF[optic[0]] ?? .02)) * pose.ads;
+        } else {
+          // Room around the carry-handle aperture when aiming.
+          model.matrix.elements[14] -= .12 * pose.ads;
+        }
+      }
+      if (gun.weapon === 'smg') {
+        // MP5: muzzle raised a little at the hip (about the pistol grip), and room in front of the eye for the
+        // rear diopter drum when aiming (it sits further back than the M4's carry-handle aperture)
+        const g = gun.right.position, tune = globalThis.__vmTune?.smg || {}, hip = tune.hip || MP5_HIP;
+        model.matrix.multiply(p90Cant.makeTranslation(g.x, g.y, g.z)).multiply(p90Cant2.makeRotationX((tune.pitch ?? MP5_HIP_PITCH) * (1 - pose.ads)))
+          .multiply(p90Cant.makeTranslation(-g.x, -g.y, -g.z));
+        model.matrix.elements[14] -= MP5_ADS_ROOM * pose.ads;
+        // its receiver stands taller over the grip than the M4's: at the hip sit it lower and a little further out
+        model.matrix.elements[12] += hip[0] * (1 - pose.ads);
+        model.matrix.elements[13] += hip[1] * (1 - pose.ads);
+        model.matrix.elements[14] += hip[2] * (1 - pose.ads);
       }
       if (gun.authored && authoredRig?.sampleReload) {
         // The glove file's own M4 reloads (Reload with a round chambered, Reload_Empty when dry), carried onto this rifle.
         const rt = pose.reloadProgress;
-        if (!gun.packCal) gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length, gun.bodyPoints);
+        const tuneZ = globalThis.__vmTune?.[gun.weapon]?.supportZ;   // dev: try another support palm spot
+        if (!gun.packCal || (tuneZ !== undefined && tuneZ !== gun.packCal.supportZ)) {
+          gun.packCal = authoredRig.calibrateAuthored(gun.propRest, gun.length, gun.bodyPoints,
+            tuneZ !== undefined ? {...gun.handShift, supportZ: tuneZ, handguard: globalThis.__vmTune[gun.weapon].handguard || gun.handShift.handguard} : gun.handShift);
+          gun.authoredIdle = null;
+        }
+        authoredRig.useCalibration(gun.packCal);
         // Outside reloads the support hand holds the pack's own idle grip (the clips' first frame).
         gun.authoredSample = rt > 0 ? authoredRig.sampleReload(pose.loaded ? 'Reload' : 'Reload_Empty', rt)
           : (gun.authoredIdle ||= authoredRig.sampleReload('Reload', 0));
@@ -762,7 +876,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
       if (gun.flash) gun.flash.visible = pose.flash;
       if (gun.blast) gun.blast.update(pose, camera);
       if (SCOPED.has(pose.weapon)) poseLongshot(gun, pose, drop);
-      if (pose.weapon === 'smg') {
+      if (pose.weapon === 'smg' && !gun.mode) {
         const reach = THREE.MathUtils.smoothstep(t, .05, .3)
           * (1 - THREE.MathUtils.smoothstep(t, .59, .88));
         gripWrist.position.copy(gripRest);
@@ -849,6 +963,7 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
     }
     if (authoredRig) handLife?.apply(camera);
     renderer.render(scene, camera);
+    gradeOn.value = 0;
     handLife?.restore();
     if (pose.debug && testState) testState.glError = renderer.getContext().getError();
     if (lost || renderer.getContext().isContextLost()) {
@@ -862,15 +977,15 @@ export function createViewmodelProbe({THREE, worldCanvas, asset, sidearm, smg, s
   const muzzlePoint = new THREE.Vector3();
   const muzzleTurn = new THREE.Quaternion();
   const barrelAxis = new THREE.Vector3();
-  const muzzleNode = weapon => (weapon==='rev'&&authoredWarden ? authoredWarden.muzzle
+  const muzzleNode = weapon => (weapon==='kn'&&authoredKnife ? authoredKnife.muzzle : weapon==='rev'&&authoredWarden ? authoredWarden.muzzle
     : optional.get(weapon)?.root.getObjectByName('Muzzle')) || muzzle;
   return {
-    render, hide: () => show(false), dispose, getState: () => testState,
+    render, hide: () => show(false), dispose, getState: () => testState, debugRenderer: () => renderer, debugScene: () => scene, debugGrade: () => gradeOn,
     muzzlePosition: weapon => muzzleNode(weapon)?.getWorldPosition(muzzlePoint),
     barrelDirection: weapon => barrelAxis.set(0,0,-1).applyQuaternion(muzzleNode(weapon).getWorldQuaternion(muzzleTurn)),
     hasSidearm: optional.has('pis'), hasHornet: optional.has('smg'), hasBreacher: optional.has('sg'), hasLongshot: optional.has('dmr'),
     hasScoped: id => SCOPED.has(id) && optional.has(id),
-    hasRoster: id => !!(id==='rev'&&authoredWarden)||!!optional.get(id)?.mode,
+    hasRoster: id => !!(id==='rev'&&authoredWarden)||!!(id==='kn'&&authoredKnife)||!!optional.get(id)?.mode,
     hasRosterMagazine: id => !!optional.get(id)?.lengths
   };
 }

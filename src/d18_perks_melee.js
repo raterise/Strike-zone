@@ -42,4 +42,5 @@ const MELEE_GEO={
   katana:a=>{cbox(a,0,-.05,.06,.03,.04,.2,MG.grip,.008);for(let k=0;k<5;k++)box(a,0,-.05,.0+k*.035,.032,.042,.008,[.35,.3,.22]);ncyl(a,[-.03,-.03,-.045],[.03,-.03,-.045],.045,.045,MG.brass,14);
     box(a,0,-.045,-.32,.008,.032,.5,MG.steel);box(a,0,-.06,-.32,.005,.006,.5,MG.edge);beam(a,[0,-.045,-.57],[0,-.035,-.7],.016,MG.steel,.004)},
   knux:a=>{for(let k=0;k<4;k++){const z=-.06+k*.04;ncyl(a,[-.018,-.03,z],[.018,-.03,z],.022,.022,MG.brass,12);ncyl(a,[-.02,-.03,z],[.02,-.03,z],.012,.012,MG.dark,8)}box(a,0,-.062,-.0,.036,.016,.18,MG.brass);cbox(a,0,-.11,0,.03,.05,.11,MG.brass,.012)}};
-const melOf=C=>C&&WEP[C.mel]&&WEP[C.mel].melee?C.mel:'kn';
+// Melee choice removed: every class carries the combat knife (the other melee weapons stay defined but unpickable)
+const melOf=C=>'kn';

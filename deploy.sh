@@ -22,7 +22,7 @@ preview|production)
   # Class viewmodel overlay (Halberd so far): modules, glove/arm rig and weapon art.
   mkdir -p dist/viewmodel/class
   cp prototype/class-viewmodel/*.mjs prototype/class-viewmodel/*.js dist/viewmodel/class/
-  cp prototype/assets/M4_Viewmodel.glb prototype/assets/szd-halberd-50.glb prototype/assets/szd-p90.glb prototype/assets/szd-vk12.glb prototype/assets/szd-warden-authored.glb prototype/assets/szd-warden-motion.json dist/viewmodel/
+  cp prototype/assets/M4_Viewmodel.glb prototype/assets/szd-halberd-50.glb prototype/assets/szd-p90.glb prototype/assets/szd-vk12.glb prototype/assets/szd-warden-authored.glb prototype/assets/szd-warden-motion.json prototype/assets/szd-knife.glb prototype/assets/szd-knife-stab.json prototype/assets/szd-mp5.glb dist/viewmodel/
   cp prototype/assets/CREDITS.txt dist/viewmodel/
   mkdir -p dist/viewmodel/loaders dist/viewmodel/utils
   # The static preview uses relative module paths instead of an npm-aware bundler.

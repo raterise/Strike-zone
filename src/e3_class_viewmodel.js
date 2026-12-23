@@ -8,11 +8,17 @@
 let classViewmodel = null, classPreview = null;
 const CLASS_VIEWMODEL_WEAPONS = ['snp2'];
 const ROSTER_WEAPONS = ['smg4', 'ar'];   // P90 and M4: on the class overlay when their models load
-const PREVIEW_ROSTER = [];              // guns on preview links and local only until approved
-// Roster guns have no modelled attachments yet: with anything but these, the legacy gun (which has them) is drawn.
+const PREVIEW_ROSTER = ['smg'];         // guns on preview links and local only until approved (Hornet as the MP5)
+// Attachments each roster gun has modelled; with anything else the legacy gun (which has them all) is drawn.
 const ROSTER_ATTACHMENTS_OK = new Set(['mag:ext', 'mag:fast', 'optic:iron']);
+const ROSTER_ATTACHMENTS_BY_GUN = {ar: [], smg: []};
+// Modelled but still being approved: on preview links and local only.
+const ROSTER_ATTACHMENTS_PREVIEW = {ar: ['optic:reflex', 'optic:holo']};
+let rosterPreviewAttachments = false;
 function rosterAttachmentsOk(id, keys) {
-  return !(ROSTER_WEAPONS.includes(id) || PREVIEW_ROSTER.includes(id)) || keys.every(key => ROSTER_ATTACHMENTS_OK.has(key));
+  if (!(ROSTER_WEAPONS.includes(id) || PREVIEW_ROSTER.includes(id))) return true;
+  const own = (ROSTER_ATTACHMENTS_BY_GUN[id] || []).concat(rosterPreviewAttachments ? ROSTER_ATTACHMENTS_PREVIEW[id] || [] : []);
+  return keys.every(key => ROSTER_ATTACHMENTS_OK.has(key) || own.includes(key));
 }
 async function initClassViewmodel() {
   const host = location.hostname;
@@ -20,6 +26,7 @@ async function initClassViewmodel() {
   const live = host === 'strike-zone-delta.vercel.app' || host === 'strike-zone-git-main-corvea-os.vercel.app';
   const preview = host.startsWith('strike-zone-') && host.endsWith('.vercel.app') && !live;
   if (new URLSearchParams(location.search).get('viewmodel') === 'legacy' || !(live || preview || local)) return;
+  rosterPreviewAttachments = !live;
   if (location.protocol !== 'https:' && !(local && location.protocol === 'http:')) return;
   try {
     const [THREE, {createViewmodelProbe}, {GLTFLoader}] = await Promise.all([
@@ -28,7 +35,7 @@ async function initClassViewmodel() {
       import('./viewmodel/loaders/GLTFLoader.js')
     ]);
     const loader = new GLTFLoader();
-    const [rig, hands, halberd, p90, vk12, warden] = await Promise.all([
+    const [rig, hands, halberd, p90, vk12, warden, knife, mp5] = await Promise.all([
       loader.loadAsync('./viewmodel/szd-kestrel-v7.glb'),
       loader.loadAsync('./viewmodel/M4_Viewmodel.glb'),
       loader.loadAsync('./viewmodel/szd-halberd-50.glb'),
@@ -37,19 +44,28 @@ async function initClassViewmodel() {
       // Warden: authored model and motion
       Promise.all([loader.loadAsync('./viewmodel/szd-warden-authored.glb'),
         fetch('./viewmodel/szd-warden-motion.json').then(r => { if (!r.ok) throw new Error('Warden motion ' + r.status); return r.json(); })])
-        .then(([source, motion]) => ({source, motion})).catch(error => { console.warn('Warden viewmodel unavailable', error); return null; })
+        .then(([source, motion]) => ({source, motion})).catch(error => { console.warn('Warden viewmodel unavailable', error); return null; }),
+      // Combat knife: preview links and local only until approved
+      live ? null : Promise.all([loader.loadAsync('./viewmodel/szd-knife.glb'),
+        fetch('./viewmodel/szd-knife-stab.json').then(r => { if (!r.ok) throw new Error('Knife motion ' + r.status); return r.json(); })])
+        .then(([source, motion]) => ({source, motion})).catch(error => { console.warn('Knife viewmodel unavailable', error); return null; }),
+      // Hornet SMG as the MP5: preview links and local only until approved
+      live ? null : loader.loadAsync('./viewmodel/szd-mp5.glb').catch(error => { console.warn('MP5 viewmodel unavailable', error); return null; })
     ]);
     // the overlay takes ownership of the originals; the loadout previews get clones
     const previewModels = {snp2: halberd.scene.clone(true), ...(p90 ? {smg4: p90.scene.clone(true)} : {}),
-      ...(vk12 ? {ar: vk12.scene.clone(true)} : {})};
+      ...(vk12 ? {ar: vk12.scene.clone(true)} : {}), ...(mp5 ? {smg: mp5.scene.clone(true)} : {})};
     const overlay = createViewmodelProbe({THREE, worldCanvas: C, asset: rig.scene, scoped: {snp2: halberd.scene},
-      roster: {...(p90 ? {smg4: p90.scene} : {}), ...(vk12 ? {ar: vk12.scene} : {})}, authoredHands: hands,
-      wardenAuthored: warden || undefined});
+      roster: {...(p90 ? {smg4: p90.scene} : {}), ...(vk12 ? {ar: vk12.scene} : {}), ...(mp5 ? {smg: mp5.scene} : {})}, authoredHands: hands,
+      wardenAuthored: warden || undefined, knifeAuthored: knife || undefined});
     if (p90 && overlay.hasRoster('smg4')) CLASS_VIEWMODEL_WEAPONS.push('smg4');
     else delete previewModels.smg4;
     if (vk12 && overlay.hasRoster('ar')) CLASS_VIEWMODEL_WEAPONS.push('ar');
     else delete previewModels.ar;
+    if (mp5 && overlay.hasRoster('smg')) CLASS_VIEWMODEL_WEAPONS.push('smg');
+    else delete previewModels.smg;
     if (warden && overlay.hasRoster('rev')) CLASS_VIEWMODEL_WEAPONS.push('rev');
+    if (knife && overlay.hasRoster('kn')) CLASS_VIEWMODEL_WEAPONS.push('kn');
     if (!overlay.hasScoped('snp2')) throw new Error('Halberd viewmodel did not load');
     classViewmodel = overlay;
     try { classPreview = createClassPreview(THREE, previewModels); }
@@ -78,6 +94,7 @@ async function initClassViewmodel() {
     try {
       const drawn = classViewmodel.render({
         weapon: weapon.id, matrix, aspect, reloadProgress, flash: !!flash, viewmodelRoll: 0,
+        meleeProgress: meleeT > 0 ? 1 - meleeT / .35 : 0,
         fade: sight.scope ? Math.max(0, Math.min(1, 1 - (adsK - .7) / .12)) : 1,
         reloadRounds: reloadProgress > 0 ? Math.min(stats.mag - weapon.mag, weapon.res) : 0,
         loaded: weapon.mag > 0, now: performance.now(), shotAge: T - (me.shotT ?? -9),
@@ -119,13 +136,16 @@ function createClassPreview(THREE, models) {
     draw(id, att, w, h, ry, pitch, zoom) {
       const root = models[id]; if (!root) return null;
       for (const other of Object.values(models)) other.visible = other === root;
-      const equipped = Object.entries(att || {}).map(([slot, v]) => slot + ':' + v);
-      for (const [key, name] of Object.entries(root.userData.attachmentNodes || {})) {
-        const node = root.getObjectByName(name); if (node) node.visible = equipped.includes(key);
-      }
-      for (const [key, names] of Object.entries(root.userData.attachmentHides || {})) {
-        for (const name of names) { const node = root.getObjectByName(name); if (node) node.visible = !equipped.includes(key); }
-      }
+      const equipped = Object.entries(att || {}).filter(([, v]) => v).map(([slot, v]) => slot + ':' + v);
+      // A part can belong to several attachments (every optic uses the flat-top rail): hide all, then show the fitted ones.
+      const parts = Object.entries(root.userData.attachmentNodes || {})
+        .flatMap(([key, names]) => [].concat(names).map(name => [key, root.getObjectByName(name)])).filter(([, node]) => node);
+      for (const [, node] of parts) node.visible = false;
+      for (const [key, node] of parts) if (equipped.includes(key)) node.visible = true;
+      const hides = Object.entries(root.userData.attachmentHides || {})
+        .flatMap(([key, names]) => [].concat(names).map(name => [key, root.getObjectByName(name)])).filter(([, node]) => node);
+      for (const [, node] of hides) node.visible = true;
+      for (const [key, node] of hides) if (equipped.includes(key)) node.visible = false;
       holder.rotation.set(0, 0, 0); root.rotation.set(0, 0, 0); root.position.set(0, 0, 0);
       holder.updateMatrixWorld(true);
       box.setFromObject(root, true); box.getSize(size); box.getCenter(center);

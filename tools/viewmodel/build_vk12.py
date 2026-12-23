@@ -10,7 +10,9 @@ The built-in A2 carry-handle aperture and front post are the iron sights.
 Nodes: Viewmodel > VK12 > Rifle_body, Sight, SightFront, Muzzle, Grip_R, Grip_L, Elbow_R, Elbow_L,
 MagazineRig > Magazine > MagazineBody, ReloadGrip.
 """
-import sys, math, bpy, bmesh, mathutils
+import sys, os, json, math, bpy, bmesh, mathutils
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from optics import load_optic
 V = mathutils.Vector
 SRC, TEX, DST = sys.argv[-3:]
 TEX = TEX.rstrip('/')
@@ -100,9 +102,82 @@ bv = [v.co for v in body.data.vertices]
 rear_z = (R @ BONES['Bip_Rear_Sight'] * s + shift).z
 # front post: the narrow blade near the front sight base, highest point within 2.5 mm of the centre line
 cand = [v for v in bv if abs(v.x) < .0035 and -.70 < v.z < -.45 and v.y > BORE_Y + .04]
-post = max(cand, key=lambda v: v.y)
+post = max(cand, key=lambda v: v.y).copy()      # copy: mesh edits below would move the original
 aim_y = post.y - .002                          # aim at the top of the post, just under its tip
 print('front post tip', [round(c, 4) for c in post], 'rear sight z', round(rear_z, 3))
+
+
+# --- flat-top option: the carry handle (and its rear sight) comes away as its own part, shown with iron sights;
+# a Picatinny rail, shown with optics, covers where it sat. Cut just above the receiver's top. ---
+import bmesh
+CUT_Y, HANDLE_Z = .0995, (-.23, .14)
+bm = bmesh.new(); bm.from_mesh(body.data)
+handle_faces = [f for f in bm.faces if all(v.co.y > CUT_Y and HANDLE_Z[0] < v.co.z < HANDLE_Z[1] for v in f.verts)]
+hb = bmesh.new()
+vmap = {}
+for f in handle_faces:
+    nv = [vmap.setdefault(v.index, hb.verts.new(v.co)) for v in f.verts]
+    try:
+        nf = hb.faces.new(nv); nf.material_index = f.material_index; nf.smooth = f.smooth
+    except ValueError:
+        pass
+# carry the UVs over
+uv_src = bm.loops.layers.uv.active
+if uv_src:
+    uv_dst = hb.loops.layers.uv.new()
+    hb.faces.ensure_lookup_table()
+    for f, nf in zip(handle_faces, hb.faces):
+        for l, nl in zip(f.loops, nf.loops): nl[uv_dst].uv = l[uv_src].uv
+bmesh.ops.delete(bm, geom=handle_faces, context='FACES')
+bm.to_mesh(body.data); bm.free()
+hme = bpy.data.meshes.new('CarryHandle'); hb.to_mesh(hme); hb.free()
+for m in body.data.materials: hme.materials.append(m)
+handle = bpy.data.objects.new('CarryHandle', hme); sc.collection.objects.link(handle)
+print('carry handle faces', len(handle_faces))
+
+# Picatinny rail (MIL-STD-1913 proportions at the rifle's scale), slotted every 10 mm
+MM = LENGTH / 757.0
+RZ0, RZ1 = -.205, .128
+rb = bmesh.new()
+def rbox(x0, x1, y0, y1, z0, z1):
+    bmesh.ops.create_cube(rb, size=1, matrix=mathutils.Matrix.Translation(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2)) @
+                          mathutils.Matrix.Diagonal((x1 - x0, y1 - y0, z1 - z0, 1)))
+base_top = CUT_Y + 3.5 * MM
+rbox(-12 * MM, 12 * MM, CUT_Y - 1.5 * MM, base_top, RZ0, RZ1)                 # base on the receiver
+rbox(-6 * MM, 6 * MM, base_top, base_top + 2.5 * MM, RZ0, RZ1)                 # neck
+top0, top1 = base_top + 2.5 * MM, base_top + 6.0 * MM
+z = RZ1
+def rhead(z0, z1):
+    # the rail's head in its dovetail profile: 45-degree bevels above and below the 21.2 mm widest point,
+    # so a mount's clamp jaws can wrap under it
+    prof = [(-8.6, top1), (8.6, top1), (10.6, top1 - 2 * MM), (9.1, top0), (-9.1, top0), (-10.6, top1 - 2 * MM)]
+    prof = [(x * MM if abs(x) > 1 else x, y) for x, y in prof]
+    vs = [rb.verts.new((x, y, zz)) for zz in (z0, z1) for x, y in prof]
+    n = len(prof)
+    rb.faces.new(vs[:n][::-1]); rb.faces.new(vs[n:])
+    for i in range(n):
+        j = (i + 1) % n; rb.faces.new((vs[i], vs[j], vs[n + j], vs[n + i]))
+while z - 10 * MM > RZ0 - 1e-6:                                                 # teeth 4.7 mm long, 5.3 mm slots
+    rhead(z - 4.7 * MM, z); z -= 10 * MM
+rbox(-7 * MM, 7 * MM, top0, top1 - .8 * MM, RZ0, RZ1)                           # slot floors
+# rail and optic mounts take the receiver's own anodised finish: a clean, long patch of the rifle's atlas
+# (the upper receiver's flank, between its edge wear lines), so colour, wear, roughness and normals all match
+RAIL_PATCH = (.2805, .286, .25, .33)
+from optics import patch_uv
+uvl = rb.loops.layers.uv.new()
+patch_uv(list(rb.faces), uvl, RAIL_PATCH, RZ0, RZ1)
+rme = bpy.data.meshes.new('TopRail'); rb.to_mesh(rme); rb.free()
+rme.materials.append(body.data.materials[0])
+rail = bpy.data.objects.new('TopRail', rme); sc.collection.objects.link(rail)
+RAIL_TOP = top1
+print('rail top', round(RAIL_TOP, 4), 'mm', round(MM, 5))
+
+
+# --- optics on the flat-top rail (sources outside the repo: SZD_OPTICS=<json list of specs, see optics.py>) ---
+optics = []
+if os.environ.get('SZD_OPTICS'):
+    for spec in json.load(open(os.environ['SZD_OPTICS'])):
+        optics.append((spec['key'],) + load_optic(spec, LENGTH, RAIL_TOP, (body.data.materials[0], RAIL_PATCH)))
 
 
 def empty(name, loc=(0, 0, 0), parent=None):
@@ -113,6 +188,14 @@ def empty(name, loc=(0, 0, 0), parent=None):
 
 vm = empty('Viewmodel'); root = empty('VK12', parent=vm)
 body.parent = root
+handle.parent = root; rail.parent = root
+# optics sit on the rail here (front of the receiver section), centred
+empty('OpticMount', (0, RAIL_TOP, -.06), root)
+for key, ob, win, back_z in optics:
+    ob.parent = root
+    # aim line through the window's middle, parallel to the bore (a long baseline keeps it steady)
+    empty('OpticRear_' + key, (win.x, win.y, back_z), root)
+    empty('OpticFront_' + key, (win.x, win.y, -.6), root)
 # tuned in game: the front point a touch low and the rear a touch high pitch the rifle so the post tip sits in the
 # middle of the aperture with just the tops of the front-sight ears showing
 empty('Sight', (0, rear_aim_y + .003, rear_z), root)
@@ -134,8 +217,8 @@ empty('ReloadGrip', (-.034, low * .55, 0), mpiv)
 length = -low
 print('magazine top', [round(c, 3) for c in top], 'length', round(length, 3))
 
-for o in (body, mag): o.data.transform(G2B)   # game axes -> Blender
-for o in (body, mag):
+for o in [body, mag, handle, rail] + [ob for _, ob, _, _ in optics]: o.data.transform(G2B)   # game axes -> Blender
+for o in (body, mag, handle):
     for ob in bpy.context.selected_objects: ob.select_set(False)
     bpy.context.view_layer.objects.active = o; o.select_set(True)
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(35), keep_sharp_edges=True)
@@ -148,6 +231,11 @@ sc['muzzleBlast'] = {'muzzle': [0, BORE_Y, MUZZLE_Z], 'ports': [], 'forward': .2
 sc['provenance'] = ('Adapted from "Colt Carbines Models 723 & 727 [Free]" by Aperture Aerospace, CC BY 4.0, '
                     'https://sketchfab.com/3d-models/435266fe1942444cb74763164d8f1ab9 ; Model 727 and 30-round magazine only, '
                     'markings are the author\'s fictional brand, placed for Strike Zone Delta')
+# optics go on the flat-top: the rail shows and the carry handle (with its rear sight) comes off
+OPTICS = ['reflex', 'holo', 'scope3', 'scope4', 'thermal']
+sc['attachmentNodes'] = {'optic:' + o: ['TopRail'] + ['Optic_' + k for k, *_ in optics if k == o] for o in OPTICS}
+sc['attachmentSights'] = {'optic:' + k: ['OpticRear_' + k, 'OpticFront_' + k] for k, *_ in optics}
+sc['attachmentHides'] = {'optic:' + o: ['CarryHandle'] for o in OPTICS}
 sc['license'] = 'CC BY 4.0'
 bpy.ops.export_scene.gltf(filepath=DST, export_format='GLB', export_extras=True, export_yup=True,
                           export_cameras=False, export_lights=False, export_image_format='JPEG', export_jpeg_quality=88)

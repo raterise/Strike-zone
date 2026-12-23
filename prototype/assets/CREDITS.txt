@@ -26,3 +26,10 @@ VK-12 rifle model (weapon 'ar'): adapted from "Colt Carbines Models 723 & 727 [F
   https://sketchfab.com/3d-models/435266fe1942444cb74763164d8f1ab9
   Licensed CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: Model 727 and 30-round magazine only,
   re-placed and rescaled for the game's viewmodel; the built-in carry-handle sights are used as the irons.
+
+Combat knife (szd-knife.glb): "Combat Knife" by b.hamzag32 (https://sketchfab.com/3d-models/06988a4cabc04fa58cec83ed0a9dee70),
+Sketchfab Free Standard licence. Rotated and scaled for the first-person knife.
+Knife stab (szd-knife-stab.json): arm tracks baked from the Mixamo "Stabbing" animation (https://www.mixamo.com).
+
+M4 reflex sight: "Sig Sauer Romeo3 Reflex Sight" by ense7en (https://sketchfab.com/3d-models/a099c1db8ceb457aa5d1a44e967cb941), CC BY 4.0.
+M4 holographic sight: "EOTech XPS2-1 holographic scope" by 3DGunsmith (https://sketchfab.com/3d-models/85bafd78f4ca4b8c85d8cc63637cd37d), CC BY 4.0.

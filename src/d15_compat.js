@@ -17,7 +17,7 @@ Object.assign(ATTS.mag,{belt:{n:'150-ROUND BELT',d:'LMGs only. A huge box of amm
 
 /* which weapon classes each attachment makes sense on (ar, smg, lmg, sg, dmr = snipers & marksman, xbow) */
 const COMPAT={
-  optic:{iron:'ar smg lmg sg dmr',reflex:'ar smg lmg sg',holo:'ar smg lmg sg',scope3:'ar lmg dmr',scope4:'ar lmg dmr',thermal:'ar lmg dmr'},
+  optic:{iron:'ar smg lmg sg dmr',reflex:'ar smg lmg sg',holo:'ar smg lmg sg',holoscope:'ar smg lmg',scope3:'ar lmg dmr',scope4:'ar lmg dmr',thermal:'ar lmg dmr'},
   muzzle:{supp:'ar smg lmg dmr',comp:'ar smg lmg',brake:'ar lmg dmr',flash:'ar smg lmg',hbar:'ar lmg dmr',boost:'ar',choke:'sg'},
   under:{grip:'ar smg lmg sg',angled:'ar smg',bipod:'lmg dmr',hstop:'ar smg lmg sg xbow'},
   mag:{ext:'ar smg lmg sg dmr',fast:'ar smg lmg sg dmr',light:'lmg',drum:'ar smg',belt:'lmg'},

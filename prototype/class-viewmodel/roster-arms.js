@@ -260,7 +260,7 @@ export function createRosterArms(THREE, {scene, authored}) {
     });
     return out;
   }
-  function calibrate(ourAnchor, ourLength, ourPts) {
+  function calibrate(ourAnchor, ourLength, ourPts, shift = {}) {
     armScene.updateMatrixWorld(true);
     const inv = packGun.matrixWorld.clone().invert();
     const gunPts = packPoints('Main', inv), magPts = packPoints('Mag1', inv);
@@ -277,7 +277,10 @@ export function createRosterArms(THREE, {scene, authored}) {
     const top = magPts.reduce((best, p) => p.clone().sub(magC).dot(upL) > best.clone().sub(magC).dot(upL) ? p : best, magPts[0]);
     const magTop = magC.clone().add(upL.clone().multiplyScalar(top.clone().sub(magC).dot(upL)));
     packCal = {A, Am: new THREE.Matrix4().makeRotationFromQuaternion(A), magTop, S: ourLength / size[axis], anchor: ourAnchor.clone(),
-      gunPts, fwd, upL, right, ourPts};
+      gunPts, fwd, upL, right, ourPts,
+      // guns other than the M4: the right hand moved onto our grip, the support palm slid along to our handguard
+      shiftR: new THREE.Vector3().fromArray(shift.right || [0, 0, 0]), supportZ: shift.supportZ ?? null, handguard: shift.handguard || null, handguardProfile: shift.handguardProfile || null, shiftL: new THREE.Vector3(),
+      first: {}};   // each gun keeps its own calibration and first-frame reads (useCalibration switches)
     return packCal;
   }
   // Bore axis from a slice at the muzzle (centred on the bore); handguard radius as a high percentile of the
@@ -308,7 +311,6 @@ export function createRosterArms(THREE, {scene, authored}) {
       theirR: theirs.r, theirPalmR: Math.hypot(du, dv)};
   }
   const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v = new THREE.Vector3();
-  const authoredFirst = {};
   function readPack(name) {
     const inv = _m.copy(packGun.matrixWorld).invert();
     const local = p => p.applyMatrix4(inv);
@@ -343,7 +345,7 @@ export function createRosterArms(THREE, {scene, authored}) {
     const action = authoredClips[name];
     if (!action || !packCal) return null;
     const poseAt = u => { mixer.stopAllAction(); action.reset().play(); action.time = u * action.getClip().duration; mixer.update(0); armScene.updateMatrixWorld(true); return readPack(name); };
-    if (!authoredFirst[name]) {
+    if (!packCal.first[name]) {
       const first = poseAt(0);
       // The pack only pulls its magazine a few centimetres (its camera can't see below the gun). Find the grab
       // (last moment before the magazine starts to move) and carry the magazine in the hand from there.
@@ -359,16 +361,20 @@ export function createRosterArms(THREE, {scene, authored}) {
       if (!packCal.hg && packCal.ourPts?.length) {
         // our handguard where the support palm lands: bore axis from the muzzle, radius as a high percentile
         const palmOurs = first.palmPack.clone().sub(packCal.magTop).applyQuaternion(packCal.A).multiplyScalar(packCal.S).add(packCal.anchor);
+        if (packCal.supportZ !== null) { packCal.shiftL.set(0, 0, packCal.supportZ - palmOurs.z); palmOurs.z = packCal.supportZ; }
         let tipO=Infinity; for (const p of packCal.ourPts) tipO=Math.min(tipO, p.z);
-        const hg = boreAndRadius(packCal.ourPts, p=>p.z, p=>p.x, p=>p.y, tipO+packCal.S, palmOurs.z, 1.5*packCal.S);
-        packCal.hg = {cu: hg.cu, cv: hg.cv, r: hg.r, z: palmOurs.z};
+        // a gun can give its handguard outright (centre and radius where the palm goes): the measured one assumes a
+        // round handguard on the bore, which an MP5's (barrel low in a tall front end, sight hood at the muzzle) is not
+        const hg = packCal.handguard ? {cu: packCal.handguard[0], cv: packCal.handguard[1], r: packCal.handguard[2]}
+          : boreAndRadius(packCal.ourPts, p=>p.z, p=>p.x, p=>p.y, tipO+packCal.S, palmOurs.z, 1.5*packCal.S);
+        packCal.hg = {cu: hg.cu, cv: hg.cv, r: hg.r, z: palmOurs.z, poly: packCal.handguardProfile};
       }
-      authoredFirst[name] = first;
+      packCal.first[name] = first;
     }
     mixer.stopAllAction(); action.reset().play();
     action.time = Math.min(.999, Math.max(0, t)) * action.getClip().duration;
     mixer.update(0); armScene.updateMatrixWorld(true);
-    const now = readPack(name), first = authoredFirst[name];
+    const now = readPack(name), first = packCal.first[name];
     // gun sway since the clip's first frame, in camera (= view) axes, about the magazine-well top
     const d = new THREE.Matrix4().multiplyMatrices(now.gunCam, first.gunCam.clone().invert());
     const gunQ = new THREE.Quaternion().setFromRotationMatrix(d);
@@ -429,6 +435,23 @@ export function createRosterArms(THREE, {scene, authored}) {
     obj.getWorldPosition(_a).applyMatrix4(viewInv);
     return Math.hypot(_a.x-packCal.hg.cu, _a.y-packCal.hg.cv);
   }
+  // Distance from a point (gun x, y) out to the handguard's surface, negative inside: the gun's own outline when it
+  // gives one (convex, counter-clockwise), else the circle. closest() also returns the outward direction there.
+  function closest(x, y) {
+    const hg=packCal.hg, P=hg.poly;
+    if (!P) { const d=Math.hypot(x-hg.cu,y-hg.cv)||1, nx=(x-hg.cu)/d, ny=(y-hg.cv)/d; return {gap:d-hg.r, cx:hg.cu+nx*hg.r, cy:hg.cv+ny*hg.r, nx, ny}; }
+    let best=Infinity, cx=0, cy=0, ex=0, ey=0, inside=true;
+    for (let i=0;i<P.length;i++) {
+      const [ax,ay]=P[i], [bx,by]=P[(i+1)%P.length], dx=bx-ax, dy=by-ay;
+      if (dx*(y-ay)-dy*(x-ax) < 0) inside=false;
+      const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1))), px=ax+t*dx, py=ay+t*dy, d=Math.hypot(x-px,y-py);
+      if (d<best) { best=d; cx=px; cy=py; const l=Math.hypot(dx,dy)||1; ex=dy/l; ey=-dx/l; }
+    }
+    let nx=ex, ny=ey;
+    if (!inside && best>1e-6) { nx=(x-cx)/best; ny=(y-cy)/best; }
+    return {gap: inside ? -best : best, cx, cy, nx, ny};
+  }
+  function gapOf(view, obj) { obj.getWorldPosition(_a).applyMatrix4(viewInv); return closest(_a.x, _a.y).gap; }
   function fitSupportGrip(view,data,sample,opts,rest) {
     const hg=packCal.hg; viewInv.copy(view.matrixWorld).invert();
     // roll the hand about the forearm so its back turns toward the player (sign picked by measuring, then the
@@ -453,7 +476,7 @@ export function createRosterArms(THREE, {scene, authored}) {
     const palmBones=['LeftHandIndex1','LeftHandMiddle1','LeftHandRing1','LeftHandPinky1'].map(n=>armScene.getObjectByName(n)).concat([data.wrist]);
     for (let pass=0; pass<3; pass++) {
       viewInv.copy(view.matrixWorld).invert();
-      let minGap=Infinity; for (const b of palmBones) minGap=Math.min(minGap, radial(view,b)-hg.r);
+      let minGap=Infinity; for (const b of palmBones) minGap=Math.min(minGap, gapOf(view,b));
       const need=(opts.pad-minGap)*rest;
       if (Math.abs(need)<.0005) break;
       armScene.getObjectByName('LeftHandMiddle1').getWorldPosition(_a).applyMatrix4(viewInv);
@@ -470,7 +493,7 @@ export function createRosterArms(THREE, {scene, authored}) {
     for (const digit of ['Index','Middle','Ring','Pinky','Thumb']) {
       const set=bySet[digit], tip=armScene.getObjectByName('LeftHand'+digit+'4');
       const apply=t=>{ for (const {j,i} of set) j.bone.quaternion.slerpQuaternions(j.open,sample.fingers[i],t); set[0].j.bone.updateMatrixWorld(true); };
-      const ok=()=>[...set.slice(1).map(x=>x.j.bone), tip].filter(Boolean).every(b=>radial(view,b)>=hg.r+opts.margin);
+      const ok=()=>[...set.slice(1).map(x=>x.j.bone), tip].filter(Boolean).every(b=>gapOf(view,b)>=opts.margin);
       apply(1);
       if (ok()) {
         if (digit!=='Thumb') continue;
@@ -480,14 +503,14 @@ export function createRosterArms(THREE, {scene, authored}) {
           const ang=2*Math.acos(Math.min(1,Math.abs(d.w))); if (ax.lengthSq()<1e-12) ax.set(1,0,0); ax.normalize(); if (d.w<0) ax.negate(); return {ax,ang}; });
         const curl=t=>{ set.forEach(({j},n)=>{ j.bone.quaternion.copy(j.open).multiply(_q.setFromAxisAngle(deltas[n].ax, deltas[n].ang*t)); }); set[0].j.bone.updateMatrixWorld(true); };
         // steer the thumb (CCD over its three joints) so its tip lands on the nearest point of the handguard surface
-        const tipGap=()=>Math.min(...[...set.slice(1).map(x=>x.j.bone), tip].filter(Boolean).map(b=>radial(view,b)-hg.r));
+        const tipGap=()=>Math.min(...[...set.slice(1).map(x=>x.j.bone), tip].filter(Boolean).map(b=>gapOf(view,b)));
         const joints=set.map(x=>x.j.bone).reverse(), saved=set.map(x=>x.j.bone.quaternion.clone());
         const tw=new THREE.Vector3(), jw=new THREE.Vector3(), gw=new THREE.Vector3(), q1=new THREE.Quaternion(), pq=new THREE.Quaternion();
         for (let it=0; it<6; it++) for (const jb of joints) {
           viewInv.copy(view.matrixWorld).invert();
           tip.getWorldPosition(tw); const tl=tw.clone().applyMatrix4(viewInv);
-          const du=tl.x-hg.cu, dv=tl.y-hg.cv, d=Math.hypot(du,dv)||1, rr=hg.r+opts.margin+.002;
-          gw.set(hg.cu+du/d*rr, hg.cv+dv/d*rr, tl.z); view.localToWorld(gw);
+          const c=closest(tl.x, tl.y), off=opts.thumbOff ?? opts.margin+.002;
+          gw.set(c.cx+c.nx*off, c.cy+c.ny*off, tl.z); view.localToWorld(gw);
           jb.getWorldPosition(jw);
           const from=tw.clone().sub(jw).normalize(), to=gw.clone().sub(jw).normalize();
           q1.setFromUnitVectors(from,to);
@@ -497,22 +520,62 @@ export function createRosterArms(THREE, {scene, authored}) {
           jb.quaternion.premultiply(pq.clone().invert().multiply(q1).multiply(pq));
           jb.updateMatrixWorld(true);
         }
-        if (tipGap()<opts.margin) set.forEach(({j},n)=>{ j.bone.quaternion.copy(saved[n]); });   // never through the handguard
+        if (tipGap()<Math.min(opts.margin, (opts.thumbOff ?? opts.margin)*.5)) set.forEach(({j},n)=>{ j.bone.quaternion.copy(saved[n]); });   // never through the handguard
         else set.forEach(({j},n)=>{ j.bone.quaternion.slerpQuaternions(saved[n], j.bone.quaternion.clone(), rest); });
         set[0].j.bone.updateMatrixWorld(true);
-        thumbDbg={gap: tipGap()};
+        thumbDbg={path:'ccd', gap: +tipGap().toFixed(4)}; globalThis.SZ_THUMB=thumbDbg;
         continue;
       }
       let lo=0, hi=1;
       for (let n=0;n<7;n++){ const m=(lo+hi)/2; apply(m); if (ok()) lo=m; else hi=m; }
       apply(lo*rest+(1-rest));
+      if (digit==='Thumb') { const g=Math.min(...[...set.slice(1).map(x=>x.j.bone), tip].filter(Boolean).map(b=>gapOf(view,b))); thumbDbg={path:'search', curl:+lo.toFixed(2), gap:+g.toFixed(4)}; globalThis.SZ_THUMB=thumbDbg; }
     }
   }
   return {
     root: armScene,   // the rig's skeleton, for hand-life.js
     calibrateAuthored: calibrate,
+    useCalibration: cal => { packCal = cal; },
     rigScale: () => packGun.getWorldScale(_v).x,
     sampleReload,
+    // The pack's right hand on the M4 pistol grip (Idle, first frame), for holding other things the same way:
+    // finger rotations, and the grip's centre and line in the palm frame (origin wrist; axes middle finger,
+    // index->pinky across, normal), in palm widths (index knuckle to little-finger knuckle).
+    rightGrip() {
+      mixer.stopAllAction(); idleAction.reset().play(); mixer.update(0); armScene.updateMatrixWorld(true);
+      const g=n=>armScene.getObjectByName('RightHand'+n).getWorldPosition(new THREE.Vector3());
+      const w=g(''), i1=g('Index1'), p1=g('Pinky1'), m1=g('Middle1');
+      const mid=m1.clone().sub(w).normalize(), across=i1.clone().sub(p1);
+      const width=across.length(); across.addScaledVector(mid,-across.dot(mid)).normalize();
+      const cross=new THREE.Vector3().crossVectors(mid,across);
+      const toPalm=v=>{ const d=v.clone().sub(w); return new THREE.Vector3(d.dot(mid),d.dot(across),d.dot(cross)).divideScalar(width); };
+      // grip vertices: the gun mesh within a palm width of where the fingers close
+      const wrap=['Index','Middle','Ring','Pinky'].flatMap(d=>[1,2,3].map(j=>g(d+j)));
+      const centre0=wrap.reduce((a,b)=>a.add(b),new THREE.Vector3()).divideScalar(wrap.length);
+      const main=armScene.getObjectByName('Main'); main.updateMatrixWorld(true);
+      const pos=main.geometry.attributes.position, v=new THREE.Vector3(), pts=[];
+      for (let i=0;i<pos.count;i++) { v.fromBufferAttribute(pos,i).applyMatrix4(main.matrixWorld); if (v.distanceTo(centre0)<.75*width) pts.push(v.clone()); }
+      const c=pts.reduce((a,b)=>a.add(b),new THREE.Vector3()).divideScalar(Math.max(1,pts.length));
+      // principal axis by power iteration on the covariance
+      const C=[0,0,0,0,0,0,0,0,0];
+      for (const p of pts) { const d=[p.x-c.x,p.y-c.y,p.z-c.z]; for (let r=0;r<3;r++) for (let k=0;k<3;k++) C[r*3+k]+=d[r]*d[k]; }
+      let a=across.clone();
+      for (let it=0;it<40;it++) { a=new THREE.Vector3(C[0]*a.x+C[1]*a.y+C[2]*a.z,C[3]*a.x+C[4]*a.y+C[5]*a.z,C[6]*a.x+C[7]*a.y+C[8]*a.z).normalize(); }
+      if (a.dot(across)<0) a.negate();
+      // front of the grip: toward the fingers' middle joints, square to the line
+      const front=g('Middle2').sub(c); front.addScaledVector(a,-front.dot(a)).normalize();
+      const out={
+        count:pts.length, width,
+        centre:toPalm(c), axis:new THREE.Vector3(a.dot(mid),a.dot(across),a.dot(cross)),
+        front:new THREE.Vector3(front.dot(mid),front.dot(across),front.dot(cross)),
+        fingers:fingers.Right.map(j=>j.bone.quaternion.clone()),
+        open:fingers.Right.map(j=>j.open.clone()),
+        joints:Object.fromEntries(['Thumb','Index','Middle','Ring','Pinky'].flatMap(d=>[1,2,3,4].map(j=>[d+j,toPalm(g(d+j)).toArray()])))
+      };
+      return out;
+    },
+    // Right fingers set to given local rotations (same order as rightGrip().fingers).
+    setRightFingers(qs) { fingers.Right.forEach((j,i)=>j.bone.quaternion.copy(qs[i])); profiles.Right.wrist.updateMatrixWorld(true); },
     poseClip(view,a,b,mix) {
       leftContact = null;
       fitClip(view,profiles.Left,'Left',a[0],b[0],mix);
@@ -545,14 +608,14 @@ export function createRosterArms(THREE, {scene, authored}) {
         // the clips start and end on the pack's idle grip, which is also used between reloads
         const t=options.clipT||0, ss=THREE.MathUtils.smoothstep;
         const rest=1-ss(t,.02,.12)*(1-ss(t,.88,.98));
-        blendAuthored(options.clipView,profiles.Left,options.authored,1,null,0,'Left',profile?.elbowPull,rest);
+        blendAuthored(options.clipView,profiles.Left,options.authored,1,packCal?.shiftL.toArray(),rest,'Left',profile?.elbowPull,rest);
         if (profile?.supportGrip && rest>0 && packCal?.hg) fitSupportGrip(options.clipView,profiles.Left,options.authored,profile.supportGrip,rest);
       } else if (options.clipLeft) {
         const t=options.clipT||0, ss=THREE.MathUtils.smoothstep;
         blendClip(options.clipView,profiles.Left,options.clipLeft,ss(t,0,.05)*(1-ss(t,.95,1)),options.clipFirst);
       }
       fit(model,profiles.Right,right,'Right',profile,options);
-      if (options.authored?.right) blendAuthored(options.clipView,profiles.Right,options.authored.right,1,null,0,'Right');
+      if (options.authored?.right) blendAuthored(options.clipView,profiles.Right,options.authored.right,1,packCal?.shiftR.toArray(),1,'Right');
     },
     contact(camera) {
       const wrist=profiles.Left.wrist;

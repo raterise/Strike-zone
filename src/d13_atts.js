@@ -12,6 +12,10 @@ Object.assign(ATTS.stock,{none:{n:'NO STOCK',d:'Fastest movement and aiming. Muc
 Object.assign(ATTS.laser,{steady:{n:'STEADY LASER',d:'Tighter aim down sights instead of tighter hip fire.',fx:{adsSpr:.7}}});
 Object.assign(ATTS.optic,{thermal:{n:'THERMAL SCOPE',d:'3.5× scope. The world turns cold blue and enemies show up bright red.',only:['ar','smg','lmg'],fx:{zoom:2.5,adsMul:.82,scope:1}}});
 OPTIC_SIGHT.thermal=[.075,1,'cross'];
+/* holo-scope: the holo sight with a 2x magnifier behind it; you still look through the 3D sight (no scope overlay) */
+Object.assign(ATTS.optic,{holoscope:{n:'HOLO-SCOPE',d:'Holo sight with a 2× magnifier behind it. Same circle-and-dot reticle, more zoom, slower to aim.',only:['ar','smg','lmg'],fx:{zoom:1,adsMul:.9}}});
+OPTIC_SIGHT.holoscope=[.064,0,'holo'];
+ATT2.holoscope=a=>{ATT2.holo(a);cbox(a,0,0,.14,.04,.03,.05,GG1,.004);gcyl(a,[0,.064,.09],[0,.064,.2],.022,GG1);gcyl(a,[0,.064,.185],[0,.064,.215],.026,GG1)};
 /* an attachment only fits where the gun has somewhere to put it */
 {const _ok=attOk,MNT={optic:'rail',muzzle:'muzzle',under:'under',laser:'side',stock:'stock',mag:'mag'};
   attOk=(wid,slot,a)=>{if(!_ok(wid,slot,a))return false;const m=typeof GUNM!=='undefined'&&GUNM[wid];if(m&&MNT[slot]&&!m[MNT[slot]])return false;if(a==='drum'&&m&&m.drum)return false;return true}}

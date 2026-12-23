@@ -1,0 +1,90 @@
+[
+ {
+  "key": "reflex",
+  "file": "$OPTIC_SRC/d00dc0a4-sig-sauer-romeo3-reflex-sight/src/Romeo3.obj",
+  "unit": 0.0135,
+  "up": [
+   0,
+   1,
+   0
+  ],
+  "front": "Lens_Center",
+  "glass": [
+   "Lens_Center",
+   "08___Default",
+   "Material__25",
+   "07___Default"
+  ],
+  "z": -0.1,
+  "textures": {
+   "base": "$OPTIC_SRC/d00dc0a4-sig-sauer-romeo3-reflex-sight/textures/Romeo3_Diffuse_(Dark_Earth).png",
+   "metal": "$OPTIC_SRC/d00dc0a4-sig-sauer-romeo3-reflex-sight/textures/Romeo3_Metalness.png",
+   "rough": "$OPTIC_SRC/d00dc0a4-sig-sauer-romeo3-reflex-sight/textures/Romeo3_Roughness.png",
+   "normal": "$OPTIC_SRC/d00dc0a4-sig-sauer-romeo3-reflex-sight/textures/Romeo3_Normal.png",
+   "grade": {
+    "desat": 0.92,
+    "target": [
+     0.14,
+     0.137,
+     0.135
+    ]
+   },
+   "metal_scale": 1.43,
+   "roughness": 0.53
+  },
+  "tint": [
+   0.75,
+   0.8,
+   0.82,
+   0.07
+  ],
+  "fwd": [
+   1,
+   0,
+   0
+  ],
+  "lift": 0.016
+ },
+ {
+  "key": "holo",
+  "file": "$OPTIC_SRC/04aa82de-eotech-xps2-1-holographic-scope/src/EOTech Xps2-1.fbx",
+  "unit": 1.0,
+  "up": [
+   0,
+   0,
+   1
+  ],
+  "front": "glass_front_low",
+  "back": "glass_back_low",
+  "glass": [
+   "glass_front_low",
+   "glass_back_low"
+  ],
+  "drop": [
+   "red_dot_low"
+  ],
+  "z": -0.07,
+  "textures": {
+   "base": "$OPTIC_SRC/04aa82de-eotech-xps2-1-holographic-scope/textures/scope_low1_Scope_BaseColor.png",
+   "metal": "$OPTIC_SRC/04aa82de-eotech-xps2-1-holographic-scope/textures/scope_low1_Scope_Metallic.tga.png",
+   "normal": "$OPTIC_SRC/04aa82de-eotech-xps2-1-holographic-scope/textures/scope_low1_Scope_Normal.png",
+   "grade": {
+    "desat": 0.6,
+    "target": [
+     0.14,
+     0.137,
+     0.135
+    ]
+   },
+   "metal_scale": 0.89,
+   "roughness": 0.53
+  },
+  "tint": [
+   0.75,
+   0.8,
+   0.82,
+   0.07
+  ],
+  "seat": 5.5
+ }
+]
