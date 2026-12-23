@@ -37,7 +37,6 @@ if not a.no_build or not os.path.isdir(SITE):
     run = lambda *c, **k: subprocess.run(c, cwd=ROOT, check=True, stdout=subprocess.DEVNULL, **k)
     run('sh', 'build.sh'); run('sh', 'deploy.sh', env={**os.environ, 'VERCEL_ENV': 'preview'})
     shutil.rmtree(SITE, ignore_errors=True); shutil.copytree(f'{ROOT}/dist', SITE)
-    run('git', 'checkout', '-q', '--', 'dist')      # dist/ is partly tracked: leave the tree clean
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

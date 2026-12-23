@@ -802,7 +802,7 @@ if(uTherm>.5){if(uHot>.5){oc=vec3(1.,.15,.1)*(.8+.3*max(dot(n,normalize(uCam-vW)
  else{float l=clamp(pow(dot(oc,vec3(.3,.59,.11)),1.25)*1.35,0.,1.);vec3 p=mix(vec3(.02,.03,.22),vec3(.08,.28,.92),smoothstep(0.,.3,l));p=mix(p,vec3(.18,.82,.95),smoothstep(.3,.62,l));p=mix(p,vec3(.42,.96,.62),smoothstep(.65,.95,l));oc=p;}}
 gl_FragColor=vec4(oc,1.);}`;
 function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o}
-const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));/* starts as the copy every map but Saltworks Ultra uses (progVariant), so opening the game compiles this big shader once, not twice */gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS.replace('\n#','\n#define MNSW 1\n#')));gl.linkProgram(prog);gl.useProgram(prog);
 const A={P:gl.getAttribLocation(prog,'aP'),N:gl.getAttribLocation(prog,'aN'),C:gl.getAttribLocation(prog,'aC'),M:gl.getAttribLocation(prog,'aM')};for(const k in A)gl.enableVertexAttribArray(A[k]);
 /* bone attributes: only switched on while a skinned character draws */const AJ=gl.getAttribLocation(prog,'aJ'),AW=gl.getAttribLocation(prog,'aW');
 /* UNITS (texture slots, shared by every map and chat; pick a free one, never reuse): 0,1 shadows  2 floor AO  3 baked light  4 sky mask (Mall Ultra)
@@ -816,9 +816,9 @@ let NZT;function nzTex(){if(NZT!==undefined)return NZT;NZT=null;if(gl.getParamet
   for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,v);gl.activeTexture(gl.TEXTURE0);return NZT=t}
 /* Two lean copies of the shader beside the full one: Saltworks Ultra (MSW) leaves out the other maps' Ultra surfaces, every other
    map and preset (MNSW) leaves out Saltworks'. Same pixels, much less shader for the GPU to hold. Swapped as a map is built. */
-const PROGV={k:'',fs:{'':null},u:{}};
+const PROGV={k:'MNSW',fs:{},u:{}};
 function progVariant(k){if(PROGV.k===k)return;const old=gl.getAttachedShaders(prog).find(s=>gl.getShaderParameter(s,gl.SHADER_TYPE)===gl.FRAGMENT_SHADER);
-  PROGV.fs['']=PROGV.fs['']||old;let fs=PROGV.fs[k];if(!fs){try{fs=PROGV.fs[k]=sh(gl.FRAGMENT_SHADER,FS.replace('\n#','\n#define '+k+' 1\n'+(k==='MSW'&&nzTex()?'#define NTEXS 1\n':'')+'#'))}catch(e){console.warn('shader variant',k,e);return}}
+  PROGV.fs[PROGV.k]=PROGV.fs[PROGV.k]||old;let fs=PROGV.fs[k];if(!fs){try{fs=PROGV.fs[k]=sh(gl.FRAGMENT_SHADER,FS.replace('\n#','\n#define '+k+' 1\n'+(k==='MSW'&&nzTex()?'#define NTEXS 1\n':'')+'#'))}catch(e){console.warn('shader variant',k,e);return}}
   const val=(i,nm)=>gl.getUniform(prog,gl.getUniformLocation(prog,nm)),uv=PROGV.u,act=()=>{const o=[];for(let i=gl.getProgramParameter(prog,gl.ACTIVE_UNIFORMS);i--;){const a=gl.getActiveUniform(prog,i),b=a.name.replace(/\[0\]$/,'');for(let j=0;j<a.size;j++)o.push([a.size>1?b+'['+j+']':a.name,a.type])}return o};
   for(const[nm,t]of act())uv[nm]=[t,val(0,nm)];
   for(const[n,l]of[['aP',A.P],['aN',A.N],['aC',A.C],['aM',A.M],['aJ',AJ],['aW',AW]])if(l>=0)gl.bindAttribLocation(prog,l,n);
