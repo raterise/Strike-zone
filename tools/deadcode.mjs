@@ -4,6 +4,7 @@
 // are only removed when their value is plain data or a function (nothing that runs code). Check the maps and a match afterwards.
 import {readFileSync, writeFileSync, readdirSync, statSync} from 'node:fs';
 import {parse} from 'acorn';
+const HANDS_OFF = ['src/d2_snd.js', 'src/d9_audio.js', 'src/e1_viewmodel.js'];   // the sound and the old viewmodel: never edited
 const files = readFileSync('build.sh', 'utf8').match(/FILES="([^"]*)"/)[1].split(' ').filter(f => f.endsWith('.js'));
 const fix = process.argv.includes('--fix'), walk = d => readdirSync(d).flatMap(n => { const p = d + '/' + n; return n === 'node_modules' || n === 'results' ? [] : statSync(p).isDirectory() ? walk(p) : /\.(m?js|py|html)$/.test(n) ? [p] : []; });
 const others = ['prototype', 'tools', 'tests'].flatMap(walk).filter(f => !f.endsWith('deadcode.mjs')).map(f => readFileSync(f, 'utf8')).join('\n') + readFileSync('src/a_head.html', 'utf8');
@@ -15,7 +16,7 @@ for (let round = 1; ; round++) {
   const src = Object.fromEntries(files.map(f => [f, readFileSync(f, 'utf8').replace(/<\/script>[\s\S]*$/, m => ' '.repeat(m.length))])), count = new Map();
   for (const w of words(strip(Object.values(src).join('\n')) + '\n' + strip(others))) count.set(w, (count.get(w) || 0) + 1);
   let hit = 0;
-  for (const f of files) {
+  for (const f of files) { if (HANDS_OFF.includes(f)) continue;
     const cuts = [];let ast; try { ast = parse(src[f], {ecmaVersion: 'latest'}); } catch (e) { if (round === 1) console.log('skipped', f, e.message); continue; }
     for (const n of ast.body) {
       const own = (id, node) => words(strip(src[f].slice(node.start, node.end))).filter(w => w === id).length;

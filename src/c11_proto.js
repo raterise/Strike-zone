@@ -37,13 +37,6 @@ function gable(a,x,y,z,w,d,h,c,ry){placeL(a,propL(L=>{const hw=w/2,hd=d/2;prismF
 function hip(a,x,y,z,w,d,h,c,ry){placeL(a,propL(L=>{const hw=w/2,hd=d/2;prismFaces(L,[[-hw,0,-hd],[hw,0,-hd],[hw,0,hd],[-hw,0,hd]],[[0,h,0],[0,h,0],[0,h,0],[0,h,0]],[c,c.map(v=>v*.85),c.map(v=>v*.92),c.map(v=>v*.8)],c)}),x,y,z,ry||0)}
 
 
-function lantern(a,x,z){box(a,x,0,z,.5,.15,.5,RC.lantern);box(a,x,.15,z,.18,.7,.18,RC.lantern);box(a,x,.85,z,.6,.45,.6,RC.lantern);hip(a,x,1.3,z,.9,.9,.35,RC.lantern);colBox(x,z,.3,.3,1.5)}
-function maple(a,x,z,s,y){y=y||0;s=s||1;ncyl(a,[x,y,z],[x,y+1.6*s,z],.14*s,.1*s,FC.bark,6);for(let k=0;k<8;k++){const q=PR(.6,1)*s;box(a,x+PR(-.9,.9)*s,y+1.4*s+PR(-.2,.7)*s,z+PR(-.9,.9)*s,q,q*.7,q,prnd()<.6?RC.maple:RC.maple2,null,PR(0,3))}colBox(x,z,.2,.2,1.6*s)}
-function cabin(a,g,x,z,y,ry){placeL(a,propL(L=>{box(L,0,-y,0,5.6,y+.3,4.6,RC.stone2);box(L,0,.3,0,5,2.8,4,RC.timber);for(let k=.3;k<3.1;k+=.35)box(L,0,k,2.02,5,.05,.02,RC.timber2);
-    box(L,0,.9,2.03,2.6,1.6,.04,RC.frame);box(L,0,1,2.06,2.4,1.4,.03,RC.glass);box(L,0,.3,2.9,5,.2,1.8,RC.deck)}),x,y,z,ry);gable(a,x,y+3.1,z,6.2,5.4,1.6,RC.roof,ry+Math.PI/2);
-  box(g,x+Math.sin(ry)*2.1,y+1.6,z+Math.cos(ry)*2.1,.3,.3,.3,[2.2,1.7,1]);COLL.push({x0:x-2.8,x1:x+2.8,y0:0,y1:y+3.3,z0:z-2.4,z1:z+2.4})}
-function lounger(a,x,z,ry){placeL(a,propL(L=>{box(L,0,.15,0,.7,.15,1.9,RC.lounger);box(L,0,.3,-.85,.7,.6,.12,RC.lounger);for(const s of[-1,1])box(L,s*.3,0,0,.06,.15,1.7,RC.frame)}),x,0,z,ry)}
-
 /* hook into map generation without adding them to the menu */
 const PROTO_MAPS={};/* id -> builder; each map file adds its own */
 {const gm=genMap;genMap=function(id){const f=PROTO_MAPS[id];if(!f)return gm.apply(this,arguments);MAPID=id;MAPOL=null;NAVX=[];ROAMS=[];if(typeof clearDecals==='function')clearDecals();
