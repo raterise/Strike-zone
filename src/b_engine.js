@@ -45,6 +45,11 @@ uniform sampler2D uProp2;
 #endif
 #endif
 uniform vec4 uShT,uAOM;
+//@VAR
+#ifndef UVAR
+#define ISCH (vM>59.5&&vM<60.5)
+#define ISDEC (vM>30.5&&vM<31.5)
+#endif
 float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float shM(sampler2D s,mat4 M,vec3 p,float ts,float bias){vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.x<=ts||c.x>=1.-ts||c.y<=ts||c.y>=1.-ts||c.z>=1.)return 1.;float z=c.z-bias;
  vec2 g=c.xy/ts-.5,f=fract(g),b=(floor(g)+.5)*ts;float a0=step(z,unp(texture2D(s,b))),a1=step(z,unp(texture2D(s,b+vec2(ts,0.)))),a2=step(z,unp(texture2D(s,b+vec2(0.,ts)))),a3=step(z,unp(texture2D(s,b+vec2(ts))));
@@ -61,7 +66,12 @@ float shSoft(sampler2D s,mat4 M,vec3 p,float ts,float bias,float r){/* Ultra: 12
  return o/12.;}
 
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+#ifdef NTEX
+uniform sampler2D uNz;/* b3_ultrasplit.js: the same hash, looked up; one texel = a cell's four corners */
+float n2(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 q=texture2D(uNz,(i+.5)/NTEX);return mix(mix(q.x,q.y,f.x),mix(q.z,q.w,f.x),f.y);}
+#else
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+#endif
 float fb(vec2 p){return n2(p)*.6+n2(p*2.03+7.1)*.3+n2(p*4.1+3.3)*.1;}
 /* Ultra corrugated walls: the profile (0 crest .. 1 trough) across one pitch; ty 0 = trapezoid sheet, 1 = round corrugation */
 float wprof(float x,float ty){x=fract(x);if(ty>.5)return .5-.5*cos(x*6.2832);return smoothstep(.0,.16,x)*(1.-smoothstep(.5,.66,x));}
@@ -83,7 +93,7 @@ vec3 c=vC;
 #ifdef TLOD
 vec2 dgx=dFdx(vC.xy),dgy=dFdy(vC.xy);
 #endif
-if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas position, blue = which paint. Worn: cut away in patches */
+if(ISDEC){/* Ultra decal (stencil, logo, code): colour = the atlas position, blue = which paint. Worn: cut away in patches */
  float dm=
 #ifdef TLOD
  texture2DGradEXT(uDec,vC.xy,dgx,dgy).r
@@ -95,7 +105,7 @@ if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas po
 float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}
 /* skinned characters (material 60): colour comes from the character atlas, vC carries the atlas position */
 float chSp=0.;/* character shine, from the bump sheet's blue channel */
-if(vM>59.5&&vM<60.5){/* detail-level crossfade: each mesh keeps its share of a screen dither pattern */if(uChF!=0.){float dh=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uChF>0.?dh>=uChF:dh<1.+uChF)discard;}
+if(ISCH){/* detail-level crossfade: each mesh keeps its share of a screen dither pattern */if(uChF!=0.){float dh=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uChF>0.?dh>=uChF:dh<1.+uChF)discard;}
   c=texture2D(uCh,vC.xy).rgb;
   /* skins: recolour the fabric and pads, keep armour, straps and metal */
   if(uSkOn>.5&&vC.z<.5){float L=(c.r+c.g+c.b)/3.,mx=max(c.r,max(c.g,c.b)),sa=mx>0.?(mx-min(c.r,min(c.g,c.b)))/mx:0.;float k=clamp((L-.16)/.14,0.,1.)*clamp((.32-sa)/.12,0.,1.);
@@ -104,12 +114,13 @@ if(vM>59.5&&vM<60.5){/* detail-level crossfade: each mesh keeps its share of a s
 /* skinned characters: the model's own normal map (sheet on its own unit, same layout as the colour sheet). No tangents are stored,
    so the surface frame comes from screen-space derivatives of position and atlas position */
 #ifdef BUMP
-if(vM>59.5&&vM<60.5&&uChNOn>.5){vec3 ts=texture2D(uChN,vC.xy).xyz;chSp=ts.z;vec3 tn=vec3(ts.xy*2.-1.,0.);tn.z=sqrt(max(0.,1.-dot(tn.xy,tn.xy)));tn.y*=uChNY;/* sheet: bump direction in red/green, shine in blue */vec3 dp1=dFdx(vW),dp2=dFdy(vW);vec2 du1=dFdx(vC.xy),du2=dFdy(vC.xy);
+if(ISCH&&uChNOn>.5){vec3 ts=texture2D(uChN,vC.xy).xyz;chSp=ts.z;vec3 tn=vec3(ts.xy*2.-1.,0.);tn.z=sqrt(max(0.,1.-dot(tn.xy,tn.xy)));tn.y*=uChNY;/* sheet: bump direction in red/green, shine in blue */vec3 dp1=dFdx(vW),dp2=dFdy(vW);vec2 du1=dFdx(vC.xy),du2=dFdy(vC.xy);
   vec3 p2=cross(dp2,n),p1=cross(n,dp1),T=p2*du1.x+p1*du2.x,B=p2*du1.y+p1*du2.y;float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));
   vec3 bn=normalize(T*im*tn.x+B*im*tn.y+n*max(tn.z,.15));n=normalize(mix(n,bn,1.-smoothstep(18.,40.,distance(vW,uCam))));}
 #endif
 vec3 an=abs(n);
 float m=floor(vM+.5);if(m>59.5&&m<60.5)m=0.;/* characters: plain from here on */vec3 enc=vC;float prR=-1.,prM=0.;
+//@MAT
 #ifdef PROPU
 if((m>39.5&&m<40.5)||(m>47.5&&m<48.5)){vec2 puv=clamp(vC.xy,.002,.998)*.5;vec2 gx2=dFdx(vC.xy)*.5,gy2=dFdy(vC.xy)*.5;vec3 pa,pn,pr;
 #ifdef TLOD
@@ -136,8 +147,11 @@ float bh=0.,fq=1.,fq2=1.;
 bool win=false;vec3 wc=vec3(0.);float rough=-1.,wet=0.,gdust=0.;
 /* REAL TEXTURES (maps that ship an atlas, uTex): the map's rules (uTR: material, face, tile, metres per tile) pick the tile.
    face 0 any, 1 walls, 2 not walls, 3 walls and undersides, 4 floors and tops */
-float tt=-1.,ts=1.;if(uTex>.5&&em<.5){bool vt=an.y<.5;for(int i=0;i<12;i++){vec4 r=uTR[i];if(r.x<-.5)break;
+float tt=-1.,ts=1.;
+#ifndef NORULE
+if(uTex>.5&&em<.5){bool vt=an.y<.5;for(int i=0;i<12;i++){vec4 r=uTR[i];if(r.x<-.5)break;
  if(abs(m-r.x)<.5){bool ok=r.y<.5||(r.y<1.5?vt:r.y<2.5?!vt:r.y<3.5?(vt||n.y<-.5):(!vt&&n.y>=-.5));if(ok){tt=r.z;ts=r.w;break;}}}}
+#endif
 if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  vec2 uv=an.y>.7?vW.xz:(an.x>an.z?vW.zy:vW.xy);bool vert=an.y<.5;
  float k=.84+.28*fb(vW.xz*.11+vW.y*.07);float fine=fq2>0.?n2(uv*26.):.5;/* the 4 cm grain is sub-pixel past a few metres: use its average there (cheaper, no shimmer) */bh=fq*fine*.0012;
@@ -536,7 +550,7 @@ function mkChunked(a){if(typeof hqStripScan==='function')hqStripScan(a);const nt
   const out=new Float32Array(a.length),fill=new Map(start),chunks=ks.map(k=>({f:start.get(k)*3,c:cells.get(k)*3,mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]})),idx=new Map(ks.map((k,i)=>[k,i]));
   for(let t=0;t<nt;t++){const k=key[t],d=fill.get(k);fill.set(k,d+1);const o=t*30;const w=d*30;for(let q=0;q<30;q++)out[w+q]=a[o+q];
     const ch=chunks[idx.get(k)];for(let v=0;v<3;v++)for(let j=0;j<3;j++){const q=a[o+v*10+j];if(q<ch.mn[j])ch.mn[j]=q;if(q>ch.mx[j])ch.mx[j]=q}}
-  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,out,gl.STATIC_DRAW);return{b,n:nt*3,chunks}}
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,out,gl.STATIC_DRAW);const mesh={b,n:nt*3,chunks};if(typeof ulsBuild==='function')ulsBuild(mesh,out);return mesh}
 /* view-frustum planes of a column-major view-projection matrix */
 function frustum(m){const r=i=>[m[i],m[4+i],m[8+i],m[12+i]],r0=r(0),r1=r(1),r2=r(2),r3=r(3),P=[];
   for(const[a,s]of[[r0,1],[r0,-1],[r1,1],[r1,-1],[r2,1],[r2,-1]])P.push([r3[0]+s*a[0],r3[1]+s*a[1],r3[2]+s*a[2],r3[3]+s*a[3]]);return P}

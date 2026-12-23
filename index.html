@@ -668,6 +668,11 @@ uniform sampler2D uProp2;
 #endif
 #endif
 uniform vec4 uShT,uAOM;
+//@VAR
+#ifndef UVAR
+#define ISCH (vM>59.5&&vM<60.5)
+#define ISDEC (vM>30.5&&vM<31.5)
+#endif
 float unp(vec4 c){return dot(c,vec4(1.,1./255.,1./65025.,1./16581375.));}
 float shM(sampler2D s,mat4 M,vec3 p,float ts,float bias){vec4 q=M*vec4(p,1.);vec3 c=q.xyz/q.w*.5+.5;if(c.x<=ts||c.x>=1.-ts||c.y<=ts||c.y>=1.-ts||c.z>=1.)return 1.;float z=c.z-bias;
  vec2 g=c.xy/ts-.5,f=fract(g),b=(floor(g)+.5)*ts;float a0=step(z,unp(texture2D(s,b))),a1=step(z,unp(texture2D(s,b+vec2(ts,0.)))),a2=step(z,unp(texture2D(s,b+vec2(0.,ts)))),a3=step(z,unp(texture2D(s,b+vec2(ts))));
@@ -684,7 +689,12 @@ float shSoft(sampler2D s,mat4 M,vec3 p,float ts,float bias,float r){/* Ultra: 12
  return o/12.;}
 
 float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+#ifdef NTEX
+uniform sampler2D uNz;/* b3_ultrasplit.js: the same hash, looked up; one texel = a cell's four corners */
+float n2(vec2 p){vec2 i=floor(p),f=p-i;f=f*f*(3.-2.*f);vec4 q=texture2D(uNz,(i+.5)/NTEX);return mix(mix(q.x,q.y,f.x),mix(q.z,q.w,f.x),f.y);}
+#else
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+#endif
 float fb(vec2 p){return n2(p)*.6+n2(p*2.03+7.1)*.3+n2(p*4.1+3.3)*.1;}
 /* Ultra corrugated walls: the profile (0 crest .. 1 trough) across one pitch; ty 0 = trapezoid sheet, 1 = round corrugation */
 float wprof(float x,float ty){x=fract(x);if(ty>.5)return .5-.5*cos(x*6.2832);return smoothstep(.0,.16,x)*(1.-smoothstep(.5,.66,x));}
@@ -706,7 +716,7 @@ vec3 c=vC;
 #ifdef TLOD
 vec2 dgx=dFdx(vC.xy),dgy=dFdy(vC.xy);
 #endif
-if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas position, blue = which paint. Worn: cut away in patches */
+if(ISDEC){/* Ultra decal (stencil, logo, code): colour = the atlas position, blue = which paint. Worn: cut away in patches */
  float dm=
 #ifdef TLOD
  texture2DGradEXT(uDec,vC.xy,dgx,dgy).r
@@ -718,7 +728,7 @@ if(vM>30.5&&vM<31.5){/* Ultra decal (stencil, logo, code): colour = the atlas po
 float em=step(2.5,c.r+c.g+c.b);if(em>.5){c=c*.5;}
 /* skinned characters (material 60): colour comes from the character atlas, vC carries the atlas position */
 float chSp=0.;/* character shine, from the bump sheet's blue channel */
-if(vM>59.5&&vM<60.5){/* detail-level crossfade: each mesh keeps its share of a screen dither pattern */if(uChF!=0.){float dh=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uChF>0.?dh>=uChF:dh<1.+uChF)discard;}
+if(ISCH){/* detail-level crossfade: each mesh keeps its share of a screen dither pattern */if(uChF!=0.){float dh=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));if(uChF>0.?dh>=uChF:dh<1.+uChF)discard;}
   c=texture2D(uCh,vC.xy).rgb;
   /* skins: recolour the fabric and pads, keep armour, straps and metal */
   if(uSkOn>.5&&vC.z<.5){float L=(c.r+c.g+c.b)/3.,mx=max(c.r,max(c.g,c.b)),sa=mx>0.?(mx-min(c.r,min(c.g,c.b)))/mx:0.;float k=clamp((L-.16)/.14,0.,1.)*clamp((.32-sa)/.12,0.,1.);
@@ -727,12 +737,13 @@ if(vM>59.5&&vM<60.5){/* detail-level crossfade: each mesh keeps its share of a s
 /* skinned characters: the model's own normal map (sheet on its own unit, same layout as the colour sheet). No tangents are stored,
    so the surface frame comes from screen-space derivatives of position and atlas position */
 #ifdef BUMP
-if(vM>59.5&&vM<60.5&&uChNOn>.5){vec3 ts=texture2D(uChN,vC.xy).xyz;chSp=ts.z;vec3 tn=vec3(ts.xy*2.-1.,0.);tn.z=sqrt(max(0.,1.-dot(tn.xy,tn.xy)));tn.y*=uChNY;/* sheet: bump direction in red/green, shine in blue */vec3 dp1=dFdx(vW),dp2=dFdy(vW);vec2 du1=dFdx(vC.xy),du2=dFdy(vC.xy);
+if(ISCH&&uChNOn>.5){vec3 ts=texture2D(uChN,vC.xy).xyz;chSp=ts.z;vec3 tn=vec3(ts.xy*2.-1.,0.);tn.z=sqrt(max(0.,1.-dot(tn.xy,tn.xy)));tn.y*=uChNY;/* sheet: bump direction in red/green, shine in blue */vec3 dp1=dFdx(vW),dp2=dFdy(vW);vec2 du1=dFdx(vC.xy),du2=dFdy(vC.xy);
   vec3 p2=cross(dp2,n),p1=cross(n,dp1),T=p2*du1.x+p1*du2.x,B=p2*du1.y+p1*du2.y;float im=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));
   vec3 bn=normalize(T*im*tn.x+B*im*tn.y+n*max(tn.z,.15));n=normalize(mix(n,bn,1.-smoothstep(18.,40.,distance(vW,uCam))));}
 #endif
 vec3 an=abs(n);
 float m=floor(vM+.5);if(m>59.5&&m<60.5)m=0.;/* characters: plain from here on */vec3 enc=vC;float prR=-1.,prM=0.;
+//@MAT
 #ifdef PROPU
 if((m>39.5&&m<40.5)||(m>47.5&&m<48.5)){vec2 puv=clamp(vC.xy,.002,.998)*.5;vec2 gx2=dFdx(vC.xy)*.5,gy2=dFdy(vC.xy)*.5;vec3 pa,pn,pr;
 #ifdef TLOD
@@ -759,8 +770,11 @@ float bh=0.,fq=1.,fq2=1.;
 bool win=false;vec3 wc=vec3(0.);float rough=-1.,wet=0.,gdust=0.;
 /* REAL TEXTURES (maps that ship an atlas, uTex): the map's rules (uTR: material, face, tile, metres per tile) pick the tile.
    face 0 any, 1 walls, 2 not walls, 3 walls and undersides, 4 floors and tops */
-float tt=-1.,ts=1.;if(uTex>.5&&em<.5){bool vt=an.y<.5;for(int i=0;i<12;i++){vec4 r=uTR[i];if(r.x<-.5)break;
+float tt=-1.,ts=1.;
+#ifndef NORULE
+if(uTex>.5&&em<.5){bool vt=an.y<.5;for(int i=0;i<12;i++){vec4 r=uTR[i];if(r.x<-.5)break;
  if(abs(m-r.x)<.5){bool ok=r.y<.5||(r.y<1.5?vt:r.y<2.5?!vt:r.y<3.5?(vt||n.y<-.5):(!vt&&n.y>=-.5));if(ok){tt=r.z;ts=r.w;break;}}}}
+#endif
 if((m>.5||tt>-.5)&&em<.5&&uDetail>.5){
  vec2 uv=an.y>.7?vW.xz:(an.x>an.z?vW.zy:vW.xy);bool vert=an.y<.5;
  float k=.84+.28*fb(vW.xz*.11+vW.y*.07);float fine=fq2>0.?n2(uv*26.):.5;/* the 4 cm grain is sub-pixel past a few metres: use its average there (cheaper, no shimmer) */bh=fq*fine*.0012;
@@ -1159,7 +1173,7 @@ function mkChunked(a){if(typeof hqStripScan==='function')hqStripScan(a);const nt
   const out=new Float32Array(a.length),fill=new Map(start),chunks=ks.map(k=>({f:start.get(k)*3,c:cells.get(k)*3,mn:[1e9,1e9,1e9],mx:[-1e9,-1e9,-1e9]})),idx=new Map(ks.map((k,i)=>[k,i]));
   for(let t=0;t<nt;t++){const k=key[t],d=fill.get(k);fill.set(k,d+1);const o=t*30;const w=d*30;for(let q=0;q<30;q++)out[w+q]=a[o+q];
     const ch=chunks[idx.get(k)];for(let v=0;v<3;v++)for(let j=0;j<3;j++){const q=a[o+v*10+j];if(q<ch.mn[j])ch.mn[j]=q;if(q>ch.mx[j])ch.mx[j]=q}}
-  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,out,gl.STATIC_DRAW);return{b,n:nt*3,chunks}}
+  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,out,gl.STATIC_DRAW);const mesh={b,n:nt*3,chunks};if(typeof ulsBuild==='function')ulsBuild(mesh,out);return mesh}
 /* view-frustum planes of a column-major view-projection matrix */
 function frustum(m){const r=i=>[m[i],m[4+i],m[8+i],m[12+i]],r0=r(0),r1=r(1),r2=r(2),r3=r(3),P=[];
   for(const[a,s]of[[r0,1],[r0,-1],[r1,1],[r1,-1],[r2,1],[r2,-1]])P.push([r3[0]+s*a[0],r3[1]+s*a[1],r3[2]+s*a[2],r3[3]+s*a[3]]);return P}
@@ -1262,6 +1276,86 @@ let BVQ=null;
   window.flushBVNow=flushBV;/* the High dressing reads the map's walls before the mesh is built (c18) */
   const _mc=mkChunked;mkChunked=function(a){if(BVQ)flushBV(a);return _mc(a)};/* the map mesh is chunked: same flush first */
   const _gen=genMap;genMap=function(id){BVQ=[];try{return _gen(id)}finally{flushBV(null);BVQ=null}}}
+/* ================= Ultra: one small shader per material, and noise read from a texture =================
+   The world shader handles every material, so each pixel drags the code for all of them along. For the maps in ULS.maps the
+   Ultra map mesh is drawn with cut-down copies of the same source instead: the material number and the preset switches are
+   constants, so the compiler drops everything that material never runs. The value noise is read from a texture the GPU fills
+   once with the very same hash (one read instead of four sines), so every stain and crack stays where it was.
+   Copies compile in the background; until one is ready (or if it fails) its triangles use the full shader. Other presets,
+   other maps, characters, guns and props never come through here. */
+const ULS={maps:{yard6:1},N:1024,off:false,mesh:null,ib:null,groups:[],progs:new Map(),rec:null,nz:undefined,
+  par:gl.getExtension('KHR_parallel_shader_compile'),u32:gl.getExtension('OES_element_index_uint'),max:14};
+/* effective material of a vertex: same decoding as the vertex shader (neon and wind codes) */
+function ulsMat(m){if(m>99999.5)return 0;if(m>99.5)m-=Math.floor(m/100)*100;return Math.floor(m+.5)}
+/* called by mkChunked with the final vertex order: index lists grouped by material, then by map square */
+function ulsBuild(mesh,v){if(ULS.ib){gl.deleteBuffer(ULS.ib);ULS.ib=null}ULS.mesh=null;ULS.groups=[];
+  if(ULS.off||!ULS.u32||!DERIV||!gUltra()||!ULS.maps[MAPID])return;
+  const nt=mesh.n/3,mt=new Uint8Array(nt),area=new Map();
+  for(let t=0;t<nt;t++){const o=t*30,m=mt[t]=ulsMat(v[o+9]),ax=v[o+10]-v[o],ay=v[o+11]-v[o+1],az=v[o+12]-v[o+2],bx=v[o+20]-v[o],by=v[o+21]-v[o+1],bz=v[o+22]-v[o+2];
+    const far=Math.max(Math.abs(v[o]),Math.abs(v[o+2]))>90;area.set(m,(area.get(m)||0)+(far?0:Math.hypot(ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx)/2))}
+  /* the materials that cover most of the map get their own shader; the rest share one. Decals (31) are cut out, so they go last */
+  const big=[...area.keys()].filter(m=>m!==31).sort((a,b)=>area.get(b)-area.get(a)).slice(0,ULS.max),keys=[...big.sort((a,b)=>a-b),-1];if(area.has(31))keys.push(31);
+  const slot=new Map(keys.map((k,i)=>[k,i])),cnt=keys.map(()=>0),of=t=>slot.has(mt[t])?slot.get(mt[t]):slot.get(-1);
+  for(let t=0;t<nt;t++)cnt[of(t)]++;const pos=[];let s=0;for(const c of cnt){pos.push(s);s+=c}
+  const idx=new Uint32Array(nt*3),groups=keys.map(k=>({k,r:[]})),at=pos.slice();
+  mesh.chunks.forEach((c,ci)=>{const from=at.slice();for(let t=c.f/3,e=(c.f+c.c)/3;t<e;t++){const g=of(t),d=at[g]++*3;idx[d]=t*3;idx[d+1]=t*3+1;idx[d+2]=t*3+2}
+    for(let g=0;g<groups.length;g++)if(at[g]>from[g])groups[g].r.push(ci,from[g]*3,(at[g]-from[g])*3)});
+  ULS.ib=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ULS.ib);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,idx,gl.STATIC_DRAW);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null);
+  const rules=new Set(((TEXMAPS[texKey(MAPID)]||{}).r||[]).map(r=>r[0]));
+  ulsNoise();for(const g of groups)if(g.r.length)g.p=ulsProg(g.k,g.k>=0&&!rules.has(g.k));
+  ULS.groups=groups.filter(g=>g.r.length);ULS.mesh=mesh}
+/* 1024x1024 lattice of the shader's own hash; each texel holds a cell's four corners. Filled by the GPU that will use it */
+function ulsNoise(){if(ULS.nz!==undefined)return;ULS.nz=null;if(gl.getParameter(gl.MAX_TEXTURE_IMAGE_UNITS)<13)return;
+  const N=ULS.N,fb0=gl.getParameter(gl.FRAMEBUFFER_BINDING),vp=gl.getParameter(gl.VIEWPORT),on=[gl.DEPTH_TEST,gl.CULL_FACE,gl.BLEND,gl.SCISSOR_TEST].filter(k=>gl.isEnabled(k)),au=gl.getParameter(gl.ACTIVE_TEXTURE),p0=gl.getParameter(gl.CURRENT_PROGRAM);
+  const t=gl.createTexture(),fb=gl.createFramebuffer(),q=gl.createBuffer(),p=gl.createProgram();let ok=false;
+  try{const f=gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT);if(!f||f.precision<23)throw 'no highp';
+    gl.attachShader(p,sh(gl.VERTEX_SHADER,'attribute vec2 aP;void main(){gl_Position=vec4(aP,0.,1.);}'));
+    gl.attachShader(p,sh(gl.FRAGMENT_SHADER,`precision highp float;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+vec2 w(vec2 i){i=mod(i,${N}.);return i-step(${N/2}.,i)*${N}.;}void main(){vec2 i=floor(gl_FragCoord.xy);gl_FragColor=vec4(h(w(i)),h(w(i+vec2(1.,0.))),h(w(i+vec2(0.,1.))),h(w(i+1.)));}`));
+    gl.bindAttribLocation(p,A.P,'aP');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw gl.getProgramInfoLog(p);
+    gl.activeTexture(gl.TEXTURE12);gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,N,N,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    for(const[k,x]of[[gl.TEXTURE_MIN_FILTER,gl.NEAREST],[gl.TEXTURE_MAG_FILTER,gl.NEAREST],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.REPEAT]])gl.texParameteri(gl.TEXTURE_2D,k,x);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw 'noise target';
+    for(const k of on)gl.disable(k);gl.viewport(0,0,N,N);gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,q);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+    const ex=[A.N,A.C,A.M];for(const i of ex)gl.disableVertexAttribArray(i);gl.vertexAttribPointer(A.P,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);for(const i of ex)gl.enableVertexAttribArray(i);ok=true}
+  catch(e){console.warn('Ultra noise texture off',e)}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb0);gl.viewport(vp[0],vp[1],vp[2],vp[3]);for(const k of on)gl.enable(k);gl.activeTexture(au);gl.useProgram(p0);gl.deleteFramebuffer(fb);gl.deleteBuffer(q);gl.deleteProgram(p);
+  if(ok)ULS.nz=t;else gl.deleteTexture(t)}
+/* start compiling a copy (k: material, -1 = everything without its own); its status is only asked for once the driver says it's done */
+function ulsProg(k,noRule){const id=k+(noRule?'n':'');let P=ULS.progs.get(id);if(P)return P;P={k,ready:false,bad:false};ULS.progs.set(id,P);
+  let d='#define UVAR 1\n#define uUl 1.\n#define uMode 0.\n#define uEm 0.\n#define uDetail 1.\n#define uTherm 0.\n#define uHot 0.\n#define ISCH false\n#define ISDEC '+(k===31)+'\n';
+  if(ULS.nz)d+='#define NTEX '+ULS.N+'.\n';if(noRule)d+='#define NORULE 1\n';if(k>=0)d+='#define vM '+k+'.\n';
+  const src=FS.replace('//@VAR',()=>d).replace('//@MAT',()=>k>=0?'#define m '+k+'.':'');
+  const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);return o};
+  P.p=gl.createProgram();P.vs=mk(gl.VERTEX_SHADER,VS);P.fs=mk(gl.FRAGMENT_SHADER,src);gl.attachShader(P.p,P.vs);gl.attachShader(P.p,P.fs);
+  for(const[i,n]of[[A.P,'aP'],[A.N,'aN'],[A.C,'aC'],[A.M,'aM'],[AJ,'aJ'],[AW,'aW']])if(i>=0)gl.bindAttribLocation(P.p,i,n);gl.linkProgram(P.p);return P}
+/* the full shader's uniform values are remembered as they are set (reading them back from the GPU would stall), then handed to each copy */
+function ulsRecord(){if(ULS.rec)return;const rec=ULS.rec=new Map(),SZ={[gl.FLOAT]:1,[gl.FLOAT_VEC2]:2,[gl.FLOAT_VEC3]:3,[gl.FLOAT_VEC4]:4,[gl.FLOAT_MAT4]:16},skip=new Set(['uB','uSkin','uM','uTint','uPC']);
+  for(let i=0,n=gl.getProgramParameter(prog,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(prog,i),nm=a.name.replace('[0]',''),z=SZ[a.type];if(!z||skip.has(nm)||!U[nm])continue;
+    const r={z,ty:a.type,d:new Float32Array(z*a.size),v:1};for(let j=0;j<a.size;j++){const x=gl.getUniform(prog,a.size>1?gl.getUniformLocation(prog,nm+'['+j+']'):U[nm]);r.d.set(typeof x==='number'?[x]:x,j*z)}rec.set(nm,r);U[nm]._r=r}
+  const put=(r,a)=>{const d=r.d;let ch=false;for(let i=0,n=Math.min(a.length,d.length);i<n;i++){const x=Math.fround(a[i]);if(d[i]!==x){d[i]=x;ch=true}}if(ch)r.v++};
+  for(const f of['uniform1f','uniform2f','uniform3f','uniform4f']){const o=gl[f].bind(gl);gl[f]=(l,...a)=>{if(l&&l._r)put(l._r,a);o(l,...a)}}
+  for(const f of['uniform1fv','uniform2fv','uniform3fv','uniform4fv']){const o=gl[f].bind(gl);gl[f]=(l,a)=>{if(l&&l._r)put(l._r,a);o(l,a)}}
+  {const o=gl.uniformMatrix4fv.bind(gl);gl.uniformMatrix4fv=(l,t,a)=>{if(l&&l._r)put(l._r,a);o(l,t,a)}}}
+function ulsFinish(P){if(!gl.getProgramParameter(P.p,gl.LINK_STATUS)){P.bad=true;console.warn('Ultra shader copy '+P.k+' failed, using the full one',gl.getShaderInfoLog(P.fs),gl.getProgramInfoLog(P.p));gl.deleteProgram(P.p);return}
+  gl.deleteShader(P.vs);gl.deleteShader(P.fs);gl.useProgram(P.p);P.u=[];
+  const S1={uShS:0,uShD:1,uAO:2,uLT:3,uTA:6,uTN:7,uDec:5,uProp:8,uProp2:9,uCh:CHU,uChN:CHNU,uNz:12};
+  for(let i=0,n=gl.getProgramParameter(P.p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(P.p,i),nm=a.name.replace('[0]',''),l=gl.getUniformLocation(P.p,nm);
+    if(nm in S1)gl.uniform1i(l,S1[nm]);else if(nm==='uM')gl.uniformMatrix4fv(l,false,I4);else if(nm==='uTint')gl.uniform3f(l,1,1,1);
+    else{const r=ULS.rec.get(nm);if(r)P.u.push({l,r,v:0,n:r.z*a.size})}}
+  P.ready=true}
+function ulsUse(P){gl.useProgram(P.p);for(const u of P.u){const r=u.r;if(u.v===r.v)continue;u.v=r.v;const d=u.n===r.d.length?r.d:r.d.subarray(0,u.n);
+  if(r.z===1)gl.uniform1fv(u.l,d);else if(r.z===2)gl.uniform2fv(u.l,d);else if(r.z===3)gl.uniform3fv(u.l,d);else if(r.z===4)gl.uniform4fv(u.l,d);else gl.uniformMatrix4fv(u.l,false,d)}}
+/* draws the map; false = not for this mesh or view (thermal scope, other preset): the caller draws it the usual way */
+function ulsDraw(m,vp){if(ULS.off||m!==ULS.mesh||!m||!gUltra()||(typeof thermalPass!=='undefined'&&thermalPass)||(PERF&&(PERF.noCull||PERF.noSplit)))return false;
+  ulsRecord();let one=false;for(const g of ULS.groups){const P=g.p;if(P.ready||P.bad)continue;if(ULS.par?gl.getProgramParameter(P.p,ULS.par.COMPLETION_STATUS_KHR):!one){one=true;ulsFinish(P)}}
+  const F=frustum(vp),vis=m.chunks.map(c=>boxVisible(F,c.mn,c.mx));for(const v of vis)if(v)CHUNKS_DRAWN++;
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(A.P,3,gl.FLOAT,false,40,0);gl.vertexAttribPointer(A.N,3,gl.FLOAT,false,40,12);gl.vertexAttribPointer(A.C,3,gl.FLOAT,false,40,24);gl.vertexAttribPointer(A.M,1,gl.FLOAT,false,40,36);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ULS.ib);
+  for(const g of ULS.groups){let set=false,f=-1,n=0;const r=g.r,go=()=>{if(!n)return;if(!set){set=true;if(g.p.ready)ulsUse(g.p);else gl.useProgram(prog)}gl.drawElements(gl.TRIANGLES,n,gl.UNSIGNED_INT,f*4);n=0};
+    /* neighbouring visible squares sit next to each other in the list: one draw call for the run */
+    for(let i=0;i<r.length;i+=3){if(!vis[r[i]])continue;if(n&&f+n===r[i+1])n+=r[i+2];else{go();f=r[i+1];n=r[i+2]}}go()}
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,null);gl.useProgram(prog);return true}
 /* ================= Map: "Ashfall", a ruined city block ================= */
 let MAP=75,MAPID='',SPAWN_AX=1;let COLL=[],SPAWNS=[],FIRES=[],SMOKE=[],HILLS=[],hillMesh=[],SITES=[],siteMesh=null,staticMesh=null,glowMesh=null;
 const PAL={asph:[.27,.26,.25],asph2:[.24,.23,.23],dirt:[.42,.35,.27],side:[.48,.45,.41],conc:[.56,.53,.48],conc2:[.47,.44,.4],brick:[.52,.33,.25],brick2:[.44,.28,.22],rust:[.55,.3,.16],rust2:[.38,.24,.16],dark:[.12,.11,.1],soot:[.2,.18,.17],
@@ -6790,7 +6884,7 @@ function drawChar(p){const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=p.yaw,cr=p.crouch&&
   const up=base(x,by+1.24,z,yaw,p.pitch);gl.uniformMatrix4fv(U.uM,false,up);draw(M.arms);
   const gw=mul(up,modelM(.05,-.02,-.42,0,0));gl.uniformMatrix4fv(U.uM,false,gw);draw(gunMeshFor(curW(p)));draw(magMeshFor(curW(p)));drawAtts(curW(p),gw);if(WS(curW(p)).akimbo){const gw2=mul(up,modelM(-.22,-.02,-.4,0,0));gl.uniformMatrix4fv(U.uM,false,gw2);draw(gunMeshFor(curW(p)));const mm2=magMeshFor(curW(p));if(mm2)draw(mm2)}}
 function worldPass(vpX,eye,yaw,pitch,sv){
-  setWorld(vpX,eye);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);if(FX.on)gl.uniform1f(U.uAOOn,1);{const zp=ZP&&!(PERF&&PERF.noPrepass);if(zp){gl.useProgram(ZP.p);gl.uniformMatrix4fv(ZP.vp,false,vpX);gl.uniformMatrix4fv(ZP.m,false,I4);if(ZP.wt&&typeof ALWT!=='undefined')gl.uniform2fv(ZP.wt,ALWT);gl.colorMask(false,false,false,false);drawCulled(staticMesh,vpX);gl.colorMask(true,true,true,true);gl.useProgram(prog);gl.depthFunc(gl.LEQUAL)}drawCulled(staticMesh,vpX);if(zp)gl.depthFunc(gl.LESS)}if(typeof drawDetail==='function')drawDetail(vpX,eye,false);gl.uniform1f(U.uAOOn,0);if(SKY_LATE){if(PERF)PERF.mark('sky');skyNow();setWorld(vpX,eye);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);if(PERF)PERF.mark('world')}drawDecals();gl.uniform1f(U.uEm,1);const fl=.85+Math.sin(T*23)*.1+Math.sin(T*7)*.08;gl.uniform3fv(U.uTint,[fl,fl,fl]);draw(glowMesh);drawSpinners();gl.uniform1f(U.uEm,0);
+  setWorld(vpX,eye);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);if(FX.on)gl.uniform1f(U.uAOOn,1);{const zp=ZP&&!(PERF&&PERF.noPrepass);if(zp){gl.useProgram(ZP.p);gl.uniformMatrix4fv(ZP.vp,false,vpX);gl.uniformMatrix4fv(ZP.m,false,I4);if(ZP.wt&&typeof ALWT!=='undefined')gl.uniform2fv(ZP.wt,ALWT);gl.colorMask(false,false,false,false);drawCulled(staticMesh,vpX);gl.colorMask(true,true,true,true);gl.useProgram(prog);gl.depthFunc(gl.LEQUAL)}if(!ulsDraw(staticMesh,vpX))drawCulled(staticMesh,vpX);if(zp)gl.depthFunc(gl.LESS)}if(typeof drawDetail==='function')drawDetail(vpX,eye,false);gl.uniform1f(U.uAOOn,0);if(SKY_LATE){if(PERF)PERF.mark('sky');skyNow();setWorld(vpX,eye);gl.uniform3fv(U.uTint,[1,1,1]);gl.uniformMatrix4fv(U.uM,false,I4);if(PERF)PERF.mark('world')}drawDecals();gl.uniform1f(U.uEm,1);const fl=.85+Math.sin(T*23)*.1+Math.sin(T*7)*.08;gl.uniform3fv(U.uTint,[fl,fl,fl]);draw(glowMesh);drawSpinners();gl.uniform1f(U.uEm,0);
   if(state==='play'&&MODE===MODES.hp&&hillMesh[hill.i]){const st=hill.state,pu=.75+.25*Math.sin(performance.now()/180);gl.uniform1f(U.uEm,1);gl.uniformMatrix4fv(U.uM,false,I4);
     gl.uniform3fv(U.uTint,st==='ours'?[.35,.8,1.6]:st==='theirs'?[1.6,.45,.35]:st==='contested'?[1.6*pu,1.05*pu,.3]:[1,1,1]);draw(hillMesh[hill.i]);gl.uniform1f(U.uEm,0);gl.uniform3fv(U.uTint,[1,1,1])}
   if(state==='play'&&MODE.ctf)ctfDraw();
