@@ -41,6 +41,7 @@ function netRecv(m){
   case 'k':if(!NET.host&&NET.inMatch){const q=byNid(m.v),f=byNid(m.k);if(q&&!q.dead){q.hp=0;STREAK_DMG=m.sk||null;KILL_MELEE=!!m.ml;killFx(q,f,!!m.hs);KILL_MELEE=false;STREAK_DMG=null}}break;
   case 'ks':if(NET.inMatch)ksNet(m);break;
   case 'th':if(NET.host&&NET.inMatch){const t=turrets.find(t=>t.id===m.id),f=byNid(m.k);if(t&&f)damageTurret(t,Math.min(+m.d||0,150),f)}break;
+  case 'xg':if(NET.inMatch&&typeof glassNet==='function')glassNet(m);break;/* glass rails smashed (d43_glass.js) */
   case 'pi':if(NET.host)netSend({t:'po',to:m.i,ts:m.ts});break;
   case 'po':NET.ping=Math.round(lerp(NET.ping||(performance.now()-m.ts),performance.now()-m.ts,.5));break;
   case 'n':if(NET.inMatch){const p=byNid(m.i);const k=m.k||'frag';if(p)nades.push({kind:k,x:m.a[0],y:m.a[1],z:m.a[2],vx:m.a[3],vy:m.a[4],vz:m.a[5],t:fuseT(k),from:p,remote:true,exp:m.e?1:0,small:k==='bolt'?1:0})}break;
@@ -52,7 +53,7 @@ function netRecv(m){
 /* ---------- lobby ---------- */
 function lobbyPlayers(){return[{id:NET.id,name:S.name||'Player',me:true},...Object.entries(NET.peers).map(([id,p])=>({id,name:p.name}))]}
 /* the game version, so a player on a page from before an update finds out instead of joining a match on different maps */
-const NET_BUILD='m6';
+const NET_BUILD='m7';
 function hostLobbySync(){netSend({t:'lobby',l:Object.assign({},NET.lobby,{b:NET_BUILD})});renderLobby()}
 function showLobby(){$('menu').hidden=true;$('over').hidden=true;$('onM').hidden=true;$('setM').hidden=true;$('lobby').hidden=false;renderLobby()}
 function lobbyMsg(t){const e=$('lbMsg');if(e)e.textContent=t||''}
@@ -95,7 +96,7 @@ function hostAddLate(id,name){const R=NET.roster;let slot=null;if(NET.lobby.fill
   if(slot){players=players.filter(p=>p!==slot);NET.roster=R.filter(r=>r.n!==slot.nid)}NET.roster.push(entry);
   const p=mkPlayer(name,false,MODE.team?TEAMS[entry.tm].c:COLS[players.length%COLS.length],'ar');p.nid=id;p.team=MODE.team?entry.tm:players.length;p.remote=true;p.L=0;p.snaps=[];p.dead=true;players.push(p);
   netSend({t:'add',e:entry,rm:slot?slot.nid:null});
-  netSend({t:'start',to:id,mid:1,mode:S.mode,map:MAPID,diff:S.diff,roster:NET.roster,sp:players.filter(q=>!q.dead).map(q=>[q.nid,r2(q.x),r2(q.z),r2(q.yaw)]),dead:players.filter(q=>q.dead).map(q=>q.nid),mt:matchT,g:gameState()})}
+  netSend({t:'start',to:id,mid:1,mode:S.mode,map:MAPID,diff:S.diff,roster:NET.roster,sp:players.filter(q=>!q.dead).map(q=>[q.nid,r2(q.x),r2(q.z),r2(q.yaw)]),dead:players.filter(q=>q.dead).map(q=>q.nid),mt:matchT,g:gameState()});if(typeof glassLate==='function')glassLate(id)}
 function applyAdd(m){if(m.rm)players=players.filter(p=>p.nid!==m.rm);if(byNid(m.e.n))return;const e=m.e,p=mkPlayer(e.nm,false,MODE.team?TEAMS[e.tm].c:COLS[players.length%COLS.length],'ar');p.nid=e.n;p.isBot=!!e.b;p.team=MODE.team?e.tm:players.length;p.remote=true;p.L=0;p.snaps=[];p.dead=true;players.push(p);if(!e.b)pushNote(`${e.nm} joined`)}
 function hostReplaceLeaver(p){players=players.filter(q=>q!==p);NET.roster=NET.roster.filter(r=>r.n!==p.nid);if(!NET.lobby.fill)return;
   const bi=NET.roster.filter(r=>r.b).length+Math.floor(Math.random()*1000),e={n:'b'+bi,nm:NAMES[bi%NAMES.length],tm:p.team,b:1,pr:'ar'};NET.roster.push(e);
