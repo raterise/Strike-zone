@@ -94,7 +94,7 @@ function lightBake(){const t0=performance.now();if(LTEX){gl.deleteTexture(LTEX.t
     /* daylight bounce: under a roof, light in proportion to how much open air the point can see sideways */
     if(bo){const sc=(E.sun||[1,1,1]).map(v=>v*bo),D=[];for(let k=0;k<12;k++){const a=k/12*Math.PI*2,y=.28,q=Math.hypot(1,y);D.push([Math.cos(a)/q,y/q,Math.sin(a)/q])}
       for(let j=0;j<h;j++)for(let i=0;i<w;i++){const p=[x0+i*cell,Y,z0+j*cell];if(rayWorld(p,[0,1,0],14).t>=14)continue;let op=0;for(const d of D)if(rayWorld(p,d,16).t>=16)op++;
-        const k=(layer===2&&MAPID!=='meridian'?.85:E.bounceBase==null?.5:E.bounceBase)+op/12*1.5,o=((j*W)+layer*w+i)*3;/* the tunnels get a little more fill */acc[o]+=sc[0]*k;acc[o+1]+=sc[1]*k;acc[o+2]+=sc[2]*k}}}
+        const k=(layer===2&&MAPID!=='meridian'?.85:.5)+op/12*1.5,o=((j*W)+layer*w+i)*3;/* the tunnels get a little more fill */acc[o]+=sc[0]*k;acc[o+1]+=sc[1]*k;acc[o+2]+=sc[2]*k}}}
   /* soft ceiling so a texel next to a big sign can't wash out to white */
   for(let k=0;k<W*h;k++){for(let c=0;c<3;c++){const v=acc[k*3+c],q=v/(1+v/1.6);acc[k*3+c]=q;px[k*4+c]=Math.min(255,Math.round(q/4*255))}px[k*4+3]=255}
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,h,0,gl.RGBA,gl.UNSIGNED_BYTE,px);

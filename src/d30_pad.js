@@ -99,7 +99,7 @@ function padSetOn(v){if(PAD.on===v)return;PAD.on=v;if(!v){padFocus(null);PAD.f=P
 /* ---- aim assist: the enemy nearest the crosshair that you can actually see ---- */
 function padTarget(){if(!me||me.dead)return null;const fx=-Math.sin(me.yaw)*Math.cos(me.pitch),fy=Math.sin(me.pitch),fz=-Math.cos(me.yaw)*Math.cos(me.pitch),ey=me.y+(me.prone?.45:me.crouch?1.05:1.6);
   let best=null,ba=.14;for(const p of players){if(p===me||p.dead||!foe(me,p)||p.ghost&&false)continue;const tx=p.x-me.x,ty=p.y+1.25-ey,tz=p.z-me.z,d=Math.hypot(tx,ty,tz);if(d<1||d>60)continue;
-    const c=(tx*fx+ty*fy+tz*fz)/d,ang=Math.acos(Math.min(1,c))*(1+d/120);if(ang>=ba)continue;const r=rayWorld([me.x,ey,me.z],[tx/d,ty/d,tz/d],d,1);if(r.t<d-.6)continue;ba=ang;best={p,d,yaw:Math.atan2(-tx,-tz),pitch:Math.atan2(ty,Math.hypot(tx,tz)),ang}}return best}
+    const c=(tx*fx+ty*fy+tz*fz)/d,ang=Math.acos(Math.min(1,c))*(1+d/120);if(ang>=ba)continue;const r=rayWorld([me.x,ey,me.z],[tx/d,ty/d,tz/d],d);if(r.t<d-.6)continue;ba=ang;best={p,d,yaw:Math.atan2(-tx,-tz),pitch:Math.atan2(ty,Math.hypot(tx,tz)),ang}}return best}
 const angD=(a,b)=>{let d=a-b;while(d>Math.PI)d-=6.2832;while(d<-Math.PI)d+=6.2832;return d};
 
 let padLastT=performance.now();

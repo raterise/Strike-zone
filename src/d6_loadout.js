@@ -101,6 +101,6 @@ function gunBB(id){return(window.GBB&&GBB[id])||{zf:-.75,yt:.08,zb:.35}}
 let VM_GM=null;
 
 const sightW=c=>sightOfW(c);
-const seeLos=(a,b)=>losV(a,b)&&!smokeBlocks(a,b);
+const seeLos=(a,b)=>los(a,b)&&!smokeBlocks(a,b);
 const fuseT=k=>k==='rocket'?6:k==='bolt'?5:k==='frag'?2.3:k==='semtex'?1.6:k==='flash'||k==='stun'?1.3:k==='smoke'?1.5:8;
 const skCost=(p,id)=>Math.round(SK[id].c*(hasPerk(p,'hardline')?.85:1));

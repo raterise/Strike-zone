@@ -184,19 +184,17 @@ function rayBox(o,d,b,maxT){let t0=0,t1=maxT;for(let i=0;i<3;i++){const mn=i===0
   if(Math.abs(d[i])<1e-9){if(o[i]<mn||o[i]>mx)return-1}else{let ta=(mn-o[i])/d[i],tb=(mx-o[i])/d[i];if(ta>tb){const q=ta;ta=tb;tb=q}t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)return-1}}return t0}
 /* walks the grid cells the ray crosses (in x and z) in order, stopping once a cell starts beyond the nearest hit so far;
    among equal hits the lowest COLL index wins, as with the full scan */
-function rayWorld(o,d,maxT,sg){if(CG.arr!==COLL||CG.len!==COLL.length)cgBuild();let best=maxT,hb=null,bi=1e9;const cs=CG.cs,gx0=CG.gx0,gz0=CG.gz0,nx=CG.nx,nz=CG.nz,st=CG.stamp,S0=CG.start,L=CG.list,tk=++CG.tick;
+function rayWorld(o,d,maxT){if(CG.arr!==COLL||CG.len!==COLL.length)cgBuild();let best=maxT,hb=null,bi=1e9;const cs=CG.cs,gx0=CG.gx0,gz0=CG.gz0,nx=CG.nx,nz=CG.nz,st=CG.stamp,S0=CG.start,L=CG.list,tk=++CG.tick;
   let tA=0,tB=maxT;const X1=gx0+nx*cs,Z1=gz0+nz*cs;
   for(const[oi,di,lo,hi]of[[o[0],d[0],gx0,X1],[o[2],d[2],gz0,Z1]]){if(Math.abs(di)<1e-12){if(oi<lo||oi>hi)tB=-1}else{let ta=(lo-oi)/di,tb=(hi-oi)/di;if(ta>tb){const q=ta;ta=tb;tb=q}if(ta>tA)tA=ta;if(tb<tB)tB=tb}}
   if(tA<=tB){const ex=o[0]+d[0]*tA,ez=o[2]+d[2]*tA;let i=Math.min(nx-1,Math.max(0,Math.floor((ex-gx0)/cs))),j=Math.min(nz-1,Math.max(0,Math.floor((ez-gz0)/cs)));
     const sx=d[0]>0?1:d[0]<0?-1:0,sz=d[2]>0?1:d[2]<0?-1:0;
     let txn=sx?((gx0+(i+(sx>0?1:0))*cs)-o[0])/d[0]:Infinity,tzn=sz?((gz0+(j+(sz>0?1:0))*cs)-o[2])/d[2]:Infinity;const dtx=sx?cs/Math.abs(d[0]):Infinity,dtz=sz?cs/Math.abs(d[2]):Infinity;let tc=tA;
-    while(i>=0&&j>=0&&i<nx&&j<nz&&tc<=best&&tc<=tB){const c=i*nz+j;for(let q=S0[c];q<S0[c+1];q++){const k=L[q];if(st[k]===tk)continue;st[k]=tk;const b=COLL[k];if(b.pc)continue;/* player-only barriers (over rooftops) never stop shots or grenades */const t=rayBox(o,d,b,best);if(t>=0&&b.gl!=null&&(sg||glassOpen(b,o[0]+d[0]*t,o[2]+d[2]*t)))continue;/* glass rails (d43_glass.js): a smashed panel stops nothing, and sight (sg) passes through whole ones */if(t>=0&&(t<best||(hb&&t===best&&k<bi))){best=t;hb=b;bi=k}}
+    while(i>=0&&j>=0&&i<nx&&j<nz&&tc<=best&&tc<=tB){const c=i*nz+j;for(let q=S0[c];q<S0[c+1];q++){const k=L[q];if(st[k]===tk)continue;st[k]=tk;const b=COLL[k];if(b.pc)continue;/* player-only barriers (over rooftops) never stop shots or grenades */const t=rayBox(o,d,b,best);if(t>=0&&(t<best||(hb&&t===best&&k<bi))){best=t;hb=b;bi=k}}
       if(txn<tzn){tc=txn;txn+=dtx;i+=sx}else{tc=tzn;tzn+=dtz;j+=sz}}}
   if(d[1]<0){if(!GROUNDF){if(o[1]+d[1]*best<0){const tg=-o[1]/d[1];if(tg<best){best=tg;hb='ground'}}}
     /* ground below street level: from underground, the tunnel floor; from above, the street, or the tunnel floor where the ray drops through an opening */
     else{let gy=o[1]<0?GROUNDF(o[0],o[2]):0,tg=(gy-o[1])/d[1];if(o[1]>=0&&tg<best){const g2=GROUNDF(o[0]+d[0]*tg,o[2]+d[2]*tg);if(g2<0)tg=(g2-o[1])/d[1]}if(tg>=0&&tg<best){best=tg;hb='ground'}}}return{t:best,b:hb}}
-/* losV: what can be seen (glass does not hide anyone); los: what a shot or a body can reach */
-function losV(a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d);if(L<.01)return true;const n=d.map(v=>v/L);return rayWorld(a,n,L,1).t>=L-.05}
 function los(a,b){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d);if(L<.01)return true;const n=d.map(v=>v/L);return rayWorld(a,n,L).t>=L-.05}
 /* ---------- nav grid for bots: every cell can hold several walkable floors stacked above each other ---------- */
 let ROAMS=[];/* extra places bots like to visit (upstairs rooms, balconies) */

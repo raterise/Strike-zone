@@ -102,9 +102,9 @@ function turretTick(t,dt){t.t-=dt;if(t.t<=0){killTurret(t,null);return}if(t.kind
   t.yaw+=cl(dy,-dt*4,dt*4);t.pitch+=cl(wp-t.pitch,-dt*3,dt*3);
   if(Math.abs(dy)<.12&&t.cd<=0){t.cd=1/7;gunShot(eye,dirOf(t.yaw+R(-.035,.035),t.pitch+R(-.035,.035)),TUR_R+5,t.owner,18,'TURRET',.7,'smg')}}
 /* one bullet from a streak gun: tracer, sound, and damage on the host */
-function gunShot(eye,dd,range,owner,dmg,label,muz,snd2){const w=rayShot(eye,dd,range);let tB=w.t,who=null;
+function gunShot(eye,dd,range,owner,dmg,label,muz,snd2){const w=rayWorld(eye,dd,range);let tB=w.t,who=null;
   for(const o of players){if(o.dead||!foe(owner,o))continue;const h=hitPlayer(eye,dd,o,tB);if(h&&h.t<tB){tB=h.t;who=o}}
-  if(w.gx)glassHits(w.gx,tB,dd);const end=[eye[0]+dd[0]*tB,eye[1]+dd[1]*tB,eye[2]+dd[2]*tB],mz=[eye[0]+dd[0]*muz,eye[1]+dd[1]*muz,eye[2]+dd[2]*muz];tracers.push({a:mz,b:end,t:.05});if(!who&&w.b)decalHit(w.b,end);
+  const end=[eye[0]+dd[0]*tB,eye[1]+dd[1]*tB,eye[2]+dd[2]*tB],mz=[eye[0]+dd[0]*muz,eye[1]+dd[1]*muz,eye[2]+dd[2]*muz];tracers.push({a:mz,b:end,t:.05});if(!who&&w.b)decalHit(w.b,end);
   if(me){const dm=Math.hypot(eye[0]-me.x,eye[2]-me.z);if(dm<80)sfx('far',snd2,dm*.7,Math.atan2(eye[0]-me.x,eye[2]-me.z)-me.yaw)}
   if(who&&(!NET.on||NET.host)){STREAK_DMG=label;damage(who,dmg,owner,false);STREAK_DMG=null}}
 /* ---------- SAM turret: finds enemy air support and fires homing missiles at it ---------- */
