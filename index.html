@@ -7640,7 +7640,7 @@ function project(p){const m=VP,w=m[3]*p[0]+m[7]*p[1]+m[11]*p[2]+m[15];if(w<=.05)
 const SKC=(()=>{
 let on=false;try{const q=new URLSearchParams(location.search).get('chars');if(q==='old')localStorage.setItem('szChars','old');if(q==='new')localStorage.removeItem('szChars');on=localStorage.getItem('szChars')!=='old'}catch(e){}
 const FILES={vet:'vet'};/* operator id -> chars/<file> */
-const AS={};let SKF=0;
+const AS={};let SKF=0,PROF=null,LEGACY=false;/* LEGACY: dev, the old stepped posing and no motion filter, to compare */let IK_FAR=25;/* metres: no foot locking or step fitting beyond this *//* PROF: dev stage timer (SKC.prof = {} turns it on) */
 /* ---- small column-major matrix helpers (same layout as modelM) ---- */
 function mulTo(o,oi,a,ai,b,bi){for(let c=0;c<4;c++){const b0=b[bi+c*4],b1=b[bi+c*4+1],b2=b[bi+c*4+2],b3=b[bi+c*4+3];
   for(let r=0;r<4;r++)o[oi+c*4+r]=a[ai+r]*b0+a[ai+4+r]*b1+a[ai+8+r]*b2+a[ai+12+r]*b3}}
@@ -7676,7 +7676,7 @@ const CQ={high:{h:12,m:40,nm:1},medium:{h:0,m:25,nm:1},low:{h:0,m:6,nm:0}};
 function charQ(){return CQ[typeof S!=='undefined'&&S.charQ]||CQ.high}
 function lodFor(a,p,shadow,s){const q=charQ();if(q.h)loadLod(a,'h');loadLod(a,'l');const L=a.lod||{};
   const e=typeof camE!=='undefined'&&camE?camE:[p.x,p.y,p.z],d=Math.hypot(p.x-e[0],(p.y||0)-e[1],p.z-e[2]);
-  if(shadow)return d<q.m||!L.l?a:L.l;/* shadows never need the full mesh */
+  if(shadow)return L.l||a;/* shadows: the far mesh at every distance (a shadow's outline doesn't need more) */
   /* hysteresis: keep the current level until 1 m past the switch, so standing on the line doesn't flicker */
   const cur=s&&s.lod,hy=(lim,isCur)=>d<lim+(isCur?1:-1)*.5;let m;if(L.h&&hy(q.h,cur===L.h))m=L.h;else if(!L.l||hy(q.m,cur===a))m=a;else m=L.l;
   if(s){if(cur&&cur!==m){s.lodPrev=cur;s.lodT=performance.now()}s.lod=m}return m}
@@ -7797,7 +7797,11 @@ function setup(a){const J=a.J;for(const n of['Hips','Spine','Spine1','Spine2','N
    /* margin per point: boot soles are found exactly (0.5 cm); armour and limbs share vertices between bones, so 2.5 cm */
    const feet=new Set(['LeftFoot','RightFoot','LeftToeBase','RightToeBase'].map(n=>J[n]));
    a.footJ=feet;a.legJ=new Set(['LeftFoot','RightFoot','LeftToeBase','RightToeBase','LeftLeg','RightLeg','LeftUpLeg','RightUpLeg'].map(n=>J[n]));/* upright, the legs look after the ground themselves */
-   const pts=[];for(const[jd,b]of best){const seen=new Set();for(const[,x,y,z]of b){const k=x+','+y+','+z;if(seen.has(k))continue;seen.add(k);pts.push(jd,x,y,z,feet.has(jd)?.022:.038)}}a.gnd=new Float32Array(pts)}
+   const pts=[];for(const[jd,b]of best){const seen=new Set();for(const[,x,y,z]of b){const k=x+','+y+','+z;if(seen.has(k))continue;seen.add(k);pts.push(jd,x,y,z,feet.has(jd)?.022:.038)}}a.gnd=new Float32Array(pts);
+   /* the same points grouped by joint, with how far the furthest sits from the joint (r): a joint whose origin is more than r
+      above the floor can't be the lowest, so it isn't looked at (upright, that skips everything above the shins) */
+   const G2=new Map();for(let i=0;i<pts.length;i+=5){const jd=pts[i];let g=G2.get(jd);if(!g){g=[];G2.set(jd,g)}g.push(pts[i+1],pts[i+2],pts[i+3],pts[i+4])}
+   a.gj=[...G2].map(([j,q])=>{let r=0;for(let i=0;i<q.length;i+=4)r=Math.max(r,Math.hypot(q[i],q[i+1],q[i+2])+q[i+3]);return{j,m:j*16,P:new Float32Array(q),r,foot:feet.has(j),leg:a.legJ.has(j),name:a.h.joints[j]}})}
   for(const c of[...a.D,a.DC].filter(Boolean)){const H=c.hips;let lo=1e9;for(let f=0;f<c.n;f++)lo=Math.min(lo,H[f*3+1]);const top=H[1];let f=0;while(f<c.n-1&&H[f*3+1]>lo+(top-lo)*.1)f++;let f0=0;while(f0<f&&H[f0*3+1]>top-(top-lo)*.06)f0++;c.start=Math.max(0,f0-Math.round(c.fps*.06));c.rate=Math.max(1,Math.min(5,(f-c.start)/c.fps/DIE_DOWN))}
   a.up=new Uint8Array(a.nJ);for(let j=0;j<a.nJ;j++){let k=j;while(k>=0&&k!==J.Spine1)k=a.par[k];a.up[j]=k===J.Spine1?1:0}
   {const q=new Float32Array(a.nJ*4),t=new Float32Array(3),W=new Float32Array(a.nJ*16);for(const r of['thrStand','thrRun','thrCrouch','thrProne']){const c=a.C[r];if(!c)continue;let best=0,bv=-1e9,prev=null;
@@ -7832,7 +7836,10 @@ function timeOf(c,pd){const u=c.u;if(!u)return pd;let lo=0,hi=u.length-1;while(h
 /* one movement set at stride phase ph (0..1) for travel direction ang (radians, 0 forward, +pi/2 right): the two nearest directions blended */
 function sampleSet(a,set,ang,ph,q,t,qb,tb){const D=a.M[set];if(!D)return false;let x=((ang/(Math.PI/4))%8+8)%8;const i0=Math.floor(x)%8,i1=(i0+1)%8,f=x-Math.floor(x);
   const c0=D[i0],c1=D[i1];sample(a,c0,ph*(c0.n-1),q,t,true);if(f>.01){sample(a,c1,ph*(c1.n-1),qb,tb,true);blendIn(a,q,t,qb,tb,f)}return true}
-function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-s.t0)/1000));s.t0=now;
+/* critically damped spring on s[key] toward target (w: stiffness, rad/s; settles in about 4/w seconds) */
+function spr2(s,key,target,w,dt){const vk=key+'_v';let x=s[key],v=s[vk]||0;if(dt<=0)return;const n=Math.max(1,Math.ceil(dt/.02)),h=dt/n;
+  for(let i=0;i<n;i++){v+=(w*w*(target-x)-2*w*v)*h;x+=v*h}s[key]=x;s[vk]=v}
+function pose(p,a,s){PROF&&PROF.mark(null);leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-s.t0)/1000));s.t0=now;
   /* shots: a recoil kick through the chest (and a muzzle flash, drawn with the gun); hits: a flinch away from the shooter */
   if(s.fireT0===undefined)s.fireT0=p.fireT??null;else if(p.fireT!=null&&p.fireT!==s.fireT0){if(!p.dead){s.kick=1;if(!p.fireQ)s.flashT=T}s.fireT0=p.fireT}s.kick=(s.kick||0)*Math.exp(-dt*16);
   /* weapon swap: lower, change at the bottom, raise (s.sw: 0..SWAP_T). Melee: a quick rifle-butt strike (s.ml: 0..MELEE_T) */
@@ -7852,8 +7859,10 @@ function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Ma
   const fw=-((p.vx||0)*Math.sin(by)+(p.vz||0)*Math.cos(by)),sd=(p.vx||0)*Math.cos(by)-(p.vz||0)*Math.sin(by);if(sp>.3)s.ang=Math.atan2(sd,fw);if(turnStep)s.ang=tw>0?-Math.PI/2:Math.PI/2;
   /* speed tier: walk -> run -> sprint by speed (sprinting players lean to the sprint set sooner) */
   const tR=Math.min(1,Math.max(0,(sp-2.2)/1.8)),tS=Math.min(1,Math.max(0,(sp-(p.sprint?3.8:5.2))/1.6));
-  s.tw+=((1-tR)-s.tw)*k;s.trn+=((tR*(1-tS))-s.trn)*k;s.tsp+=((tS)-s.tsp)*k;
-  s.mv+=((turnStep?.32:Math.min(1,Math.max(0,(sp-.25)/.9)))-s.mv)*k;s.wc+=((cr?1:0)-s.wc)*Math.min(1,dt*12);
+  /* blend weights follow their targets on critically damped springs (ease in and out), not plain exponential easing, which
+     starts at full speed the instant a target changes and shows as a kink (bots flick crouch and speed constantly) */
+  spr2(s,'tw',1-tR,13,dt);spr2(s,'trn',tR*(1-tS),13,dt);spr2(s,'tsp',tS,13,dt);
+  spr2(s,'mv',turnStep?.32:Math.min(1,Math.max(0,(sp-.25)/.9)),13,dt);spr2(s,'wc',cr?1:0,15,dt);
   /* distance matching: the loop advances by the distance actually moved, over the distance the clips cover per loop; the
      main clip's travel curve turns that into time, so the hips (and the planted foot) keep pace with the player */
   const di=Math.round(((s.ang/(Math.PI/4))%8+8)%8)%8,dset=cr?'crouch':s.tsp>s.trn&&s.tsp>s.tw?'sprint':s.trn>s.tw?'run':'walk',
@@ -7918,10 +7927,12 @@ function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Ma
   /* death: a random fall (a crouching one if they were crouched), held on the ground */
   if(dead&&a.D.length){if(s.deadT<0){s.deadT=0;s.dc=(s.wp>.5&&C.pDie)?C.pDie:(s.wc>.5&&a.DC)?a.DC:a.D[Math.floor(Math.random()*a.D.length)]}s.deadT+=dt;
     sample(a,s.dc,(s.dc.start||0)+s.deadT*s.dc.fps*(s.dc.rate||1),Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],Math.min(1,s.deadT*12))}else if(!dead)s.deadT=-1;
+  PROF&&PROF.mark('clips');
   /* aim: pitch spread up the spine (the arms and gun follow the chest), a little more in the neck */
   const pit=dead?0:(p.pitch||0)*(pn?.45:1),sp3=[J.Spine,J.Spine1,J.Spine2];
   /* dash lean: snaps in (~60 ms), then eases back over the rest of the dash */
   const lean=s.dash>=0?(s.dash<.06?Math.sin(s.dash/.06*Math.PI/2):Math.exp(-(s.dash-.06)*9))*.5:0;
+  PROF&&PROF.mark('aim');
   /* foot locking: a foot that touches down is pinned to that spot on the ground and the leg bends to keep it there, until the
      animation lifts it (or it would have to stretch too far). First a plain pass to see where the animation puts the feet. */
   /* legs, while upright on the ground. Each foot: (1) pinned where it touched down until the animation lifts it (eased in and
@@ -7932,15 +7943,18 @@ function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Ma
   /* push-off: the slide's lowered pose, fading out over a moment while the dive tips the body forward from it, so going
      run -> slide drop -> dive reads as one lunge with no snap */
   if(s.lg>=0&&C.slide){s.lg+=dt;const w=1-s.lg/LUNGE;if(w<=0||dead)s.lg=-1;else{sample(a,C.slide,s.lgF*C.slide.fps,Q[0],Q[1],false);blendIn(a,s.q,s.t,Q[0],Q[1],w*w*(3-2*w))}}
-  const upright=!dead&&!pn&&!air&&s.up<0&&s.sl<0&&s.slo<0&&s.dv<0&&p.x!=null&&!!a.leg,lockable=upright&&!LOCK_OFF&&!turnStep&&!cr&&sp<LOCK_MAX,lift0=s.lift||0,base=s.ys+lift0;let ik=null;s.upr=upright;
-  if(upright){if(!s.W1)s.W1=new Float32Array(a.nJ*16);fkAim(s.W1);const W1=s.W1,cy=Math.cos(by),sy=Math.sin(by);
+  /* past IK_FAR the feet aren't pinned or fitted to steps (a centimetre or two you can't see from there): one skeleton pass, not
+     two. Hysteresis so a player hovering at the edge doesn't flip back and forth */
+  {const ce=typeof camE!=='undefined'&&camE,cd=ce&&p!==me&&p.x!=null?Math.hypot(p.x-ce[0],p.z-ce[2]):0;s.far=s.far?cd>IK_FAR-3:cd>IK_FAR+3}
+  const upright=!s.far&&!dead&&!pn&&!air&&s.up<0&&s.sl<0&&s.slo<0&&s.dv<0&&p.x!=null&&!!a.leg,lockable=upright&&!LOCK_OFF&&!turnStep&&!cr&&sp<LOCK_MAX,lift0=s.lift||0,base=s.ys+lift0;let ik=null;s.upr=upright;
+  if(upright){if(!s.W1)s.W1=new Float32Array(a.nJ*16);PROF&&PROF.mark('feetPre');fkAim(s.W1);PROF&&PROF.mark('fk1');const W1=s.W1,cy=Math.cos(by),sy=Math.sin(by);
     const toW=v=>[p.x+cy*v[0]+sy*v[2],base+(s.hd||0)+v[1],p.z-sy*v[0]+cy*v[2]],toM=w=>{const dx=w[0]-p.x,dz=w[2]-p.z;return[cy*dx-sy*dz,w[1]-base-(s.hd||0),sy*dx+cy*dz]};
     let hdT=0;
     /* body travel in model space; a planted foot moves backwards against it, a swinging one forwards */
     const bv=[cy*(p.vx||0)-sy*(p.vz||0),0,sy*(p.vx||0)+cy*(p.vz||0)],bs=len(bv);if(!s.pF)s.pF={};
     ik={};for(const sd of['Left','Right']){const L=a.leg[sd],F=v3(W1,J[sd+'Foot']*16),pf=s.pF[sd]||F;s.pF[sd]=F;const fv=scl(sub(F,pf),1/Math.max(dt,1e-3));
       /* lowest point of this boot in the plain pose; the floor is at -lift in model space */
-      let low=1e9;const E=a.gnd;for(let i=0;i<E.length;i+=5){const jj=E[i];if(jj!==J[sd+'Foot']&&jj!==J[sd+'ToeBase'])continue;const m=jj*16,y=W1[m+1]*E[i+1]+W1[m+5]*E[i+2]+W1[m+9]*E[i+3]+W1[m+13];if(y<low)low=y}
+      let low=1e9;const fj=J[sd+'Foot'],tj=J[sd+'ToeBase'];for(const q of a.gj){if(q.j!==fj&&q.j!==tj)continue;const m=q.m,P=q.P;for(let i=0;i<P.length;i+=4){const y=W1[m+1]*P[i]+W1[m+5]*P[i+1]+W1[m+9]*P[i+2]+W1[m+13];if(y<low)low=y}}
       /* the step under this foot (model-space height); 0 = the player's own floor */
       const fw_=toW(F),g=groundAt(fw_[0],fw_[2],base+.5,base-1.1),floorRaw=g==null?-lift0:g-base,floorM=floorRaw-(s.hd||0)+lift0*0;
       const gf=Math.max(0,Math.min(1,1-(low+lift0)/.12));/* how planted this foot is in the animation (sole near its floor) */
@@ -7959,7 +7973,7 @@ function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Ma
     /* hips drop when a planted foot is on a lower step, so the leg can reach it */
     s.hd=(s.hd||0)+(Math.max(-.3,hdT)*STAIR_HIPS-(s.hd||0))*Math.min(1,dt*10);s.legsLow=hdT<-.02||s.hd<-.02}
   else{s.lk={Left:null,Right:null};s.hd=(s.hd||0)*(1-Math.min(1,dt*12));s.legsLow=false}
-  fkAim(W,ik);
+  PROF&&PROF.mark('footIK');fkAim(W,ik);PROF&&PROF.mark('fk2');
   function chestFx(W,j){if((j===J.RightArm||j===J.LeftArm)&&s.sw!=null){const u=s.sw/SWAP_T,k=u<.45?Math.sin(u/.45*Math.PI/2):u<.55?1:Math.cos((u-.55)/.45*Math.PI/2);rotAx(W,j*16,[1,0,0],-.85*k);return}
     if(j!==J.Spine2&&j!==J.Neck)return;const i=j*16;
     if(s.ml!=null&&j===J.Spine2){const u=s.ml/MELEE_T,k=u<.3?Math.sin(u/.3*Math.PI/2):1-((u-.3)/.7)**2;rotAx(W,i,[0,1,0],.55*k);rotAx(W,i,[1,0,0],-.22*k)}
@@ -7973,15 +7987,22 @@ function pose(p,a,s){leftReach.a=a;const now=performance.now(),dt=Math.min(.1,Ma
       rotTo(W,i,[W[i]*o[0]+W[i+4]*o[1]+W[i+8]*o[2],W[i+1]*o[0]+W[i+5]*o[1]+W[i+9]*o[2],W[i+2]*o[0]+W[i+6]*o[1]+W[i+10]*o[2]],sub(c.Tb,v3(W,i)))}
     else if(ik&&(j===J.LeftFoot||j===J.RightFoot)){const sd=j===J.LeftFoot?'Left':'Right';if(!ik[sd]||!s.W1)return;/* keep the foot's own angle from the animation */for(let e=0;e<12;e++)if(e%4!==3)W[j*16+e]=s.W1[j*16+e]}})}
   let G=mul(W.subarray(J.RightHand*16,J.RightHand*16+16),a.gunO);if(s.thr>=0&&s.thr>.03&&s.thr<(THR_PRE+THR_POST)/THR_RATE-.08)G=null;if(dead&&(s.drop||s.deadT>.5))G=null;
+  PROF&&PROF.mark('feet');
   /* left hand on the gun's foregrip (new weapon art only): two-bone reach from the shoulder, eased in and out, and let go
      for reloads, throws and deaths so those animations play as made */
   {const w0=p.w&&curW(p),art=w0&&!WS(w0).akimbo?gunArt(w0.id):null,want=art&&art.lg&&G&&!dead&&s.thr<0&&s.sw==null&&s.ml==null&&!rlOf(p)?1:0;s.lw=(s.lw||0)+(want-(s.lw||0))*Math.min(1,dt*(want?10:14));
     if(s.lw>.01&&G&&art&&art.lg){const M=mul(G,art.off||I4),q=art.lg,T=[M[0]*q[0]+M[4]*q[1]+M[8]*q[2]+M[12],M[1]*q[0]+M[5]*q[1]+M[9]*q[2]+M[13],M[2]*q[0]+M[6]*q[1]+M[10]*q[2]+M[14]];leftReach(W,T,s.lw)}}
+  PROF&&PROF.mark('lefthand');
   /* ground guard: lift the whole body if any part (or the gun's muzzle) would go under the floor */
   /* upright, the boots look after the ground themselves; knees and thighs too while a foot reaches down a step (else the
      guard and the leg would push each other: the 'stairs' feedback loop) */
-  let lo=0;const E=a.gnd,FJ=s.legsLow?a.legJ:a.footJ;for(let i=0;i<E.length;i+=5){if(s.upr&&FJ.has(E[i]))continue;const m=E[i]*16;/* point is in bind-joint space: world = W x (point) since W x IBM x bind = W x local */
-    const y=W[m+1]*E[i+1]+W[m+5]*E[i+2]+W[m+9]*E[i+3]+W[m+13]-E[i+4];if(y<lo){lo=y;s.dipBy=a.h.joints[E[i]]}}if(G){const g=Math.min(G[13]-.03,G[13]-G[9]*.55-.02);if(g<lo){lo=g;s.dipBy='gun'}}s.dip=-lo;s.lift=Math.max(-lo,(s.lift||0)-dt*.8);
+  /* upright and near, the boots look after themselves (foot fitting); otherwise (far away, crouched, prone, airborne) they count */
+  const bootsOwn=s.upr;
+  let lo=0;const GJ=a.gj,ll=s.legsLow;for(let g=0;g<GJ.length;g++){const q=GJ[g];if(bootsOwn&&(ll&&s.upr?q.leg:q.foot))continue;const m=q.m;if(W[m+13]-q.r>=lo)continue;const P=q.P;
+    for(let i=0;i<P.length;i+=4){/* point is in bind-joint space: world = W x (point) since W x IBM x bind = W x local */
+      const y=W[m+1]*P[i]+W[m+5]*P[i+1]+W[m+9]*P[i+2]+W[m+13]-P[i+3];if(y<lo){lo=y;s.dipBy=q.name}}}if(G){const g=Math.min(G[13]-.03,G[13]-G[9]*.55-.02);if(g<lo){lo=g;s.dipBy='gun'}}s.dip=-lo;{/* the lift eases up over ~40 ms and settles back down over ~0.2 s, rather than jumping up and sliding down; but it
+     never lets anything sit more than 1.5 cm under the floor (prone, slides and dives need the full lift at once) */const l0=s.lift||0,tg=Math.max(0,-lo);s.lift=Math.max(l0+(tg-l0)*Math.min(1,dt*(tg>l0?25:6)),tg-.015)}
+  PROF&&PROF.mark('guard');
   return G}
 /* left arm reach: put the left hand at T (blend k). Swings the upper arm so the elbow lands where two-bone IK puts it, then the
    forearm so the hand reaches T; everything below turns with it, keeping the animation's own wrist angle */
@@ -8205,9 +8226,27 @@ function gunLift(w){const art=w&&!WS(w).akimbo?gunArt(w.id):null;
   for(const x of[b0[0],b1[0]])for(const y of[b0[1],b1[1]])for(const z of[b0[2],b1[2]])mn=Math.min(mn,O[0]*x+O[4]*y+O[8]*z+O[12]);return art.lift=-mn+.004}
 function dropAnimating(key){for(const p of(typeof players!=='undefined'?players:[])){if(!p.dead||typeof dropKey!=='function'||dropKey(p)!==key)continue;const s=ST.get(p);return!!(s&&s.drop&&!s.drop.done)}return false}
 function drawGunArt(g,gw,shp){gl.uniformMatrix4fv(U.uM,false,g.off?mul(gw,g.off):gw);if(!shp){if(TEX5!==g.tex){gl.activeTexture(gl.TEXTURE0+CHU);gl.bindTexture(gl.TEXTURE_2D,g.tex);TEX5=g.tex}if(CHNU!==CHU){gl.activeTexture(gl.TEXTURE0+CHNU);gl.bindTexture(gl.TEXTURE_2D,flatNm());gl.activeTexture(gl.TEXTURE0)}gl.uniform1f(U.uSkOn,0)}drawIdx(g.vb,g)}
-function drawSkinned(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if(p.op!=='vet')p.op='vet';/* the Veteran is the only operator now (players on an older build may still send another) */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
-  const s=stateOf(p,a);let G=null;const ce=typeof camE!=='undefined'&&camE,cd=ce?Math.hypot(p.x-ce[0],p.z-ce[2]):0,every=p===me||!s.G?1:cd>45?3:cd>25?2:1;s.ph=s.ph??Math.floor(Math.random()*6);
-  if(s.f!==SKF&&(every===1||(SKF+s.ph)%every===0)){G=pose(p,a,s);if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G}else G=s.G;
+/* drawn motion for everyone but you: the body follows the game's position along its own velocity (so a steady run has no lag)
+   and eases out the rest (instant stops and starts, collision nudges, stair snaps sideways) over ~50 ms; facing and aim ease the
+   same way, so bots don't snap round. Only the drawing moves: the game keeps the true position, and the hitboxes are built from
+   the drawn skeleton, so what you see is what you hit. A teleport (respawn, more than 1.5 m off) snaps. */
+const SMOOTH_T=.05,SMOOTH_A=.06,SMOOTH_V=.06;/* position, facing, and the velocity the position runs on */
+function drawSkinned(p){if(!on)return false;if(p===me||p.x==null||LEGACY)return drawSkinned0(p);
+  const a=AS[opOf(p)];if(!a||!a.ready)return drawSkinned0(p);const s=stateOf(p,a),now=performance.now()/1000,dt=s.mt==null?0:Math.min(.1,now-s.mt);
+  if(dt>0||s.mx==null){s.mt=now;
+    if(s.mx==null||p.dead!==s.mDead||Math.hypot(p.x-s.mx,p.z-s.mz)>1.5){s.mx=p.x;s.mz=p.z;s.my=p.yaw||0;s.mp=p.pitch||0;s.mvx=p.vx||0;s.mvz=p.vz||0}
+    else{const k=1-Math.exp(-dt/SMOOTH_T),ka=1-Math.exp(-dt/SMOOTH_A),kv=1-Math.exp(-dt/SMOOTH_V);
+      s.mvx=(s.mvx??(p.vx||0))+((p.vx||0)-(s.mvx??(p.vx||0)))*kv;s.mvz=(s.mvz??(p.vz||0))+((p.vz||0)-(s.mvz??(p.vz||0)))*kv;
+      const px=s.mx+s.mvx*dt,pz=s.mz+s.mvz*dt;s.mx=px+(p.x-px)*k;s.mz=pz+(p.z-pz)*k;s.my+=wrapA((p.yaw||0)-s.my)*ka;s.mp+=((p.pitch||0)-s.mp)*ka}s.mDead=p.dead}
+  const ox=p.x,oz=p.z,oy=p.yaw,op=p.pitch;p.x=s.mx;p.z=s.mz;p.yaw=s.my;p.pitch=s.mp;
+  try{return drawSkinned0(p)}finally{p.x=ox;p.z=oz;p.yaw=oy;p.pitch=op}}
+function drawSkinned0(p){if(!on)return false;if(p===me)me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;if(p.op!=='vet')p.op='vet';/* the Veteran is the only operator now (players on an older build may still send another) */const id=opOf(p);if(!FILES[id])return false;load(id);const a=AS[id];if(!a||!a.ready)return false;
+  const s=stateOf(p,a);let G=null;const ce=typeof camE!=='undefined'&&camE,cd=ce?Math.hypot(p.x-ce[0],p.z-ce[2]):0,every=LEGACY&&p!==me&&s.G?(cd>45?3:cd>25?2:1):1;/* every player re-poses every frame (it's cheap now; posing distant players every 2nd/3rd frame made them step) */
+  /* distant players re-pose every 2nd or 3rd frame, staggered by their own slot (s.slot: an integer; s.ph is the animation
+     phase, a fraction, and keying the stagger off it froze them for good). Never staler than that: a player who was off screen
+     or out of turn re-poses on the first frame they're drawn */
+  if(s.slot==null)s.slot=(typeof players!=='undefined'?Math.max(0,players.indexOf(p)):0)%6;
+  if(s.f!==SKF&&(every===1||(SKF+s.slot)%every===0||SKF-(s.f??-99)>=every)){const t0=PROF&&PROF.clk();G=pose(p,a,s);const t1=PROF&&PROF.clk();if(a.gpu)bones(a,s);else skin(a,s);s.f=SKF;s.G=G;if(PROF){PROF.pose+=t1-t0;PROF.bones+=PROF.clk()-t1;PROF.n++}}else{G=s.G;if(PROF)PROF.skip++}
   /* bump sheet on unit 4 (the post-processing passes use that unit too, so it's bound every time) */
   if(CHNU!==CHU&&!(typeof FX!=='undefined'&&FX.dU&&U.uM===FX.dU.uM)){gl.activeTexture(gl.TEXTURE0+CHNU);gl.bindTexture(gl.TEXTURE_2D,(!NM_OFF&&charQ().nm&&a.tx&&a.tx.nm)||flatNm());gl.activeTexture(gl.TEXTURE0)}setSkin(p);
   const dead=p.dead,x=p.x,y=p.y,z=p.z,yaw=s.by??p.yaw,pn=p.prone&&!dead;{const tx=texFor(a,p);if(tx!==TEX5){gl.activeTexture(gl.TEXTURE0+CHU);gl.bindTexture(gl.TEXTURE_2D,tx);gl.activeTexture(gl.TEXTURE0);TEX5=tx}}
@@ -8374,7 +8413,7 @@ function slip(cases,id='vet'){const a=AS[id];if(!a||!a.ready)return null;const J
   return out}
 /* the skinned models are built 12% bigger than the box operators (HEAD_Y in tools/chars/build_char.py); hitboxes follow */
 const HB=1.12;
-return{get on(){return on},set on(v){on=!!v},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,drawGunAt,gunLift,gunCornersW(w,M){const C=gunCorners(w);return C&&C.map(c=>[M[0]*c[0]+M[4]*c[1]+M[8]*c[2]+M[12],M[1]*c[0]+M[5]*c[1]+M[9]*c[2]+M[13],M[2]*c[0]+M[6]*c[1]+M[10]*c[2]+M[14]])},dropAnimating,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},set headR(v){HEAD_R=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,fpSkin:()=>{if(!me)return SKINS.urban;me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;return skinFor(me)},SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
+return{get on(){return on},set on(v){on=!!v},get frame(){return SKF},get prof(){return PROF},set legacy(v){LEGACY=!!v},set ikFar(v){IK_FAR=v},set prof(v){PROF=v?Object.assign({pose:0,bones:0,n:0,skip:0,clk:()=>performance.now(),sec:{},last:0,mark(n){const t=this.clk();if(n)this.sec[n]=(this.sec[n]||0)+t-this.last;this.last=t}},v):null},_draw:p=>drawSkinned(p),_tick:()=>{SKF++},_poseN(p,n){const a=AS.vet,s=stateOf(p,a);const t0=PROF?PROF.clk():performance.now();for(let i=0;i<n;i++){s.t0-=16.7;pose(p,a,s);bones(a,s)}return((PROF?PROF.clk():performance.now())-t0)/n},AS,ST,FILES,load,bench,sweep,slip,trace,knees,jitter,clipCheck,clipSlip,stairTest,eyeFor,HB,set wallOff(v){WALL_OFF=!!v},set thrFP(v){THR_FP=v},thrNozzles,thrGap,hitTest,drawGunAt,gunLift,gunCornersW(w,M){const C=gunCorners(w);return C&&C.map(c=>[M[0]*c[0]+M[4]*c[1]+M[8]*c[2]+M[12],M[1]*c[0]+M[5]*c[1]+M[9]*c[2]+M[13],M[2]*c[0]+M[6]*c[1]+M[10]*c[2]+M[14]])},dropAnimating,set flashT(v){FLASH_T=v},set hbGen(v){HB_GEN=v},set headR(v){HEAD_R=v},lodFor,gunArtOn(id,v){GUN_ART[id]=v?(GUN_ART['_'+id]||GUN_ART[id]):(GUN_ART['_'+id]=GUN_ART[id],null)},set nmOff(v){NM_OFF=!!v},set nmY(v){gl.useProgram(prog);gl.uniform1f(U.uChNY,v)},SKINS,SKIN_IDS,fpSkin:()=>{if(!me)return SKINS.urban;me.skin=SKIN_IDS.includes(S.skin)?S.skin:undefined;return skinFor(me)},SLIDE,DIVE,rlOf,set stairHips(v){STAIR_HIPS=v},set lockOff(v){LOCK_OFF=!!v}}})();
 /* The Kestrel viewmodel defaults on for the production aliases and is opt-in on previews. */
 let threeViewmodel = null;
 async function initThreeViewmodel() {
